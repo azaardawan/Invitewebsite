@@ -37,7 +37,7 @@ os.environ.setdefault("ASSET_DIR", HERE)
 import audio_mix  # noqa: E402
 import build_template as bt  # noqa: E402
 import make_needle_sound  # noqa: E402
-from shape_text import has_arabic  # noqa: E402
+from shape_text import has_arabic, shaped_width  # noqa: E402
 
 MUSIC_EXTENSIONS = (".mp3", ".m4a", ".aac", ".wav", ".ogg", ".flac")
 
@@ -131,10 +131,8 @@ def apply_shaped(shaped):
         info = shaped.get(ob.data.body.strip())
         if not info:
             continue
-        width = info["width_em"] * ob.data.size * ARABIC_SCALE
-        max_width = ob.get("max_width") or 0.0
-        if max_width and width > max_width:
-            width = max_width
+        # Its natural width, no wider than the text was allowed and no taller than a line (shaped_width).
+        width = shaped_width(info, ob.data.size, ARABIC_SCALE, ob.get("max_width") or 0.0)
         x, y = ob.location.x, ob.location.y
         if ob.data.align_x == "RIGHT":
             x -= width / 2
