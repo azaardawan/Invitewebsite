@@ -152,6 +152,8 @@ export const invitations = pgTable(
      * `film_tries` failed attempts for the current names (it stops after three). Personal data: deleted with the photos.
      */
     filmAssetId: uuid('film_asset_id').references(() => assets.id, { onDelete: 'set null' }),
+    /** The film's last frame (JPEG): its closing page, shown where the film can't play, e.g. WhatsApp's link preview. */
+    filmPosterAssetId: uuid('film_poster_asset_id').references(() => assets.id, { onDelete: 'set null' }),
     filmFor: text('film_for'),
     filmJobId: text('film_job_id'),
     filmJobFor: text('film_job_for'),

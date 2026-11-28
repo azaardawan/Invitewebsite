@@ -178,8 +178,10 @@ export type ThemeProps = {
    * The couple's own opening film (designs with manifest `film`): an MP4 made for them after payment, or null (samples
    * and previews, or not ready yet: it takes about ten minutes, and again after the names or date change). A design
    * with a sample film shows that in samples and previews, and opens straight onto its pages while this is null.
+   * `poster`: a picture of the film's last frame (null for a film made before 2026-11-28 until it is taken), for
+   * wherever the video can't play, such as the picture a WhatsApp link shows.
    */
-  film: { src: string } | null;
+  film: { src: string; poster: string | null } | null;
 };
 
 /** The customer's video: where it is, its still, and its pixel size. */

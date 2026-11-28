@@ -14,6 +14,8 @@ import { MAX_FILM_TRIES, deleteFilmsOf, syncFilms } from '@/server/film/film';
 import { invitationRenderData } from '@/server/invitation/load';
 import { storage } from '@/server/storage';
 import { randomToken } from '@/lib/crypto';
+import { readFile } from 'node:fs/promises';
+import sharp from 'sharp';
 import { activeTheme, futureDate, weddingValues } from '../fixtures';
 import { ctx } from '../helpers';
 
@@ -138,5 +140,39 @@ describe("the couple's opening film", () => {
     await syncFilms(db(), r.impl);
     expect((await reload(id)).filmJobId).toBeTruthy();
     expect((await reload(id)).filmTries).toBe(0);
+  });
+
+  it('keeps a picture of the last frame of the film, the names page, for where the video cannot play (WhatsApp)', async () => {
+    const mp4 = await readFile('themes/golden-stitch/v3/assets/sample-film.mp4');
+    const r = fakeRenderer();
+    const impl = (async (url: string | URL | Request, init?: RequestInit) =>
+      new URL(String(url)).pathname.endsWith('/video') ? new Response(new Uint8Array(mp4), { headers: { 'Content-Type': 'video/mp4' } }) : r.impl(url, init)) as typeof fetch;
+    const id = await paid(filmShop);
+    await syncFilms(db(), impl);
+    r.jobs.get((await reload(id)).filmJobId!)!.status = 'done';
+    await syncFilms(db(), impl);
+    let inv = await reload(id);
+    expect(inv.filmPosterAssetId).not.toBeNull();
+    const poster = async () => {
+      const [a] = await db().select().from(assets).where(eq(assets.id, inv.filmPosterAssetId!));
+      expect(a!.mime).toBe('image/jpeg');
+      const meta = await sharp((await storage().get(a!.storageKey))!).metadata();
+      expect([meta.width, meta.height]).toEqual([720, 1280]);
+      return a!;
+    };
+    const first = await poster();
+    expect((await invitationRenderData(db(), inv, 'live')).props.film?.poster).toContain(first.storageKey);
+
+    // A film stored before pictures were kept gets one on the next round.
+    await db().update(invitations).set({ filmPosterAssetId: null }).where(eq(invitations.id, id));
+    await db().delete(assets).where(eq(assets.id, first.id));
+    await syncFilms(db(), impl);
+    inv = await reload(id);
+    expect(inv.filmPosterAssetId).not.toBeNull();
+    const second = await poster();
+
+    // Deleted with the film.
+    expect(await deleteFilmsOf(db(), [id])).toBe(1);
+    expect(await storage().get(second.storageKey)).toBeNull();
   });
 });

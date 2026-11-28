@@ -104,3 +104,28 @@ function run(cmd: string, args: string[]) {
     });
   });
 }
+
+/**
+ * The last frame of a video (JPEG): for an opening film, the page it ends on (the couple's names), shown wherever the
+ * video itself can't play, such as the link-preview picture WhatsApp shows (owner, 2026-11-28).
+ */
+export async function lastFrame(video: Buffer): Promise<Buffer> {
+  const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const dir = await mkdtemp(path.join(tmpdir(), 'bahja-frame-'));
+  const release = await slot();
+  try {
+    const input = path.join(dir, 'in.mp4');
+    const out = path.join(dir, 'last.jpg');
+    await writeFile(input, video);
+    const common = ['-hide_banner', '-loglevel', 'error', '-nostdin', '-f', 'mp4'];
+    // A tenth of a second before the end is the finished frame; a very short file falls back to its first frame.
+    await run(env().FFMPEG_PATH ?? 'ffmpeg', [...common, '-sseof', '-0.1', '-i', input, '-frames:v', '1', '-q:v', '3', '-y', out]).catch(() =>
+      run(env().FFMPEG_PATH ?? 'ffmpeg', [...common, '-i', input, '-frames:v', '1', '-q:v', '3', '-y', out]),
+    );
+    return await readFile(out);
+  } finally {
+    release();
+    await rm(dir, { recursive: true, force: true }).catch(() => {});
+  }
+}
