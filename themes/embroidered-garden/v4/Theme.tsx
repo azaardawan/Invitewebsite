@@ -151,12 +151,13 @@ const NAME_MAX = 46;
 const RELATION_MAX = 30;
 
 /**
- * The congratulations form in the owner's design: name, relationship (optional), whether they are coming, the
- * message; the platform adds the signature pad under the message and validates, stores and shows everything.
+ * The congratulations form in the owner's design: name, relationship (optional) and the message (no "are you
+ * coming": a birth has no event); the platform adds the signature pad under the message and validates, stores and shows everything.
  */
 function GuestForm({ form, labels, locale }: { form: GuestFormApi; labels: ThemeLabels; locale: InvitationLocale }) {
-  const [attendance, setAttendance] = useState<GuestAttendance | null>(null);
   const copy = FORM_COPY[locale] ?? FORM_COPY.ar;
+  // Only a package without congratulations (replies alone) still asks whether the guest is coming.
+  const [attendance, setAttendance] = useState<GuestAttendance | null>(null);
   if (form.status === 'sent') {
     return (
       <p role="status" className={s.sent}>
@@ -173,7 +174,8 @@ function GuestForm({ form, labels, locale }: { form: GuestFormApi; labels: Theme
         const data = new FormData(e.currentTarget);
         const name = String(data.get('name') ?? '').trim();
         const relation = String(data.get('relation') ?? '').trim();
-        void form.submit({ name: name && relation ? `${name} · ${relation}` : name, attendance, message: String(data.get('message') ?? '') });
+        // Congratulations only: a birth has no event to attend, so no "are you coming" (owner, 2026-11-28).
+        void form.submit({ name: name && relation ? `${name} · ${relation}` : name, attendance: form.withMessage ? null : attendance, message: String(data.get('message') ?? '') });
       }}
     >
       <label className={s.field}>
@@ -187,18 +189,20 @@ function GuestForm({ form, labels, locale }: { form: GuestFormApi; labels: Theme
           <input name="relation" maxLength={RELATION_MAX} autoComplete="off" />
         </label>
       ) : null}
-      <fieldset className={s.choices}>
-        <legend>{labels.attendanceQuestion}</legend>
-        <div className={s.choiceRow}>
-          {(['ATTENDING', 'NOT_ATTENDING'] as const).map((value) => (
-            <label key={value} className={s.choice}>
-              <input type="radio" name="attendance" value={value} checked={attendance === value} onChange={() => setAttendance(value)} />
-              <span>{value === 'ATTENDING' ? labels.attending : labels.notAttending}</span>
-            </label>
-          ))}
-        </div>
-        {form.fieldErrors.attendance ? <span className={s.error}>{form.fieldErrors.attendance}</span> : null}
-      </fieldset>
+      {form.withMessage ? null : (
+        <fieldset className={s.choices}>
+          <legend>{labels.attendanceQuestion}</legend>
+          <div className={s.choiceRow}>
+            {(['ATTENDING', 'NOT_ATTENDING'] as const).map((value) => (
+              <label key={value} className={s.choice}>
+                <input type="radio" name="attendance" value={value} checked={attendance === value} onChange={() => setAttendance(value)} />
+                <span>{value === 'ATTENDING' ? labels.attending : labels.notAttending}</span>
+              </label>
+            ))}
+          </div>
+          {form.fieldErrors.attendance ? <span className={s.error}>{form.fieldErrors.attendance}</span> : null}
+        </fieldset>
+      )}
       {form.withMessage ? (
         <label className={s.field}>
           <span>{labels.message}</span>

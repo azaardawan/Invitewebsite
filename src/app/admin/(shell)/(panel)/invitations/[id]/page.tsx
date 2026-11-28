@@ -502,7 +502,7 @@ export default async function InvitationDetailPage({ params }: PageProps<'/admin
                       <td className="p-2" dir="auto">
                         {g.guestName}
                       </td>
-                      <td className="p-2">{g.attendance === 'ATTENDING' ? t('attending') : t('notAttending')}</td>
+                      <td className="p-2">{g.attendance === null ? '—' : g.attendance === 'ATTENDING' ? t('attending') : t('notAttending')}</td>
                       <td className="p-2 tabular-nums">{g.partySize}</td>
                       <td className="max-w-md p-2">
                         {g.message ? (

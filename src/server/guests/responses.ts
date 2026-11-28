@@ -1,7 +1,7 @@
 import 'server-only';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import type { DbOrTx } from '@/server/db/client';
-import { guestResponses, invitations } from '@/server/db/schema';
+import { guestResponses, invitations, sections } from '@/server/db/schema';
 import { recordAudit } from '@/server/audit/audit';
 import { auditActor, type Actor } from '@/server/catalog/common';
 import { consumeRateLimit } from '@/server/rate-limit';
@@ -43,7 +43,7 @@ export async function submitGuestResponse(
   now = new Date(),
 ): Promise<GuestSubmitResult> {
   const [inv] = await db
-    .select({ id: invitations.id, status: invitations.status, expiresAt: invitations.expiresAt, featureKeys: invitations.featureKeys })
+    .select({ id: invitations.id, status: invitations.status, expiresAt: invitations.expiresAt, featureKeys: invitations.featureKeys, sectionId: invitations.sectionId })
     .from(invitations)
     .where(eq(invitations.id, input.invitationId));
   if (!inv || !isLive(inv, now) || !inv.featureKeys.includes('rsvp')) return { ok: false, error: 'closed' };
@@ -51,7 +51,9 @@ export async function submitGuestResponse(
   const withMessage = inv.featureKeys.includes('congratulations');
   const name = String(input.response.name ?? '').trim();
   const message = withMessage ? String(input.response.message ?? '').trim() : '';
-  const attendance = input.response.attendance;
+  const attendance = input.response.attendance ?? null;
+  // A newborn has no event to come to: its guests may just send congratulations (owner, 2026-11-28).
+  const attendanceOptional = withMessage && attendance === null && (await sectionKey(db, inv.sectionId)) === 'newborn';
   const partySize = input.response.partySize ?? 1;
   // A signature only comes with a message; a malformed one is simply left out (the message still counts).
   const signature = withMessage && input.response.signature ? parseSignatureStrokes(input.response.signature) : null;
@@ -61,7 +63,7 @@ export async function submitGuestResponse(
     partySize > GUEST_LIMITS.party ||
     !name ||
     name.length > GUEST_LIMITS.name ||
-    (attendance !== 'ATTENDING' && attendance !== 'NOT_ATTENDING') ||
+    (attendance !== 'ATTENDING' && attendance !== 'NOT_ATTENDING' && !attendanceOptional) ||
     (withMessage && (!message || message.length > GUEST_LIMITS.message)) ||
     input.clientToken.length < 16
   ) {
@@ -148,4 +150,10 @@ export async function setGuestMessageStatus(db: DbOrTx, id: string, status: 'VIS
       after: { messageStatus: status, invitationId: row.invitationId },
     });
   });
+}
+
+async function sectionKey(db: DbOrTx, sectionId: string | null) {
+  if (!sectionId) return null;
+  const [s] = await db.select({ key: sections.key }).from(sections).where(eq(sections.id, sectionId));
+  return s?.key ?? null;
 }

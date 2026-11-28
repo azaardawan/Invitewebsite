@@ -46,6 +46,8 @@ export function InvitationView({
     locale: props.locale,
     // A newborn's guests just reply: no "how many of you" (owner, 2026-11-27).
     party: props.occasion !== 'newborn',
+    // A birth has no event to attend: a newborn's guests may just send congratulations (owner, 2026-11-28).
+    attendanceRequired: props.occasion !== 'newborn',
   };
   return (
     <InvitationRuntime mode={props.mode} labels={props.labels} musicSrc={props.music?.src ?? null} guest={guest}>
