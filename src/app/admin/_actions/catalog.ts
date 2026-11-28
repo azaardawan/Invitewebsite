@@ -281,6 +281,8 @@ export async function themeBoardAction(_: ActionState, form: FormData): Promise<
               titleColor: String(form.get('titleColor') ?? ''),
               titleFont: String(form.get('titleFont') ?? '') as never,
               font: String(form.get('font') ?? '') as never,
+              notes: String(form.get('notes') ?? 'loose') as never,
+              frameColor: String(form.get('frameColor') ?? '') || undefined,
             },
         actor,
       ),

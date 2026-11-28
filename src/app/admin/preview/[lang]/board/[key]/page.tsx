@@ -33,7 +33,7 @@ export default async function BoardSamplePreview({ params, searchParams }: PageP
   const names = f.baby_name ? f.baby_name : [f.person_1_name, f.person_2_name].filter(Boolean).join(` ${msgs.and} `);
   const count = Math.min(SAMPLE_MESSAGES.length, signatureBoard.perBoard);
   const view: BoardView = {
-    design: { src: design.src, widthMm: design.widthMm, heightMm: design.heightMm, area: design.area, inks: [...BOARD_INKS[design.inks]], title: design.title, titleColor: design.titleColor, titleFont: design.titleFont, font: design.font, keepOut: design.keepOut ?? null },
+    design: { src: design.src, widthMm: design.widthMm, heightMm: design.heightMm, area: design.area, inks: [...BOARD_INKS[design.inks]], title: design.title, titleColor: design.titleColor, titleFont: design.titleFont, font: design.font, keepOut: design.keepOut ?? null, notes: design.notes ?? 'loose', frameColor: design.frameColor ?? design.titleColor },
     heading: design.title ? { names, subtitle: msgs.print.keepsakeTitle } : null,
     notes: SAMPLE_MESSAGES.slice(0, count).map(([name, message], i) => ({ id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, name, message, signature: signatureDrawing(sampleSignature(i + 1)) })),
     perBoard: signatureBoard.perBoard,

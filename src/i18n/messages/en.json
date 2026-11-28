@@ -687,6 +687,11 @@
         "font_ruqaa": "Ruqaa",
         "font_sans": "Modern Naskh",
         "font_vazir": "Vazir",
+        "notes": "How messages are written",
+        "notes_loose": "Loose, each guest in their own ink",
+        "notes_framed": "Framed, each message in its own card",
+        "notesHint": "Framed: every message gets a bordered card sized to its length, straight and never touching another, in the names’ colour and font.",
+        "frameColor": "Card border colour (framed)",
         "save": "Save",
         "remove": "Remove the board artwork (hidden from customers)"
       },

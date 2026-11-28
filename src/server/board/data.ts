@@ -60,6 +60,8 @@ export async function boardView(db: DbOrTx, inv: InvitationRow): Promise<BoardVi
       titleFont: design.titleFont,
       font: design.font,
       keepOut: design.keepOut ?? null,
+      notes: design.notes ?? 'loose',
+      frameColor: design.frameColor ?? design.titleColor,
     },
     heading: design.title ? boardHeading(inv) : null,
     notes,

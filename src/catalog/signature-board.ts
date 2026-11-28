@@ -40,6 +40,13 @@ export const BOARD_INKS = {
 export type BoardInkSet = keyof typeof BOARD_INKS;
 
 /**
+ * How the messages are written on a design's board (owner, 2026-11-28): `loose`, each guest in their own ink with no
+ * boxes; or `framed`, each message in its own bordered card, sized to its message, straight, never touching another.
+ */
+export const BOARD_NOTE_STYLES = ['loose', 'framed'] as const;
+export type BoardNoteStyle = (typeof BOARD_NOTE_STYLES)[number];
+
+/**
  * Where the board's artwork is decorated (owner, 2026-11-28), found when the owner saves it
  * (src/server/board/keep-out.ts): a grid `cols` × `rows` over the whole board, `cells` one character per cell, row by
  * row, '1' where there is decoration. Messages and signatures are never laid over a '1'.

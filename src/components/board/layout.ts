@@ -57,7 +57,7 @@ function measure(field: HTMLElement, el: HTMLElement, w: number, scale: number) 
 }
 
 /** Packs one board's notes in columns, shrinking the board's text until they all fit. */
-function packBoard(field: HTMLElement, notes: BoardNote[], drawNote: DrawNote, rtl: boolean, blocked: Blocked = nothingBlocked): { scale: number; spots: Record<string, Omit<BoardSpot, 'c' | 'b'> & { h: number }> } {
+function packBoard(field: HTMLElement, notes: BoardNote[], drawNote: DrawNote, rtl: boolean, blocked: Blocked = nothingBlocked, framed = false): { scale: number; spots: Record<string, Omit<BoardSpot, 'c' | 'b'> & { h: number }> } {
   const els = new Map(notes.map((n) => [n.id, drawNote(n)]));
   const W = 100;
   const gapX = GAP * 100;
@@ -74,7 +74,8 @@ function packBoard(field: HTMLElement, notes: BoardNote[], drawNote: DrawNote, r
       out.every((o) => box.x + box.w + gapX / 2 <= o.x || o.x + o.w + gapX / 2 <= box.x || box.y + box.h + gapY <= o.y || o.y + o.h + gapY <= box.y) &&
       !blocked({ x: rtl ? W - box.x - box.w : box.x, y: box.y, w: box.w, h: box.h });
     for (const n of notes) {
-      let span = n.message.length > WIDE_AT && cols > 2 ? 2 : 1;
+      // Framed cards keep to one column (a long message makes a taller card), so the grid has no holes.
+      let span = n.message.length > WIDE_AT && cols > 2 && !framed ? 2 : 1;
       let w = cw * span + gapX * (span - 1);
       let m = measure(field, els.get(n.id)!, w, scale);
       // A word too long for one column gets a double-width note instead of being split.
@@ -100,11 +101,13 @@ function packBoard(field: HTMLElement, notes: BoardNote[], drawNote: DrawNote, r
     if (tall <= 97 || scale <= MIN_SCALE) {
       // Room to spare: the rows spread down the board (never more than half again apart).
       let k = tall > 0 ? Math.min(1.5, 97 / tall) : 1;
+      // Framed cards stand straight in their columns: no turn, no nudge (so they never touch).
       const place = (o: (typeof out)[number], k: number, nudge: boolean) => {
+        nudge &&= !framed;
         const nx = nudge ? (seeded(o.id, 1) - 0.5) * cw * 0.12 : 0;
         const ny = nudge ? (seeded(o.id, 2) - 0.5) * gapY : 0;
         const x = rtl ? W - o.x - o.w : o.x;
-        return { x: round(x + nx), y: round(Math.max(0, Math.min(100 - o.h, o.y * k + ny))), w: round(o.w), h: o.h, r: round((seeded(o.id, 3) * 2 - 1) * TURN) };
+        return { x: round(x + nx), y: round(Math.max(0, Math.min(100 - o.h, o.y * k + ny))), w: round(o.w), h: o.h, r: framed ? 0 : round((seeded(o.id, 3) * 2 - 1) * TURN) };
       };
       // Spreading the rows down must not move a note onto the decoration: then they stay where they were packed.
       if (k > 1 && out.some((o) => blocked(place(o, k, false)))) k = 1;
@@ -145,7 +148,7 @@ export function inkFor(id: string, box: Box, others: { box: Box; c: number }[], 
 export function arrange(
   field: HTMLElement,
   notes: BoardNote[],
-  opts: { perBoard: number; saved: BoardArrangement | null; inks: number; rtl: boolean; drawNote: DrawNote; blocked?: Blocked },
+  opts: { perBoard: number; saved: BoardArrangement | null; inks: number; rtl: boolean; drawNote: DrawNote; blocked?: Blocked; framed?: boolean },
 ): { arrangement: BoardArrangement; heights: Record<string, number> } {
   const blocked = opts.blocked ?? nothingBlocked;
   const saved = opts.saved?.spots ?? {};
@@ -188,7 +191,7 @@ export function arrange(
     const b = Math.min(MAX_BOARDS - 1, first + i);
     const chunk = i === need - 1 || b === MAX_BOARDS - 1 ? leftover.slice(i * opts.perBoard) : leftover.slice(i * opts.perBoard, (i + 1) * opts.perBoard);
     if (!chunk.length) break;
-    const packed = packBoard(field, chunk, opts.drawNote, opts.rtl, blocked);
+    const packed = packBoard(field, chunk, opts.drawNote, opts.rtl, blocked, opts.framed);
     scales[b] = packed.scale;
     for (const [id, s] of Object.entries(packed.spots)) {
       spots[id] = { b, x: s.x, y: s.y, w: s.w, r: s.r, c: -1 };
@@ -218,11 +221,11 @@ function freeSpot(
   scale: number,
   spots: Record<string, BoardSpot>,
   heights: Record<string, number>,
-  opts: { rtl: boolean; drawNote: DrawNote; blocked: Blocked },
+  opts: { rtl: boolean; drawNote: DrawNote; blocked: Blocked; framed?: boolean },
 ): { spot: BoardSpot; h: number } | null {
   const cols = colsFor(Object.values(spots).filter((s) => s.b === b).length + 1);
   const cw = (100 - GAP * 100 * (cols - 1)) / cols;
-  const w = n.message.length > WIDE_AT && cols > 2 ? cw * 2 + GAP * 100 : cw;
+  const w = n.message.length > WIDE_AT && cols > 2 && !opts.framed ? cw * 2 + GAP * 100 : cw;
   const { h } = measure(field, opts.drawNote(n), w, scale);
   const boxes = Object.entries(spots)
     .filter(([, s]) => s.b === b)
@@ -232,7 +235,7 @@ function freeSpot(
       const x = opts.rtl ? 100 - w - i * 2 : i * 2;
       const box = { x, y, w, h };
       if (!opts.blocked(box) && boxes.every((o) => box.x + box.w <= o.x || o.x + o.w <= box.x || box.y + box.h <= o.y || o.y + o.h <= box.y)) {
-        return { spot: { b, x: round(x), y: round(y), w: round(w), r: round((seeded(n.id, 3) * 2 - 1) * TURN), c: -1 }, h };
+        return { spot: { b, x: round(x), y: round(y), w: round(w), r: opts.framed ? 0 : round((seeded(n.id, 3) * 2 - 1) * TURN), c: -1 }, h };
       }
     }
   }

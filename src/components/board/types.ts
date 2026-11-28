@@ -1,4 +1,4 @@
-import type { BoardArea, BoardArrangement, BoardKeepOut } from '@/catalog/signature-board';
+import type { BoardArea, BoardArrangement, BoardKeepOut, BoardNoteStyle } from '@/catalog/signature-board';
 import type { SignatureDrawing } from '@/lib/signature-strokes';
 
 export type BoardFont = 'ruqaa' | 'sans' | 'vazir';
@@ -20,6 +20,9 @@ export type BoardDesignView = {
   font: BoardFont;
   /** Where the artwork is decorated: messages are never laid there (null = anywhere in the area). */
   keepOut: BoardKeepOut | null;
+  /** `framed`: each message in its own card (border `frameColor`), in the names' colour and font, never turned or overlapping. */
+  notes: BoardNoteStyle;
+  frameColor: string;
 };
 
 /** Everything the board needs, from the server (src/server/board/data.ts). */

@@ -2,6 +2,7 @@
  * E2E fixture: the signature board (owner, 2026-11-27). Puts demo-wedding on sale with a package that has guest
  * messages, uploads board artwork for it, offers the board in Settings (people per board from `PER_BOARD`, default 6),
  * and makes a paid order that bought it, with `MESSAGES` guest messages (default 9), most of them signed. Prints
+ * `FRAMED=1`: the design writes each message in its own bordered card.
  * { themeId, packagePriceIqd, receiptToken, path, invitationId, amountIqd, previewToken } (`previewToken`: an unpaid draft of the same design).
  */
 import { eq } from 'drizzle-orm';
@@ -74,7 +75,7 @@ try {
   await updateThemeBoard(
     db(),
     t.id,
-    { assetId: art.id, widthMm: 600, heightMm: 900, area: { top: 15, right: 7, bottom: 5, left: 7 }, inks: 'dark', title: true, titleColor: '#7a5a2e', titleFont: 'ruqaa', font: 'vazir' },
+    { assetId: art.id, widthMm: 600, heightMm: 900, area: { top: 15, right: 7, bottom: 5, left: 7 }, inks: 'dark', title: true, titleColor: '#7a5a2e', titleFont: 'ruqaa', font: 'vazir', ...(process.env.FRAMED ? { notes: 'framed' as const, frameColor: '#c4a15e' } : {}) },
     actor,
   );
   await updateSignatureBoardSettings(db(), { enabled: true, priceIqd: 25000, perBoard: PER_BOARD }, actor);

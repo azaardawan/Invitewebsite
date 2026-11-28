@@ -13,11 +13,11 @@ import type { BoardNote } from './types';
  */
 export function useArrangement(
   notes: BoardNote[],
-  opts: { perBoard: number; saved: BoardArrangement | null; inks: number; rtl: boolean; keepOut?: BoardKeepOut | null; area?: BoardArea },
+  opts: { perBoard: number; saved: BoardArrangement | null; inks: number; rtl: boolean; keepOut?: BoardKeepOut | null; area?: BoardArea; framed?: boolean },
 ) {
   const fieldRef = useRef<HTMLDivElement | null>(null);
   const [state, setState] = useState<{ arrangement: BoardArrangement | null; heights: Record<string, number>; ready: boolean }>({ arrangement: null, heights: {}, ready: false });
-  const { perBoard, saved, inks, rtl, keepOut, area } = opts;
+  const { perBoard, saved, inks, rtl, keepOut, area, framed } = opts;
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -25,12 +25,12 @@ export function useArrangement(
       const field = fieldRef.current;
       if (cancelled || !field) return;
       const blocked = keepOut && area ? (box: { x: number; y: number; w: number; h: number }) => touchesKeepOut(keepOut, area, box) : undefined;
-      const out = arrange(field, notes, { perBoard, saved, inks, rtl, drawNote, blocked });
+      const out = arrange(field, notes, { perBoard, saved, inks, rtl, drawNote, blocked, framed });
       if (!cancelled) setState({ ...out, ready: true });
     })();
     return () => {
       cancelled = true;
     };
-  }, [notes, perBoard, saved, inks, rtl, keepOut, area]);
+  }, [notes, perBoard, saved, inks, rtl, keepOut, area, framed]);
   return { fieldRef, ...state, setState };
 }

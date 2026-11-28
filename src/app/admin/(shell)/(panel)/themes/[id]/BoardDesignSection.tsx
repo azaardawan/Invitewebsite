@@ -1,7 +1,7 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 import { db } from '@/server/db/client';
 import { CARD_FONTS, themeBoard } from '@/server/catalog/card-design';
-import { DEFAULT_BOARD_AREA, DEFAULT_BOARD_MM } from '@/catalog/signature-board';
+import { BOARD_NOTE_STYLES, DEFAULT_BOARD_AREA, DEFAULT_BOARD_MM } from '@/catalog/signature-board';
 import { ActionForm, SubmitButton } from '@/components/admin/forms';
 import { ImageUpload } from '@/components/admin/ImageUpload';
 import { Card } from '@/components/admin/bits';
@@ -27,6 +27,8 @@ export async function BoardDesignSection({ themeId, themeKey, updatedAt, canMana
     titleFont: 'ruqaa' as const,
     font: 'vazir' as const,
   };
+  const notes = board?.notes ?? 'loose';
+  const frameColor = board?.frameColor ?? v.titleColor;
   const ratio = v.heightMm / v.widthMm;
   const font = (name: string, value: string) => (
     <select name={name} defaultValue={value} className={input}>
@@ -98,6 +100,21 @@ export async function BoardDesignSection({ themeId, themeKey, updatedAt, canMana
             <label className="block">
               <span className="mb-1 block text-sm font-medium">{t('font')}</span>
               {font('font', v.font)}
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium">{t('notes')}</span>
+              <select name="notes" defaultValue={notes} className={input}>
+                {BOARD_NOTE_STYLES.map((n) => (
+                  <option key={n} value={n}>
+                    {t(`notes_${n}`)}
+                  </option>
+                ))}
+              </select>
+              <span className="mt-1 block text-xs text-muted">{t('notesHint')}</span>
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium">{t('frameColor')}</span>
+              <input type="color" name="frameColor" defaultValue={frameColor} className="h-10 w-20 rounded-md border border-line" />
             </label>
             <label className="flex items-center gap-2 text-sm font-medium sm:col-span-2">
               <input type="checkbox" name="title" defaultChecked={v.title} />

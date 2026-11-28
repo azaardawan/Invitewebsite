@@ -100,13 +100,21 @@ export function BoardCanvas({
   const a = design.area;
   const scale = arrangement?.scales[board] ?? 1;
   const shown = notes.filter((n) => arrangement?.spots[n.id]?.b === board);
+  const framed = design.notes === 'framed';
   return (
     <div
-      className={`${s.board} ${edit ? s.editable : ''}`}
+      className={`${s.board} ${framed ? s.framed : ''} ${edit ? s.editable : ''}`}
       dir={dir}
       lang={lang}
       data-board={board}
-      style={{ aspectRatio: `${design.widthMm} / ${design.heightMm}`, backgroundImage: design.src ? `url("${design.src}")` : undefined, fontFamily: BOARD_FONTS[design.font] }}
+      data-notes={design.notes}
+      style={{
+        aspectRatio: `${design.widthMm} / ${design.heightMm}`,
+        backgroundImage: design.src ? `url("${design.src}")` : undefined,
+        fontFamily: BOARD_FONTS[design.font],
+        ['--frame' as string]: design.frameColor,
+        ['--name-font' as string]: BOARD_FONTS[design.titleFont],
+      }}
       onPointerDown={edit ? (e) => e.target === e.currentTarget && edit.onBackground() : undefined}
     >
       {heading ? (
@@ -128,7 +136,7 @@ export function BoardCanvas({
               key={n.id}
               className={`${s.note} ${edit?.selected === n.id ? s.selected : ''}`}
               data-note={n.id}
-              style={{ left: `${spot.x}%`, top: `${spot.y}%`, width: `${spot.w}%`, transform: spot.r ? `rotate(${spot.r}deg)` : undefined, ['--c' as string]: design.inks[spot.c] ?? design.inks[0] }}
+              style={{ left: `${spot.x}%`, top: `${spot.y}%`, width: `${spot.w}%`, transform: spot.r && !framed ? `rotate(${spot.r}deg)` : undefined, ['--c' as string]: framed ? design.titleColor : (design.inks[spot.c] ?? design.inks[0]) }}
               onPointerDown={edit ? (e) => edit.onPointerDown(e, n.id) : undefined}
             >
               <NoteBody note={n} />

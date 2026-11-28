@@ -16,6 +16,7 @@ export function BoardPrint({ view, board }: { view: BoardView; board: number }) 
     rtl: view.dir === 'rtl',
     keepOut: view.design.keepOut,
     area: view.design.area,
+    framed: view.design.notes === 'framed',
   });
   return (
     <>
