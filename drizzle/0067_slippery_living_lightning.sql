@@ -1,0 +1,1 @@
+ALTER TABLE "invitations" ADD COLUMN "film_ready_at" timestamp with time zone;

@@ -10,7 +10,7 @@ import { assets, invitations } from '@/server/db/schema';
 import { createDraft } from '@/server/orders/drafts';
 import { createOrder } from '@/server/orders/checkout';
 import { markOrderPaid } from '@/server/orders/payment';
-import { MAX_FILM_TRIES, deleteFilmsOf, syncFilms } from '@/server/film/film';
+import { MAX_FILM_TRIES, deleteFilmsOf, filmMinutesLeft, syncFilms } from '@/server/film/film';
 import { invitationRenderData } from '@/server/invitation/load';
 import { storage } from '@/server/storage';
 import { randomToken } from '@/lib/crypto';
@@ -49,13 +49,13 @@ function fakeRenderer() {
     if (method === 'POST' && u.pathname === '/jobs') {
       const id = `job-${++next}`;
       jobs.set(id, { status: 'queued', request: body });
-      return Response.json({ id, status: 'queued' }, { status: 202 });
+      return Response.json({ id, status: 'queued', eta_seconds: 900 }, { status: 202 });
     }
     const m = /^\/jobs\/([^/]+)(\/video)?$/.exec(u.pathname);
     const job = m ? jobs.get(m[1]!) : undefined;
     if (!job) return Response.json({ error: 'not found' }, { status: 404 });
     if (m![2]) return new Response(Buffer.from(`MP4 for ${JSON.stringify(job.request)}`), { headers: { 'Content-Type': 'video/mp4' } });
-    return Response.json({ id: m![1], status: job.status });
+    return Response.json({ id: m![1], status: job.status, ...(job.status === 'rendering' ? { eta_seconds: 250 } : {}) });
   }) as typeof fetch;
   return { impl, calls, jobs };
 }
@@ -71,13 +71,16 @@ describe("the couple's opening film", () => {
     let inv = await reload(id);
     expect(inv.filmJobId).toBe('job-1');
     const posts = r.calls.filter((c) => c.method === 'POST');
-    expect(posts).toEqual([{ method: 'POST', path: '/jobs', body: { names: 'Aza & Raghad', initials: 'A | R', date: day.split('-').reverse().join('.') }, key: 'test-render-key' }]);
+    expect(posts).toEqual([{ method: 'POST', path: '/jobs', body: { names: 'Aza & Raghad', initials: 'A | R', date: day.split('-').reverse().join('.'), film: filmShop.theme.key }, key: 'test-render-key' }]);
+    // The receipt can say about how long: the renderer's estimate, counting the films ahead.
+    expect(filmMinutesLeft(inv)).toBe(15);
     // Designs without a film are never sent.
     expect((await reload(plain)).filmJobId).toBeNull();
 
     // Still being made: nothing changes, and no second job.
     r.jobs.get('job-1')!.status = 'rendering';
     await syncFilms(db(), r.impl);
+    expect(filmMinutesLeft(await reload(id))).toBe(5);
     expect((await reload(id)).filmJobId).toBe('job-1');
     expect(r.calls.filter((c) => c.method === 'POST')).toHaveLength(1);
     expect((await invitationRenderData(db(), await reload(id), 'live')).props.film).toBeNull();
@@ -87,6 +90,7 @@ describe("the couple's opening film", () => {
     await syncFilms(db(), r.impl);
     inv = await reload(id);
     expect(inv.filmJobId).toBeNull();
+    expect(inv.filmReadyAt).toBeNull();
     expect(inv.filmAssetId).not.toBeNull();
     const [asset] = await db().select().from(assets).where(eq(assets.id, inv.filmAssetId!));
     expect(asset!.storageKey).toMatch(/^videos\/.+\.mp4$/);

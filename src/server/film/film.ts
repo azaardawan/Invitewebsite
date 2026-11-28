@@ -2,7 +2,7 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { DbOrTx } from '@/server/db/client';
-import { assets, invitations, themeVersions } from '@/server/db/schema';
+import { assets, invitations, themes, themeVersions } from '@/server/db/schema';
 import { env } from '@/server/env';
 import { publicMediaUrl, storage } from '@/server/storage';
 import { sha256Buffer } from '@/lib/crypto';
@@ -66,6 +66,15 @@ export function filmStatus(inv: Pick<InvitationRow, 'fieldValues' | 'filmAssetId
 }
 
 /**
+ * About how many minutes until the film being made is ready (the receipt says so, owner 2026-11-28): from the
+ * renderer's estimate, which counts the films ahead of it; null while it has none (not asked for yet).
+ */
+export function filmMinutesLeft(inv: Pick<InvitationRow, 'filmReadyAt'>, now = new Date()): number | null {
+  if (!inv.filmReadyAt) return null;
+  return Math.max(1, Math.ceil((inv.filmReadyAt.getTime() - now.getTime()) / 60_000));
+}
+
+/**
  * The film for the online invitation: its address and the picture of its last frame (null while there is none), or
  * null while there is no film.
  */
@@ -101,9 +110,10 @@ export async function syncFilms(db: DbOrTx, fetchImpl: Fetch = fetch): Promise<{
 
   // Paid invitations of designs with a film (as stored with the invitation's exact design version).
   const rows = await db
-    .select({ inv: invitations })
+    .select({ inv: invitations, design: themes.key })
     .from(invitations)
     .innerJoin(themeVersions, eq(themeVersions.id, invitations.themeVersionId))
+    .innerJoin(themes, eq(themes.id, themeVersions.themeId))
     .where(and(sql`(${themeVersions.manifest} ->> 'film') = 'true'`, inArray(invitations.status, ['PAID', 'PUBLISHED'])));
 
   const call = async (path: string, init: RequestInit = {}) =>
@@ -115,15 +125,21 @@ export async function syncFilms(db: DbOrTx, fetchImpl: Fetch = fetch): Promise<{
 
   let newJobs = 0;
   let posters = 0;
-  for (const { inv } of rows) {
+  const readyAt = (job: { eta_seconds?: unknown } | null) =>
+    typeof job?.eta_seconds === 'number' && job.eta_seconds >= 0 ? new Date(Date.now() + job.eta_seconds * 1000) : null;
+  for (const { inv, design } of rows) {
     const inputs = filmInputs(inv.fieldValues as Record<string, unknown>);
     const want = inputs ? filmKey(inputs) : null;
     try {
       if (inv.filmJobId) {
         // A film is being made: check on it.
         const res = await call(`/jobs/${encodeURIComponent(inv.filmJobId)}`);
-        const job = res.ok ? ((await res.json()) as { status: string; error?: unknown }) : null;
-        if (job?.status === 'queued' || job?.status === 'rendering') continue;
+        const job = res.ok ? ((await res.json()) as { status: string; error?: unknown; eta_seconds?: number }) : null;
+        if (job?.status === 'queued' || job?.status === 'rendering') {
+          const at = readyAt(job);
+          if (at) await db.update(invitations).set({ filmReadyAt: at }).where(and(eq(invitations.id, inv.id), eq(invitations.filmJobId, inv.filmJobId)));
+          continue;
+        }
         if (job?.status === 'done') {
           const video = await call(`/jobs/${encodeURIComponent(inv.filmJobId)}/video`);
           if (!video.ok) throw new Error(`video download: HTTP ${video.status}`);
@@ -137,7 +153,7 @@ export async function syncFilms(db: DbOrTx, fetchImpl: Fetch = fetch): Promise<{
         await db
           .update(invitations)
           // `film_job_for` stays: it says which names the failures counted in `film_tries` were for.
-          .set({ filmJobId: null, filmTries: inv.filmTries + 1 })
+          .set({ filmJobId: null, filmReadyAt: null, filmTries: inv.filmTries + 1 })
           .where(and(eq(invitations.id, inv.id), eq(invitations.filmJobId, inv.filmJobId)));
         result.failed++;
         log('error', 'failed', { invitationId: inv.id, status: res.status, job });
@@ -155,13 +171,14 @@ export async function syncFilms(db: DbOrTx, fetchImpl: Fetch = fetch): Promise<{
       // New names: three fresh tries (the stored count belongs to the names that failed).
       if (inv.filmTries >= MAX_FILM_TRIES && inv.filmJobFor === want) continue;
       if (newJobs >= MAX_NEW_JOBS) continue;
-      const res = await call('/jobs', { method: 'POST', body: JSON.stringify(inputs) });
+      // Each design has its own film; the renderer knows them by the design's key.
+      const res = await call('/jobs', { method: 'POST', body: JSON.stringify({ ...inputs, film: design }) });
       if (res.status === 429) break; // the renderer's queue is full: the next round tries again
       if (!res.ok) throw new Error(`job request: HTTP ${res.status} ${(await res.text()).slice(0, 300)}`);
-      const job = (await res.json()) as { id: string };
+      const job = (await res.json()) as { id: string; eta_seconds?: number };
       await db
         .update(invitations)
-        .set({ filmJobId: job.id, filmJobFor: want, ...(inv.filmJobFor !== want ? { filmTries: 0 } : {}) })
+        .set({ filmJobId: job.id, filmJobFor: want, filmReadyAt: readyAt(job), ...(inv.filmJobFor !== want ? { filmTries: 0 } : {}) })
         .where(eq(invitations.id, inv.id));
       newJobs++;
       result.started++;
@@ -188,7 +205,7 @@ async function storeFilm(db: DbOrTx, inv: InvitationRow, data: Buffer) {
   });
   const [row] = await db
     .update(invitations)
-    .set({ filmAssetId: asset!.id, filmPosterAssetId: poster, filmFor: inv.filmJobFor, filmJobId: null, filmJobFor: null, filmTries: 0 })
+    .set({ filmAssetId: asset!.id, filmPosterAssetId: poster, filmFor: inv.filmJobFor, filmJobId: null, filmJobFor: null, filmTries: 0, filmReadyAt: null })
     .where(and(eq(invitations.id, inv.id), eq(invitations.filmJobId, inv.filmJobId!)))
     .returning({ id: invitations.id });
   if (!row) {
