@@ -1,0 +1,1 @@
+ALTER TABLE "invitations" ADD COLUMN "date_language" text DEFAULT 'invitation' NOT NULL;

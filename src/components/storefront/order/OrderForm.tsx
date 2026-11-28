@@ -27,6 +27,8 @@ export type OrderFormExtras = {
   bottle?: { current: string; sizes: readonly string[] };
   /** Date of birth: how it is written; `examples` is `${style}:${digits}` → the date written that way. */
   birthDate?: { style: string; digits: string; examples: Record<string, string>; showDigits: boolean };
+  /** The language of the event's date: the invitation's or English; `examples` per invitation language. */
+  dateLanguage?: { current: 'invitation' | 'en' | 'cards'; examples: Record<string, { invitation: string; en: string }>; printed: boolean };
   /**
    * The design's changeable lines (manifest `wording`): Arabic by default, the design's version in the
    * invitation's language when it has one, or the customer's own words. `current` = what is stored (absent = Arabic).
@@ -261,6 +263,8 @@ export function OrderForm({
         </div>
       ) : null}
 
+      {extras.dateLanguage && lang !== 'en' ? <DateLanguage extra={extras.dateLanguage} lang={lang} values={values} /> : null}
+
       {extras.birthDate ? <BirthDateFormat extra={extras.birthDate} values={values} label={(k) => t(`birthDateFormat.${k}` as 'birthDateFormat.heading')} /> : null}
 
       {extras.bottle ? (
@@ -459,6 +463,40 @@ export function OrderForm({
         {pending ? t('saving') : submitLabel}
       </button>
     </form>
+  );
+}
+
+/** The language the event's date is written in (owner, 2026-11-28): each choice shown on the customer's date. */
+function DateLanguage({ extra, lang, values }: { extra: NonNullable<OrderFormExtras['dateLanguage']>; lang: Locale; values: Record<string, string> }) {
+  const t = useTranslations('store');
+  const initial = values.dateLanguage || extra.current;
+  const example = extra.examples[lang] ?? extra.examples.ar!;
+  return (
+    <fieldset className="flex flex-col gap-3" data-date-language="">
+      <legend className="text-[15px] font-medium text-heading">{t('dateLanguage.heading')}</legend>
+      <p className="text-sm text-muted">{t('dateLanguage.help')}</p>
+      <div className="flex flex-col gap-2">
+        {(extra.printed ? (['invitation', 'en', 'cards'] as const) : (['invitation', 'en'] as const)).map((choice) => (
+          <label
+            key={choice}
+            className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-surface px-4 py-3 has-[:checked]:border-accent has-[:checked]:ring-2 has-[:checked]:ring-accent/20"
+          >
+            <input type="radio" name="dateLanguage" value={choice} defaultChecked={initial === choice} className="mt-1" />
+            <span className="flex flex-col gap-0.5">
+              <span className="text-sm font-medium">{t(`dateLanguage.${choice}`)}</span>
+              {choice === 'cards' ? (
+                // The invitation keeps its own language; the printed cards show the English.
+                <span className="text-sm text-muted">{t('dateLanguage.cardsNote')}</span>
+              ) : (
+                <span className="text-sm text-muted" dir={choice === 'en' ? 'ltr' : 'rtl'}>
+                  {example[choice]}
+                </span>
+              )}
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 

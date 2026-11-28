@@ -66,3 +66,21 @@ def shape_to_svg(text: str, out_path: str, font_path: str) -> dict:
             fh.write(f'  <path d="{d}"/>\n')
         fh.write("</svg>\n")
     return {"svg": os.path.abspath(out_path), "width_em": vb[2] / upem, "height_em": vb[3] / upem}
+
+
+# Arabic lettering is much taller for its width than the Latin it replaces (Amiri's tall letters and dots): a name
+# set only by its width stood 0.13-0.16 m tall where an English name stands 0.09 m, and ran into the lines above and
+# below it (owner, 2026-11-28). Its height is held to this share of the text size as well.
+MAX_HEIGHT_EM = 0.85
+
+
+def shaped_width(info: dict, size: float, scale: float, max_width: float = 0.0) -> float:
+    """The width (m) to press shaped text in at: `scale` times its natural width at `size`, no wider than
+    `max_width` (when set) and no taller than MAX_HEIGHT_EM of `size`."""
+    width = info["width_em"] * size * scale
+    if max_width and width > max_width:
+        width = max_width
+    ratio = (info.get("height_em") or 0.0) / info["width_em"] if info.get("width_em") else 0.0
+    if ratio and width * ratio > size * MAX_HEIGHT_EM:
+        width = size * MAX_HEIGHT_EM / ratio
+    return width

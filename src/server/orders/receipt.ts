@@ -1,6 +1,6 @@
 import 'server-only';
 import { invitationCardDetails } from '@/server/documents/data';
-import { filmStatus } from '@/server/film/film';
+import { filmMinutesLeft, filmStatus } from '@/server/film/film';
 import { manifestByCodeRef } from '@/theme-registry';
 import { cardBackPortrait } from '@/theme-sdk/manifest';
 import { selfEditState } from '@/server/invitation/customer-edit';
@@ -71,6 +71,8 @@ export async function getReceipt(db: DbOrTx, token: string, now = new Date()) {
        * about to be, about ten minutes), `late` (it failed three times; the team sees it in the logs). Null without a film.
        */
       film: manifest?.film ? filmStatus(row.invitation) : null,
+      /** While the film is being made: about how many minutes are left, as the renderer estimates (null: no estimate yet). */
+      filmMinutes: manifest?.film && filmStatus(row.invitation) === 'making' ? filmMinutesLeft(row.invitation) : null,
       /** The design's own note for its customers (manifest `pageTexts.notice`), in every language it has. */
       notice: manifest?.pageTexts?.notice ?? null,
       /** Each shaped card's name in the design's languages (the A5 card has none). */

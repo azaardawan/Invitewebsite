@@ -10,7 +10,7 @@ import { attendanceCounts } from '@/server/guests/attendance';
 import { listPhotos } from '@/server/photos/photos';
 import { customSong } from '@/server/music/custom';
 import { customerVideos, videoPlaces } from '@/server/video/video';
-import { filmSrc } from '@/server/film/film';
+import { filmMedia } from '@/server/film/film';
 import { pageText, type ThemeManifest } from '@/theme-sdk/manifest';
 import type { SignatureStrokes } from '@/lib/signature-strokes';
 
@@ -56,6 +56,8 @@ export async function invitationRenderData(db: DbOrTx, inv: InvitationRow, mode:
       eventKind: inv.eventKind,
       eventName: inv.eventName,
       birthDateFormat: { style: inv.birthDateStyle, digits: inv.birthDateDigits },
+      // English on the printed cards only leaves the online invitation in its own language.
+      dateLanguage: inv.dateLanguage === 'en' ? 'en' : 'invitation',
       wordingLines: (version!.manifest as ThemeManifest).wording ?? [],
       wording: inv.wording,
       switchDefs: (version!.manifest as ThemeManifest).switches ?? [],
@@ -66,7 +68,7 @@ export async function invitationRenderData(db: DbOrTx, inv: InvitationRow, mode:
       videos,
       videoPlaces: places,
       openLabel: pageText(version!.manifest as ThemeManifest, 'open', inv.locale),
-      filmSrc: mode === 'live' ? await filmSrc(db, inv) : null,
+      film: mode === 'live' ? await filmMedia(db, inv) : null,
     }),
   };
 }

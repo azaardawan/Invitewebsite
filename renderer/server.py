@@ -24,8 +24,10 @@ Environment (all optional):
     BLENDER_EXTRA_ARGS      extra Blender CLI args (default "--gpu-backend opengl")
     USE_XVFB                1 = run Blender inside xvfb-run for EEVEE's OpenGL context (default 1)
     RENDER_TIMEOUT          seconds before one render is killed (default 2700)
-    MAX_CONCURRENT_RENDERS  renders running at once (default 1; each one uses every CPU core)
-    MAX_QUEUED_JOBS         jobs allowed to wait; more get 429 (default 20)
+    MAX_CONCURRENT_RENDERS  renders running at once (default 1); the CPU cores are shared out between them
+    THREADS_PER_RENDER      CPU threads each render may use (default: the cores / MAX_CONCURRENT_RENDERS)
+    MAX_QUEUED_JOBS         jobs allowed to wait; more get 429 (default 60)
+    EXPECTED_RENDER_SECONDS first guess at one film's render time, for `eta_seconds` (default 480)
     RESULT_TTL              seconds a finished video is kept for download (default 3600)
     KEEP_AWAKE_AFTER_DONE   seconds to keep the service awake after the last render (default 900)
     HEARTBEAT_URL           URL fetched every minute while working, so a sleeping-enabled
@@ -65,12 +67,33 @@ from shape_text import FONT_FILE as ARABIC_FONT, has_arabic, shape_to_svg
 APP_DIR = Path(os.environ.get("APP_DIR", "/app"))
 TEMPLATE = APP_DIR / "master_template.blend"
 SCRIPT = APP_DIR / "render_invite.py"
+
+
+def _films() -> Dict[str, Tuple[Path, Path]]:
+    """
+    The opening films this renderer can make, by design key: each a Blender template and the script that writes the
+    couple's texts into it. Golden Stitch's live at the top of APP_DIR; every other design's in films/<key>/
+    (template.blend, render.py), so a new design is a new folder, built in the image like Golden Stitch's.
+    """
+    films = {"golden-stitch": (TEMPLATE, SCRIPT)}
+    root = APP_DIR / "films"
+    if root.is_dir():
+        for d in sorted(root.iterdir()):
+            if d.is_dir() and _FILM_KEY.fullmatch(d.name):
+                films[d.name] = (d / "template.blend", d / "render.py")
+    return films
 BLENDER_BIN = os.environ.get("BLENDER_BIN", "blender")
 BLENDER_EXTRA_ARGS = shlex.split(os.environ.get("BLENDER_EXTRA_ARGS", "--gpu-backend opengl"))
 USE_XVFB = os.environ.get("USE_XVFB", "1") not in ("0", "false", "False", "")
 RENDER_TIMEOUT = int(os.environ.get("RENDER_TIMEOUT", "2700"))
 MAX_CONCURRENT = max(1, int(os.environ.get("MAX_CONCURRENT_RENDERS", "1")))
-MAX_QUEUED = max(1, int(os.environ.get("MAX_QUEUED_JOBS", "20")))
+MAX_QUEUED = max(1, int(os.environ.get("MAX_QUEUED_JOBS", "60")))
+# Renders running at once share the CPU instead of each trying to use all of it (Blender's threads and the
+# software OpenGL's), which only makes them all slower.
+CPUS = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else (os.cpu_count() or 1)
+THREADS_PER_RENDER = max(1, int(os.environ.get("THREADS_PER_RENDER", "0")) or CPUS // MAX_CONCURRENT)
+# A first guess at how long one film takes, until this process has timed a few itself.
+EXPECTED_RENDER_SECONDS = float(os.environ.get("EXPECTED_RENDER_SECONDS", "480"))
 RESULT_TTL = int(os.environ.get("RESULT_TTL", "3600"))
 KEEP_AWAKE_AFTER_DONE = int(os.environ.get("KEEP_AWAKE_AFTER_DONE", "900"))
 API_KEY = os.environ.get("RENDER_API_KEY", "")
@@ -98,12 +121,16 @@ _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 _VENUE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,80}\.svg$")
 _MUSIC = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_. -]{0,100}\.(mp3|m4a|aac|wav|ogg|flac)$", re.I)
 _PROGRESS = re.compile(r"^\[progress\] (\d+) (\d+)")
+_FILM_KEY = re.compile(r"^[a-z0-9][a-z0-9-]{0,60}$")
+
+FILMS = _films()
 
 
 # --------------------------------------------------------------------------------------
 # Request model
 # --------------------------------------------------------------------------------------
 class RenderRequest(BaseModel):
+    film: str = Field("golden-stitch", examples=["golden-stitch"])
     initials: str = Field(..., min_length=1, max_length=20, examples=["Y | M"])
     names: str = Field(..., min_length=1, max_length=80, examples=["Yuval & Mevorah"])
     date: str = Field(..., min_length=1, max_length=24, examples=["01.06.2027"])
@@ -117,6 +144,14 @@ class RenderRequest(BaseModel):
         v = " ".join(v.split())
         if not v or _CONTROL.search(v):
             raise ValueError("must be non-empty text without control characters")
+        return v
+
+    @field_validator("film")
+    @classmethod
+    def _check_film(cls, v: str) -> str:
+        v = (v or "golden-stitch").strip()
+        if not _FILM_KEY.fullmatch(v) or v not in FILMS:
+            raise ValueError(f"this renderer has no film '{v}' (it has: {', '.join(sorted(FILMS))})")
         return v
 
     @field_validator("venue")
@@ -195,6 +230,8 @@ class Job:
         }
         if self.status == "queued":
             body["queue_position"] = queue_position(self)
+        if self.status in ("queued", "rendering"):
+            body["eta_seconds"] = eta_seconds(self)
         if self.started:
             body["render_seconds"] = round((self.finished or time.time()) - self.started, 1)
         if self.status == "done":
@@ -214,6 +251,47 @@ _last_activity = time.time()
 def queue_position(job: Job) -> int:
     waiting = sorted((j for j in JOBS.values() if j.status == "queued"), key=lambda j: j.created)
     return next((i + 1 for i, j in enumerate(waiting) if j is job), 0)
+
+
+_timings: "collections.deque[float]" = collections.deque(maxlen=8)
+
+
+def typical_render() -> float:
+    """How long a film takes here: the median of the last few, or the first guess."""
+    if not _timings:
+        return EXPECTED_RENDER_SECONDS
+    return sorted(_timings)[len(_timings) // 2]
+
+
+def remaining(job: Job, now: float) -> float:
+    """Seconds left for a film being made: from its progress once it has some, else from the typical time."""
+    typical = typical_render()
+    elapsed = now - (job.started or now)
+    if job.frames_total and job.frames_done >= max(3, job.frames_total // 20):
+        left = elapsed / job.frames_done * (job.frames_total - job.frames_done)
+    else:
+        left = typical - elapsed
+    return max(30.0, left + 20)  # + the MP4's finishing touches
+
+
+def eta_seconds(job: Job) -> int:
+    """
+    When this film should be ready, in seconds from now: the films being made finish, then the waiting ones go to
+    whichever render slot frees first, in the order they came.
+    """
+    now = time.time()
+    typical = typical_render() + 20
+    slots = sorted(remaining(j, now) for j in JOBS.values() if j.status == "rendering")
+    if job.status == "rendering":
+        return int(remaining(job, now))
+    slots += [0.0] * max(0, MAX_CONCURRENT - len(slots))
+    for j in sorted((j for j in JOBS.values() if j.status == "queued"), key=lambda j: j.created):
+        slots.sort()
+        start = slots[0]
+        slots[0] = start + typical
+        if j is job:
+            return int(start + typical)
+    return int(typical)
 
 
 def busy() -> bool:
@@ -236,8 +314,9 @@ def build_command(job: Job) -> list:
     cmd = []
     if USE_XVFB and shutil.which("xvfb-run"):
         cmd += ["xvfb-run", "-a", "-s", "-screen 0 1280x1024x24"]
-    cmd += [blender_path(), "-b", str(TEMPLATE), *BLENDER_EXTRA_ARGS,
-            "--python-exit-code", "1", "-P", str(SCRIPT), "--",
+    template, script = FILMS[req.film]
+    cmd += [blender_path(), "-b", str(template), *BLENDER_EXTRA_ARGS, "-t", str(THREADS_PER_RENDER),
+            "--python-exit-code", "1", "-P", str(script), "--",
             # "--flag=value" keeps values that start with "-" from being read as flags
             f"--initials={req.initials}", f"--names={req.names}", f"--date={req.date}",
             f"--venue={req.venue}", f"--out={job.video}"]
@@ -341,7 +420,7 @@ async def render_job(job: Job) -> None:
     proc = await asyncio.create_subprocess_exec(
         *build_command(job), cwd=str(job.work), start_new_session=True,
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
-        env={**os.environ, "ASSET_DIR": str(APP_DIR)})
+        env={**os.environ, "ASSET_DIR": str(APP_DIR), "LP_NUM_THREADS": str(THREADS_PER_RENDER)})
 
     async def pump():
         async for raw in proc.stdout:
@@ -380,6 +459,7 @@ async def render_job(job: Job) -> None:
     else:
         await faststart(job.video, job.work)
         job.status = "done"
+        _timings.append(elapsed)
         log.info("job %s done in %ss (%.1f MB)", job.id, elapsed, job.video.stat().st_size / 1e6)
     job.finished = time.time()
     _last_activity = job.finished
@@ -428,9 +508,9 @@ async def lifespan(_app: FastAPI):
     QUEUE = asyncio.Queue()
     tasks = [asyncio.create_task(worker(i)) for i in range(MAX_CONCURRENT)]
     tasks.append(asyncio.create_task(housekeeping()))
-    log.info("blender=%s template=%s xvfb=%s workers=%s heartbeat=%s", blender_path(),
-             TEMPLATE.is_file(), USE_XVFB and bool(shutil.which("xvfb-run")), MAX_CONCURRENT,
-             HEARTBEAT_URL)
+    log.info("blender=%s films=%s xvfb=%s workers=%s threads_each=%s heartbeat=%s", blender_path(),
+             {k: t.is_file() and sc.is_file() for k, (t, sc) in FILMS.items()},
+             USE_XVFB and bool(shutil.which("xvfb-run")), MAX_CONCURRENT, THREADS_PER_RENDER, HEARTBEAT_URL)
     yield
     for t in tasks:
         t.cancel()
@@ -470,7 +550,7 @@ def submit(req: RenderRequest) -> Tuple[Job, bool]:
     """Return (job, created). Reuses a running or finished job with the same inputs."""
     if blender_path() is None:
         raise ApiError(500, f"Blender executable '{BLENDER_BIN}' was not found")
-    missing = [p.name for p in (TEMPLATE, SCRIPT) if not p.is_file()]
+    missing = [str(p.relative_to(APP_DIR)) for p in FILMS[req.film] if not p.is_file()]
     if missing:
         raise ApiError(500, "Renderer files are missing from the image", missing_files=missing)
     existing = BY_KEY.get(req.cache_key())
@@ -491,7 +571,7 @@ def submit(req: RenderRequest) -> Tuple[Job, bool]:
 # --------------------------------------------------------------------------------------
 @app.get("/health")
 async def health():
-    missing = [p.name for p in (TEMPLATE, SCRIPT) if not p.is_file()]
+    missing = [str(p.relative_to(APP_DIR)) for pair in FILMS.values() for p in pair if not p.is_file()]
     ok = blender_path() is not None and not missing
     counts = collections.Counter(j.status for j in JOBS.values())
     return JSONResponse(status_code=200 if ok else 503, content={
@@ -499,7 +579,10 @@ async def health():
         "blender": blender_path(),
         "missing_files": missing,
         "jobs": dict(counts),
+        "films": sorted(FILMS),
         "max_concurrent_renders": MAX_CONCURRENT,
+        "threads_per_render": THREADS_PER_RENDER,
+        "typical_render_seconds": round(typical_render()),
         "render_res": os.environ.get("RENDER_RES", "720x1280"),
     })
 
