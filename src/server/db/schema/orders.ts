@@ -115,10 +115,10 @@ export const invitations = pgTable(
     birthDateStyle: text('birth_date_style', { enum: ['long', 'numeric', 'hijri', 'both'] }).notNull().default('long'),
     birthDateDigits: text('birth_date_digits', { enum: ['arab', 'latn'] }).notNull().default('arab'),
     /**
-     * The language the event's date and time are written in (owner, 2026-11-28): the invitation's own (`invitation`)
-     * or English (`en`), on the online invitation and the printed cards alike. Changeable later (receipt → edit).
+     * The language the event's date and time are written in (owner, 2026-11-28): the invitation's own (`invitation`),
+     * English everywhere (`en`), or English on the printed cards and files only (`cards`). Changeable later (receipt → edit).
      */
-    dateLanguage: text('date_language', { enum: ['invitation', 'en'] }).notNull().default('invitation'),
+    dateLanguage: text('date_language', { enum: ['invitation', 'en', 'cards'] }).notNull().default('invitation'),
     cardOptions: jsonb('card_options').$type<CardOptions>().notNull().default({}),
     /** The design's changeable lines (manifest `wording`) the customer changed, by key; absent = the Arabic default. */
     wording: jsonb('wording').$type<Record<string, string>>().notNull().default({}),

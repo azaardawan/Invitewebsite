@@ -97,7 +97,8 @@ export async function printData(db: DbOrTx, inv: InvitationRow, kind: RenderKind
     eventKind: inv.eventKind,
     eventName: inv.eventName,
     birthDateFormat: { style: inv.birthDateStyle, digits: inv.birthDateDigits },
-    dateLanguage: inv.dateLanguage,
+    // Printed cards and files: English when chosen everywhere or for the cards only.
+    dateLanguage: inv.dateLanguage === 'invitation' ? 'invitation' : 'en',
     wordingLines: (version!.manifest as ThemeManifest | null)?.wording ?? manifest?.wording ?? [],
     wording: inv.wording,
     switchDefs: (version!.manifest as ThemeManifest | null)?.switches ?? manifest?.switches ?? [],

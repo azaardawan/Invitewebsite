@@ -1777,7 +1777,9 @@
       "heading": "Date language",
       "help": "How the date and time are written on your invitation and cards. You can change it later.",
       "invitation": "In the invitation's language",
-      "en": "In English"
+      "en": "In English",
+      "cards": "English on the printed cards only",
+      "cardsNote": "The online invitation keeps its own language."
     },
     "bottleSize": {
       "heading": "Water bottle size",

@@ -32,6 +32,12 @@ describe('the language the date is written in (owner, 2026-11-28)', () => {
     expect(props.event.date).toMatchObject({ weekday: 'Saturday', month: 'July', year: '2027' });
     expect(props.locale).toBe('ar');
 
+    // English on the printed cards only: the online invitation keeps Arabic.
+    await updateDraft(db(), d.previewToken, { values, locale: 'ar', extras: { dateLanguage: 'cards' } }, new Date(), visitor);
+    ({ inv, props } = await load());
+    expect(inv.dateLanguage).toBe('cards');
+    expect(props.event.date?.weekday).toBe('السبت');
+
     // Anything else is refused.
     await expect(updateDraft(db(), d.previewToken, { values, locale: 'ar', extras: { dateLanguage: 'fr' } }, new Date(), visitor)).rejects.toMatchObject({
       fieldErrors: { dateLanguage: 'invalid' },

@@ -28,7 +28,7 @@ export type OrderFormExtras = {
   /** Date of birth: how it is written; `examples` is `${style}:${digits}` → the date written that way. */
   birthDate?: { style: string; digits: string; examples: Record<string, string>; showDigits: boolean };
   /** The language of the event's date: the invitation's or English; `examples` per invitation language. */
-  dateLanguage?: { current: 'invitation' | 'en'; examples: Record<string, { invitation: string; en: string }> };
+  dateLanguage?: { current: 'invitation' | 'en' | 'cards'; examples: Record<string, { invitation: string; en: string }>; printed: boolean };
   /**
    * The design's changeable lines (manifest `wording`): Arabic by default, the design's version in the
    * invitation's language when it has one, or the customer's own words. `current` = what is stored (absent = Arabic).
@@ -475,18 +475,23 @@ function DateLanguage({ extra, lang, values }: { extra: NonNullable<OrderFormExt
     <fieldset className="flex flex-col gap-3" data-date-language="">
       <legend className="text-[15px] font-medium text-heading">{t('dateLanguage.heading')}</legend>
       <p className="text-sm text-muted">{t('dateLanguage.help')}</p>
-      <div className="grid gap-2 sm:grid-cols-2">
-        {(['invitation', 'en'] as const).map((choice) => (
+      <div className="flex flex-col gap-2">
+        {(extra.printed ? (['invitation', 'en', 'cards'] as const) : (['invitation', 'en'] as const)).map((choice) => (
           <label
             key={choice}
             className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-surface px-4 py-3 has-[:checked]:border-accent has-[:checked]:ring-2 has-[:checked]:ring-accent/20"
           >
             <input type="radio" name="dateLanguage" value={choice} defaultChecked={initial === choice} className="mt-1" />
             <span className="flex flex-col gap-0.5">
-              <span className="text-sm font-medium">{choice === 'en' ? t('dateLanguage.en') : t('dateLanguage.invitation')}</span>
-              <span className="text-sm text-muted" dir={choice === 'en' ? 'ltr' : 'rtl'}>
-                {example[choice]}
-              </span>
+              <span className="text-sm font-medium">{t(`dateLanguage.${choice}`)}</span>
+              {choice === 'cards' ? (
+                // The invitation keeps its own language; the printed cards show the English.
+                <span className="text-sm text-muted">{t('dateLanguage.cardsNote')}</span>
+              ) : (
+                <span className="text-sm text-muted" dir={choice === 'en' ? 'ltr' : 'rtl'}>
+                  {example[choice]}
+                </span>
+              )}
             </span>
           </label>
         ))}

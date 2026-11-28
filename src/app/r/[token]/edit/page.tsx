@@ -182,7 +182,7 @@ export default async function CustomerEditPage({ params, searchParams }: PagePro
             extras={{
               ...(inv!.featureKeys.includes('signature') ? { signature: { current: await signatureUrls(db(), inv!) } } : {}),
               // The date in the invitation's language or in English (owner, 2026-11-28).
-              ...(inv!.fieldKeys.includes('event_date') ? { dateLanguage: dateLanguageExtra({ current: inv!.dateLanguage, date: inv!.fieldValues.event_date ?? null, time: inv!.fieldValues.event_time ?? null }) } : {}),
+              ...(inv!.fieldKeys.includes('event_date') ? { dateLanguage: dateLanguageExtra({ current: inv!.dateLanguage, date: inv!.fieldValues.event_date ?? null, time: inv!.fieldValues.event_time ?? null }, inv!.featureKeys.includes('print_card')) } : {}),
               // A wedding or an engagement: held as a Nishani, a henna night or in their own words (owner, 2026-11-26).
               ...((EVENT_KIND_SECTIONS as readonly string[]).includes(occasion ?? '') && showsEventWording(design?.key, design?.version) ? { event: { own: occasion, current: inv!.eventKind ?? '', name: inv!.eventName ?? '', max: EVENT_NAME_MAX } } : {}),
             }}
