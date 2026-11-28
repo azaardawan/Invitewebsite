@@ -34,6 +34,7 @@ export const CARD_BACK_LIMITS = { title: 40, message: 300 } as const;
  *   and/or the design's shaped cards the package sells (manifest `print.shapes`); at least one;
  * - `bottleSize` (bottle_label): the bottle the label wraps (src/catalog/products.ts);
  * - `birthDateStyle` / `birthDateDigits` (packages with the date of birth): how the date is written;
+ * - `dateLanguage` (packages with the event's date): written in the invitation's language or in English;
  * - `wording` (designs with changeable lines, manifest `wording`): per line `ar` (the Arabic), `lang` (the
  *   design's version in the invitation's language) or `custom` with the customer's own text. What equals the
  *   language's default is not stored, so the default follows a later change of language. A line with
@@ -53,6 +54,7 @@ export type OrderExtras = {
   bottleSize?: string;
   birthDateStyle?: string;
   birthDateDigits?: string;
+  dateLanguage?: string;
   wording?: Record<string, { choice: string; text: string }>;
   switches?: Record<string, boolean>;
   /** The event a wedding or engagement is held as ('' = the section's own), and the customer's own words. */
@@ -127,6 +129,7 @@ export async function extrasUpdate(
       | 'bottleSize'
       | 'birthDateStyle'
       | 'birthDateDigits'
+      | 'dateLanguage'
       | 'wording'
       | 'switches'
       | 'guestPhotosCap'
@@ -284,6 +287,11 @@ export async function extrasUpdate(
       if ((BIRTH_DATE_DIGITS as readonly string[]).includes(digits)) set.birthDateDigits = digits as InvitationRow['birthDateDigits'];
       else errors.birthDateStyle = 'invalid';
     }
+  }
+
+  if (extras.dateLanguage !== undefined && inv.fieldKeys?.includes('event_date')) {
+    if (extras.dateLanguage === 'invitation' || extras.dateLanguage === 'en') set.dateLanguage = extras.dateLanguage;
+    else errors.dateLanguage = 'invalid';
   }
 
   if (extras.wording && inv.wordingLines?.length) {

@@ -114,6 +114,11 @@ export const invitations = pgTable(
     /** Newborn: how the customer wants the date of birth written (src/lib/birth-date-format.ts). */
     birthDateStyle: text('birth_date_style', { enum: ['long', 'numeric', 'hijri', 'both'] }).notNull().default('long'),
     birthDateDigits: text('birth_date_digits', { enum: ['arab', 'latn'] }).notNull().default('arab'),
+    /**
+     * The language the event's date and time are written in (owner, 2026-11-28): the invitation's own (`invitation`)
+     * or English (`en`), on the online invitation and the printed cards alike. Changeable later (receipt → edit).
+     */
+    dateLanguage: text('date_language', { enum: ['invitation', 'en'] }).notNull().default('invitation'),
     cardOptions: jsonb('card_options').$type<CardOptions>().notNull().default({}),
     /** The design's changeable lines (manifest `wording`) the customer changed, by key; absent = the Arabic default. */
     wording: jsonb('wording').$type<Record<string, string>>().notNull().default({}),
@@ -158,6 +163,8 @@ export const invitations = pgTable(
     filmJobId: text('film_job_id'),
     filmJobFor: text('film_job_for'),
     filmTries: integer('film_tries').notNull().default(0),
+    /** When the film being made should be ready, as the renderer last estimated it (the receipt shows it). */
+    filmReadyAt: timestamp('film_ready_at', { withTimezone: true }),
     /**
      * The owner's own changes to any text on this invitation (Admin → the invitation → «Change any text», owner
      * 2026-11-26): each text exactly as shown, and what to show instead. Applied on the online invitation and the

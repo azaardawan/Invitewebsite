@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { eventStartIso, formatEventDate, formatEventTime, safeMapUrl } from '@/lib/invitation-format';
-import { buildThemeProps, invitationMessages, sampleValues } from '@/server/invitation/theme-props';
+import { buildThemeProps, eventDateTime, invitationMessages, sampleValues } from '@/server/invitation/theme-props';
 
 describe('map links', () => {
   it('accepts https links from known map providers only', () => {
@@ -36,6 +36,15 @@ describe('event dates', () => {
     expect(d.year).toBe('٢٠٢٦');
     expect(d.month).toBe(names.months.m11);
     expect(formatEventTime('19:30', null, names)).toBe(`٧:٣٠ ${names.pm}`);
+  });
+
+  it('writes the date in English on an Arabic or Kurdish invitation when the couple chose it', () => {
+    expect(eventDateTime('ar', 'invitation', '2027-07-17', '19:30')).toMatchObject({ date: { weekday: 'السبت', year: '٢٠٢٧' } });
+    expect(eventDateTime('ar', 'en', '2027-07-17', '19:30')).toEqual({
+      date: expect.objectContaining({ weekday: 'Saturday', month: 'July', day: '17', year: '2027' }),
+      time: '19:30',
+    });
+    expect(eventDateTime('bdn', 'en', '2027-07-17', undefined)).toMatchObject({ date: { weekday: 'Saturday' }, time: null });
   });
 });
 

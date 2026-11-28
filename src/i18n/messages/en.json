@@ -1535,6 +1535,7 @@
     "filmStatus": {
       "ready": "Your opening animation is ready.",
       "making": "Your opening animation is being made. It takes about 10 minutes; refresh this page to check.",
+      "makingEta": "Your opening animation is being made. It should be ready in about {minutes, plural, one {# minute} other {# minutes}}; refresh this page to check.",
       "late": "Your opening animation is taking longer than usual. Our team is on it."
     },
     "board": {
@@ -1771,6 +1772,12 @@
       "digits": "Digits",
       "arab": "٠١٢٣",
       "latn": "0123"
+    },
+    "dateLanguage": {
+      "heading": "Date language",
+      "help": "How the date and time are written on your invitation and cards. You can change it later.",
+      "invitation": "In the invitation's language",
+      "en": "In English"
     },
     "bottleSize": {
       "heading": "Water bottle size",

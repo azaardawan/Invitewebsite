@@ -470,6 +470,20 @@
       "when": 1795864878771,
       "tag": "0066_steady_lilandra",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1795865825263,
+      "tag": "0067_slippery_living_lightning",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1795866057996,
+      "tag": "0068_striped_sumo",
+      "breakpoints": true
     }
   ]
 }

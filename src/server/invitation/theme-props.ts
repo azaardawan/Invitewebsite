@@ -46,6 +46,16 @@ function calendarLocale(locale: Locale): string | null {
 }
 
 /**
+ * The event's date and time as the designs get them: in the invitation's language, or in English when the couple
+ * chose it (owner, 2026-11-28). The order form shows the same, so the choice looks exactly as it will.
+ */
+export function eventDateTime(locale: Locale, dateLanguage: 'invitation' | 'en' | undefined, date: string | undefined, time: string | undefined) {
+  const cal = dateLanguage === 'en' ? localeMeta.en.intlLocale : calendarLocale(locale);
+  const msgs = invitationMessages(locale);
+  return { date: date ? formatEventDate(date, cal, msgs) : null, time: time ? formatEventTime(time, cal, msgs) : null };
+}
+
+/**
  * Builds the exact data a theme receives. Only package-enabled fields and
  * features are passed, so a theme cannot show something that wasn't bought.
  */
@@ -74,6 +84,8 @@ export function buildThemeProps(input: {
   /** A wedding or engagement held as a Nishani, a Henna night or the customer's own words (occasion-wording.ts). */
   eventKind?: string | null;
   eventName?: string | null;
+  /** The language the event's date and time are written in: the invitation's (default) or English. */
+  dateLanguage?: 'invitation' | 'en';
   /** How the customer wants the date of birth written (newborn); omitted = Gregorian, Arabic-Indic digits. */
   birthDateFormat?: BirthDateFormat;
   /** The design's changeable lines (manifest) and the customer's choices (absent = the Arabic default). */
@@ -103,6 +115,8 @@ export function buildThemeProps(input: {
   }
   const features = [...input.features] as FeatureKey[];
   const cal = calendarLocale(input.locale);
+  // The couple may want the date in English on an Arabic or Kurdish invitation (owner, 2026-11-28).
+  const when = eventDateTime(input.locale, input.dateLanguage, fields.event_date, fields.event_time);
   const labels = Object.fromEntries(LABEL_KEYS.map((k) => [k, msgs[k]])) as ThemeLabels;
   if (input.openLabel) labels.openInvitation = input.openLabel;
 
@@ -116,8 +130,8 @@ export function buildThemeProps(input: {
     labels,
     event: {
       startsAt: eventStartIso(fields.event_date, fields.event_time),
-      date: fields.event_date ? formatEventDate(fields.event_date, cal, msgs) : null,
-      time: fields.event_time ? formatEventTime(fields.event_time, cal, msgs) : null,
+      date: when.date,
+      time: when.time,
     },
     mapUrl: features.includes('map') ? safeMapUrl(fields.venue_map_url) : null,
     music: features.includes('music') && input.musicSrc ? { src: input.musicSrc } : null,

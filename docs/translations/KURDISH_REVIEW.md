@@ -2449,3 +2449,13 @@ couple's board on the receipt (`receipt.navBoard`, `receipt.board.*`).
 | receipt.board.saving / saved / saveFailed | پاشەکەوت دەکرێت… / پاشەکەوت کرا / پاشەکەوت نەکرا… | پاشەکەفت دبیت… / پاشەکەفت بوو / پاشەکەفت نەبوو… |
 | receipt.board.empty / selectHint | هێشتا هیچ نامەیەک نەگەیشتووە… / لەسەر نامەیەک لە تابلۆکە دابگرن… | هێشتا چ نام نەگەهشتینە… / ل سەر نامەکێ ل تابلۆیێ بدەن… |
 | receipt.board.downloadPdf / downloadPng / filesNote | داگرتنی تابلۆکان (PDF بۆ چاپ) / داگرتنی تابلۆی یەکەم (وێنە) / فایلەکان لە تابلۆکان دروست دەکرێن… | داگرتنا تابلۆیان (PDF بۆ چاپێ) / داگرتنا تابلۆیا ئێکێ (وێنە) / فایل ژ تابلۆیان دهێنە چێکرن… |
+
+## Batch 84 — Receipt: how long until the opening animation is ready; the date in English — ✅ AUTO-APPROVED (2026-11-28, owner checks in Admin → Translations)
+
+| Key | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| receipt.filmStatus.makingEta | دەستپێکە جووڵاوەکەی بانگهێشتنامەکەتان ئامادە دەکرێت و نزیکەی {minutes} خولەکی تر ئامادە دەبێت؛ ئەم پەڕەیە نوێ بکەنەوە بۆ دڵنیابوون. | دەستپێکا لڤۆک یا داخوازناما هەوە دهێتە ئامادەکرن و دێ پشتی نێزیکی {minutes} خولەکان ئامادە بیت؛ ڤێ پەڕێ نووژەن بکەن دا پشتڕاست ببن. |
+| store.dateLanguage.heading | زمانی بەروار | زمانێ دیرۆکێ |
+| store.dateLanguage.help | بەروار و کات چۆن لەسەر بانگهێشتنامە و کارتەکانتان دەنووسرێت. دواتر دەتوانن بیگۆڕن. | دیرۆک و دەم چاوا ل سەر داخوازنامە و کارتێن هەوە دهێنە نڤیسین. پاشان دشێن بگوهۆڕن. |
+| store.dateLanguage.invitation | بە زمانی بانگهێشتنامەکە | ب زمانێ داخوازنامێ |
+| store.dateLanguage.en | بە ئینگلیزی | ب ئینگلیزی |

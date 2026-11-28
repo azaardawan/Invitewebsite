@@ -97,6 +97,7 @@ export async function printData(db: DbOrTx, inv: InvitationRow, kind: RenderKind
     eventKind: inv.eventKind,
     eventName: inv.eventName,
     birthDateFormat: { style: inv.birthDateStyle, digits: inv.birthDateDigits },
+    dateLanguage: inv.dateLanguage,
     wordingLines: (version!.manifest as ThemeManifest | null)?.wording ?? manifest?.wording ?? [],
     wording: inv.wording,
     switchDefs: (version!.manifest as ThemeManifest | null)?.switches ?? manifest?.switches ?? [],
