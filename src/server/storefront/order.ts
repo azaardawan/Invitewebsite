@@ -32,8 +32,8 @@ import { POLICY_SLUGS, termsPolicyFor } from '@/server/legal/policies';
 import { orderFields } from './catalog';
 import { BOTTLE_SIZE_KEYS, DEFAULT_BOTTLE_SIZE, type BottleSize } from '@/catalog/products';
 import { BIRTH_DATE_DIGITS, BIRTH_DATE_STYLES, formatBirthDate, type DateStyle, type DigitStyle } from '@/lib/birth-date-format';
-import { localeMeta } from '@/i18n/config';
-import { invitationMessages, resolveWording } from '@/server/invitation/theme-props';
+import { localeMeta, locales } from '@/i18n/config';
+import { eventDateTime, invitationMessages, resolveWording } from '@/server/invitation/theme-props';
 import { baghdadToday } from '@/server/orders/validation';
 
 /** Everything the review and edit screens need about a customer's draft, found by its preview token. */
@@ -72,6 +72,7 @@ export async function draftByToken(token: string) {
       cardBackPortrait: cardBackPortrait(row.manifest as ThemeManifest),
       bottleSize: inv.bottleSize,
       birthDate: { style: inv.birthDateStyle, digits: inv.birthDateDigits, value: inv.fieldValues.birth_date ?? null },
+      dateLanguage: { current: inv.dateLanguage, date: inv.fieldValues.event_date ?? null, time: inv.fieldValues.event_time ?? null },
       wordingLines: (row.manifest as ThemeManifest).wording ?? [],
       wording: inv.wording,
       switchDefs: (row.manifest as ThemeManifest).switches ?? [],
@@ -216,6 +217,26 @@ async function themeKey(themeId: string): Promise<string | null> {
  * The optional order-form sections for a package: back of the card (print_card), signature pad
  * (signature) and colour sets (color_choice, when the owner made some), with the current choices.
  */
+/**
+ * The choice of the language the event's date is written in (owner, 2026-11-28): the invitation's own or English,
+ * each shown on the customer's date (or one six weeks ahead, until they enter it), in every invitation language
+ * (the form changes the language as the customer picks it).
+ */
+export function dateLanguageExtra(
+  current: { current: 'invitation' | 'en' | 'cards'; date: string | null; time: string | null } | undefined,
+  printed: boolean,
+): NonNullable<OrderFormExtras['dateLanguage']> {
+  const date = current?.date && /^\d{4}-\d{2}-\d{2}$/.test(current.date) ? current.date : new Date(Date.now() + 42 * 86400_000).toISOString().slice(0, 10);
+  const time = current?.time && /^\d{2}:\d{2}$/.test(current.time) ? current.time : '19:30';
+  const written = (locale: Locale, lang: 'invitation' | 'en') => {
+    const w = eventDateTime(locale, lang, date, time);
+    return [w.date?.full, w.time].filter(Boolean).join(' · ');
+  };
+  const examples: Record<string, { invitation: string; en: string }> = {};
+  for (const l of locales) examples[l] = { invitation: written(l, 'invitation'), en: written(l, 'en') };
+  return { current: current?.current ?? 'invitation', examples, printed };
+}
+
 export async function orderFormExtras(
   locale: Locale,
   themeId: string,
@@ -232,6 +253,8 @@ export async function orderFormExtras(
     cardChoices?: readonly string[];
     bottleSize?: BottleSize;
     birthDate?: { style: DateStyle; digits: DigitStyle; value: string | null };
+    /** The language the event's date is written in, and the date entered so far. */
+    dateLanguage?: { current: 'invitation' | 'en' | 'cards'; date: string | null; time: string | null };
     /** The design's changeable lines (manifest `wording`) and what the customer chose so far. */
     wordingLines?: readonly WordingLine[];
     wording?: Record<string, string>;
@@ -275,6 +298,7 @@ export async function orderFormExtras(
     }
     extras.birthDate = { style: current.birthDate?.style ?? 'long', digits: current.birthDate?.digits ?? 'arab', examples, showDigits: locale !== 'en' };
   }
+  if (fieldKeys.includes('event_date')) extras.dateLanguage = dateLanguageExtra(current.dateLanguage, featureKeys.includes('print_card'));
   if (current.wordingLines?.length) {
     extras.wording = {
       lines: current.wordingLines.map((l) => ({

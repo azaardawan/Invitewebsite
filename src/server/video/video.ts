@@ -178,7 +178,8 @@ export async function deleteOrphanVideoFiles(db: DbOrTx, now = new Date()) {
     .union(db.select({ id: invitationVideos.videoAssetId }).from(invitationVideos))
     .union(db.select({ id: invitationVideos.posterAssetId }).from(invitationVideos))
     // The couples' opening films (src/server/film/film.ts) are stored with the videos too.
-    .union(db.select({ id: invitations.filmAssetId }).from(invitations).where(isNotNull(invitations.filmAssetId)));
+    .union(db.select({ id: invitations.filmAssetId }).from(invitations).where(isNotNull(invitations.filmAssetId)))
+    .union(db.select({ id: invitations.filmPosterAssetId }).from(invitations).where(isNotNull(invitations.filmPosterAssetId)));
   const orphans = await db
     .select({ id: assets.id })
     .from(assets)

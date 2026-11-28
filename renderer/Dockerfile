@@ -50,12 +50,19 @@ COPY build_template.py render_invite.py server.py audio_mix.py make_needle_sound
      CormorantGaramond-SemiBold.ttf CormorantGaramond-Bold.ttf Amiri-Regular.ttf OFL-amiri.txt /app/
 
 COPY music/ /app/music/
+# Other designs' films (server.py `FILMS`): films/<design key>/ with render.py and build.py (writes template.blend).
+COPY films/ /app/films/
 
 # The sewing-machine sound (same for every invitation) and master_template.blend, built in
 # the image (no GPU needed for either).
 RUN python3 /app/make_needle_sound.py /app/needle.wav
 RUN blender -b --factory-startup --python-exit-code 1 -P /app/build_template.py \
     && test -s /app/master_template.blend
+RUN set -eu; for d in /app/films/*/; do \
+        [ -f "$d/build.py" ] || continue; \
+        blender -b --factory-startup --python-exit-code 1 -P "$d/build.py"; \
+        test -s "$d/template.blend"; \
+    done
 
 EXPOSE 8000
 

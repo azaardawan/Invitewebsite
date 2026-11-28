@@ -15,6 +15,7 @@ import { localized } from '@/server/catalog/common';
 import { orderFields } from '@/server/storefront/catalog';
 import { SELF_EDIT_LIMIT } from '@/server/invitation/customer-edit';
 import { OrderForm } from '@/components/storefront/order/OrderForm';
+import { dateLanguageExtra } from '@/server/storefront/order';
 import { PhotoSlots } from '@/components/storefront/order/PhotoSlots';
 import { SongUpload } from '@/components/storefront/order/SongUpload';
 import { songLabels } from '@/components/storefront/order/song-labels';
@@ -180,6 +181,8 @@ export default async function CustomerEditPage({ params, searchParams }: PagePro
             submitLabel={t('editSave')}
             extras={{
               ...(inv!.featureKeys.includes('signature') ? { signature: { current: await signatureUrls(db(), inv!) } } : {}),
+              // The date in the invitation's language or in English (owner, 2026-11-28).
+              ...(inv!.fieldKeys.includes('event_date') ? { dateLanguage: dateLanguageExtra({ current: inv!.dateLanguage, date: inv!.fieldValues.event_date ?? null, time: inv!.fieldValues.event_time ?? null }, inv!.featureKeys.includes('print_card')) } : {}),
               // A wedding or an engagement: held as a Nishani, a henna night or in their own words (owner, 2026-11-26).
               ...((EVENT_KIND_SECTIONS as readonly string[]).includes(occasion ?? '') && showsEventWording(design?.key, design?.version) ? { event: { own: occasion, current: inv!.eventKind ?? '', name: inv!.eventName ?? '', max: EVENT_NAME_MAX } } : {}),
             }}

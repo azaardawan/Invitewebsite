@@ -15,6 +15,7 @@ import { customerDelivery, keepsakeReady } from '@/server/documents/delivery';
 import { receiptTokenHash } from '@/server/orders/tokens';
 import { orders } from '@/server/db/schema';
 import { PDFDocument } from 'pdf-lib';
+import { invitationRenderData } from '@/server/invitation/load';
 import { cardData, printData } from '@/server/documents/data';
 import { manifestByCodeRef } from '@/theme-registry';
 import { buildThemeProps } from '@/server/invitation/theme-props';
@@ -70,6 +71,11 @@ describe('printable card', () => {
     expect(data.props.labels.scanToOpen).toBe('امسح الرمز لفتح الدعوة');
     expect(data.props.fields.person_1_name).toBe(inv.fieldValues.person_1_name);
     expect('qrDataUrl' in data.props && data.props.qrDataUrl?.startsWith('data:image/png;base64,')).toBe(true);
+    // The date in English on the printed cards only (owner, 2026-11-28): the card switches, the invitation does not.
+    expect(data.props.event.date?.month).not.toMatch(/[A-Za-z]/);
+    const cardsOnly = { ...inv, dateLanguage: 'cards' as const };
+    expect((await printData(db(), cardsOnly, 'card')).props.event.date?.month).toMatch(/^[A-Z][a-z]+$/);
+    expect((await invitationRenderData(db(), cardsOnly, 'live')).props.event.date?.month).not.toMatch(/[A-Za-z]/);
   });
 
   it('is only available after payment', async () => {

@@ -77,9 +77,10 @@ export async function customerEditAction(token: string, _prev: EditState, form: 
     signature2Strokes: form.has('signature2Strokes') ? String(form.get('signature2Strokes')) : undefined,
     eventKind: form.has('eventKind') ? String(form.get('eventKind')) : undefined,
     eventName: form.has('eventKind') ? String(form.get('eventName') ?? '') : undefined,
+    dateLanguage: form.has('dateLanguage') ? String(form.get('dateLanguage')) : undefined,
   });
   if (result.ok) redirect(`/r/${encodeURIComponent(token)}?edited=1#edit`);
-  if (result.error === 'invalidFields') return { error: 'errors.invalidFields', fieldErrors: result.fieldErrors, values: { ...values, eventKind: String(form.get('eventKind') ?? ''), eventName: String(form.get('eventName') ?? '') } };
+  if (result.error === 'invalidFields') return { error: 'errors.invalidFields', fieldErrors: result.fieldErrors, values: { ...values, eventKind: String(form.get('eventKind') ?? ''), eventName: String(form.get('eventName') ?? ''), dateLanguage: String(form.get('dateLanguage') ?? '') } };
   const code = { notFound: 'errors.notFound', notAllowed: 'errors.editNotAllowed', limitReached: 'errors.editLimitReached', rateLimited: 'errors.rateLimited' }[result.error];
   return { error: code, values };
 }

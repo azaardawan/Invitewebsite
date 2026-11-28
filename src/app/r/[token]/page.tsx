@@ -291,7 +291,9 @@ export default async function ReceiptPage({ params, searchParams }: PageProps<'/
                 className={`flex items-start gap-2.5 rounded-xl px-3.5 py-2.5 text-sm ${r.invitation.film === 'ready' ? 'bg-success/10 text-success' : 'bg-blush text-heading'}`}
               >
                 <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${r.invitation.film === 'ready' ? 'bg-success' : 'animate-pulse bg-accent'}`} />
-                {t(`filmStatus.${r.invitation.film}`)}
+                {r.invitation.film === 'making' && r.invitation.filmMinutes
+                  ? t('filmStatus.makingEta', { minutes: r.invitation.filmMinutes })
+                  : t(`filmStatus.${r.invitation.film}`)}
               </p>
             ) : null}
             {url && r.invitation.live && r.invitation.path ? (
