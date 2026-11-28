@@ -16,8 +16,11 @@ import { themeNumber } from '@/theme-registry';
 import { ThemeNumber } from '@/components/admin/ThemeNumber';
 
 const STATUSES = ['DEVELOPMENT', 'READY_FOR_REVIEW', 'ACTIVE', 'ARCHIVED'] as const;
-/** How the list is sorted (owner, 2026-11-21): the shop's order (the default, where designs can be moved), or by name, date or number. */
-const SORTS = ['shop', 'name', 'newest', 'oldest', 'number'] as const;
+/**
+ * How the list is sorted (owner, 2026-11-21): by design number (the default since 2026-11-28, #1 first), the shop's
+ * order (where designs can be moved), or by name or date.
+ */
+const SORTS = ['number', 'shop', 'name', 'newest', 'oldest'] as const;
 
 export default async function ThemesPage({ searchParams }: PageProps<'/admin/themes'>) {
   const { authz } = await requireAdmin({ permission: 'themes.view' });
@@ -27,7 +30,7 @@ export default async function ThemesPage({ searchParams }: PageProps<'/admin/the
   const search = typeof params.q === 'string' ? params.q.slice(0, 80) : '';
   const sectionId = z.uuid().safeParse(params.section).data;
   const status = z.enum(STATUSES).safeParse(params.status).data;
-  const sort = z.enum(SORTS).catch('shop').parse(params.sort);
+  const sort = z.enum(SORTS).catch('number').parse(params.sort);
   const [listed, sections, onSale, settings] = await Promise.all([
     listThemes(db(), { search: search || undefined, sectionId, status }),
     listSections(db(), { includeArchived: true }),
