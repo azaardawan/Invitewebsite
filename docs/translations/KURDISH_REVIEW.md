@@ -2494,3 +2494,14 @@ The design's own wording (`themes/rosebird-garden/v7/copy.ts`, `FORM_COPY`), the
 | intro | وشە جوانەکانتان لەگەڵمان بەش بکەن بۆ پێشوازیکردن لە منداڵە تازەکەمان. | پەیڤێن خۆ یێن جوان دگەل مە پارڤە بکەن بۆ پێشوازیکرنا زارۆکێ مە یێ نوو. |
 | relation | خزمایەتی (ئارەزوومەندانە) | مرۆڤاتی (ب دلێ خۆ) |
 | messagesTitle | نامەکانی خزم و خۆشەویستان | نامێن مرۆڤ و خوشتڤیان |
+
+## Batch 88 — Swan Garden (#9) v3: the congratulations section — ✅ AUTO-APPROVED (2026-11-28, owner checks in Admin → Translations)
+
+The design's own wording (`themes/swan-garden/v3/copy.ts`, `FORM_COPY`), the same words as #6–#8 (batches 85–87).
+
+| Key | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| title | نامەکانی پیرۆزبایی | نامێن پیرۆزباهیێ |
+| intro | وشە جوانەکانتان لەگەڵمان بەش بکەن بۆ پێشوازیکردن لە منداڵە تازەکەمان. | پەیڤێن خۆ یێن جوان دگەل مە پارڤە بکەن بۆ پێشوازیکرنا زارۆکێ مە یێ نوو. |
+| relation | خزمایەتی (ئارەزوومەندانە) | مرۆڤاتی (ب دلێ خۆ) |
+| messagesTitle | نامەکانی خزم و خۆشەویستان | نامێن مرۆڤ و خوشتڤیان |
