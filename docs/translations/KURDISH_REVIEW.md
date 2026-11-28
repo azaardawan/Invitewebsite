@@ -2472,3 +2472,14 @@ The design's own wording (`themes/embroidered-garden/v4/copy.ts`, `FORM_COPY`).
 | intro | وشە جوانەکانتان لەگەڵمان بەش بکەن بۆ پێشوازیکردن لە منداڵە تازەکەمان. | پەیڤێن خۆ یێن جوان دگەل مە پارڤە بکەن بۆ پێشوازیکرنا زارۆکێ مە یێ نوو. |
 | relation | خزمایەتی (ئارەزوومەندانە) | مرۆڤاتی (ب دلێ خۆ) |
 | messagesTitle | نامەکانی خزم و خۆشەویستان | نامێن مرۆڤ و خوشتڤیان |
+
+## Batch 86 — Bluebird Garden (#7) v7: the congratulations section — ✅ AUTO-APPROVED (2026-11-28, owner checks in Admin → Translations)
+
+The design's own wording (`themes/bluebird-garden/v7/copy.ts`, `FORM_COPY`), the same words as #6 (batch 85).
+
+| Key | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| title | نامەکانی پیرۆزبایی | نامێن پیرۆزباهیێ |
+| intro | وشە جوانەکانتان لەگەڵمان بەش بکەن بۆ پێشوازیکردن لە منداڵە تازەکەمان. | پەیڤێن خۆ یێن جوان دگەل مە پارڤە بکەن بۆ پێشوازیکرنا زارۆکێ مە یێ نوو. |
+| relation | خزمایەتی (ئارەزوومەندانە) | مرۆڤاتی (ب دلێ خۆ) |
+| messagesTitle | نامەکانی خزم و خۆشەویستان | نامێن مرۆڤ و خوشتڤیان |
