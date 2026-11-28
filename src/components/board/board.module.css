@@ -107,3 +107,33 @@
   z-index: 6;
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
 }
+/* Framed (owner, 2026-11-28): each message in its own bordered card, sized to its message, centred, straight. The
+   card's size is measured with these rules too (the layout appends notes inside the board), so cards never touch. */
+.framed .note {
+  padding: calc(1.5cqi * var(--s, 1)) calc(1.7cqi * var(--s, 1)) calc(1.1cqi * var(--s, 1));
+  border: max(1px, 0.2cqi) solid var(--frame, currentColor);
+  border-radius: calc(2.2cqi * var(--s, 1));
+  background: rgb(255 255 255 / 0.3);
+  align-items: center;
+  text-align: center;
+  gap: calc(0.6cqi * var(--s, 1));
+}
+.framed .message {
+  text-wrap: balance;
+}
+.framed .foot {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(0.2cqi * var(--s, 1));
+}
+.framed .name {
+  font-family: var(--name-font, inherit);
+  font-weight: 400;
+  font-size: calc(2.8cqi * var(--s, 1));
+  line-height: 1.3;
+  opacity: 1;
+}
+.framed .sig {
+  max-width: 80%;
+}

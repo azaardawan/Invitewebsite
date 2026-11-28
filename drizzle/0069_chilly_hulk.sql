@@ -1,0 +1,1 @@
+ALTER TABLE "guest_responses" ALTER COLUMN "attendance" DROP NOT NULL;

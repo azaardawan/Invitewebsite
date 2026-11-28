@@ -20,6 +20,11 @@ type RuntimeValue = {
     locale?: InvitationLocale;
     /** The "how many of you" control (off for a newborn: guests just reply, owner 2026-11-27). Default on. */
     party?: boolean;
+    /**
+     * Whether a reply must say if the guest is coming. Off for a newborn (owner, 2026-11-28): there is no event, so a
+     * design may send just the name and congratulations (`attendance: null`). Default on.
+     */
+    attendanceRequired?: boolean;
   };
 };
 
@@ -591,7 +596,7 @@ export function GuestFormSlot({ render, summary = true }: { render: (form: Guest
       const errors: GuestFormApi['fieldErrors'] = {};
       if (!name) errors.name = labels.errorRequired;
       else if (name.length > GUEST_LIMITS.name) errors.name = labels.errorTooLong;
-      if (!input.attendance) errors.attendance = labels.errorRequired;
+      if (!input.attendance && (guest.attendanceRequired !== false || !guest.withMessage)) errors.attendance = labels.errorRequired;
       if (guest.withMessage) {
         if (!message) errors.message = labels.errorRequired;
         else if (message.length > GUEST_LIMITS.message) errors.message = labels.errorTooLong;

@@ -1,5 +1,5 @@
 import type { CoverFocus } from '../../../lib/cover-focus';
-import type { BoardArea, BoardInkSet, BoardKeepOut } from '../../../catalog/signature-board';
+import type { BoardArea, BoardInkSet, BoardKeepOut, BoardNoteStyle } from '../../../catalog/signature-board';
 import { PACKAGE_LIFETIMES } from '../../../catalog/lifetime';
 import { sql } from 'drizzle-orm';
 import {
@@ -214,6 +214,13 @@ export type BoardDesign = {
   font: CardFont;
   /** Where the artwork is decorated (found when saved): no message goes there. Absent on artwork saved before. */
   keepOut?: BoardKeepOut | null;
+  /**
+   * How messages are written (owner, 2026-11-28): `loose` (the default) in each guest's own ink, or `framed`, each in
+   * its own bordered card (`frameColor`) sized to its message, straight and never touching another, in the names'
+   * colour and font. Absent on artwork saved before: loose.
+   */
+  notes?: BoardNoteStyle;
+  frameColor?: string;
 };
 
 export const themes = pgTable(

@@ -195,3 +195,31 @@ test("Admin: the board's artwork on the design, its price and people per board i
   await page.reload();
   await expect(page.getByLabel('عدد الأشخاص في كل لوحة')).toHaveValue('25');
 });
+
+test('framed board: every message in its own straight card, none touching another, all on the board', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'runs once');
+  test.setTimeout(300_000);
+  await signInAsNewOwner(page);
+  const made = script('e2e/scripts/make-board-order.ts', { FRAMED: '1', PER_BOARD: '30', MESSAGES: '14' }) as { receiptToken: string };
+  await page.setViewportSize({ width: 1100, height: 1000 });
+  await page.goto(`/r/${made.receiptToken}`);
+  const board = page.locator('[data-signature-board] [data-board="0"]');
+  await expect(board).toHaveAttribute('data-notes', 'framed');
+  await expect(board.locator('[data-note]')).toHaveCount(14);
+  const check = await board.evaluate((b) => {
+    const field = b.querySelector('[data-note]')!.parentElement!.getBoundingClientRect();
+    const notes = [...b.querySelectorAll<HTMLElement>('[data-note]')];
+    const boxes = notes.map((n) => n.getBoundingClientRect());
+    const inside = boxes.every((r) => r.left >= field.left - 1 && r.right <= field.right + 1 && r.top >= field.top - 1 && r.bottom <= field.bottom + 1);
+    const apart = boxes.every((a, i) => boxes.every((c, j) => i === j || a.right <= c.left || c.right <= a.left || a.bottom <= c.top || c.bottom <= a.top));
+    const straight = notes.every((n) => !n.style.transform);
+    const framed = notes.every((n) => parseFloat(getComputedStyle(n).borderTopWidth) > 0);
+    const fits = notes.every((n) => [...n.querySelectorAll('p')].every((p) => p.scrollWidth <= p.clientWidth + 1));
+    return { inside, apart, straight, framed, fits };
+  });
+  expect(check).toEqual({ inside: true, apart: true, straight: true, framed: true, fits: true });
+  await shot(page, '9-framed-board', board);
+  // Framed cards aren't turned: no turn handle or turn buttons.
+  await board.locator('[data-note]').first().click();
+  await expect(page.locator('[data-signature-board]').getByRole('button', { name: /turn/i })).toHaveCount(0);
+});

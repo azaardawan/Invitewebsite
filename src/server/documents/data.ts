@@ -47,13 +47,15 @@ export async function visibleMessages(db: DbOrTx, invitationId: string, locale: 
     .select({ name: guestResponses.guestName, message: guestResponses.message, attendance: guestResponses.attendance, partySize: guestResponses.partySize, signature: guestResponses.signature })
     .from(guestResponses)
     .where(and(eq(guestResponses.invitationId, invitationId), eq(guestResponses.messageStatus, 'VISIBLE'), isNotNull(guestResponses.message)))
-    .orderBy(asc(guestResponses.createdAt), asc(guestResponses.id))) as { name: string; message: string; attendance: 'ATTENDING' | 'NOT_ATTENDING'; partySize: number; signature: SignatureStrokes | null }[];
+    .orderBy(asc(guestResponses.createdAt), asc(guestResponses.id))) as { name: string; message: string; attendance: 'ATTENDING' | 'NOT_ATTENDING' | null; partySize: number; signature: SignatureStrokes | null }[];
   // Whether each guest is coming (and how many of them), printed beside their name so the couple sees it with the message.
   const labels = invitationMessages(locale) as unknown as { guestComing: string; guestNotComing: string; guestParty: string };
   return rows.map((r) => {
     const attending = r.attendance === 'ATTENDING';
     const party = r.partySize > 1 ? ` · ${labels.guestParty.replace('{count}', formatNumber(r.partySize, locale))}` : '';
-    return { name: r.name, message: r.message, attending, partySize: r.partySize, guestName: `${r.name} · ${attending ? labels.guestComing : labels.guestNotComing}${party}`, signature: signatureDrawing(r.signature) };
+    // A congratulations-only reply (a newborn's guest) has no "coming" to print: just the name.
+    const reply = r.attendance === null ? '' : ` · ${attending ? labels.guestComing : labels.guestNotComing}${party}`;
+    return { name: r.name, message: r.message, attending, partySize: r.partySize, guestName: `${r.name}${reply}`, signature: signatureDrawing(r.signature) };
   });
 }
 

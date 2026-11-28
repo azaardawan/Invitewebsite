@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { db } from '@/server/db/client';
-import { auditLogs, guestResponses, invitations, rateLimitBuckets } from '@/server/db/schema';
+import { auditLogs, guestResponses, invitations, rateLimitBuckets, sections } from '@/server/db/schema';
 import { createDraft } from '@/server/orders/drafts';
 import { createOrder } from '@/server/orders/checkout';
 import { markOrderPaid } from '@/server/orders/payment';
@@ -30,6 +30,23 @@ const submit = (invitationId: string, response: { name: string; attendance: 'ATT
   submitGuestResponse(db(), { invitationId, response, ipHash: randomToken(8), clientToken });
 
 describe('guest responses', () => {
+  it("a newborn's guests may send just congratulations (no attending); every other reply must say", async () => {
+    const wedding = await published();
+    await db().update(invitations).set({ featureKeys: [...wedding.featureKeys, 'congratulations'] }).where(eq(invitations.id, wedding.id));
+    // A wedding: "are you coming" is required.
+    expect(await submit(wedding.id, { name: 'سارة', attendance: null, message: 'مبروك' })).toEqual({ ok: false, error: 'invalid' });
+
+    const [newborn] = await db().select({ id: sections.id }).from(sections).where(eq(sections.key, 'newborn'));
+    const baby = await published();
+    await db().update(invitations).set({ sectionId: newborn!.id, featureKeys: [...baby.featureKeys, 'congratulations'] }).where(eq(invitations.id, baby.id));
+    expect(await submit(baby.id, { name: 'سارة · خالة', attendance: null, message: 'ألف مبروك' })).toEqual({ ok: true });
+    // Still a message: a reply with neither is not accepted.
+    expect(await submit(baby.id, { name: 'ليلى', attendance: null, message: '' })).toEqual({ ok: false, error: 'invalid' });
+    const rows = await listGuestResponses(db(), baby.id);
+    expect(rows.map((r) => [r.guestName, r.attendance, r.message])).toEqual([['سارة · خالة', null, 'ألف مبروك']]);
+    expect(await attendanceCounts(db(), baby.id)).toEqual({ attending: 0, notAttending: 0 });
+  });
+
   it('stores replies; the same name from the same phone corrects it, other names on a shared phone add their own', async () => {
     const inv = await published();
     const phone = randomToken(24);

@@ -3,7 +3,7 @@ import { eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import type { DbOrTx } from '@/server/db/client';
 import { assets, themes, type BoardDesign, type CardDesign, type CardSideDesign, type ExtrasLook } from '@/server/db/schema';
-import { BOARD_MM_LIMITS, type BoardArea } from '@/catalog/signature-board';
+import { BOARD_MM_LIMITS, BOARD_NOTE_STYLES, type BoardArea } from '@/catalog/signature-board';
 import { recordAudit } from '@/server/audit/audit';
 import { publicMediaUrl, storage } from '@/server/storage';
 import { detectKeepOut } from '@/server/board/keep-out';
@@ -187,6 +187,8 @@ export const boardInput = z.object({
   titleColor: hex,
   titleFont: z.enum(CARD_FONTS),
   font: z.enum(CARD_FONTS),
+  notes: z.enum(BOARD_NOTE_STYLES).default('loose'),
+  frameColor: hex.optional(),
 });
 
 /** A design's signature board artwork with its picture's URL, or null (then the board isn't sold with it). */

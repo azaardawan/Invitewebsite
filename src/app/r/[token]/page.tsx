@@ -484,11 +484,13 @@ export default async function ReceiptPage({ params, searchParams }: PageProps<'/
                         <span className="font-medium" dir="auto">
                           {g.guestName}
                         </span>
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-xs font-semibold ${g.attendance === 'ATTENDING' ? 'bg-accent/10 text-accent' : 'bg-line/60 text-muted'}`}
-                        >
-                          {g.attendance === 'ATTENDING' ? t('replyComing') : t('replyNotComing')}
-                        </span>
+                        {g.attendance ? (
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${g.attendance === 'ATTENDING' ? 'bg-accent/10 text-accent' : 'bg-line/60 text-muted'}`}
+                          >
+                            {g.attendance === 'ATTENDING' ? t('replyComing') : t('replyNotComing')}
+                          </span>
+                        ) : null}
                         {g.partySize > 1 ? (
                           <span className="text-xs font-semibold text-muted" data-guest-party={g.partySize}>
                             {t('replyParty', { count: num.format(g.partySize) })}

@@ -20,7 +20,8 @@ export const guestResponses = pgTable(
       .notNull()
       .references(() => invitations.id, { onDelete: 'cascade' }),
     guestName: text('guest_name').notNull(),
-    attendance: guestAttendance('attendance').notNull(),
+    // Null: a newborn's guest who only sent congratulations (no event to attend; owner, 2026-11-28).
+    attendance: guestAttendance('attendance'),
     partySize: smallint('party_size').notNull().default(1),
     message: text('message'),
     /** How the guest signed under their message (optional, owner 2026-11-27): drawn again in the keepsake and on the signature board. */

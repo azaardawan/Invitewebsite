@@ -33,6 +33,8 @@ const fill = (text: string, values: Record<string, string | number>) => text.rep
  * as they go (`saveUrl`, PUT the arrangement); the printed boards are made from exactly this.
  */
 export function BoardEditor({ view, saveUrl, labels }: { view: BoardView; saveUrl: string; labels: BoardEditorLabels }) {
+  // Framed cards (the design's choice) stand straight and never overlap: they can't be turned, or dropped on another card.
+  const framed = view.design.notes === 'framed';
   const { fieldRef, arrangement, heights, ready, setState } = useArrangement(view.notes, {
     perBoard: view.perBoard,
     saved: view.arrangement,
@@ -40,6 +42,7 @@ export function BoardEditor({ view, saveUrl, labels }: { view: BoardView; saveUr
     rtl: view.dir === 'rtl',
     keepOut: view.design.keepOut,
     area: view.design.area,
+    framed,
   });
   const [board, setBoard] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
@@ -106,6 +109,7 @@ export function BoardEditor({ view, saveUrl, labels }: { view: BoardView; saveUr
       // Anywhere on the board, but never wholly off it, and never onto the artwork's decoration (it stops at its edge).
       const next = { x: clamp(start.spot.x + dx, -start.spot.w / 2, 100 - start.spot.w / 2), y: clamp(start.spot.y + dy, -h / 2, 100 - h / 2) };
       if (touchesKeepOut(view.design.keepOut, view.design.area, { ...next, w: start.spot.w, h })) return;
+      if (framed && hitsCard(arrangement, heights, id, start.spot.b, { ...next, w: start.spot.w, h })) return;
       update(id, next, { persist: false });
     };
     const up = () => {
@@ -161,7 +165,22 @@ export function BoardEditor({ view, saveUrl, labels }: { view: BoardView; saveUr
     const h = heights[selected] ?? 10;
     let y = 45;
     while (y < 100 - h && touchesKeepOut(view.design.keepOut, view.design.area, { x: 50 - w / 2, y, w, h })) y += 1;
-    update(selected, { b, x: 50 - w / 2, y }, { reink: true });
+    let place = { x: 50 - w / 2, y };
+    // A framed card goes to the first place on that board where it touches no other card (from the top).
+    if (framed) {
+      const free = (box: { x: number; y: number }) =>
+        !touchesKeepOut(view.design.keepOut, view.design.area, { ...box, w, h }) && !hitsCard(arrangement, heights, selected, b, { ...box, w, h });
+      search: for (let fy = 0; fy + h <= 100; fy += 1) {
+        for (let fx = 0; fx + w <= 100; fx += 1) {
+          const box = { x: view.dir === 'rtl' ? 100 - w - fx : fx, y: fy };
+          if (free(box)) {
+            place = box;
+            break search;
+          }
+        }
+      }
+    }
+    update(selected, { b, ...place }, { reink: true });
     setBoard(b);
   };
 
@@ -172,7 +191,7 @@ export function BoardEditor({ view, saveUrl, labels }: { view: BoardView; saveUr
     setSelected(null);
     setBoard(0);
     const blocked = (box: { x: number; y: number; w: number; h: number }) => touchesKeepOut(view.design.keepOut, view.design.area, box);
-    const out = arrange(field, view.notes, { perBoard: view.perBoard, saved: null, inks: view.design.inks.length, rtl: view.dir === 'rtl', drawNote, blocked });
+    const out = arrange(field, view.notes, { perBoard: view.perBoard, saved: null, inks: view.design.inks.length, rtl: view.dir === 'rtl', drawNote, blocked, framed });
     setState({ ...out, ready: true });
     save(out.arrangement, true);
   };
@@ -216,7 +235,7 @@ export function BoardEditor({ view, saveUrl, labels }: { view: BoardView; saveUr
                 fieldRef={b === 0 ? fieldRef : undefined}
                 edit={{ selected, onPointerDown, onBackground: () => setSelected(null) }}
               >
-                {spot && spot.b === b ? (
+                {spot && spot.b === b && !framed ? (
                   <button
                     type="button"
                     className={boardStyles.handle}
@@ -234,14 +253,16 @@ export function BoardEditor({ view, saveUrl, labels }: { view: BoardView; saveUr
         </div>
         <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
           <p className="font-medium text-heading">{note ? fill(labels.selected, { name: note.name }) : labels.selectHint}</p>
-          <div className="flex gap-2">
-            <button type="button" className={`${button} flex-1`} disabled={!spot} onClick={() => selected && spot && update(selected, { r: Math.max(-180, spot.r - 5) })}>
-              {labels.turnLeft}
-            </button>
-            <button type="button" className={`${button} flex-1`} disabled={!spot} onClick={() => selected && spot && update(selected, { r: Math.min(180, spot.r + 5) })}>
-              {labels.turnRight}
-            </button>
-          </div>
+          {framed ? null : (
+            <div className="flex gap-2">
+              <button type="button" className={`${button} flex-1`} disabled={!spot} onClick={() => selected && spot && update(selected, { r: Math.max(-180, spot.r - 5) })}>
+                {labels.turnLeft}
+              </button>
+              <button type="button" className={`${button} flex-1`} disabled={!spot} onClick={() => selected && spot && update(selected, { r: Math.min(180, spot.r + 5) })}>
+                {labels.turnRight}
+              </button>
+            </div>
+          )}
           {boards > 1
             ? Array.from({ length: boards }, (_, b) =>
                 b === board ? null : (
@@ -278,3 +299,12 @@ export function BoardEditor({ view, saveUrl, labels }: { view: BoardView; saveUr
 }
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+
+/** Whether a box on board `b` (shares of the message area) touches another note there, with a small gap kept between cards. */
+function hitsCard(arrangement: BoardArrangement | null, heights: Record<string, number>, id: string, b: number, box: { x: number; y: number; w: number; h: number }) {
+  if (!arrangement) return false;
+  const gap = 0.8;
+  return Object.entries(arrangement.spots).some(
+    ([o, s]) => o !== id && s.b === b && box.x < s.x + s.w + gap && s.x < box.x + box.w + gap && box.y < s.y + (heights[o] ?? 5) + gap && s.y < box.y + box.h + gap,
+  );
+}
