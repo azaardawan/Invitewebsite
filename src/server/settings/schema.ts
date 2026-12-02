@@ -71,6 +71,20 @@ export const signatureBoardSettings = z.object({
   perBoard: z.number().int().min(6).max(120),
 });
 
+/**
+ * Referrals and rewards (src/server/referrals/referrals.ts, owner 2026-12-02): a paying customer's code gives a guest
+ * `guestPercent` off their first order and earns the customer `rewardPercent` off a later order per paid referral, up to
+ * `maxPercent` on one order. Off = no codes shown or accepted, and no new rewards; rewards already earned stay usable.
+ */
+export const referralSettings = z
+  .object({
+    enabled: z.boolean(),
+    guestPercent: z.number().int().min(1).max(100),
+    rewardPercent: z.number().int().min(1).max(100),
+    maxPercent: z.number().int().min(1).max(100),
+  })
+  .refine((s) => s.rewardPercent <= s.maxPercent, { path: ['rewardPercent'] });
+
 export const settingsData = z.object({
   currency: currencySettings.default({ usdRateIqd: null }),
   payment: paymentSettings.default({ whatsapp: null, manualInstructions: null }),
@@ -78,6 +92,7 @@ export const settingsData = z.object({
   featured: featuredSettings.default({ themeIds: [] }),
   guestPhotos: guestPhotoSettings.default({ enabled: true, basePriceIqd: 15_000, stepPriceIqd: 5_000, maxCap: 3_000 }),
   signatureBoard: signatureBoardSettings.default({ enabled: true, priceIqd: 25_000, perBoard: 30 }),
+  referrals: referralSettings.default({ enabled: true, guestPercent: 20, rewardPercent: 20, maxPercent: 100 }),
 });
 
 export type SettingsData = z.infer<typeof settingsData>;
@@ -87,3 +102,4 @@ export type ContactSettings = z.infer<typeof contactSettings>;
 export type FeaturedSettings = z.infer<typeof featuredSettings>;
 export type GuestPhotoSettings = z.infer<typeof guestPhotoSettings>;
 export type SignatureBoardSettings = z.infer<typeof signatureBoardSettings>;
+export type ReferralSettings = z.infer<typeof referralSettings>;

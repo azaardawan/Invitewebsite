@@ -127,7 +127,8 @@ export async function editDraftAction(_prev: OrderFormState, form: FormData): Pr
 
 /** Step 2: the order is created from the draft; the customer lands on their private receipt. */
 export async function placeOrderAction(_prev: OrderFormState, form: FormData): Promise<OrderFormState> {
-  const values = { name: str(form, 'name'), phone: str(form, 'phone'), email: str(form, 'email'), coupon: str(form, 'coupon') };
+  const discount = str(form, 'discount') === 'rewards' ? 'rewards' : 'code';
+  const values = { name: str(form, 'name'), phone: str(form, 'phone'), email: str(form, 'email'), coupon: discount === 'code' ? str(form, 'coupon') : '', discount };
   let receiptToken: string;
   let orderId: string;
   let amountIqd: number;
@@ -145,7 +146,10 @@ export async function placeOrderAction(_prev: OrderFormState, form: FormData): P
         customer: values,
         acceptedTerms: form.get('terms') === 'on',
         idempotencyKey,
+        // One discount: the code, or the customer's rewards (checked again on the server).
         couponCode: values.coupon,
+        useRewards: discount === 'rewards' && form.get('useRewards') === '1',
+        rewardsProof: discount === 'rewards' ? str(form, 'rewardsProof') : null,
       },
       await requestContext(),
     ));

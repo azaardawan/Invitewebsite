@@ -24,7 +24,13 @@ export class OrderError extends Error {
       | 'refunded'
       | 'invalidCoupon'
       | 'couponNotForTheme'
-      | 'photosMissing',
+      | 'photosMissing'
+      // Referrals and rewards (src/server/referrals/referrals.ts).
+      | 'oneDiscountOnly'
+      | 'selfReferral'
+      | 'referralFirstOrderOnly'
+      | 'rewardsNotVerified'
+      | 'noRewards',
     public readonly fieldErrors: Record<string, string> = {},
   ) {
     super(code);

@@ -1,4 +1,8 @@
 import { randomBytes } from 'node:crypto';
+import { cookies } from 'next/headers';
+import { db } from '@/server/db/client';
+import { getSettings } from '@/server/settings/service';
+import { REFERRAL_COOKIE } from '@/lib/referral';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { includedCollages } from '@/catalog/collages';
@@ -247,6 +251,9 @@ export default async function ReviewPage({ params, searchParams }: PageProps<'/[
               idempotencyKey={randomBytes(18).toString('base64url')}
               paymentNote={onlinePaymentsEnabled() ? t('paymentNext') : t('paymentSoon')}
               termsSlug={draft.termsSlug}
+              // A friend's code from the link at the foot of their invitation (/ref/<code>).
+              initialCode={(await cookies()).get(REFERRAL_COOKIE)?.value ?? null}
+              rewardsOn={(await getSettings(db())).referrals.enabled}
             />
           </section>
           ) : null}

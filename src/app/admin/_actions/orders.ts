@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { db } from '@/server/db/client';
 import { requireAdmin } from '@/server/auth/guard';
-import { markOrderPaid } from '@/server/orders/payment';
+import { markOrderPaid, markOrderRefunded } from '@/server/orders/payment';
 import { reissueCustomerLinks } from '@/server/orders/access';
 import { requestContext } from '@/server/auth/request-context';
 import { OrderError } from '@/server/orders/common';
@@ -45,6 +45,27 @@ export async function markPaidManuallyAction(_: ActionState, form: FormData): Pr
     return { ok: true, message: r.alreadyPaid ? 'orders.alreadyPaid' : 'orders.markedPaid', nonce: Date.now() };
   } catch (e) {
     if (e instanceof OrderError) return { error: `orders.errors.${e.code === 'refunded' ? 'refunded' : 'invalid'}` };
+    throw e;
+  }
+}
+
+/**
+ * The money for a paid order was given back: the order is marked refunded (invitation offline, a referral reward it
+ * earned taken back, rewards it used returned). Requires a reason; audited.
+ */
+export async function markRefundedAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const { user } = await requireAdmin({ permission: 'payments.override' });
+  const orderId = id.safeParse(form.get('orderId'));
+  const reason = String(form.get('reason') ?? '').trim();
+  if (!orderId.success) return { error: 'orders.errors.invalid' };
+  if (reason.length < 5 || reason.length > 500) return { error: 'orders.errors.reason' };
+  try {
+    const r = await markOrderRefunded(db(), orderId.data, { adminId: user.id, ipHash: (await requestContext()).ipHash }, reason);
+    revalidatePath('/admin/orders');
+    revalidatePath('/admin/referrals');
+    return { ok: true, message: r.alreadyRefunded ? 'orders.alreadyRefunded' : 'orders.markedRefunded', nonce: Date.now() };
+  } catch (e) {
+    if (e instanceof OrderError) return { error: 'orders.errors.invalid' };
     throw e;
   }
 }

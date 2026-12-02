@@ -16,6 +16,7 @@ import { OrderError, loadPurchasable, sameSet } from './common';
 import { acceptedVersions } from '@/server/legal/policies';
 import { trackEvent } from '@/server/analytics/events';
 import { redeemCoupon } from './coupons';
+import { checkoutDiscount, recordCheckoutDiscount } from '@/server/referrals/referrals';
 import { markOrderPaid } from './payment';
 import { findByPreviewToken } from './drafts';
 import { accessCodeFor, accessCodeHash, receiptTokenFor, receiptTokenHash } from './tokens';
@@ -33,8 +34,11 @@ export type CheckoutInput = {
   acceptedTerms: boolean;
   /** Generated once per checkout screen; resubmits (double tap, refresh) reuse it. */
   idempotencyKey: string;
-  /** Optional discount code from Admin → Coupons. */
+  /** Optional discount code: one from Admin → Coupons, or a friend's referral code. */
   couponCode?: string;
+  /** Use the customer's own rewards instead (never with a code), with the proof of their phone check. */
+  useRewards?: boolean;
+  rewardsProof?: string | null;
 };
 
 export type CheckoutResult = { orderId: string; orderNumber: string; receiptToken: string; amountIqd: number; reused: boolean };
@@ -133,18 +137,38 @@ export async function createOrder(db: DbOrTx, input: CheckoutInput, ctx: Request
         listPriceIqd?: number;
         discountIqd?: number;
         couponCode?: string | null;
+        /** Which discount the order took (one only): a coupon, a referral code, or the customer's rewards. */
+        discountKind?: 'coupon' | 'referral' | 'rewards' | null;
+        discountPercent?: number | null;
         guestPhotos?: { cap: number; perGuest: number; priceIqd: number } | null;
         signatureBoard?: { priceIqd: number; perBoard: number } | null;
       },
       createdAt: now.toISOString(),
     };
 
-    // Coupon: checked and counted inside this transaction; a 100% coupon leaves nothing to pay.
-    // A coupon is taken off the whole price, the add-ons included (owner, 2026-11-26).
+    // One discount (owner, 2026-12-02): a coupon, a friend's referral code, or the customer's own rewards, checked
+    // (and a coupon counted) inside this transaction; 100% off leaves nothing to pay.
+    // It is taken off the whole price, the add-ons included (owner, 2026-11-26).
     const subtotalIqd = p.pkg.priceIqd + (addOn?.priceIqd ?? 0) + (boardAddOn?.priceIqd ?? 0);
-    const coupon = input.couponCode?.trim() ? await redeemCoupon(tx, input.couponCode, subtotalIqd, now, p.theme.id) : null;
-    const amountIqd = subtotalIqd - (coupon?.discountIqd ?? 0);
-    snapshot.pricing = { ...snapshot.pricing, amountIqd, listPriceIqd: subtotalIqd, discountIqd: coupon?.discountIqd ?? 0, couponCode: coupon?.code ?? null, guestPhotos: addOn, signatureBoard: boardAddOn };
+    const discount = await checkoutDiscount(
+      tx,
+      { code: input.couponCode, useRewards: input.useRewards, rewardsProof: input.rewardsProof, phoneE164: phone, subtotalIqd, themeId: p.theme.id, now },
+      redeemCoupon,
+    );
+    const discountIqd = discount?.discountIqd ?? 0;
+    const coupon = discount?.kind === 'coupon' ? discount : null;
+    const amountIqd = subtotalIqd - discountIqd;
+    snapshot.pricing = {
+      ...snapshot.pricing,
+      amountIqd,
+      listPriceIqd: subtotalIqd,
+      discountIqd,
+      couponCode: discount?.kind === 'coupon' || discount?.kind === 'referral' ? discount.code : null,
+      discountKind: discount?.kind ?? null,
+      discountPercent: discount?.kind === 'referral' ? discount.guestPercent : discount?.kind === 'rewards' ? discount.percent : null,
+      guestPhotos: addOn,
+      signatureBoard: boardAddOn,
+    };
 
     // Newborn invitations accept their own terms (once the owner has published them).
     const [section] = inv!.sectionId ? await tx.select({ key: sections.key }).from(sections).where(eq(sections.id, inv!.sectionId)) : [];
@@ -159,7 +183,7 @@ export async function createOrder(db: DbOrTx, input: CheckoutInput, ctx: Request
           invitationId: inv!.id,
           amountIqd,
           couponId: coupon?.couponId ?? null,
-          discountIqd: coupon?.discountIqd ?? 0,
+          discountIqd,
           snapshot,
           legalAcceptance: { ...legal, acceptedAt: now.toISOString(), ipHash: ctx.ipHash, userAgent: ctx.userAgent },
           receiptTokenHash: 'pending',
@@ -178,17 +202,26 @@ export async function createOrder(db: DbOrTx, input: CheckoutInput, ctx: Request
       .update(invitations)
       .set({ status: 'AWAITING_PAYMENT', fieldValues: fields.values, musicTrackId: p.theme.musicTrackId })
       .where(eq(invitations.id, inv!.id));
+    await recordCheckoutDiscount(tx, discount, order.id, phone);
     await tx.insert(orderStatusHistory).values({ orderId: order.id, fromStatus: null, toStatus: 'PENDING', actorType: 'CUSTOMER' });
     await recordAudit(tx, {
       actorType: 'CUSTOMER',
       action: 'order.created',
       objectType: 'order',
       objectId: order.id,
-      after: { orderNumber: order.orderNumber, amountIqd: order.amountIqd, theme: p.theme.key, package: p.pkg.id, coupon: coupon?.code ?? null, discountIqd: coupon?.discountIqd ?? 0 },
+      after: {
+        orderNumber: order.orderNumber,
+        amountIqd: order.amountIqd,
+        theme: p.theme.key,
+        package: p.pkg.id,
+        coupon: coupon?.code ?? null,
+        discountIqd,
+        discount: discount ? { kind: discount.kind, ...(discount.kind === 'referral' ? { code: discount.code } : discount.kind === 'rewards' ? { percent: discount.percent, rewards: discount.referralIds.length } : {}) } : null,
+      },
       ipHash: ctx.ipHash,
     });
     await trackEvent(tx, { name: 'order_placed', locale: inv!.locale, themeId: p.theme.id, packageId: p.pkg.id, invitationId: inv!.id, orderId: order.id, occurredAt: now });
-    if (amountIqd === 0) await markOrderPaid(tx, order.id, { kind: 'COUPON', code: coupon!.code }, now);
+    if (amountIqd === 0) await markOrderPaid(tx, order.id, { kind: 'COUPON', code: discount?.kind === 'rewards' ? 'REWARDS' : (discount as { code: string }).code }, now);
     return { orderId: order.id, orderNumber: order.orderNumber, receiptToken, amountIqd: order.amountIqd, reused: false };
   });
 }

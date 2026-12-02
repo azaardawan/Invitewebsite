@@ -2,7 +2,7 @@ import 'server-only';
 import { desc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { DbOrTx } from '@/server/db/client';
-import { coupons, themes } from '@/server/db/schema';
+import { coupons, referralCodes, themes } from '@/server/db/schema';
 import { recordAudit } from '@/server/audit/audit';
 import { CatalogError, auditActor, type Actor } from '@/server/catalog/common';
 import { OrderError } from './common';
@@ -40,6 +40,9 @@ export async function createCoupon(db: DbOrTx, input: z.input<typeof couponInput
   return db.transaction(async (tx) => {
     const [existing] = await tx.select({ id: coupons.id }).from(coupons).where(eq(coupons.code, data.code));
     if (existing) throw new CatalogError('keyTaken');
+    // Never the same as a customer's referral code (those start BAHJA-).
+    const [referral] = await tx.select({ id: referralCodes.id }).from(referralCodes).where(eq(referralCodes.code, data.code));
+    if (referral || data.code.startsWith('BAHJA-')) throw new CatalogError('keyTaken');
     const themeIds = [...new Set(data.themeIds)];
     if (themeIds.length) {
       const found = await tx.select({ id: themes.id }).from(themes).where(inArray(themes.id, themeIds));

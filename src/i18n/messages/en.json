@@ -112,7 +112,8 @@
     "privacy": "Privacy policy",
     "refund": "Refund policy",
     "access": "My invitation",
-    "termsNewborn": "Newborn invitation terms"
+    "termsNewborn": "Newborn invitation terms",
+    "rewards": "My rewards"
   },
   "errors": {
     "notFoundTitle": "Page not found",
@@ -142,7 +143,8 @@
       "coupons": "Coupons",
       "translations": "Translations",
       "customers": "Customers",
-      "tours": "Tours"
+      "tours": "Tours",
+      "referrals": "Referrals"
     },
     "login": {
       "heading": "Sign in",
@@ -833,7 +835,12 @@
       "reissueLinks": "Issue new links",
       "reissueLinksHelp": "The customer's receipt link and invitation number are replaced; the old ones stop working at once (for example after a staff member who saw them has left). Send the new ones to the customer.",
       "reissueLinksConfirm": "Replace this order’s receipt link and invitation number? The old ones stop working immediately.",
-      "linksReissued": "New links issued. The old receipt link and invitation number no longer work: send the new ones to the customer."
+      "linksReissued": "New links issued. The old receipt link and invitation number no longer work: send the new ones to the customer.",
+      "refund": "Record a refund",
+      "refundButton": "Mark refunded",
+      "refundConfirm": "The invitation goes offline and the referral reward this order earned is taken back. Continue?",
+      "markedRefunded": "Refund recorded.",
+      "alreadyRefunded": "This order was already refunded."
     },
     "invitations": {
       "heading": "Invitations",
@@ -1256,6 +1263,65 @@
         "hint": "Click any item to pick it, then drag its arrows to move it or its ring to turn it. Walk with W A S D or the arrow keys, and drag to look around. Turn on the codes to see each item's number.",
         "changed": "{n, plural, one {# item changed} other {# items changed}}"
       }
+    },
+    "referrals": {
+      "heading": "Referrals and rewards",
+      "intro": "Every paying customer has a referral code at the foot of their invitation. A guest gets a discount on their first order, and the customer earns a reward for each paid one.",
+      "settings": "Settings",
+      "enabled": "On",
+      "guestPercent": "Guest discount %",
+      "rewardPercent": "Reward per referral %",
+      "maxPercent": "Most off one order %",
+      "save": "Save",
+      "saved": "Saved.",
+      "settingsHint": "Off: codes are not shown or accepted and nothing new is earned; rewards already earned stay usable. An order never takes two discounts.",
+      "settingsSummary": "On: {on} · guest {guest}% · reward {reward}% · max {max}%",
+      "totals": {
+        "codes": "Codes",
+        "referred": "Orders with a code",
+        "paid": "Paid referrals",
+        "revenue": "Referral revenue",
+        "guestDiscount": "Guest discounts",
+        "unused": "Unused rewards",
+        "redeemed": "Rewards used"
+      },
+      "codes": "Customer codes",
+      "empty": "No codes yet.",
+      "live": "Live",
+      "stopped": "Stopped",
+      "stop": "Stop",
+      "restart": "Restart",
+      "fromOrder": "from order {order} · {date}",
+      "noReferrals": "Not used yet.",
+      "col": {
+        "order": "Order",
+        "guest": "Guest",
+        "paid": "Amount (discount)",
+        "reward": "Reward"
+      },
+      "status": {
+        "PENDING": "Waiting for payment",
+        "EARNED": "+{percent}% earned",
+        "USED": "{percent}% used",
+        "VOID": "Not paid",
+        "REVOKED": "Taken back"
+      },
+      "reasons": {
+        "refunded": "refunded",
+        "payment_expired": "payment expired"
+      },
+      "redemptions": "Rewards customers used",
+      "noRedemptions": "None yet.",
+      "redemption": "{percent}% ({count} referrals) · −{amount}",
+      "redemptionStatus": {
+        "PENDING": "Waiting for payment",
+        "USED": "Used",
+        "RELEASED": "Given back"
+      },
+      "errors": {
+        "settings": "Check the percentages (the reward can’t be above the maximum).",
+        "notFound": "Not found."
+      }
     }
   },
   "invitation": {
@@ -1352,7 +1418,9 @@
     "signHere": "Sign here (optional)",
     "signClear": "Clear",
     "signHint": "Draw your signature with your finger",
-    "guestParty": "{count} people"
+    "guestParty": "{count} people",
+    "referralNote": "Planning your own celebration? {percent}% off your first invitation with code",
+    "referralLink": "Bahja"
   },
   "invitationSamples": {
     "short": {
@@ -1564,7 +1632,9 @@
       "downloadPdf": "Download the boards (PDF for printing)",
       "downloadPng": "Download the first board (picture)",
       "filesNote": "The files are made from the boards as you arranged them, at print quality. They change as new messages arrive."
-    }
+    },
+    "discountRewards": "Your rewards ({percent}%)",
+    "discountReferral": "Friend’s code {code} ({percent}%)"
   },
   "nav": {
     "home": "Home",
@@ -1675,7 +1745,12 @@
       "editLimitReached": "You have used all your edits. Contact us for any other change.",
       "invalidCoupon": "This coupon code isn't valid, has expired or has been used up.",
       "couponNotForTheme": "This coupon code isn't for this design.",
-      "photosMissing": "Please add the photos this design needs (see “Your photos” above) before continuing."
+      "photosMissing": "Please add the photos this design needs (see “Your photos” above) before continuing.",
+      "oneDiscountOnly": "Only one discount per order: a code or your rewards, not both.",
+      "selfReferral": "You can’t use your own code on your order.",
+      "referralFirstOrderOnly": "A friend’s code is for a first order only, and this number has already had one.",
+      "rewardsNotVerified": "Check your phone number first to use your rewards.",
+      "noRewards": "There are no rewards for this number yet."
     },
     "reviewTitle": "Review your invitation",
     "reviewSubtitle": "This is exactly how your guests will see it. The preview link works for 24 hours after your last edit.",
@@ -1701,8 +1776,8 @@
     "askTheme": "Have a question about this design?",
     "askThemeLink": "Ask us on WhatsApp",
     "askThemeText": "Hello Bahja, I have a question about the “{theme}” invitation: {url}",
-    "couponLabel": "Coupon code (optional)",
-    "couponHint": "If you have a discount code, type it here. The discount is applied when you confirm.",
+    "couponLabel": "Discount code (optional)",
+    "couponHint": "A promotion code, or a friend’s code from the foot of their invitation (a discount on your first order). One discount per order.",
     "cardBack": {
       "heading": "Back of your printed card",
       "help": "Your printed card has two sides. Write what goes on the back: a big title and a smaller message.",
@@ -1970,7 +2045,10 @@
       "namePlaceholder": "e.g. Our Nikah ceremony",
       "nameRequired": "Write the occasion's name.",
       "nameTooLong": "Keep it to 40 letters."
-    }
+    },
+    "discountLabel": "Discount",
+    "discountUseCode": "A discount or friend’s code",
+    "discountUseRewards": "My rewards"
   },
   "contact": {
     "title": "Contact us",
@@ -2065,5 +2143,39 @@
     "close": "Close",
     "waiterBrings": "The waiter will bring it to your table",
     "padSide": "Move the pad to the other side"
+  },
+  "rewards": {
+    "title": "My rewards",
+    "subtitle": "Your code to share and what your friends have earned you, no account needed.",
+    "phone": "The phone number you ordered with",
+    "help": "We send you a code on WhatsApp, or you type the invitation number of an earlier order.",
+    "check": "Check my number",
+    "checking": "Checking…",
+    "codeSent": "We sent a 6-digit code to your WhatsApp. Type it here:",
+    "askNumber": "Type the invitation number from the receipt of one of your paid orders:",
+    "confirm": "Confirm",
+    "useNumberInstead": "Use an invitation number instead",
+    "checkoutHint": "Your rewards from friends are used instead of any discount code.",
+    "checkoutApplied": "{percent}% will be taken off this order.",
+    "noneYet": "No rewards yet. Share your code with someone celebrating soon.",
+    "available": "Off your next order",
+    "availableHelp": "Choose “My rewards” when you order to use it.",
+    "yourCode": "Your code",
+    "codeHelp": "For every friend who pays for their first order with your code you get {reward}%, up to {max}% on one order.",
+    "copyLink": "Copy the link",
+    "noCode": "Your code arrives once your first order is paid.",
+    "historyTitle": "Your friends",
+    "status": {
+      "PENDING": "Waiting for payment",
+      "EARNED": "+{percent}% earned",
+      "USED": "{percent}% used",
+      "VOID": "Not paid",
+      "REVOKED": "Refunded"
+    },
+    "errors": {
+      "invalidPhone": "Type a valid phone number first.",
+      "rateLimited": "Too many tries. Please try again a little later.",
+      "wrong": "That code or number isn’t right."
+    }
   }
 }

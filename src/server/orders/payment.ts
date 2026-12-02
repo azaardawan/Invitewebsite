@@ -10,6 +10,7 @@ import { themeNumber } from '@/theme-registry';
 import { lifetimeExpiry } from '@/catalog/lifetime';
 import { OrderError } from './common';
 import type { OrderSnapshot } from './receipt';
+import { onOrderPaid, onOrderRefunded } from '@/server/referrals/referrals';
 
 /** Next gap-free invoice number for the (Baghdad) year: INV-2026-00001. Must run inside the PAID transaction. */
 async function nextInvoiceNumber(tx: DbOrTx, now: Date) {
@@ -60,6 +61,8 @@ export async function markOrderPaid(db: DbOrTx, orderId: string, source: Payment
     await tx.insert(orderStatusHistory).values({ orderId, fromStatus: order.status, toStatus: 'PAID', actorType, actorAdminId, reason });
     await tx.update(invitations).set({ status: 'PAID' }).where(eq(invitations.id, order.invitationId));
     const pub = await publishInvitation(tx, order.invitationId, now);
+    // Referrals: this order's referral earns its reward, rewards it used are spent, and its customer gets a code.
+    await onOrderPaid(tx, order, now);
 
     await recordAudit(tx, {
       actorType,
@@ -92,6 +95,36 @@ export async function markOrderPaid(db: DbOrTx, orderId: string, source: Payment
   // The customer's links on WhatsApp and the link-preview picture, right away (src/server/notify/customer.ts).
   if (!result.alreadyPaid) deliverSoon();
   return result;
+}
+
+/**
+ * Admin: a paid order whose money was given back (outside the site). The order becomes REFUNDED, its invitation goes
+ * offline, the referral reward it earned someone is taken back and rewards it used are returned (owner, 2026-12-02).
+ * Audited with the reason. Idempotent.
+ */
+export async function markOrderRefunded(db: DbOrTx, orderId: string, admin: { adminId: string; ipHash: string | null }, reason: string, now = new Date()) {
+  return db.transaction(async (tx) => {
+    const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for('update');
+    if (!order) throw new OrderError('notFound');
+    if (order.status === 'REFUNDED') return { alreadyRefunded: true };
+    if (order.status !== 'PAID') throw new OrderError('locked');
+    await tx.update(orders).set({ status: 'REFUNDED' }).where(eq(orders.id, orderId));
+    await tx.insert(orderStatusHistory).values({ orderId, fromStatus: 'PAID', toStatus: 'REFUNDED', actorType: 'ADMIN', actorAdminId: admin.adminId, reason });
+    await tx.update(invitations).set({ status: 'UNPUBLISHED' }).where(eq(invitations.id, order.invitationId));
+    const effect = await onOrderRefunded(tx, order, now);
+    await recordAudit(tx, {
+      actorType: 'ADMIN',
+      actorAdminId: admin.adminId,
+      action: 'order.refunded',
+      objectType: 'order',
+      objectId: orderId,
+      before: { status: 'PAID' },
+      after: { status: 'REFUNDED', referralRevoked: effect.revoked?.id ?? null, rewardsReturned: effect.rewardsReturned },
+      reason,
+      ipHash: admin.ipHash,
+    });
+    return { alreadyRefunded: false };
+  });
 }
 
 /** Whether a published invitation is currently visible to guests (expiry is derived, never a stored flag). */

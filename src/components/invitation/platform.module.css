@@ -40,3 +40,37 @@
   font: inherit;
   cursor: pointer;
 }
+
+/*
+ * The couple's referral code at the foot of their invitation (ReferralNote.tsx): one small, quiet line in the design's
+ * own colours and typeface (set inline once the design is drawn); these are only the fallbacks.
+ */
+.referral {
+  display: block;
+  /* Room below for the design's floating buttons (music…), so they never sit on the words. */
+  padding: 1.4rem 1.25rem calc(4.75rem + env(safe-area-inset-bottom));
+  text-align: center;
+  font-size: 0.8rem;
+  line-height: 1.7;
+  letter-spacing: 0.01em;
+  color: #5b5148;
+  background: #fbf8f3;
+}
+.referralText {
+  opacity: 0.72;
+}
+.referralLink {
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  opacity: 0.9;
+}
+.referralLink:hover,
+.referralLink:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.referralCode {
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}

@@ -86,7 +86,15 @@ export default async function ReceiptPage({ params, searchParams }: PageProps<'/
     ...(r.snapshot.pricing.discountIqd
       ? ([
           [t('listPrice'), formatIqdIn(r.snapshot.pricing.listPriceIqd ?? r.amountIqd, locale)],
-          [t('discount', { code: r.snapshot.pricing.couponCode ?? '' }), `− ${formatIqdIn(r.snapshot.pricing.discountIqd, locale)}`],
+          [
+            // Which discount it was: the customer's rewards, a friend's code, or a coupon.
+            r.snapshot.pricing.discountKind === 'rewards'
+              ? t('discountRewards', { percent: r.snapshot.pricing.discountPercent ?? 0 })
+              : r.snapshot.pricing.discountKind === 'referral'
+                ? t('discountReferral', { code: r.snapshot.pricing.couponCode ?? '', percent: r.snapshot.pricing.discountPercent ?? 0 })
+                : t('discount', { code: r.snapshot.pricing.couponCode ?? '' }),
+            `− ${formatIqdIn(r.snapshot.pricing.discountIqd, locale)}`,
+          ],
         ] as [string, string][])
       : []),
     [t('amount'), formatIqdIn(r.amountIqd, locale)],

@@ -8,6 +8,7 @@ import styles from './platform.module.css';
 import { WatermarkLayer, type WatermarkText } from '@/components/print/watermark';
 import { textsToShrink } from '@/catalog/text-limits';
 import { FitLongTexts } from './FitLongTexts';
+import { ReferralNote } from './ReferralNote';
 
 /** The customer's texts by the keys their limits use (fields, `wording.<key>`). */
 export function customerTexts(props: Pick<ThemeProps, 'fields' | 'wording'>): Record<string, string | null | undefined> {
@@ -28,6 +29,7 @@ export function InvitationView({
   submitGuestResponse,
   turnstileSiteKey,
   watermark,
+  referral,
 }: {
   codeRef: string;
   props: ThemeProps;
@@ -36,6 +38,8 @@ export function InvitationView({
   submitGuestResponse?: (input: GuestResponseInput, captchaToken?: string) => Promise<GuestSubmitResult>;
   turnstileSiteKey?: string | null;
   watermark?: WatermarkText | null;
+  /** The couple's referral code at the foot of their published invitation (live only), with its words. */
+  referral?: { code: string; text: string; linkText: string; href: string } | null;
 }) {
   const guest = {
     enabled: props.features.includes('rsvp'),
@@ -63,6 +67,7 @@ export function InvitationView({
           {props.features.includes('photos') ? <LiveThemeHost codeRef={codeRef} props={props} /> : <ThemeHost codeRef={codeRef} {...props} />}
         </ThemeErrorBoundary>
       </div>
+      {referral && props.mode === 'live' ? <ReferralNote {...referral} dir={props.dir} lang={props.lang} /> : null}
       {/* Texts longer than the design holds at its size are written smaller (src/catalog/text-limits.ts). */}
       <FitLongTexts texts={textsToShrink(codeRef.split('@')[0], customerTexts(props))} root="[data-bahja-theme]" />
       {ribbon ? (
