@@ -12,7 +12,9 @@ export type EventKind = (typeof EVENT_KINDS)[number];
 export const EVENT_KIND_SECTIONS = ['wedding', 'engagement'] as const;
 /**
  * The first version of each design that shows the event chosen (`props.eventWording`); later versions are copies of it.
- * The choice is only offered on these (owner, 2026-11-26: offered on an older version it changed nothing).
+ * The choice is only offered on these (owner, 2026-11-26: offered on an older version it changed nothing). Every wedding
+ * and engagement design must be here (owner, 2026-12-02: "add that feature to every design"); tests/unit/occasion-wording
+ * fails for one that isn't.
  */
 export const EVENT_WORDING_SINCE: Readonly<Record<string, number>> = {
   'burgundy-lace': 5,
@@ -20,8 +22,12 @@ export const EVENT_WORDING_SINCE: Readonly<Record<string, number>> = {
   'erbil-hewler': 3,
   'espresso-ivory': 4,
   'golden-stitch': 2,
+  'olive-ring-box': 3,
+  'royal-olive-crest': 5,
+  'royal-rose-crest': 3,
   'vintage-love-letters': 6,
   'winter-flower': 3,
+  'zaxo-watercolor': 3,
 };
 
 /** Whether this design version shows the event chosen. */

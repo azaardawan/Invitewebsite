@@ -1,0 +1,1 @@
+ALTER TABLE "theme_versions" ADD COLUMN "asset_edits" jsonb DEFAULT '{}'::jsonb NOT NULL;

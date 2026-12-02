@@ -1,5 +1,8 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { cleanEventName, eventWords, isEventKind, showsEventWording, EVENT_NAME_MAX } from '@/catalog/occasion-wording';
+import { themeManifests } from '@/theme-registry';
+import { cleanEventName, eventWords, isEventKind, showsEventWording, EVENT_KIND_SECTIONS, EVENT_NAME_MAX } from '@/catalog/occasion-wording';
 
 describe('occasion wording (owner, 2026-11-26)', () => {
   it('names a Nishani and a henna night in each language, with the English name for lettered artwork', () => {
@@ -29,7 +32,23 @@ describe('occasion wording (owner, 2026-11-26)', () => {
     expect(showsEventWording('espresso-ivory', 4)).toBe(true);
     expect(showsEventWording('espresso-ivory', 5)).toBe(true);
     expect(showsEventWording('espresso-ivory', 3)).toBe(false);
-    expect(showsEventWording('royal-olive-crest', 9)).toBe(false);
+    expect(showsEventWording('royal-olive-crest', 4)).toBe(false);
+    expect(showsEventWording('cherry-confetti', 9)).toBe(false);
     expect(showsEventWording(null, 4)).toBe(false);
+  });
+  it('is offered on every wedding and engagement design (owner, 2026-12-02), whose newest version shows it', () => {
+    const newest = new Map<string, ReturnType<typeof themeManifests>[number]>();
+    for (const m of themeManifests()) if ((newest.get(m.key)?.version ?? 0) < m.version) newest.set(m.key, m);
+    const themesDir = path.resolve(import.meta.dirname, '../../themes');
+    const code = (dir: string): string =>
+      readdirSync(dir, { withFileTypes: true })
+        .map((e) => (e.isDirectory() ? code(path.join(dir, e.name)) : /\.tsx?$/.test(e.name) ? readFileSync(path.join(dir, e.name), 'utf8') : ''))
+        .join('\n');
+    for (const m of newest.values()) {
+      // The demo designs only exist for the tests.
+      if (m.key.startsWith('demo-') || !m.sections.some((s) => (EVENT_KIND_SECTIONS as readonly string[]).includes(s))) continue;
+      expect(showsEventWording(m.key, m.version), `${m.key} v${m.version}: add it to EVENT_WORDING_SINCE (src/catalog/occasion-wording.ts)`).toBe(true);
+      expect(code(path.join(themesDir, m.key, `v${m.version}`)), `${m.key} v${m.version} never reads props.eventWording`).toContain('eventWording');
+    }
   });
 });

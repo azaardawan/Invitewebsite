@@ -1,4 +1,6 @@
 import { FitLongTexts } from '@/components/invitation/FitLongTexts';
+import { AssetEdits } from '@/components/invitation/AssetEdits';
+import { assetEditsFor } from '@/server/catalog/asset-edits';
 import { customerTexts } from '@/components/invitation/InvitationView';
 import { textsToShrink } from '@/catalog/text-limits';
 import type React from 'react';
@@ -35,6 +37,7 @@ export async function CardPages({
   view,
   watermark = null,
   png = false,
+  placeAssets = true,
 }: {
   codeRef: string;
   data: CardData;
@@ -43,9 +46,17 @@ export async function CardPages({
   watermark?: { watermark: string; watermarkNote: string } | null;
   /** Shaped cards: just the shape on a transparent page, for the PNG. */
   png?: boolean;
+  /** Apply the owner's placement of the decorations (off while the owner is moving them: the editor does it). */
+  placeAssets?: boolean;
 }) {
   const loaders = printComponents[codeRef];
-  const fit = <FitLongTexts texts={cardTextsToShrink(codeRef, data)} />;
+  // The design's long texts written smaller, and the owner's placement of its decorations (Move decorations).
+  const fit = (
+    <>
+      <FitLongTexts texts={cardTextsToShrink(codeRef, data)} />
+      {placeAssets ? <AssetEdits edits={await assetEditsFor(codeRef)} /> : null}
+    </>
+  );
   if (data.shape && loaders?.shape) {
     const Shape = (await loaders.shape()).default;
     return <ShapePages Shape={Shape} data={data} shape={data.shape} view={view} watermark={watermark} png={png} fit={fit} />;
@@ -73,7 +84,7 @@ export async function CardPages({
   const backSide = (
     <div style={{ ...vars, page: view === 'back' ? undefined : 'back' } as React.CSSProperties}>
       {/* `data-card-side`: the picture renderers photograph the back at its own size (landscape or portrait). */}
-      <div data-card-side="back" style={backSheet}>
+      <div data-card-side="back" data-asset-surface="card:back" style={backSheet}>
         {data.design.back ? (
           <ArtworkCardBack {...data.back} design={data.design.back} sheet={data.sheet} />
         ) : Back ? (
@@ -94,7 +105,7 @@ export async function CardPages({
         <style>{`@page{size:${data.page.width} ${data.page.height};margin:0}${BASE}`}</style>
         {fit}
         <div style={vars}>
-          <div style={front}>
+          <div style={front} data-asset-surface="card:front">
             {frontSide}
             {mark}
           </div>
@@ -123,7 +134,7 @@ export async function CardPages({
       <style>{`@page{size:${data.page.width} ${data.page.height};margin:0}@page back{size:${data.backPage.width} ${data.backPage.height};margin:0}${BASE}`}</style>
       {fit}
       <div style={{ ...vars, breakAfter: 'page' }}>
-        <div style={front}>
+        <div style={front} data-asset-surface="card:front">
             {frontSide}
             {mark}
           </div>
@@ -179,7 +190,7 @@ function ShapePages({
       message: data.back.message,
     };
     return (
-      <div data-card-side={s} style={{ ...vars, position: 'relative', ...page, overflow: 'hidden', breakAfter: 'page', page: s === 'back' && !view ? 'back' : undefined } as React.CSSProperties}>
+      <div data-card-side={s} data-asset-surface={`shape:${shape.key}:${s}`} style={{ ...vars, position: 'relative', ...page, overflow: 'hidden', breakAfter: 'page', page: s === 'back' && !view ? 'back' : undefined } as React.CSSProperties}>
         <div style={{ position: 'absolute', left: png ? 0 : `${SHAPE_MARGIN_MM}mm`, top: png ? 0 : `${SHAPE_MARGIN_MM}mm`, ...box }}>
           <Shape {...props} />
           {shape.cutLine && !png ? (

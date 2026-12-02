@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { Price } from '../currency';
 import { RankBadge } from '../RankBadge';
+import { QuickLookButton } from '../QuickLook';
 import { SectionTitle } from './Sections';
 import { coverImageStyle, type CoverFocus } from '@/lib/cover-focus';
 
@@ -70,10 +71,12 @@ export async function TopPicks({ picks }: { picks: TopPick[] }) {
                     ) : null}
                   </p>
                 </div>
-                <div className="flex justify-center">
+                <div className="flex flex-wrap items-center justify-center gap-2">
                   <Link href={`/themes/${p.key}#packages`} className="inline-flex h-10 items-center rounded-full bg-accent px-5 text-sm font-semibold text-accent-ink">
                     {t('choose')}
                   </Link>
+                  {/* The whole invitation and what comes with it, before choosing a package (owner, 2026-12-02). */}
+                  <QuickLookButton themeKey={p.key} name={p.name} className="h-10" />
                 </div>
               </div>
             </li>

@@ -1,6 +1,8 @@
+import { assetEditsFor } from '@/server/catalog/asset-edits';
 import { invitationNames } from '@/catalog/fields';
 import { eventWords } from '@/catalog/occasion-wording';
 import type { Metadata } from 'next';
+import { invitationReferral } from '@/server/referrals/referrals';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import { db } from '@/server/db/client';
@@ -80,16 +82,29 @@ export default async function PublicInvitationPage({ params }: PageProps<'/i/[pa
   // Designs without an online invitation are files only (manifest `onlineInvitation: false`).
   if (manifestByCodeRef(codeRef)?.onlineInvitation === false) notFound();
   const msgs = invitationMessages(r.invitation.locale);
+  // The couple's referral code, quietly at the foot (owner, 2026-12-02): their guests get a discount on their first order.
+  const ref = await invitationReferral(db(), r.invitation.id);
+  const refMsgs = msgs as unknown as { referralNote: string; referralLink: string };
+  const referral = ref
+    ? {
+        code: ref.code,
+        text: refMsgs.referralNote.replace('{percent}', String(ref.percent)),
+        linkText: refMsgs.referralLink,
+        href: `/ref/${ref.code}${r.invitation.locale === 'ar' ? '' : `?lang=${r.invitation.locale}`}`,
+      }
+    : null;
   return (
     <>
       <InvitationOpenBeacon publicId={r.invitation.publicId} locale={r.invitation.locale} />
       <InvitationView
         codeRef={codeRef}
+        assetEdits={await assetEditsFor(codeRef)}
         props={props}
         ribbon={null}
         errorText={{ message: msgs.renderError, retry: msgs.retry }}
         submitGuestResponse={submitGuestAction.bind(null, r.invitation.id)}
         turnstileSiteKey={env().TURNSTILE_SITE_KEY ?? null}
+        referral={referral}
       />
       <TextOverrides overrides={r.invitation.textOverrides} />
     </>

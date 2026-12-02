@@ -1,3 +1,4 @@
+import { assetEditsFor } from '@/server/catalog/asset-edits';
 import { notFound } from 'next/navigation';
 import { eq } from 'drizzle-orm';
 import { db } from '@/server/db/client';
@@ -42,7 +43,8 @@ export default async function PrintPage({ params, searchParams }: PageProps<'/pr
     const msgs = invitationMessages(inv.locale);
     return (
       <>
-        <InvitationView codeRef={codeRef} props={props} ribbon={null} errorText={{ message: msgs.renderError, retry: msgs.retry }} />
+        <InvitationView codeRef={codeRef}
+        assetEdits={await assetEditsFor(codeRef)} props={props} ribbon={null} errorText={{ message: msgs.renderError, retry: msgs.retry }} />
         <TextOverrides overrides={inv.textOverrides} />
       </>
     );

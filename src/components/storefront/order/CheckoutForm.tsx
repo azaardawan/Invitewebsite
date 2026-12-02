@@ -1,7 +1,9 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
+import { RewardsCheck } from '@/components/storefront/rewards/RewardsCheck';
+import type { RewardsView } from '@/app/[locale]/_actions/rewards';
 
 type State = { error?: string; fieldErrors?: Record<string, string>; values?: Record<string, string> };
 
@@ -15,6 +17,8 @@ export function CheckoutForm({
   idempotencyKey,
   paymentNote,
   termsSlug = 'terms',
+  initialCode,
+  rewardsOn = true,
 }: {
   action: (prev: State, form: FormData) => Promise<State>;
   token: string;
@@ -22,6 +26,10 @@ export function CheckoutForm({
   paymentNote: string;
   /** Newborn invitations link their own terms. */
   termsSlug?: 'terms' | 'terms-newborn';
+  /** A friend's referral code the visitor came with (the link at the foot of an invitation). */
+  initialCode?: string | null;
+  /** Referrals and rewards are on (Settings). */
+  rewardsOn?: boolean;
 }) {
   const t = useTranslations('store');
   const locale = useLocale();
@@ -60,26 +68,12 @@ export function CheckoutForm({
       {field('name', { type: 'text', autoComplete: 'name', minLength: 2, maxLength: 80, dir: 'auto' })}
       {field('phone', { type: 'tel', autoComplete: 'tel', inputMode: 'tel', dir: 'ltr', placeholder: '07XX XXX XXXX' })}
       {field('email', { type: 'email', autoComplete: 'email', dir: 'ltr', maxLength: 254 })}
-      <div className="flex flex-col gap-2">
-        <label htmlFor="c-coupon" className="text-[15px] font-medium text-heading">
-          {t('couponLabel')}
-        </label>
-        <input
-          id="c-coupon"
-          name="coupon"
-          defaultValue={v.coupon ?? ''}
-          autoComplete="off"
-          autoCapitalize="characters"
-          dir="ltr"
-          maxLength={30}
-          aria-invalid={state.error === 'errors.invalidCoupon' || state.error === 'errors.couponNotForTheme' ? true : undefined}
-          aria-describedby="c-coupon-hint"
-          className={inputCls}
-        />
-        <p id="c-coupon-hint" className="text-sm text-muted">
-          {t('couponHint')}
-        </p>
-      </div>
+      <DiscountChoice
+        initialCode={v.coupon ?? initialCode ?? ''}
+        initialUse={v.discount === 'rewards' ? 'rewards' : 'code'}
+        rewardsOn={rewardsOn}
+        codeInvalid={state.error === 'errors.invalidCoupon' || state.error === 'errors.couponNotForTheme' || state.error === 'errors.selfReferral' || state.error === 'errors.referralFirstOrderOnly'}
+      />
       <label className="flex items-start gap-3 text-sm leading-relaxed">
         <input type="checkbox" name="terms" required className="mt-1 size-5 shrink-0 accent-[#6e1f33]" />
         <span>
@@ -106,5 +100,71 @@ export function CheckoutForm({
       </button>
       <p className="text-sm leading-relaxed text-muted">{paymentNote}</p>
     </form>
+  );
+}
+
+/**
+ * The order's one discount (owner, 2026-12-02): a code (a promotion, or a friend's referral code) or the customer's own
+ * rewards, never both. The server checks the choice again and refuses two.
+ */
+function DiscountChoice({ initialCode, initialUse, rewardsOn, codeInvalid }: { initialCode: string; initialUse: 'code' | 'rewards'; rewardsOn: boolean; codeInvalid: boolean }) {
+  const t = useTranslations('store');
+  const tr = useTranslations('rewards');
+  const [use, setUse] = useState<'code' | 'rewards'>(rewardsOn ? initialUse : 'code');
+  const [verified, setVerified] = useState<{ proof: string; rewards: RewardsView } | null>(null);
+  const radio = (value: 'code' | 'rewards', label: string) => (
+    <label className="flex items-center gap-2 text-sm font-medium">
+      <input type="radio" name="discount" value={value} checked={use === value} onChange={() => setUse(value)} className="size-4 accent-[#6e1f33]" />
+      {label}
+    </label>
+  );
+  return (
+    <fieldset className="flex flex-col gap-3 rounded-2xl border border-line p-4" data-discount-choice="">
+      <legend className="px-1 text-[15px] font-medium text-heading">{t('discountLabel')}</legend>
+      {rewardsOn ? (
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
+          {radio('code', t('discountUseCode'))}
+          {radio('rewards', t('discountUseRewards'))}
+        </div>
+      ) : null}
+      {use === 'code' ? (
+        <div className="flex flex-col gap-2">
+          <label htmlFor="c-coupon" className="sr-only">
+            {t('couponLabel')}
+          </label>
+          <input
+            id="c-coupon"
+            name="coupon"
+            defaultValue={initialCode}
+            autoComplete="off"
+            autoCapitalize="characters"
+            dir="ltr"
+            maxLength={30}
+            aria-invalid={codeInvalid ? true : undefined}
+            aria-describedby="c-coupon-hint"
+            placeholder={t('couponLabel')}
+            className={inputCls}
+          />
+          <p id="c-coupon-hint" className="text-sm text-muted">
+            {t('couponHint')}
+          </p>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <p className="text-sm text-muted">{tr('checkoutHint')}</p>
+          {verified ? (
+            <>
+              <input type="hidden" name="useRewards" value="1" />
+              <input type="hidden" name="rewardsProof" value={verified.proof} />
+              <p role="status" className="rounded-xl bg-success/10 px-3.5 py-2.5 text-sm text-success" data-rewards-percent={verified.rewards.availablePercent}>
+                {verified.rewards.availablePercent > 0 ? tr('checkoutApplied', { percent: verified.rewards.availablePercent }) : tr('noneYet')}
+              </p>
+            </>
+          ) : (
+            <RewardsCheck phone={() => (document.getElementById('c-phone') as HTMLInputElement | null)?.value ?? ''} onVerified={(proof, rewards) => setVerified({ proof, rewards })} />
+          )}
+        </div>
+      )}
+    </fieldset>
   );
 }

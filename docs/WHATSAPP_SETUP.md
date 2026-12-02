@@ -57,6 +57,12 @@ Kurdish invitations use the Arabic one.
 
 Meta usually approves Utility templates within minutes.
 
+**`bahja_verify_code`** (category **Authentication**, owner 2026-12-02): the 6-digit code a returning customer types to
+use their referral rewards (Rewards → «Check my number»). In WhatsApp Manager choose **Authentication**, the
+**Copy code** button, and the same name in Arabic and English; Meta writes the text itself. Until it is approved (or
+when WhatsApp isn't set up) customers prove their number with the invitation number of one of their paid orders
+instead.
+
 ## 3. Railway variables
 
 Set these in Railway → the service → **Variables**, then redeploy:
@@ -67,6 +73,7 @@ Set these in Railway → the service → **Variables**, then redeploy:
 | `WHATSAPP_PHONE_NUMBER_ID` | the Phone number ID from step 1.4 |
 | `WHATSAPP_TEMPLATE_PAGE` | optional, default `bahja_customer_page` |
 | `WHATSAPP_TEMPLATE_INVITATION` | optional, default `bahja_invitation_link` |
+| `WHATSAPP_TEMPLATE_CODE` | optional, default `bahja_verify_code` |
 | `WHATSAPP_API_VERSION` | optional, default `v21.0` |
 
 To test, pay for an order with your own number. If nothing arrives, the server log shows

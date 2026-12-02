@@ -12,6 +12,8 @@ import {
   paymentSettings,
   guestPhotoSettings,
   signatureBoardSettings,
+  referralSettings,
+  type ReferralSettings,
   settingsData,
   type ContactSettings,
   type FeaturedSettings,
@@ -143,6 +145,20 @@ export async function updateSignatureBoardSettings(db: DbOrTx, input: SignatureB
     const data: SettingsData = { ...before, signatureBoard: next };
     await tx.update(websiteSettings).set({ data, updatedAt: new Date(), updatedBy: actor.adminId }).where(eq(websiteSettings.id, 1));
     await recordAudit(tx, { ...auditActor(actor), action: 'settings.signature_board_updated', objectType: 'website_settings', objectId: '1', before: before.signatureBoard, after: next });
+    return data;
+  });
+}
+
+/** Referrals and rewards (Admin → Referrals): on or off, the guest's discount, the reward per referral, and the most off one order. */
+export async function updateReferralSettings(db: DbOrTx, input: ReferralSettings, actor: Actor) {
+  const next = referralSettings.parse(input);
+  return db.transaction(async (tx) => {
+    await tx.insert(websiteSettings).values({ id: 1 }).onConflictDoNothing();
+    const [row] = await tx.select().from(websiteSettings).where(eq(websiteSettings.id, 1)).for('update');
+    const before = settingsData.parse(row?.data ?? {});
+    const data: SettingsData = { ...before, referrals: next };
+    await tx.update(websiteSettings).set({ data, updatedAt: new Date(), updatedBy: actor.adminId }).where(eq(websiteSettings.id, 1));
+    await recordAudit(tx, { ...auditActor(actor), action: 'settings.referrals_updated', objectType: 'website_settings', objectId: '1', before: before.referrals, after: next });
     return data;
   });
 }

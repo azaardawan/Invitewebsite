@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { Price } from './currency';
 import { RankBadge } from './RankBadge';
+import { QuickLookButton } from './QuickLook';
 import { coverImageStyle, type CoverFocus } from '@/lib/cover-focus';
 
 export type GridTheme = { key: string; name: string; section: string; coverUrl: string | null; coverFocus?: CoverFocus | null; minPriceIqd: number | null; rank?: number | null; occasion?: string };
@@ -40,6 +41,10 @@ export async function ThemeGrid({ themes: list }: { themes: GridTheme[] }) {
               </span>
             </span>
           </Link>
+          {/* The whole invitation and what comes with it, before choosing a package (owner, 2026-12-02). */}
+          <div className="mt-2 flex justify-center">
+            <QuickLookButton themeKey={th.key} name={th.name} />
+          </div>
         </li>
       ))}
     </ul>

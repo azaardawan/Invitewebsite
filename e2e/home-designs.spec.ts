@@ -74,3 +74,33 @@ test('no drift for visitors who asked for less motion', async ({ browser }, test
   expect(await offset(page)).toBe(a);
   await context.close();
 });
+
+test('«Quick look» shows a whole design and what comes with it, from the carousel and the design list (owner, 2026-12-02)', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'runs once');
+  test.setTimeout(90_000);
+  designOnSale();
+  await page.goto('/', { waitUntil: 'networkidle' });
+  const row = page.locator('[data-design-row]');
+  await row.scrollIntoViewIfNeeded();
+  // A tap on the button opens the window over the page, without leaving it.
+  // The row drifts: tap where the button is, as a visitor does.
+  // The row loops, so take a button fully on screen (any copy), as a visitor would.
+  const width = page.viewportSize()!.width;
+  const boxes = await row.locator('[data-quick-look]').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
+  const box = boxes.find((b) => b.left > 40 && b.right < width - 40)!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('link', { name: 'اختيار باقة' })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  // The real invitation, in the fullest package, and the packages with their prices.
+  await expect(dialog.locator('iframe')).toHaveAttribute('src', /^\/t\/ar\/[\w-]+\?pkg=/);
+  await expect(dialog.getByText('الباقات')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
+  await page.goto('/themes', { waitUntil: 'networkidle' });
+  await page.locator('[data-quick-look]').first().click();
+  await expect(page.getByRole('dialog').getByRole('link', { name: 'اختيار باقة' })).toBeVisible();
+  await page.getByRole('dialog').getByRole('link', { name: 'اختيار باقة' }).click();
+  await expect(page).toHaveURL(/\/themes\/[\w-]+$/);
+});

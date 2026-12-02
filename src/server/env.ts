@@ -75,6 +75,8 @@ const schema = z.object({
   /** The two templates' names in WhatsApp Manager (both in Arabic and English). */
   WHATSAPP_TEMPLATE_PAGE: z.string().min(1).default('bahja_customer_page'),
   WHATSAPP_TEMPLATE_INVITATION: z.string().min(1).default('bahja_invitation_link'),
+  /** The authentication template that sends a customer the 6-digit code for their rewards (docs/WHATSAPP_SETUP.md). */
+  WHATSAPP_TEMPLATE_CODE: z.string().min(1).default('bahja_verify_code'),
   WHATSAPP_API_VERSION: z.string().regex(/^v\d+\.\d+$/).default('v21.0'),
   /** Chromium used to render PDFs; defaults to Playwright's bundled browser (the Docker image sets /usr/bin/chromium). */
   CHROMIUM_PATH: z.string().optional(),

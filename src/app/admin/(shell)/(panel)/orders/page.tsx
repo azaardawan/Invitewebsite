@@ -11,7 +11,7 @@ import { formatIqd } from '@/lib/currency';
 import { Badge, Card } from '@/components/admin/bits';
 import { ActionForm, SubmitButton } from '@/components/admin/forms';
 import { latestPayments } from '@/server/payments/admin';
-import { checkPaymentAction, markPaidManuallyAction } from '../../../_actions/orders';
+import { checkPaymentAction, markPaidManuallyAction, markRefundedAction } from '../../../_actions/orders';
 
 const STATUSES = ['PENDING', 'AWAITING_PAYMENT', 'PAID', 'CANCELLED', 'PAYMENT_EXPIRED', 'REFUNDED'] as const;
 
@@ -113,6 +113,20 @@ export default async function OrdersPage({ searchParams }: PageProps<'/admin/ord
                         </ActionForm>
                       ) : null}
                     </div>
+                  ) : null}
+                  {/* Money given back: the order is refunded, its invitation goes offline, and a referral reward it earned is taken back. */}
+                  {order.status === 'PAID' && canOverride ? (
+                    <details className="mt-3">
+                      <summary className="cursor-pointer text-xs text-muted">{t('refund')}</summary>
+                      <ActionForm action={markRefundedAction} confirmMessage={t('refundConfirm')} className="mt-2 flex flex-wrap items-end gap-2">
+                        <input type="hidden" name="orderId" value={order.id} />
+                        <label className="block">
+                          <span className="mb-1 block text-xs text-muted">{t('markPaidReason')}</span>
+                          <input name="reason" required minLength={5} maxLength={500} className="w-64 rounded-md border border-line bg-surface px-3 py-2" />
+                        </label>
+                        <SubmitButton tone="danger">{t('refundButton')}</SubmitButton>
+                      </ActionForm>
+                    </details>
                   ) : null}
                 </div>
               ) : null}

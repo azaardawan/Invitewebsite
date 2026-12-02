@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { Link } from '@/i18n/navigation';
 import { RankBadge } from '../RankBadge';
+import { QuickLookButton } from '../QuickLook';
 import { coverImageStyle, type CoverFocus } from '@/lib/cover-focus';
 
 export type CarouselTheme = {
@@ -194,14 +195,17 @@ export function ThemeCarousel({ themes, labels }: { themes: CarouselTheme[]; lab
         <div ref={track} className="flex w-max gap-4 will-change-transform lg:gap-7">
           {Array.from({ length: copies }, (_, copy) =>
             themes.map((t, i) => (
-              <Link
+              <div
                 key={`${copy}-${t.key}`}
+                aria-hidden={copy > 0 ? true : undefined}
+                data-carousel-card={copy === 0 ? t.key : undefined}
+                className="flex w-[148px] shrink-0 flex-col items-center gap-2.5 sm:w-[190px] lg:w-[236px]"
+              >
+              <Link
                 href={`/themes/${t.key}`}
                 draggable={false}
-                aria-hidden={copy > 0 ? true : undefined}
                 tabIndex={copy > 0 ? -1 : undefined}
-                data-carousel-card={copy === 0 ? t.key : undefined}
-                className="group flex w-[148px] shrink-0 flex-col gap-2.5 outline-none sm:w-[190px] lg:w-[236px]"
+                className="group flex w-full flex-col gap-2.5 outline-none"
               >
                 <span
                   className={`relative block aspect-[5/7] overflow-hidden rounded-[18px] shadow-[0_14px_30px_rgb(58_21_32/0.16)] ring-1 ring-black/5 transition duration-300 group-focus-visible:ring-2 group-focus-visible:ring-accent lg:rounded-[24px] ${TINTS[i % TINTS.length]}`}
@@ -225,6 +229,9 @@ export function ThemeCarousel({ themes, labels }: { themes: CarouselTheme[]; lab
                   {t.name}
                 </span>
               </Link>
+              {/* The whole invitation and what comes with it, before choosing a package (owner, 2026-12-02). */}
+              <QuickLookButton themeKey={t.key} name={t.name} tabIndex={copy > 0 ? -1 : undefined} />
+              </div>
             )),
           )}
         </div>

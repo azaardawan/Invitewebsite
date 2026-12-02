@@ -26,6 +26,7 @@ export async function SiteFooter({ contact, newbornTerms = false }: { contact: C
           <Link href="/#how" className="hover:underline">{nav('how')}</Link>
           <Link href="/contact" className="hover:underline">{nav('contact')}</Link>
           <Link href="/access" className="hover:underline">{t('access')}</Link>
+          <Link href="/rewards" className="hover:underline">{t('rewards')}</Link>
         </nav>
         <div className="flex flex-col items-center gap-2 text-sm lg:items-start">
           {contact.whatsapp ? (

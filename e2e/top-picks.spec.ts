@@ -18,7 +18,9 @@ test('the owner picks a top 3; the homepage shows them with the best seller firs
   await page.getByLabel('الأول: الأكثر مبيعاً').selectOption({ label: '#2 زاخو بالألوان المائية' });
   await page.getByLabel('الثاني: اختيار مميز').selectOption({ label: '#1 علبة الخاتم الزيتونية' });
   await page.getByLabel('الثالث: اختيار مميز').selectOption({ index: 1 });
+  const firstSave = page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/admin/themes');
   await page.getByRole('button', { name: 'حفظ أفضل 3' }).click();
+  await firstSave;
   await expect(page.getByText('الأكثر مبيعاً', { exact: true }).first()).toBeVisible();
 
   await page.goto('/');
@@ -49,7 +51,10 @@ test('the owner picks a top 3; the homepage shows them with the best seller firs
   await page.getByLabel('الأول: الأكثر مبيعاً').selectOption('');
   await page.getByLabel('الثاني: اختيار مميز').selectOption('');
   await page.getByLabel('الثالث: اختيار مميز').selectOption('');
+  // Wait for the save itself: leaving the page earlier cancels it (the selects already show the new values).
+  const saved = page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/admin/themes');
   await page.getByRole('button', { name: 'حفظ أفضل 3' }).click();
+  await saved;
   await expect(page.getByLabel('الأول: الأكثر مبيعاً')).toHaveValue('');
   await page.goto('/');
   await expect(page.locator('#top')).toHaveCount(0);

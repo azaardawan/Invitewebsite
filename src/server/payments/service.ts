@@ -1,4 +1,5 @@
 import 'server-only';
+import { onOrderUnpaid } from '@/server/referrals/referrals';
 import { createHmac } from 'node:crypto';
 import { and, desc, eq, gt, inArray, lt, sql } from 'drizzle-orm';
 import type { DbOrTx } from '@/server/db/client';
@@ -275,6 +276,8 @@ export async function reconcilePayments(db: DbOrTx, now = new Date()) {
       if (!locked || (locked.status !== 'PENDING' && locked.status !== 'AWAITING_PAYMENT')) return;
       await tx.update(orders).set({ status: 'PAYMENT_EXPIRED' }).where(eq(orders.id, o.id));
       await tx.insert(orderStatusHistory).values({ orderId: o.id, fromStatus: locked.status, toStatus: 'PAYMENT_EXPIRED', actorType: 'SYSTEM' });
+      // A referral on it earns nothing; rewards it had taken are free again.
+      await onOrderUnpaid(tx, o.id, 'payment_expired', now);
     });
   }
   return { checked: open.length, results, expiredOrders: stale.length };

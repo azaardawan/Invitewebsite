@@ -1,3 +1,4 @@
+import { assetEditsFor } from '@/server/catalog/asset-edits';
 import { db } from '@/server/db/client';
 import { invitationRenderData } from '@/server/invitation/load';
 import { invitationMessages } from '@/server/invitation/theme-props';
@@ -29,6 +30,7 @@ export default async function PersonalPreviewPage({ params }: PageProps<'/p/[tok
   return (
     <InvitationView
       codeRef={codeRef}
+        assetEdits={await assetEditsFor(codeRef)}
       props={props}
       ribbon={msgs.previewRibbon}
       errorText={{ message: msgs.renderError, retry: msgs.retry }}
