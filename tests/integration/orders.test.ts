@@ -182,7 +182,7 @@ describe('payment, invoice and publication', () => {
     const manual = await markOrderPaid(db(), o.orderId, { kind: 'MANUAL', adminId: shop.admin.id, reason: 'WAYL outage, payment confirmed by phone' });
     const webhook = await markOrderPaid(db(), o.orderId, { kind: 'WAYL' });
     expect(webhook).toEqual({ alreadyPaid: true, invoiceNumber: manual.invoiceNumber });
-    const history = await db().select().from(orderStatusHistory).where(eq(orderStatusHistory.orderId, o.orderId));
+    const history = await db().select().from(orderStatusHistory).where(eq(orderStatusHistory.orderId, o.orderId)).orderBy(orderStatusHistory.id);
     expect(history.map((h) => h.toStatus)).toEqual(['PENDING', 'PAID']);
     expect(history[1]).toMatchObject({ actorType: 'ADMIN', actorAdminId: shop.admin.id, reason: 'WAYL outage, payment confirmed by phone' });
     const logs = await db().select().from(auditLogs).where(eq(auditLogs.objectId, o.orderId));

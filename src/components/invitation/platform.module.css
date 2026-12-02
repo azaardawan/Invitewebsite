@@ -61,14 +61,16 @@
 }
 .referralLink {
   color: inherit;
-  text-decoration: none;
+  /* A quiet dotted underline: the link is told apart from the text without colour (WCAG 1.4.1). */
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
   white-space: nowrap;
   opacity: 0.9;
 }
 .referralLink:hover,
 .referralLink:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration-style: solid;
 }
 .referralCode {
   font-weight: 600;
