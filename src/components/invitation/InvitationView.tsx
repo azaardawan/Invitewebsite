@@ -9,6 +9,8 @@ import { WatermarkLayer, type WatermarkText } from '@/components/print/watermark
 import { textsToShrink } from '@/catalog/text-limits';
 import { FitLongTexts } from './FitLongTexts';
 import { ReferralNote } from './ReferralNote';
+import { AssetEdits } from './AssetEdits';
+import type { AssetEdits as Edits } from '@/lib/asset-edits';
 
 /** The customer's texts by the keys their limits use (fields, `wording.<key>`). */
 export function customerTexts(props: Pick<ThemeProps, 'fields' | 'wording'>): Record<string, string | null | undefined> {
@@ -30,6 +32,7 @@ export function InvitationView({
   turnstileSiteKey,
   watermark,
   referral,
+  assetEdits,
 }: {
   codeRef: string;
   props: ThemeProps;
@@ -40,6 +43,8 @@ export function InvitationView({
   watermark?: WatermarkText | null;
   /** The couple's referral code at the foot of their published invitation (live only), with its words. */
   referral?: { code: string; text: string; linkText: string; href: string } | null;
+  /** The owner's placement of the design's decorations (Admin → the design → Move decorations). */
+  assetEdits?: Edits;
 }) {
   const guest = {
     enabled: props.features.includes('rsvp'),
@@ -57,6 +62,7 @@ export function InvitationView({
     <InvitationRuntime mode={props.mode} labels={props.labels} musicSrc={props.music?.src ?? null} guest={guest}>
       <div
         data-bahja-theme={codeRef}
+        data-asset-surface="invitation"
         lang={props.lang}
         dir={props.dir}
         // The theme's colour slots as CSS variables (customer's colour set, or the theme's defaults).
@@ -67,6 +73,7 @@ export function InvitationView({
           {props.features.includes('photos') ? <LiveThemeHost codeRef={codeRef} props={props} /> : <ThemeHost codeRef={codeRef} {...props} />}
         </ThemeErrorBoundary>
       </div>
+      {assetEdits ? <AssetEdits edits={assetEdits} /> : null}
       {referral && props.mode === 'live' ? <ReferralNote {...referral} dir={props.dir} lang={props.lang} /> : null}
       {/* Texts longer than the design holds at its size are written smaller (src/catalog/text-limits.ts). */}
       <FitLongTexts texts={textsToShrink(codeRef.split('@')[0], customerTexts(props))} root="[data-bahja-theme]" />

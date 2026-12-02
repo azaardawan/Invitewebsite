@@ -288,6 +288,11 @@ export const themeVersions = pgTable(
     frozenAt: timestamp('frozen_at', { withTimezone: true }),
     /** False if the code for this version is no longer in the deployed build. */
     inBuild: boolean('in_build').notNull().default(true),
+    /**
+     * The owner's placement of this version's decorations (Admin → the design → Move decorations, owner 2026-12-02):
+     * by surface and piece (src/lib/asset-edits.ts). Data, not the design's code, so a version on sale can be adjusted.
+     */
+    assetEdits: jsonb('asset_edits').$type<Record<string, Record<string, { x: number; y: number; s: number; r: number }>>>().notNull().default({}),
     registeredAt: timestamp('registered_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [unique('theme_versions_theme_version_uq').on(t.themeId, t.version)],

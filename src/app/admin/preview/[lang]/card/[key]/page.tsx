@@ -1,3 +1,7 @@
+import { AssetArranger } from '@/components/admin/AssetArranger';
+import { saveAssetEditsAction } from '@/app/admin/_actions/asset-edits';
+import { arrangerLabels } from '@/app/admin/preview/arranger-labels';
+import { assetEditsFor } from '@/server/catalog/asset-edits';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { db } from '@/server/db/client';
@@ -27,6 +31,8 @@ const query = z.object({
   v: z.coerce.number().int().min(1).optional(),
   /** Texts to try (JSON, `parseTextProbe`): the automatic text-length checks. */
   try: z.string().max(8000).optional(),
+  /** `1`: move the design's decorations on this side (Admin → the design → Move decorations). */
+  arrange: z.literal('1').optional(),
 });
 
 /**
@@ -34,8 +40,9 @@ const query = z.object({
  * artwork when set: exactly what the PDF prints, with sample names. Embedded on the theme page.
  */
 export default async function CardSamplePreview({ params, searchParams }: PageProps<'/admin/preview/[lang]/card/[key]'>) {
-  await requireAdmin({ permission: 'themes.view' });
   const { lang, key } = await params;
+  const arrange = (await searchParams).arrange === '1';
+  await requireAdmin({ permission: arrange ? 'themes.manage' : 'themes.view' });
   if (!isLocale(lang)) notFound();
   const q = query.safeParse(await searchParams);
   if (!q.success) notFound();
@@ -61,5 +68,10 @@ export default async function CardSamplePreview({ params, searchParams }: PagePr
     shape ?? null,
     q.data.photos ? 'https://bahjaaa.com/g/sample' : null,
   );
-  return <CardPages codeRef={sample.version.codeRef} data={data} view={q.data.side} png={q.data.png === '1'} />;
+  return (
+    <>
+      <CardPages codeRef={sample.version.codeRef} data={data} view={q.data.side} png={q.data.png === '1'} placeAssets={!arrange} />
+      {arrange ? <AssetArranger initial={await assetEditsFor(sample.version.codeRef)} save={saveAssetEditsAction.bind(null, sample.version.codeRef)} labels={await arrangerLabels()} /> : null}
+    </>
+  );
 }

@@ -1,3 +1,4 @@
+import { assetEditsFor } from '@/server/catalog/asset-edits';
 import { invitationNames } from '@/catalog/fields';
 import { eventWords } from '@/catalog/occasion-wording';
 import type { Metadata } from 'next';
@@ -97,6 +98,7 @@ export default async function PublicInvitationPage({ params }: PageProps<'/i/[pa
       <InvitationOpenBeacon publicId={r.invitation.publicId} locale={r.invitation.locale} />
       <InvitationView
         codeRef={codeRef}
+        assetEdits={await assetEditsFor(codeRef)}
         props={props}
         ribbon={null}
         errorText={{ message: msgs.renderError, retry: msgs.retry }}

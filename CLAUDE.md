@@ -113,6 +113,11 @@ product spec's §74 business rules override assumptions.
   a coupon, a referral code, or the customer's rewards (after a phone check: WhatsApp code or an earlier invitation number).
   Rewards are earned only when the referred order is paid, freed when an order is never paid, taken back on a refund
   (Admin → Orders → Mark refunded). Admin → Referrals. Everything is checked on the server.
+- Moving decorations (owner, 2026-12-02): the owner drags, resizes and turns a design's decoration pieces on the invitation
+  and on each card side or shape (Admin → the design → Move decorations, `?arrange=1` on the admin previews,
+  `AssetArranger`), saved per design version (`theme_versions.asset_edits`, `src/server/catalog/asset-edits.ts`) and applied
+  in the browser by `<AssetEdits>` (`src/lib/asset-edits.ts`; pieces are named by artwork file, `deco-c#0`). Surfaces are
+  marked `data-asset-surface`; a new design needs nothing for it.
 - Every design has an online invitation, newborn included (owner, 2026-10-28). A manifest with `onlineInvitation: false`
   is files only: never link to or serve `/i/` for it.
 - A theme version that has been activated is **frozen**. Never edit its folder; copy it to `v<N+1>`.

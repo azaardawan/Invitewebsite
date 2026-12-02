@@ -749,6 +749,18 @@
             "band": "Coloured band with the name"
           }
         }
+      },
+      "assetEdits": {
+        "title": "Move decorations",
+        "intro": "Move this design’s decorations yourself, on the invitation and on every card side. Saved per version, and shown at once on all its invitations and cards (paid ones too).",
+        "invitation": "Invitation",
+        "cardFront": "Card: front",
+        "cardBack": "Card: back",
+        "shape": "{name}: {side}",
+        "front": "front",
+        "back": "back",
+        "version": "Version {n}",
+        "moved": "{n} pieces moved"
       }
     },
     "settings": {
@@ -1322,6 +1334,27 @@
         "settings": "Check the percentages (the reward can’t be above the maximum).",
         "notFound": "Not found."
       }
+    },
+    "arranger": {
+      "title": "Move decorations",
+      "hint": "Pick a piece (dashed outline) and drag it, or move it with the arrow keys (Shift: further), − and + for size, [ and ] to turn.",
+      "none": "No pieces showing here. Scroll, or open the invitation.",
+      "selected": "Selected: {name}",
+      "left": "Left",
+      "right": "Right",
+      "up": "Up",
+      "down": "Down",
+      "smaller": "Smaller",
+      "bigger": "Bigger",
+      "turnLeft": "Turn left",
+      "turnRight": "Turn right",
+      "reset": "Reset piece",
+      "resetAll": "Reset all",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Saved — shown on every invitation and card of this version.",
+      "failed": "Couldn’t save.",
+      "unsaved": "Unsaved changes"
     }
   },
   "invitation": {

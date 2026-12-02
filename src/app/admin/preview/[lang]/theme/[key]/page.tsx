@@ -1,3 +1,7 @@
+import { assetEditsFor } from '@/server/catalog/asset-edits';
+import { AssetArranger } from '@/components/admin/AssetArranger';
+import { saveAssetEditsAction } from '@/app/admin/_actions/asset-edits';
+import { arrangerLabels } from '@/app/admin/preview/arranger-labels';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { eq } from 'drizzle-orm';
@@ -25,6 +29,8 @@ const query = z.object({
   occasion: z.string().max(40).optional(),
   /** Texts to try (JSON, `parseTextProbe`): the automatic text-length checks. */
   try: z.string().max(8000).optional(),
+  /** `1`: move the design's decorations (Admin → the design → Move decorations). */
+  arrange: z.literal('1').optional(),
 });
 
 const list = (v: string | undefined) => (v === undefined ? undefined : v.split(',').filter(Boolean));
@@ -34,8 +40,9 @@ const list = (v: string | undefined) => (v === undefined ? undefined : v.split('
  * Embedded in an iframe on the theme page, and used by automated theme validation.
  */
 export default async function ThemeSamplePreview({ params, searchParams }: PageProps<'/admin/preview/[lang]/theme/[key]'>) {
-  await requireAdmin({ permission: 'themes.view' });
   const { lang, key } = await params;
+  const arrange = (await searchParams).arrange === '1';
+  await requireAdmin({ permission: arrange ? 'themes.manage' : 'themes.view' });
   if (!isLocale(lang)) notFound();
   const q = query.safeParse(await searchParams);
   const probe = parseTextProbe(q.data?.try);
@@ -57,12 +64,18 @@ export default async function ThemeSamplePreview({ params, searchParams }: PageP
   if (!manifestByCodeRef(sample.version.codeRef)) notFound();
   const msgs = invitationMessages(lang);
 
+  const edits = await assetEditsFor(sample.version.codeRef);
   return (
-    <InvitationView
-      codeRef={sample.version.codeRef}
-      props={sample.props}
-      ribbon={msgs.sampleRibbon}
-      errorText={{ message: msgs.renderError, retry: msgs.retry }}
-    />
+    <>
+      <InvitationView
+        codeRef={sample.version.codeRef}
+        // While arranging, the editor places the pieces itself (with the changes not saved yet).
+        assetEdits={arrange ? undefined : edits}
+        props={sample.props}
+        ribbon={arrange ? null : msgs.sampleRibbon}
+        errorText={{ message: msgs.renderError, retry: msgs.retry }}
+      />
+      {arrange ? <AssetArranger initial={edits} save={saveAssetEditsAction.bind(null, sample.version.codeRef)} labels={await arrangerLabels()} /> : null}
+    </>
   );
 }
