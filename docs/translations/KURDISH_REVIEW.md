@@ -2553,3 +2553,19 @@ The design's own wording (`themes/swan-garden/v3/copy.ts`, `FORM_COPY`), the sam
 | rewards.errors.invalidPhone | سەرەتا ژمارە تەلەفۆنێکی دروست بنووسن. | پێشی ژمارەکا تەلەفونێ یا دروست بنڤیسن. |
 | rewards.errors.rateLimited | هەوڵی زۆر. تکایە کەمێکی تر هەوڵ بدەنەوە. | هەولێن زۆر. هیڤییە پشتی کێمەکێ دیسا هەول بدەن. |
 | rewards.errors.wrong | ئەو کۆدە یان ژمارەیە دروست نییە. | ئەو کۆد یان ژمارە نە دروستە. |
+
+## Batch 90 — «Quick look» on every design card — ✅ AUTO-APPROVED (2026-12-02, owner checks in Admin → Translations)
+
+| Key | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| quickLook.button | سەیرێکی خێرا | بەرچاڤدانەکا لەز |
+| quickLook.title | سەیرێکی خێرا: {name} | بەرچاڤدانەکا لەز: {name} |
+| quickLook.close | داخستن | گرتن |
+| quickLook.loading | بارکردن… | دهێتە بارکرن… |
+| quickLook.unavailable | ئەم دیزاینە ئێستا بەردەست نییە. | ئەڤ دیزاینە نوکە بەردەست نینە. |
+| quickLook.preview | بانگهێشتنامەکە وەک میوانەکانتان دەیبینن | داخوازنامە وەکی میڤانێن هەوە دێ بینن |
+| quickLook.previewHint | هەمان بانگهێشتنامە بە ناوی نموونە. تاقیی بکەنەوە. | هەمان داخوازنامە ب ناڤێن نموونە. تاقی بکەن. |
+| quickLook.comesWith | ئەوەی لەگەڵیدا دێت لە «{pkg}» | ئەوا دگەل دئێت د «{pkg}» دا |
+| quickLook.cards | کارتە چاپکراوەکان | کارتێن چاپکری |
+| quickLook.packages | پاکێجەکان | پاکێج |
+| quickLook.choose | پاکێجێک هەڵبژێرە | پاکێجەکێ هەلبژێرە |

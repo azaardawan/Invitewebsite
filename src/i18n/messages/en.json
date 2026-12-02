@@ -2177,5 +2177,18 @@
       "rateLimited": "Too many tries. Please try again a little later.",
       "wrong": "That code or number isn’t right."
     }
+  },
+  "quickLook": {
+    "button": "Quick look",
+    "title": "Quick look: {name}",
+    "close": "Close",
+    "loading": "Loading…",
+    "unavailable": "This design isn’t available right now.",
+    "preview": "The invitation as your guests will see it",
+    "previewHint": "The real invitation with sample names. Try it.",
+    "comesWith": "What comes with it in “{pkg}”",
+    "cards": "Printed cards",
+    "packages": "Packages",
+    "choose": "Choose a package"
   }
 }
