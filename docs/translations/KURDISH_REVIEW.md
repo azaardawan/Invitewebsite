@@ -2569,3 +2569,11 @@ The design's own wording (`themes/swan-garden/v3/copy.ts`, `FORM_COPY`), the sam
 | quickLook.cards | کارتە چاپکراوەکان | کارتێن چاپکری |
 | quickLook.packages | پاکێجەکان | پاکێج |
 | quickLook.choose | پاکێجێک هەڵبژێرە | پاکێجەکێ هەلبژێرە |
+
+## Batch 91 — Nishani / Henna night / own words on Olive Ring Box v3, Royal Olive Crest v5, Royal Rose Crest v3 — ✅ AUTO-APPROVED (2026-12-02, owner checks in Admin → Translations)
+
+The printed card's thank-you line, when the customer kept the design's default and chose another event (`{event}` is the event's own phrase, e.g. «ئاهەنگی نیشانیمان» / «ئاهەنگا نیشانیا مە»). Written in the design code (`themes/royal-*-crest/*/copy.ts`, `cardThanksFor`).
+
+| Where | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| Card thank-you line | سوپاس بۆ ئامادەبوونتان لە {event} | سوپاس بۆ ئامادەبوونا هەوە ل {event} |

@@ -113,6 +113,10 @@ product spec's §74 business rules override assumptions.
   a coupon, a referral code, or the customer's rewards (after a phone check: WhatsApp code or an earlier invitation number).
   Rewards are earned only when the referred order is paid, freed when an order is never paid, taken back on a refund
   (Admin → Orders → Mark refunded). Admin → Referrals. Everything is checked on the server.
+- **Every wedding and engagement design offers Nishani / Henna night / own words** (owner, 2026-12-02): it reads
+  `props.eventWording` (invitation, card, shapes, keepsake; at least one quiet line naming the event when its own wording
+  never names the wedding) and its first such version is in `EVENT_WORDING_SINCE` (`src/catalog/occasion-wording.ts`).
+  `tests/unit/occasion-wording.test.ts` fails for a new design that doesn't.
 - Moving decorations (owner, 2026-12-02): the owner drags, resizes and turns a design's decoration pieces on the invitation
   and on each card side or shape (Admin → the design → Move decorations, `?arrange=1` on the admin previews,
   `AssetArranger`), saved per design version (`theme_versions.asset_edits`, `src/server/catalog/asset-edits.ts`) and applied

@@ -47,7 +47,7 @@ export default async function PublicThemeSample({ params, searchParams }: PagePr
   return (
     <InvitationView
       codeRef={sample.version.codeRef}
-        assetEdits={await assetEditsFor(sample.version.codeRef)}
+      assetEdits={await assetEditsFor(sample.version.codeRef)}
       props={sample.props}
       ribbon={msgs.sampleRibbon}
       errorText={{ message: msgs.renderError, retry: msgs.retry }}
