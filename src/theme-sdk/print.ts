@@ -89,7 +89,8 @@ export type PrintCardBackProps = PrintBase & {
   /**
    * A second QR code, for guests to send the couple their photos (owner, 2026-11-25: a customer has one QR code, or two
    * when they bought guest photo sharing), or null. Print it beside the invitation's QR (caption
-   * `labels.scanToSharePhotos`); designs that don't draw it themselves simply leave it out.
+   * `labels.scanToSharePhotos`). A design that doesn't draw it gets the platform's in a corner of the back
+   * (owner, 2026-12-03), which the owner can move (Admin → the design → Move decorations).
    */
   photoQrDataUrl: string | null;
 };

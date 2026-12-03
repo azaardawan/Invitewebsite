@@ -117,11 +117,15 @@ product spec's §74 business rules override assumptions.
   `props.eventWording` (invitation, card, shapes, keepsake; at least one quiet line naming the event when its own wording
   never names the wedding) and its first such version is in `EVENT_WORDING_SINCE` (`src/catalog/occasion-wording.ts`).
   `tests/unit/occasion-wording.test.ts` fails for a new design that doesn't.
-- Moving decorations (owner, 2026-12-02): the owner drags, resizes and turns a design's decoration pieces on the invitation
-  and on each card side or shape (Admin → the design → Move decorations, `?arrange=1` on the admin previews,
-  `AssetArranger`), saved per design version (`theme_versions.asset_edits`, `src/server/catalog/asset-edits.ts`) and applied
-  in the browser by `<AssetEdits>` (`src/lib/asset-edits.ts`; pieces are named by artwork file, `deco-c#0`). Surfaces are
-  marked `data-asset-surface`; a new design needs nothing for it.
+- Moving decorations (owner, 2026-12-02; texts, QR codes and the card's sides 2026-12-03): the owner drags, resizes and
+  turns a design's pieces (decorations, texts, groups, QR codes) on the invitation and on the card / each shape, both sides
+  at once, and can drag a piece onto the other side (Admin → the design → Move decorations, `?arrange=1` on the admin
+  previews, `AssetArranger`). A card is arranged for one QR code and, separately, for two (`card:front~photos`, guest photo
+  sharing; falls back to the one-QR arrangement). Saved per design version (`theme_versions.asset_edits`,
+  `src/server/catalog/asset-edits.ts`), applied in the browser by `<AssetEdits>` (`src/lib/asset-edits.ts`; pieces named
+  `deco-c#0`, `t:<style>#n`, `b:<style>#n`, `qr:0|1`; a piece sent to the other side is copied there, the side printed
+  alone keeps the other side off the page). Surfaces are marked `data-asset-surface`; a new design needs nothing for it.
+  A design that doesn't print the guests' photo QR gets the platform's on the back (`ExtraQr`).
 - Every design has an online invitation, newborn included (owner, 2026-10-28). A manifest with `onlineInvitation: false`
   is files only: never link to or serve `/i/` for it.
 - A theme version that has been activated is **frozen**. Never edit its folder; copy it to `v<N+1>`.

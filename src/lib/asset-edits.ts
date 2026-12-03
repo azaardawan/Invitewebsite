@@ -1,33 +1,65 @@
 /**
- * The owner's own placement of a design's decorations (owner, 2026-12-02: "move the assets myself instead of telling
- * you every time"), for the online invitation and every printable card side, per design version.
+ * The owner's own placement of a design's pieces (owner, 2026-12-02: "move the assets myself instead of telling you
+ * every time"; 2026-12-03: every text and QR code too, onto the other side of the card, and differently when the
+ * customer bought guest photo sharing, i.e. the card has two QR codes), for the online invitation and every printable
+ * card side, per design version.
  *
- * Nothing in a design has to be written for it: on each surface (`data-asset-surface`: `invitation`, `card:front`,
- * `card:back`, `shape:<key>:<side>`) every decoration piece is found by itself (an `<img>` of the design's artwork, or
- * an element painted with a background picture) and named by its artwork file and its place among the pieces with that
- * file (`deco-c#0`). A change is a shift (as a share of the surface's width, so it looks the same on every screen and
- * on paper), a size and a turn, applied with the separate `translate`, `scale` and `rotate` properties, so the design's
- * own transforms and animations keep working.
+ * Nothing in a design has to be written for it. On each surface (`data-asset-surface`: `invitation`, `card:front`,
+ * `card:back`, `shape:<key>:<side>`) the pieces are found by themselves:
+ * - decorations: an `<img>` of the design's artwork, or an element painted with a background picture, named by the
+ *   artwork file and its place among the pieces with that file (`deco-c#0`);
+ * - texts: the blocks of words, named by their style (`t:cardThanks#0`); a whole group (the names with their «&»)
+ *   can be picked too (`b:names#0`);
+ * - QR codes: the invitation's (`qr:0`) and the guests' photo QR (`qr:1`), with their captions.
+ *
+ * A change is a shift (as a share of the surface's width, so it looks the same on every screen and on paper), a size
+ * and a turn, applied with the separate `translate`, `scale` and `rotate` properties, so the design's own transforms
+ * and animations keep working. A piece sent to the card's other side (`to`) is hidden where the design put it and
+ * drawn again on that side, its top-left corner at `x`, `y` (shares of that side's width).
+ *
+ * A card's surface can be arranged once more for cards with two QR codes (`card:front~photos`); without its own
+ * arrangement, that card follows the one-QR arrangement.
  */
 
-export type AssetEdit = { x: number; y: number; s: number; r: number };
-/** By surface, then by piece. */
+export type AssetEdit = { x: number; y: number; s: number; r: number; to?: string };
+/** By surface (with `~photos` for the two-QR card), then by piece. */
 export type AssetEdits = Record<string, Record<string, AssetEdit>>;
 
+/** The card's other state: the customer bought guest photo sharing (a second QR code). */
+export const PHOTOS_VARIANT = 'photos';
+
 const LIMIT = { x: 1, y: 3, s: [0.2, 4], r: 180 } as const;
+const SURFACE = /^[a-z0-9:-]{1,60}(?:~[a-z]{1,20})?$/;
+const KEY = /^(?:[\w.-]{1,80}#\d{1,3}|[tb]:[\w.>-]{1,80}#\d{1,3}|qr:[01])$/;
 
 const num = (v: unknown, lo: number, hi: number, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback);
+
+/** The card side a piece may be sent to from this one (front ↔ back), or null (the invitation). */
+export function otherSide(surface: string): string | null {
+  const base = surface.split('~')[0]!;
+  const m = /^(card|shape:[a-z0-9-]+):(front|back)$/.exec(base);
+  return m ? `${m[1]}:${m[2] === 'front' ? 'back' : 'front'}` : null;
+}
 
 /** Stored data → clean edits (unknown or out-of-range values are dropped or clamped). */
 export function parseAssetEdits(raw: unknown): AssetEdits {
   const out: AssetEdits = {};
   if (!raw || typeof raw !== 'object') return out;
   for (const [surface, pieces] of Object.entries(raw as Record<string, unknown>)) {
-    if (!/^[a-z0-9:-]{1,60}$/.test(surface) || !pieces || typeof pieces !== 'object') continue;
+    if (!SURFACE.test(surface) || !pieces || typeof pieces !== 'object') continue;
+    // A two-QR arrangement is kept even when empty: "nothing moved" there, not "as the one-QR card".
+    if (surface.includes('~')) out[surface] ??= {};
     for (const [key, e] of Object.entries(pieces as Record<string, unknown>)) {
-      if (!/^[\w.-]{1,80}#\d{1,3}$/.test(key) || !e || typeof e !== 'object') continue;
+      if (!KEY.test(key) || !e || typeof e !== 'object') continue;
       const v = e as Record<string, unknown>;
-      const edit = { x: num(v.x, -LIMIT.x, LIMIT.x, 0), y: num(v.y, -LIMIT.y, LIMIT.y, 0), s: num(v.s, LIMIT.s[0], LIMIT.s[1], 1), r: num(v.r, -LIMIT.r, LIMIT.r, 0) };
+      const to = typeof v.to === 'string' && v.to === otherSide(surface) ? v.to : undefined;
+      const edit: AssetEdit = {
+        x: num(v.x, to ? 0 : -LIMIT.x, LIMIT.x, 0),
+        y: num(v.y, to ? 0 : -LIMIT.y, LIMIT.y, 0),
+        s: num(v.s, LIMIT.s[0], LIMIT.s[1], 1),
+        r: num(v.r, -LIMIT.r, LIMIT.r, 0),
+        ...(to ? { to } : {}),
+      };
       if (isNeutral(edit)) continue;
       (out[surface] ??= {})[key] = edit;
     }
@@ -35,7 +67,13 @@ export function parseAssetEdits(raw: unknown): AssetEdits {
   return out;
 }
 
-export const isNeutral = (e: AssetEdit) => Math.abs(e.x) < 1e-4 && Math.abs(e.y) < 1e-4 && Math.abs(e.s - 1) < 1e-3 && Math.abs(e.r) < 0.05;
+export const isNeutral = (e: AssetEdit) => !e.to && Math.abs(e.x) < 1e-4 && Math.abs(e.y) < 1e-4 && Math.abs(e.s - 1) < 1e-3 && Math.abs(e.r) < 0.05;
+
+/** A surface's edits for this card: its two-QR arrangement when the card has two QR codes and one was made. */
+export function editsFor(all: AssetEdits, surface: string, variant: string | null | undefined): Record<string, AssetEdit> | undefined {
+  if (variant && all[`${surface}~${variant}`]) return all[`${surface}~${variant}`];
+  return all[surface];
+}
 
 /** The artwork's name from its address: `/_next/static/media/deco-c.8f2a1b3c.webp` → `deco-c`. */
 export function artworkName(src: string): string | null {
@@ -48,50 +86,141 @@ export function artworkName(src: string): string | null {
   return clean || null;
 }
 
-/** Customer pictures, QR codes and platform parts are never "decorations". */
-const NOT_DECORATION = '[data-bahja-referral], [data-bahja-signature-pad], [data-bahja-photo], [data-watermark], [role="note"]';
+/** An element's style name: `print-module__Q_Laba__cardThanks` → `cardThanks` (stable across builds). */
+export function styleName(cls: string): string | null {
+  const last = cls.includes('__') ? cls.split('__').pop()! : cls;
+  const name = /^[A-Za-z][\w-]*$/.test(last) ? last : null;
+  return name ? name.slice(0, 60) : null;
+}
 
-/** A surface's decoration pieces, in page order, with their names. Runs in the browser. */
-export function findPieces(surface: Element): { el: HTMLElement; key: string }[] {
-  const out: { el: HTMLElement; key: string }[] = [];
+/** A QR code's fingerprint (the end of its picture's data), to tell it among the pictures. */
+export const qrPrint = (dataUrl: string | null | undefined) => (dataUrl ? dataUrl.slice(-48) : null);
+
+/** Customer pictures, platform parts and the editor's own copies are never pieces. */
+const NOT_PIECE = '[data-bahja-referral], [data-bahja-signature-pad], [data-bahja-photo], [data-watermark], [role="note"], [data-asset-clone]';
+const INLINE = new Set(['B', 'I', 'EM', 'STRONG', 'SPAN', 'BR', 'SMALL', 'SUP', 'SUB', 'BDI', 'BDO', 'U', 'S', 'MARK', 'WBR']);
+
+export type Piece = { el: HTMLElement; key: string; kind: 'deco' | 'text' | 'qr' | 'block' };
+
+function ownName(el: Element): string | null {
+  for (const c of Array.from(el.classList)) {
+    const n = styleName(c);
+    if (n) return n;
+  }
+  return null;
+}
+
+function hasOwnText(el: Element) {
+  for (const n of Array.from(el.childNodes)) if (n.nodeType === 3 && n.textContent!.trim()) return true;
+  return false;
+}
+
+/** A block of words: words of its own, or (styled) words only in small inline parts (`<b>`, `<span>`…). */
+function isTextBlock(el: Element) {
+  if (hasOwnText(el)) return true;
+  if (!ownName(el) || !el.textContent?.trim() || !el.children.length) return false;
+  return Array.from(el.children).every((c) => INLINE.has(c.tagName) && !c.querySelector('img, svg, div, p'));
+}
+
+/** A surface's pieces, in page order, with their names. Runs in the browser. `qr`: the card's QR fingerprints. */
+export function findPieces(surface: Element, qr: readonly (string | null)[] = []): Piece[] {
+  const out: Piece[] = [];
   const seen = new Map<string, number>();
+  const named = (base: string) => {
+    const n = seen.get(base) ?? 0;
+    seen.set(base, n + 1);
+    return `${base}#${n}`;
+  };
   const box = surface.getBoundingClientRect();
   const surfaceArea = Math.max(1, box.width * box.height);
-  for (const el of surface.querySelectorAll<HTMLElement>('*')) {
-    if (el.closest(NOT_DECORATION)) continue;
-    let src: string | null = null;
+  const taken: Element[] = [];
+  const inside = (el: Element) => taken.some((t) => t.contains(el));
+  for (const el of Array.from(surface.querySelectorAll<HTMLElement>('*'))) {
+    if (el.closest(NOT_PIECE) || inside(el)) continue;
     if (el instanceof HTMLImageElement) {
-      src = el.currentSrc || el.src;
-      if (!src || src.startsWith('data:') || /\/media\/(photos|uploads|videos)\//.test(src)) continue;
-    } else {
-      const bg = getComputedStyle(el).backgroundImage;
-      const m = bg && bg !== 'none' ? /url\(["']?([^"')]+)["']?\)/.exec(bg) : null;
-      if (!m) continue;
+      const src = el.currentSrc || el.src;
+      if (!src) continue;
+      if (src.startsWith('data:')) {
+        const i = qr.findIndex((p) => p && src.endsWith(p));
+        if (i < 0) continue;
+        // The QR code with its caption, when they sit together.
+        const parent = el.parentElement;
+        const holder = parent && parent !== surface && parent.querySelectorAll('img').length === 1 && parent.children.length <= 3 ? parent : el;
+        out.push({ el: holder as HTMLElement, key: `qr:${i}`, kind: 'qr' });
+        taken.push(holder);
+        continue;
+      }
+      if (/\/media\/(photos|uploads|videos)\//.test(src)) continue;
+      const name = artworkName(src);
+      if (name) out.push({ el, key: named(name), kind: 'deco' });
+      continue;
+    }
+    const bg = getComputedStyle(el).backgroundImage;
+    const m = bg && bg !== 'none' ? /url\(["']?([^"')]+)["']?\)/.exec(bg) : null;
+    if (m && !m[1]!.startsWith('data:')) {
       // A background on (almost) the whole surface is the page itself, not a piece to move.
       const r = el.getBoundingClientRect();
-      if (r.width * r.height > 0.85 * surfaceArea) continue;
-      src = m[1]!;
-      if (src.startsWith('data:')) continue;
+      const name = r.width * r.height > 0.85 * surfaceArea ? null : artworkName(m[1]!);
+      if (name) out.push({ el, key: named(name), kind: 'deco' });
+      if (name || !isTextBlock(el)) continue;
     }
-    const name = artworkName(src);
-    if (!name) continue;
-    const n = seen.get(name) ?? 0;
-    seen.set(name, n + 1);
-    out.push({ el, key: `${name}#${n}` });
+    if (el instanceof SVGElement || !isTextBlock(el)) continue;
+    const own = ownName(el);
+    let name = own;
+    if (!name) {
+      const holder = el.parentElement?.closest('[class]');
+      const hn = holder && surface.contains(holder) ? ownName(holder) : null;
+      name = `${hn ? `${hn}>` : ''}${el.tagName.toLowerCase()}`;
+    }
+    out.push({ el, key: named(`t:${name}`), kind: 'text' });
+    taken.push(el);
   }
   return out;
 }
 
-/** Applies (or clears) one piece's change. `width`: the surface's width in px. */
+/** The group around a piece (its nearest styled container inside the surface), named `b:<style>#n`, or null. */
+export function blockAround(surface: Element, el: Element): Piece | null {
+  for (let p = el.parentElement; p && p !== surface && surface.contains(p); p = p.parentElement) {
+    const name = ownName(p);
+    if (!name) continue;
+    return { el: p as HTMLElement, key: `b:${name}#${blocksNamed(surface, name).indexOf(p as HTMLElement)}`, kind: 'block' };
+  }
+  return null;
+}
+
+function blocksNamed(surface: Element, name: string) {
+  return Array.from(surface.querySelectorAll<HTMLElement>('[class]')).filter((e) => ownName(e) === name && !e.closest(NOT_PIECE));
+}
+
+/** The element a piece's name points at on a surface (pieces, then groups), or null. */
+export function resolvePiece(surface: Element, key: string, pieces: Piece[]): HTMLElement | null {
+  const hit = pieces.find((p) => p.key === key);
+  if (hit) return hit.el;
+  const m = /^b:([\w.-]+)#(\d+)$/.exec(key);
+  return m ? (blocksNamed(surface, m[1]!)[Number(m[2])] ?? null) : null;
+}
+
+/** Applies (or clears) one piece's change in place. `width`: the surface's width in px. */
 export function applyEdit(el: HTMLElement, edit: AssetEdit | undefined, width: number) {
-  if (!edit || isNeutral(edit)) {
+  if (!edit || isNeutral(edit) || edit.to) {
     if (el.dataset.assetMoved) {
       el.style.translate = '';
       el.style.scale = '';
       el.style.rotate = '';
       delete el.dataset.assetMoved;
     }
+    if (edit?.to) {
+      el.style.visibility = 'hidden';
+      el.dataset.assetSent = edit.to;
+    } else if (el.dataset.assetSent) {
+      el.style.visibility = '';
+      delete el.dataset.assetSent;
+    }
     return;
+  }
+  if (el.dataset.assetSent) {
+    el.style.visibility = '';
+    delete el.dataset.assetSent;
   }
   el.style.translate = `${(edit.x * width).toFixed(2)}px ${(edit.y * width).toFixed(2)}px`;
   el.style.scale = String(edit.s);
@@ -99,8 +228,114 @@ export function applyEdit(el: HTMLElement, edit: AssetEdit | undefined, width: n
   el.dataset.assetMoved = '1';
 }
 
-/** Applies a surface's changes to all its pieces. */
-export function applySurface(surface: HTMLElement, edits: Record<string, AssetEdit> | undefined) {
-  const width = surface.getBoundingClientRect().width || surface.offsetWidth;
-  for (const { el, key } of findPieces(surface)) applyEdit(el, edits?.[key], width);
+/** What a copy needs from its original's look (its own classes no longer sit inside the design's containers). */
+const COPY_STYLE = [
+  'font-family',
+  'font-size',
+  'font-weight',
+  'font-style',
+  'font-variant',
+  'font-feature-settings',
+  'line-height',
+  'letter-spacing',
+  'word-spacing',
+  'color',
+  '-webkit-text-fill-color',
+  'text-align',
+  'text-transform',
+  'text-shadow',
+  'white-space',
+  'direction',
+  'display',
+  'flex-direction',
+  'align-items',
+  'justify-content',
+  'gap',
+  'background-image',
+  'background-clip',
+  '-webkit-background-clip',
+  'opacity',
+  'filter',
+] as const;
+
+function copyLook(from: Element, to: HTMLElement, root: boolean) {
+  const cs = getComputedStyle(from);
+  for (const p of COPY_STYLE) to.style.setProperty(p, cs.getPropertyValue(p));
+  if (from instanceof HTMLImageElement || from instanceof SVGElement || root) {
+    const r = from.getBoundingClientRect();
+    to.style.width = `${r.width}px`;
+    if (!root || from instanceof HTMLImageElement) to.style.height = `${r.height}px`;
+  }
+  if (!root) {
+    to.style.margin = getComputedStyle(from).margin;
+  }
+  const a = Array.from(from.children);
+  const b = Array.from(to.children);
+  a.forEach((c, i) => b[i] instanceof HTMLElement && copyLook(c, b[i] as HTMLElement, false));
+}
+
+/** Draws a piece sent to the other side there: a copy at `x`, `y` (shares of that side's width), sized as the original. */
+export function placeCopy(el: HTMLElement, surfaceName: string, key: string, edit: AssetEdit, target: HTMLElement) {
+  const width = target.getBoundingClientRect().width || target.offsetWidth;
+  const copy = el.cloneNode(true) as HTMLElement;
+  copy.removeAttribute('id');
+  copy.style.cssText = '';
+  copyLook(el, copy, true);
+  copy.style.visibility = 'visible';
+  copy.dataset.assetClone = `${surfaceName}|${key}`;
+  Object.assign(copy.style, {
+    position: 'absolute',
+    left: `${(edit.x * width).toFixed(2)}px`,
+    top: `${(edit.y * width).toFixed(2)}px`,
+    margin: '0',
+    maxWidth: 'none',
+    translate: 'none',
+    inset: 'auto',
+    scale: String(edit.s),
+    rotate: `${edit.r}deg`,
+    zIndex: '30',
+    boxSizing: 'border-box',
+  });
+  copy.style.left = `${(edit.x * width).toFixed(2)}px`;
+  copy.style.top = `${(edit.y * width).toFixed(2)}px`;
+  if (getComputedStyle(target).position === 'static') target.style.position = 'relative';
+  target.appendChild(copy);
+  return copy;
+}
+
+/** Context for placing pieces: the card's QR fingerprints and its state (two QR codes). */
+export type PlaceContext = { qr?: readonly (string | null)[]; variant?: string | null };
+
+/**
+ * Applies every surface's changes on the page: pieces moved in place, and pieces sent to the other side drawn there
+ * (the copies made last time are replaced). Returns the copies made.
+ */
+export function applyAll(edits: AssetEdits, ctx: PlaceContext, root: ParentNode = document) {
+  for (const old of Array.from(root.querySelectorAll('[data-asset-clone]'))) old.remove();
+  const surfaces = Array.from(root.querySelectorAll<HTMLElement>('[data-asset-surface]'));
+  const byName = new Map<string, HTMLElement>();
+  // The visible side first (an off-page copy of the other side, kept for its pieces, comes later in the page).
+  for (const s of surfaces) if (!byName.has(s.dataset.assetSurface!) || !s.closest('[data-asset-offpage]')) byName.set(s.dataset.assetSurface!, s);
+  const copies: HTMLElement[] = [];
+  for (const surface of surfaces) {
+    const name = surface.dataset.assetSurface!;
+    const mine = editsFor(edits, name, ctx.variant) ?? {};
+    const width = surface.getBoundingClientRect().width || surface.offsetWidth;
+    const pieces = findPieces(surface, ctx.qr);
+    const touched = new Set<HTMLElement>();
+    for (const [key, edit] of Object.entries(mine)) {
+      const el = resolvePiece(surface, key, pieces);
+      if (!el) continue;
+      touched.add(el);
+      applyEdit(el, edit, width);
+      if (edit.to) {
+        const target = byName.get(edit.to);
+        // Drawn only on the visible side (the off-page copy is just where it comes from).
+        if (target && !target.closest('[data-asset-offpage]')) copies.push(placeCopy(el, name, key, edit, target));
+      }
+    }
+    // Pieces no longer changed go back to where the design put them.
+    for (const el of Array.from(surface.querySelectorAll<HTMLElement>('[data-asset-moved], [data-asset-sent]'))) if (!touched.has(el)) applyEdit(el, undefined, width);
+  }
+  return copies;
 }

@@ -1,6 +1,7 @@
 import { FitLongTexts } from '@/components/invitation/FitLongTexts';
 import { AssetEdits } from '@/components/invitation/AssetEdits';
 import { assetEditsFor } from '@/server/catalog/asset-edits';
+import { PHOTOS_VARIANT, editsFor, qrPrint } from '@/lib/asset-edits';
 import { customerTexts } from '@/components/invitation/InvitationView';
 import { textsToShrink } from '@/catalog/text-limits';
 import type React from 'react';
@@ -9,6 +10,7 @@ import { printComponents } from '@/theme-registry/print.generated';
 import { DefaultCardBack } from '@/components/print/DefaultCardBack';
 import { ArtworkCardBack, ArtworkCardFront, DefaultCardFront } from '@/components/print/ArtworkCard';
 import { Watermark } from '@/components/print/Products';
+import { ExtraQr, ShowExtraQr } from '@/components/print/ExtraQr';
 import { SHAPE_MARGIN_MM } from '@/server/documents/data';
 import type { PrintShapeProps } from '@/theme-sdk/print';
 
@@ -50,16 +52,25 @@ export async function CardPages({
   placeAssets?: boolean;
 }) {
   const loaders = printComponents[codeRef];
-  // The design's long texts written smaller, and the owner's placement of its decorations (Move decorations).
+  // The owner's placement of the design's pieces (Move decorations), for this card's state (one or two QR codes).
+  const edits = await assetEditsFor(codeRef);
+  const variant = data.props.photoQrDataUrl ? PHOTOS_VARIANT : null;
+  // A side that only one side is printed from still needs the other side's pieces sent to it (kept off the page).
+  const sends = (from: string) => Object.values(editsFor(edits, from, variant) ?? {}).some((e) => e.to);
+  // The design's long texts written smaller, and the owner's placement.
   const fit = (
     <>
       <FitLongTexts texts={cardTextsToShrink(codeRef, data)} />
-      {placeAssets ? <AssetEdits edits={await assetEditsFor(codeRef)} /> : null}
+      {placeAssets ? <AssetEdits edits={edits} qr={[qrPrint(data.props.qrDataUrl), qrPrint(data.props.photoQrDataUrl)]} variant={variant} /> : null}
+      {data.props.photoQrDataUrl ? <ShowExtraQr /> : null}
     </>
   );
+  // The guests' photo QR code, on the back, for designs that don't print it themselves.
+  const extraQr = data.props.photoQrDataUrl ? <ExtraQr src={data.props.photoQrDataUrl} caption={data.back.labels.scanToSharePhotos} /> : null;
   if (data.shape && loaders?.shape) {
     const Shape = (await loaders.shape()).default;
-    return <ShapePages Shape={Shape} data={data} shape={data.shape} view={view} watermark={watermark} png={png} fit={fit} />;
+    const offPage = (s: 'front' | 'back') => placeAssets && sends(`shape:${data.shape!.key}:${s}`);
+    return <ShapePages Shape={Shape} data={data} shape={data.shape} view={view} watermark={watermark} png={png} fit={fit} offPage={offPage} extraQr={extraQr} />;
   }
   const Card = !data.design.front && loaders?.card ? (await loaders.card()).default : null;
   const Back = !data.design.back && loaders?.cardBack ? (await loaders.cardBack()).default : null;
@@ -81,6 +92,20 @@ export async function CardPages({
   const mark = watermark ? <Watermark labels={watermark} /> : null;
   const front = { width: data.page.width, height: data.page.height, overflow: 'hidden', position: 'relative' } as const;
   const backSheet = { width: data.backPage.width, height: data.backPage.height, overflow: 'hidden', position: 'relative' } as const;
+  const backSurface = (marked: boolean) => (
+    <div data-card-side={marked ? 'back' : undefined} data-asset-surface="card:back" style={backSheet}>
+      {data.design.back ? (
+        <ArtworkCardBack {...data.back} design={data.design.back} sheet={data.sheet} />
+      ) : Back ? (
+        <div style={{ margin: crop ? `-${crop}mm` : undefined }}>
+          <Back {...data.back} />
+        </div>
+      ) : (
+        <DefaultCardBack {...data.back} look={data.look} />
+      )}
+      {extraQr}
+    </div>
+  );
   const backSide = (
     <div style={{ ...vars, page: view === 'back' ? undefined : 'back' } as React.CSSProperties}>
       {/* `data-card-side`: the picture renderers photograph the back at its own size (landscape or portrait). */}
@@ -94,6 +119,7 @@ export async function CardPages({
         ) : (
           <DefaultCardBack {...data.back} look={data.look} />
         )}
+        {extraQr}
         {mark}
       </div>
     </div>
@@ -110,6 +136,7 @@ export async function CardPages({
             {mark}
           </div>
         </div>
+        {placeAssets && sends('card:back') ? <OffPage style={vars}>{backSurface(false)}</OffPage> : null}
       </>
     );
   }
@@ -126,6 +153,13 @@ export async function CardPages({
           </div>
         ) : null}
         {backSide}
+        {placeAssets && sends('card:front') ? (
+          <OffPage style={vars}>
+            <div style={front} data-asset-surface="card:front">
+              {frontSide}
+            </div>
+          </OffPage>
+        ) : null}
       </>
     );
   }
@@ -141,6 +175,18 @@ export async function CardPages({
       </div>
       {backSide}
     </>
+  );
+}
+
+/**
+ * A card side kept off the page: printing one side, the pieces the owner sent to it from the other side are copied
+ * from here. Moved far away (its `transform` also keeps the design's fixed borders inside it), and never printed.
+ */
+function OffPage({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
+  return (
+    <div aria-hidden data-asset-offpage="" style={{ ...style, position: 'absolute', left: 0, top: 0, transform: 'translateX(-40000px)', pointerEvents: 'none' }}>
+      {children}
+    </div>
   );
 }
 
@@ -161,6 +207,8 @@ function ShapePages({
   view,
   watermark,
   png,
+  offPage,
+  extraQr,
 }: {
   Shape: React.ComponentType<PrintShapeProps>;
   data: CardData;
@@ -170,10 +218,14 @@ function ShapePages({
   png: boolean;
   /** Long texts written smaller (FitLongTexts). */
   fit: React.ReactNode;
+  /** Whether a side sends pieces to the other (then, printing one side, the other is kept off the page). */
+  offPage: (side: 'front' | 'back') => boolean;
+  /** The guests' photo QR code for designs that don't print it (on the back). */
+  extraQr: React.ReactNode;
 }) {
   const vars = colorVars(data.props.colors);
   const mark = watermark ? <Watermark labels={watermark} /> : null;
-  const side = (s: 'front' | 'back') => {
+  const side = (s: 'front' | 'back', off = false) => {
     const sheet = shape.sides[s];
     const box = { width: `${sheet.widthMm}mm`, height: `${sheet.heightMm}mm` };
     const page = png ? box : sheet.page;
@@ -190,7 +242,7 @@ function ShapePages({
       message: data.back.message,
     };
     return (
-      <div data-card-side={s} data-asset-surface={`shape:${shape.key}:${s}`} style={{ ...vars, position: 'relative', ...page, overflow: 'hidden', breakAfter: 'page', page: s === 'back' && !view ? 'back' : undefined } as React.CSSProperties}>
+      <div data-card-side={off ? undefined : s} data-asset-surface={`shape:${shape.key}:${s}`} style={{ ...vars, position: 'relative', ...page, overflow: 'hidden', breakAfter: off ? undefined : 'page', page: s === 'back' && !view && !off ? 'back' : undefined } as React.CSSProperties}>
         <div style={{ position: 'absolute', left: png ? 0 : `${SHAPE_MARGIN_MM}mm`, top: png ? 0 : `${SHAPE_MARGIN_MM}mm`, ...box }}>
           <Shape {...props} />
           {shape.cutLine && !png ? (
@@ -202,6 +254,7 @@ function ShapePages({
               <path d={sheet.outline} fill="none" stroke={CUT_COLOR} strokeWidth={0.1} />
             </svg>
           ) : null}
+          {s === 'back' ? extraQr : null}
         </div>
         {mark}
       </div>
@@ -220,6 +273,8 @@ function ShapePages({
       {fit}
       {view !== 'back' ? side('front') : null}
       {view !== 'front' ? side('back') : null}
+      {view === 'front' && offPage('back') ? <OffPage>{side('back', true)}</OffPage> : null}
+      {view === 'back' && offPage('front') ? <OffPage>{side('front', true)}</OffPage> : null}
     </>
   );
 }

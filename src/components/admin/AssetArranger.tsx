@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { applySurface, findPieces, isNeutral, type AssetEdit, type AssetEdits } from '@/lib/asset-edits';
+import { applyAll, blockAround, findPieces, isNeutral, otherSide, resolvePiece, type AssetEdit, type AssetEdits, type Piece } from '@/lib/asset-edits';
 
 export type ArrangerLabels = {
   title: string;
@@ -24,25 +24,61 @@ export type ArrangerLabels = {
   saved: string;
   failed: string;
   unsaved: string;
+  otherSide: string;
+  group: string;
+  stateOne: string;
+  stateTwo: string;
+  legend: string;
 };
 
-type Box = { surface: string; key: string; left: number; top: number; width: number; height: number };
+type Kind = Piece['kind'];
+type Box = { surface: string; key: string; kind: Kind; left: number; top: number; width: number; height: number };
 const NEUTRAL: AssetEdit = { x: 0, y: 0, s: 1, r: 0 };
+const COLORS: Record<Kind, string> = { deco: '110,31,51', text: '30,90,170', qr: '20,130,80', block: '200,110,0' };
 
 /**
- * Admin → the design → Move decorations (owner, 2026-12-02): on the design's own preview (invitation or a card side),
- * every decoration piece is outlined; the owner picks one and drags it, nudges it with the arrow keys, makes it bigger
- * or smaller and turns it. Saved per design version (`save`), it applies at once to every invitation and card of that
- * version. Shifts are shares of the surface's width, so they look the same on every screen and on paper.
+ * Admin → the design → Move decorations (owner, 2026-12-02; texts, QR codes and the card's two sides 2026-12-03): on
+ * the design's own preview (the invitation, or both sides of a card) every piece is outlined — decorations in wine,
+ * texts in blue, QR codes in green. The owner picks one and drags it (onto the card's other side too), nudges it with
+ * the arrow keys, makes it bigger or smaller and turns it; «Whole group» picks the block around a piece (the names
+ * with their «&»). A card is arranged for one QR code and, separately, for two (`variant`, guest photo sharing).
+ * Saved per design version (`save`), it applies at once to every invitation and card of that version. Shifts are
+ * shares of the surface's width, so they look the same on every screen and on paper.
  */
-export function AssetArranger({ initial, save, labels }: { initial: AssetEdits; save: (surface: string, edits: Record<string, AssetEdit>) => Promise<boolean>; labels: ArrangerLabels }) {
-  const [edits, setEdits] = useState<AssetEdits>(initial);
+export function AssetArranger({
+  initial,
+  save,
+  labels,
+  qr = [],
+  variant = null,
+  states = [],
+}: {
+  initial: AssetEdits;
+  save: (surface: string, edits: Record<string, AssetEdit>) => Promise<boolean>;
+  labels: ArrangerLabels;
+  /** The card's QR fingerprints (`qrPrint`), to find its QR codes. */
+  qr?: (string | null)[];
+  /** `photos`: arranging the card with two QR codes. */
+  variant?: string | null;
+  /** Links between the card's states (one QR code / two). */
+  states?: { label: string; href: string; active: boolean }[];
+}) {
+  // Where a surface's edits are kept in this state: the two-QR card starts as a copy of the one-QR arrangement.
+  const slot = useCallback((surface: string) => (variant && surface !== 'invitation' ? `${surface}~${variant}` : surface), [variant]);
+  const [edits, setEdits] = useState<AssetEdits>(() => {
+    if (!variant) return initial;
+    const out: AssetEdits = { ...initial };
+    for (const s of Object.keys(initial)) if (!s.includes('~') && s !== 'invitation' && !out[`${s}~${variant}`]) out[`${s}~${variant}`] = { ...initial[s] };
+    return out;
+  });
   const [dirty, setDirty] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState<{ surface: string; key: string } | null>(null);
   const [boxes, setBoxes] = useState<Box[]>([]);
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
   const editsRef = useRef(edits);
+  const selectedRef = useRef(selected);
   const overlay = useRef<HTMLDivElement>(null);
+  const qrKey = qr.join('|');
   // Drawn only in the browser, over the whole page.
   const hydrated = useSyncExternalStore(
     noop,
@@ -50,27 +86,49 @@ export function AssetArranger({ initial, save, labels }: { initial: AssetEdits; 
     () => false,
   );
 
-  // Where the pieces are now (fixed coordinates), and every surface with the current changes applied.
+  const surfaceEl = (name: string) =>
+    Array.from(document.querySelectorAll<HTMLElement>(`[data-asset-surface="${name}"]`)).find((s) => !s.closest('[data-asset-offpage]')) ?? null;
+
+  // Applies the current changes (as the real card will show them) and measures where every piece is now.
   const measure = useCallback(() => {
+    const all = editsRef.current;
+    // The applier reads `surface~variant` itself; give it this state's view of every surface.
+    applyAll(all, { qr: qrKey.split('|').map((x) => x || null), variant });
     const next: Box[] = [];
-    for (const surface of document.querySelectorAll<HTMLElement>('[data-asset-surface]')) {
+    const sel = selectedRef.current;
+    for (const surface of Array.from(document.querySelectorAll<HTMLElement>('[data-asset-surface]'))) {
+      if (surface.closest('[data-asset-offpage]')) continue;
       const name = surface.dataset.assetSurface!;
-      applySurface(surface, editsRef.current[name]);
-      for (const { el, key } of findPieces(surface)) {
+      const mine = all[slot(name)] ?? {};
+      const pieces = findPieces(surface, qrKey.split('|').map((x) => x || null));
+      const add = (key: string, kind: Kind, el: Element | null) => {
+        if (!el) return;
         const r = el.getBoundingClientRect();
-        if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.top > window.innerHeight) continue;
-        next.push({ surface: name, key, left: r.left, top: r.top, width: r.width, height: r.height });
+        if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.top > window.innerHeight) return;
+        next.push({ surface: name, key, kind, left: r.left, top: r.top, width: r.width, height: r.height });
+      };
+      for (const p of pieces) {
+        // A piece sent to the other side is shown (and moved) where it now is.
+        add(p.key, p.kind, mine[p.key]?.to ? document.querySelector(`[data-asset-clone="${CSS.escape(`${name}|${p.key}`)}"]`) : p.el);
+      }
+      // Groups the owner moved or picked.
+      for (const key of new Set([...Object.keys(mine).filter((k) => k.startsWith('b:')), ...(sel?.surface === name && sel.key.startsWith('b:') ? [sel.key] : [])])) {
+        const el = resolvePiece(surface, key, pieces);
+        add(key, 'block', mine[key]?.to ? document.querySelector(`[data-asset-clone="${CSS.escape(`${name}|${key}`)}"]`) : el);
       }
     }
+    // Groups first (under), then decorations, texts and QR codes (on top, easier to pick).
+    const order: Kind[] = ['block', 'deco', 'text', 'qr'];
+    next.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
     setBoxes(next);
-  }, []);
+  }, [qrKey, slot, variant]);
 
   useEffect(() => {
     editsRef.current = edits;
-    // Applied and measured on the next frame (after the change has painted).
+    selectedRef.current = selected;
     const frame = requestAnimationFrame(measure);
     return () => cancelAnimationFrame(frame);
-  }, [edits, measure]);
+  }, [edits, selected, measure]);
 
   useEffect(() => {
     let frame = 0;
@@ -82,14 +140,14 @@ export function AssetArranger({ initial, save, labels }: { initial: AssetEdits; 
         });
     };
     const mo = new MutationObserver((records) => {
-      // Our own outlines changing is not the design changing.
-      if (records.every((r) => overlay.current?.contains(r.target))) return;
+      // Our own outlines and the copies on the other side changing is not the design changing.
+      if (records.every((r) => overlay.current?.contains(r.target) || (r.target as Element).closest?.('[data-asset-clone]') || (r.type === 'childList' && [...r.addedNodes, ...r.removedNodes].every((n) => (n as HTMLElement).dataset?.assetClone)))) return;
       soon();
     });
     mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'src', 'hidden', 'data-stage', 'data-state'] });
     window.addEventListener('scroll', soon, true);
     window.addEventListener('resize', soon);
-    const tick = window.setInterval(soon, 700);
+    const tick = window.setInterval(soon, 900);
     return () => {
       mo.disconnect();
       window.removeEventListener('scroll', soon, true);
@@ -99,21 +157,52 @@ export function AssetArranger({ initial, save, labels }: { initial: AssetEdits; 
     };
   }, [measure]);
 
-  const widthOf = (surface: string) => document.querySelector<HTMLElement>(`[data-asset-surface="${surface}"]`)?.getBoundingClientRect().width || 1;
-  const current = selected ? (edits[selected.surface]?.[selected.key] ?? NEUTRAL) : null;
+  const current = selected ? (edits[slot(selected.surface)]?.[selected.key] ?? NEUTRAL) : null;
 
-  const change = useCallback((surface: string, key: string, f: (e: AssetEdit) => AssetEdit) => {
-    setEdits((all) => {
-      const was = all[surface]?.[key] ?? NEUTRAL;
-      const now = f(was);
-      const pieces = { ...(all[surface] ?? {}) };
-      if (isNeutral(now)) delete pieces[key];
-      else pieces[key] = { x: round(now.x), y: round(now.y), s: Math.round(now.s * 1000) / 1000, r: Math.round(now.r * 10) / 10 };
-      return { ...all, [surface]: pieces };
-    });
-    setDirty((d) => new Set(d).add(surface));
-    setStatus('idle');
-  }, []);
+  const change = useCallback(
+    (surface: string, key: string, f: (e: AssetEdit) => AssetEdit) => {
+      const at = slot(surface);
+      setEdits((all) => {
+        const was = all[at]?.[key] ?? NEUTRAL;
+        const now = f(was);
+        const pieces = { ...(all[at] ?? {}) };
+        if (isNeutral(now)) delete pieces[key];
+        else pieces[key] = { x: round(now.x), y: round(now.y), s: Math.round(now.s * 1000) / 1000, r: Math.round(now.r * 10) / 10, ...(now.to ? { to: now.to } : {}) };
+        return { ...all, [at]: pieces };
+      });
+      setDirty((d) => new Set(d).add(at));
+      setStatus('idle');
+    },
+    [slot],
+  );
+
+  /** Sends a piece to the card's other side (at the same spot there), or brings it back where the design put it. */
+  const flip = (surface: string, key: string, at?: { left: number; top: number }) => {
+    const other = otherSide(surface);
+    const home = surfaceEl(surface);
+    if (!other || !home) return;
+    const target = surfaceEl(other);
+    const e = editsRef.current[slot(surface)]?.[key] ?? NEUTRAL;
+    const pieces = findPieces(home, qr);
+    const el = resolvePiece(home, key, pieces);
+    if (!target || !el) return;
+    if (!e.to) {
+      const r = at ?? el.getBoundingClientRect();
+      const t = target.getBoundingClientRect();
+      const h = home.getBoundingClientRect();
+      // Dropped: where it was dropped; otherwise the same spot (as shares of each side's size).
+      const left = at ? r.left - t.left : ((r.left - h.left) / h.width) * t.width;
+      const top = at ? r.top - t.top : ((r.top - h.top) / h.height) * t.height;
+      const w = el.getBoundingClientRect().width;
+      change(surface, key, (x) => ({ ...x, to: other, x: clamp(left, 0, t.width - Math.min(w, t.width)) / t.width, y: clamp(top, 0, t.height - 8) / t.width }));
+    } else {
+      // Back home: at the spot where it was dropped (as a shift from where the design puts it), or where the design puts it.
+      el.style.visibility = '';
+      const natural = el.getBoundingClientRect();
+      const w = home.getBoundingClientRect().width;
+      change(surface, key, (x) => (at ? { s: x.s, r: x.r, x: (at.left - natural.left) / w, y: (at.top - natural.top) / w } : { ...NEUTRAL, s: x.s, r: x.r }));
+    }
+  };
 
   // Keyboard: arrows move (Shift: further), - and + resize, [ and ] turn.
   useEffect(() => {
@@ -143,15 +232,31 @@ export function AssetArranger({ initial, save, labels }: { initial: AssetEdits; 
   const startDrag = (e: React.PointerEvent<HTMLButtonElement>, box: Box) => {
     e.preventDefault();
     setSelected({ surface: box.surface, key: box.key });
-    const start = { x: e.clientX, y: e.clientY, edit: editsRef.current[box.surface]?.[box.key] ?? NEUTRAL };
-    const w = widthOf(box.surface);
+    const start = { x: e.clientX, y: e.clientY, edit: editsRef.current[slot(box.surface)]?.[box.key] ?? NEUTRAL };
+    // Shifts are shares of the width of the side the piece is on now.
+    const on = start.edit.to ?? box.surface;
+    const w = surfaceEl(on)?.getBoundingClientRect().width || 1;
     const target = e.currentTarget;
     target.setPointerCapture(e.pointerId);
-    const move = (ev: PointerEvent) => change(box.surface, box.key, () => ({ ...start.edit, x: start.edit.x + (ev.clientX - start.x) / w, y: start.edit.y + (ev.clientY - start.y) / w }));
-    const up = () => {
+    let moved = false;
+    const move = (ev: PointerEvent) => {
+      moved = true;
+      change(box.surface, box.key, () => ({ ...start.edit, x: start.edit.x + (ev.clientX - start.x) / w, y: start.edit.y + (ev.clientY - start.y) / w }));
+    };
+    const up = (ev: PointerEvent) => {
       target.removeEventListener('pointermove', move);
       target.removeEventListener('pointerup', up);
       target.removeEventListener('pointercancel', up);
+      if (!moved) return;
+      // Dropped on the card's other side: the piece goes there (or comes back home).
+      const under = document
+        .elementsFromPoint(ev.clientX, ev.clientY)
+        .map((n) => n.closest<HTMLElement>('[data-asset-surface]'))
+        .find((s) => s && !s.closest('[data-asset-offpage]'));
+      const dropped = under?.dataset.assetSurface;
+      if (dropped && dropped !== on && (dropped === otherSide(box.surface) || dropped === box.surface)) {
+        flip(box.surface, box.key, { left: box.left + (ev.clientX - start.x), top: box.top + (ev.clientY - start.y) });
+      }
     };
     target.addEventListener('pointermove', move);
     target.addEventListener('pointerup', up);
@@ -161,19 +266,29 @@ export function AssetArranger({ initial, save, labels }: { initial: AssetEdits; 
   const saveAll = async () => {
     setStatus('saving');
     let ok = true;
-    for (const surface of dirty) ok = (await save(surface, edits[surface] ?? {}).catch(() => false)) && ok;
+    for (const at of dirty) ok = (await save(at, edits[at] ?? {}).catch(() => false)) && ok;
     setStatus(ok ? 'saved' : 'failed');
     if (ok) setDirty(new Set());
   };
 
+  const pickGroup = () => {
+    if (!selected) return;
+    const home = surfaceEl(selected.surface);
+    const el = home && resolvePiece(home, selected.key, findPieces(home, qr));
+    const group = home && el ? blockAround(home, el) : null;
+    if (group) setSelected({ surface: selected.surface, key: group.key });
+  };
+
   const nudge = (f: (x: AssetEdit) => AssetEdit) => selected && change(selected.surface, selected.key, f);
   const btn = 'h-9 min-w-9 rounded-md border border-[#d9cfc6] bg-white px-2 text-sm text-[#3b2a22] disabled:opacity-40';
+  const mineHere = (s: string) => Object.keys(edits[slot(s)] ?? {});
 
   if (!hydrated) return null;
   return createPortal(
     <div ref={overlay} dir="ltr" data-asset-arranger="" style={{ fontFamily: 'system-ui, sans-serif' }}>
       {boxes.map((b) => {
         const on = selected?.surface === b.surface && selected.key === b.key;
+        const c = COLORS[b.kind];
         return (
           <button
             key={`${b.surface}|${b.key}`}
@@ -182,6 +297,7 @@ export function AssetArranger({ initial, save, labels }: { initial: AssetEdits; 
             aria-label={b.key}
             aria-pressed={on}
             data-piece={b.key}
+            data-piece-kind={b.kind}
             onPointerDown={(e) => startDrag(e, b)}
             style={{
               position: 'fixed',
@@ -190,8 +306,8 @@ export function AssetArranger({ initial, save, labels }: { initial: AssetEdits; 
               width: b.width,
               height: b.height,
               zIndex: 2147483000,
-              background: on ? 'rgba(110,31,51,0.10)' : 'transparent',
-              border: on ? '2px solid #6e1f33' : '1px dashed rgba(110,31,51,0.55)',
+              background: on ? `rgba(${c},0.12)` : 'transparent',
+              border: on ? `2px solid rgb(${c})` : `1px dashed rgba(${c},0.6)`,
               borderRadius: 4,
               cursor: 'move',
               touchAction: 'none',
@@ -205,6 +321,20 @@ export function AssetArranger({ initial, save, labels }: { initial: AssetEdits; 
         style={{ position: 'fixed', insetInline: 12, bottom: 12, zIndex: 2147483600, background: '#fffdf9', border: '1px solid #d9cfc6', borderRadius: 14, boxShadow: '0 10px 30px rgba(0,0,0,.18)', padding: 10, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', color: '#3b2a22', fontSize: 13 }}
       >
         <strong style={{ marginInlineEnd: 6 }}>{labels.title}</strong>
+        {states.length ? (
+          <span style={{ display: 'inline-flex', border: '1px solid #d9cfc6', borderRadius: 999, overflow: 'hidden' }} data-arranger-states="">
+            {states.map((s) => (
+              <a
+                key={s.href}
+                href={s.href}
+                aria-current={s.active ? 'page' : undefined}
+                style={{ padding: '6px 12px', background: s.active ? '#6e1f33' : '#fff', color: s.active ? '#fff' : '#3b2a22', textDecoration: 'none' }}
+              >
+                {s.label}
+              </a>
+            ))}
+          </span>
+        ) : null}
         <span style={{ flex: '1 1 160px', color: '#6b5a4f' }} data-arranger-selected={selected?.key ?? ''}>
           {selected ? labels.selected.replace('{name}', `${selected.key} (${selected.surface})`) : boxes.length ? labels.hint : labels.none}
         </span>
@@ -216,14 +346,22 @@ export function AssetArranger({ initial, save, labels }: { initial: AssetEdits; 
         <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, s: Math.min(4, x.s + 0.02) }))} aria-label={labels.bigger}>+</button>
         <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, r: x.r - 1 }))} aria-label={labels.turnLeft}>⟲</button>
         <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, r: x.r + 1 }))} aria-label={labels.turnRight}>⟳</button>
+        <button type="button" className={btn} disabled={!selected} onClick={pickGroup} data-arranger-group="">
+          {labels.group}
+        </button>
+        <button type="button" className={btn} disabled={!selected || !otherSide(selected.surface)} onClick={() => selected && flip(selected.surface, selected.key)} data-arranger-flip="">
+          {labels.otherSide}
+        </button>
         <button type="button" className={btn} disabled={!current} onClick={() => nudge(() => NEUTRAL)}>{labels.reset}</button>
         <button
           type="button"
           className={btn}
-          disabled={!Object.keys(edits).some((s) => Object.keys(edits[s] ?? {}).length)}
+          disabled={!Array.from(document.querySelectorAll<HTMLElement>('[data-asset-surface]')).some((s) => mineHere(s.dataset.assetSurface!).length)}
           onClick={() => {
-            setEdits((all) => Object.fromEntries(Object.keys(all).map((s) => [s, {}])));
-            setDirty(new Set([...Object.keys(edits), ...dirty]));
+            const names = new Set(Array.from(document.querySelectorAll<HTMLElement>('[data-asset-surface]')).map((s) => slot(s.dataset.assetSurface!)));
+            setEdits((all) => ({ ...all, ...Object.fromEntries([...names].map((s) => [s, {}])) }));
+            setDirty((d) => new Set([...d, ...names]));
+            setStatus('idle');
           }}
         >
           {labels.resetAll}
@@ -234,6 +372,7 @@ export function AssetArranger({ initial, save, labels }: { initial: AssetEdits; 
         <span role="status" style={{ minWidth: 70, color: status === 'failed' ? '#a3242a' : '#2f7a55' }}>
           {status === 'saved' ? labels.saved : status === 'failed' ? labels.failed : dirty.size ? labels.unsaved : ''}
         </span>
+        <span style={{ flexBasis: '100%', color: '#8a7a70', fontSize: 12 }}>{labels.legend}</span>
       </div>
     </div>,
     document.body,
@@ -243,3 +382,4 @@ export function AssetArranger({ initial, save, labels }: { initial: AssetEdits; 
 const noop = () => () => {};
 
 const round = (n: number) => Math.round(n * 10000) / 10000;
+const clamp = (n: number, lo: number, hi: number) => Math.min(Math.max(n, lo), Math.max(lo, hi));
