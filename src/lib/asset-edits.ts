@@ -30,7 +30,8 @@ export const PHOTOS_VARIANT = 'photos';
 
 const LIMIT = { x: 1, y: 3, s: [0.2, 4], r: 180 } as const;
 const SURFACE = /^[a-z0-9:-]{1,60}(?:~[a-z]{1,20})?$/;
-const KEY = /^(?:[\w.-]{1,80}#\d{1,3}|[tb]:[\w.>-]{1,80}#\d{1,3}|qr:[01])$/;
+// `~xxxx`: the place on the invitation a piece is in (see `findPieces`).
+const KEY = /^(?:[\w.-]{1,80}(?:~[a-z0-9]{1,8})?#\d{1,3}|[tb]:[\w.>-]{1,80}(?:~[a-z0-9]{1,8})?#\d{1,3}|qr:[01])$/;
 
 const num = (v: unknown, lo: number, hi: number, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback);
 
@@ -100,7 +101,8 @@ export const qrPrint = (dataUrl: string | null | undefined) => (dataUrl ? dataUr
 const NOT_PIECE = '[data-bahja-referral], [data-bahja-signature-pad], [data-bahja-photo], [data-watermark], [role="note"], [data-asset-clone]';
 const INLINE = new Set(['B', 'I', 'EM', 'STRONG', 'SPAN', 'BR', 'SMALL', 'SUP', 'SUB', 'BDI', 'BDO', 'U', 'S', 'MARK', 'WBR']);
 
-export type Piece = { el: HTMLElement; key: string; kind: 'deco' | 'text' | 'qr' | 'block' };
+/** `legacy`: the piece's name before names carried their place (invitations saved until 2026-12-03). */
+export type Piece = { el: HTMLElement; key: string; kind: 'deco' | 'text' | 'qr' | 'block'; legacy?: string };
 
 function ownName(el: Element): string | null {
   for (const c of Array.from(el.classList)) {
@@ -122,14 +124,39 @@ function isTextBlock(el: Element) {
   return Array.from(el.children).every((c) => INLINE.has(c.tagName) && !c.querySelector('img, svg, div, p'));
 }
 
+/**
+ * The place a piece is in on the invitation: its styled containers (the cover, the opened page, a section), as a short
+ * code. The invitation shows its cover first and the page after opening, often with the same styles in both (the
+ * baby's name on the cover and on the page), so a piece's name carries its place: what the owner moves on the cover
+ * stays on the cover, and the page's pieces keep their names whether or not the cover is still there.
+ */
+export function placeCode(surface: Element, el: Element): string {
+  const path: string[] = [];
+  for (let p = el.parentElement; p && p !== surface && surface.contains(p); p = p.parentElement) {
+    const n = ownName(p);
+    if (n) path.push(n);
+  }
+  let h = 5381;
+  for (const ch of path.reverse().join('/')) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0;
+  return h.toString(36).slice(0, 6);
+}
+
+/** Names carry their place on the invitation (its cover and its page come and go); a card's sides are always there. */
+const placed = (surface: Element) => (surface as HTMLElement).dataset?.assetSurface === 'invitation';
+
 /** A surface's pieces, in page order, with their names. Runs in the browser. `qr`: the card's QR fingerprints. */
 export function findPieces(surface: Element, qr: readonly (string | null)[] = []): Piece[] {
   const out: Piece[] = [];
   const seen = new Map<string, number>();
-  const named = (base: string) => {
+  const count = (base: string) => {
     const n = seen.get(base) ?? 0;
     seen.set(base, n + 1);
     return `${base}#${n}`;
+  };
+  const withPlace = placed(surface);
+  const piece = (el: HTMLElement, base: string, kind: Piece['kind']): Piece => {
+    const legacy = count(base);
+    return withPlace ? { el, key: count(`${base}~${placeCode(surface, el)}`), kind, legacy } : { el, key: legacy, kind };
   };
   const box = surface.getBoundingClientRect();
   const surfaceArea = Math.max(1, box.width * box.height);
@@ -152,7 +179,7 @@ export function findPieces(surface: Element, qr: readonly (string | null)[] = []
       }
       if (/\/media\/(photos|uploads|videos)\//.test(src)) continue;
       const name = artworkName(src);
-      if (name) out.push({ el, key: named(name), kind: 'deco' });
+      if (name) out.push(piece(el, name, 'deco'));
       continue;
     }
     const bg = getComputedStyle(el).backgroundImage;
@@ -161,7 +188,7 @@ export function findPieces(surface: Element, qr: readonly (string | null)[] = []
       // A background on (almost) the whole surface is the page itself, not a piece to move.
       const r = el.getBoundingClientRect();
       const name = r.width * r.height > 0.85 * surfaceArea ? null : artworkName(m[1]!);
-      if (name) out.push({ el, key: named(name), kind: 'deco' });
+      if (name) out.push(piece(el, name, 'deco'));
       if (name || !isTextBlock(el)) continue;
     }
     if (el instanceof SVGElement || !isTextBlock(el)) continue;
@@ -172,7 +199,7 @@ export function findPieces(surface: Element, qr: readonly (string | null)[] = []
       const hn = holder && surface.contains(holder) ? ownName(holder) : null;
       name = `${hn ? `${hn}>` : ''}${el.tagName.toLowerCase()}`;
     }
-    out.push({ el, key: named(`t:${name}`), kind: 'text' });
+    out.push(piece(el, `t:${name}`, 'text'));
     taken.push(el);
   }
   return out;
@@ -181,23 +208,50 @@ export function findPieces(surface: Element, qr: readonly (string | null)[] = []
 /** The group around a piece (its nearest styled container inside the surface), named `b:<style>#n`, or null. */
 export function blockAround(surface: Element, el: Element): Piece | null {
   for (let p = el.parentElement; p && p !== surface && surface.contains(p); p = p.parentElement) {
-    const name = ownName(p);
-    if (!name) continue;
-    return { el: p as HTMLElement, key: `b:${name}#${blocksNamed(surface, name).indexOf(p as HTMLElement)}`, kind: 'block' };
+    if (ownName(p)) return groupPiece(surface, p as HTMLElement);
   }
   return null;
 }
 
-function blocksNamed(surface: Element, name: string) {
-  return Array.from(surface.querySelectorAll<HTMLElement>('[class]')).filter((e) => ownName(e) === name && !e.closest(NOT_PIECE));
+/** A styled container as a group piece (`b:<style>#n`; on the invitation with its place, `b:<style>~<place>#n`). */
+function groupPiece(surface: Element, el: HTMLElement): Piece {
+  const name = ownName(el)!;
+  const legacy = `b:${name}#${blocksNamed(surface, name).indexOf(el)}`;
+  if (!placed(surface)) return { el, key: legacy, kind: 'block' };
+  const place = placeCode(surface, el);
+  return { el, key: `b:${name}~${place}#${blocksNamed(surface, name, place).indexOf(el)}`, kind: 'block', legacy };
 }
 
-/** The element a piece's name points at on a surface (pieces, then groups), or null. */
+function blocksNamed(surface: Element, name: string, place?: string) {
+  return Array.from(surface.querySelectorAll<HTMLElement>('[class]')).filter((e) => ownName(e) === name && !e.closest(NOT_PIECE) && (place === undefined || placeCode(surface, e) === place));
+}
+
+/** The element a piece's name points at on a surface (pieces, then groups), or null. Older invitation names still work. */
 export function resolvePiece(surface: Element, key: string, pieces: Piece[]): HTMLElement | null {
-  const hit = pieces.find((p) => p.key === key);
+  const hit = pieces.find((p) => p.key === key) ?? (key.includes('~') ? undefined : pieces.find((p) => p.legacy === key));
   if (hit) return hit.el;
-  const m = /^b:([\w.-]+)#(\d+)$/.exec(key);
-  return m ? (blocksNamed(surface, m[1]!)[Number(m[2])] ?? null) : null;
+  const m = /^b:([\w.-]+)(?:~([a-z0-9]+))?#(\d+)$/.exec(key);
+  return m ? (blocksNamed(surface, m[1]!, m[2])[Number(m[3])] ?? null) : null;
+}
+
+/**
+ * Invitation pieces saved under their older names (without their place) renamed to today's names, as they are on the
+ * page now; names already current, and pieces no longer found, are kept as they are. `changed`: anything renamed.
+ */
+export function upgradeNames(surface: Element, edits: Record<string, AssetEdit>, qr: readonly (string | null)[] = []): { edits: Record<string, AssetEdit>; changed: boolean } {
+  if (!placed(surface)) return { edits, changed: false };
+  const pieces = findPieces(surface, qr);
+  const out: Record<string, AssetEdit> = {};
+  let changed = false;
+  for (const [key, edit] of Object.entries(edits)) {
+    const el = key.includes('~') || key.startsWith('qr:') ? null : resolvePiece(surface, key, pieces);
+    const now = el ? (key.startsWith('b:') ? groupPiece(surface, el).key : pieces.find((p) => p.el === el)?.key) : undefined;
+    if (now && now !== key && !(now in edits)) {
+      out[now] = edit;
+      changed = true;
+    } else out[key] = edit;
+  }
+  return { edits: out, changed };
 }
 
 /** Applies (or clears) one piece's change in place. `width`: the surface's width in px. */

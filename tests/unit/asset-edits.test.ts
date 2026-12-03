@@ -69,3 +69,11 @@ describe('texts, QR codes and the card’s two sides (owner, 2026-12-03)', () =>
     expect(styleName('9x')).toBeNull();
   });
 });
+
+describe('the invitation’s cover and opened page (owner, 2026-12-03)', () => {
+  it('keeps names that carry their place on the invitation, and the older names', () => {
+    const e = { x: 0.1, y: 0, s: 1, r: 0 };
+    const out = parseAssetEdits({ invitation: { 't:name~1x2y3z#0': e, 'deco-c~abc#1': e, 'b:names~q9#0': e, 't:name#0': e, 't:name~TOO-LONG-AND-BAD#0': e } });
+    expect(Object.keys(out.invitation!).sort()).toEqual(['b:names~q9#0', 'deco-c~abc#1', 't:name#0', 't:name~1x2y3z#0']);
+  });
+});
