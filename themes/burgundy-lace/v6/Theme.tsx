@@ -37,6 +37,18 @@ const PETALS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 const noop = () => () => {};
 
+/**
+ * v6: the families' names sit side by side in narrow columns; a long name, or one long word in it, gets a smaller
+ * size so no word is broken in the middle (owner, 2026-12-03: long names tested in Arabic and English).
+ */
+function familySize(name: string | null | undefined): 'm' | 's' | undefined {
+  if (!name) return undefined;
+  const word = Math.max(...name.split(/\s+/).map((w) => Array.from(w).length));
+  if (word > 11 || name.length > 34) return 's';
+  if (word > 8 || name.length > 20) return 'm';
+  return undefined;
+}
+
 /** Class names from the module; the prototype's hyphenated names are kept so the styles read like the design. */
 const c = (...names: (string | false | null | undefined)[]) =>
   names
@@ -214,7 +226,7 @@ export default function BurgundyLace(props: ThemeProps) {
                 {fields.person_1_family ? (
                   <div className={c('bl-family')}>
                     <p className={c('bl-family-label')}>{t.groomFamily}</p>
-                    <p className={c('bl-family-name')}>{fields.person_1_family}</p>
+                    <p className={c('bl-family-name')} data-size={familySize(fields.person_1_family)}>{fields.person_1_family}</p>
                   </div>
                 ) : null}
                 {fields.person_1_family && fields.person_2_family ? (
@@ -225,7 +237,7 @@ export default function BurgundyLace(props: ThemeProps) {
                 {fields.person_2_family ? (
                   <div className={c('bl-family')}>
                     <p className={c('bl-family-label')}>{t.brideFamily}</p>
-                    <p className={c('bl-family-name')}>{fields.person_2_family}</p>
+                    <p className={c('bl-family-name')} data-size={familySize(fields.person_2_family)}>{fields.person_2_family}</p>
                   </div>
                 ) : null}
               </div>

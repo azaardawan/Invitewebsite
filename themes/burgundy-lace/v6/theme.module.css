@@ -647,3 +647,12 @@
 #frame .root [data-bl-wait] {opacity:0}
 /* the card is never seen on the cover, whatever the motion setting (reduced motion puts it straight in place) */
 #frame .root[data-phase=closed] .bl6-env .bl6-card {visibility:hidden}
+
+/* v6 (owner, 2026-12-03): long names. The opened card's names keep to the linen inside the lace, and the families'
+   long names get smaller instead of breaking a word in the middle. */
+#frame .root.si-long[data-script=latin] .si-card-names {font-size:4.1cqw!important}
+#frame .root.si-long .si-card-copy {inset:20% 21% 19%}
+#frame .root[data-script=latin] .bl-family-name[data-size=m] {font-size:18px;line-height:1.3}
+#frame .root[data-script=latin] .bl-family-name[data-size=s] {font-size:16px;line-height:1.3}
+#frame .root[data-script=arabic] .bl-family-name[data-size=s] {font-size:19px}
+#frame .root.si-long[data-script=latin] .si-intro .si-signature {font-size:7.8cqw!important}
