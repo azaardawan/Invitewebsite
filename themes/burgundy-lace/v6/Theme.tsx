@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
   GuestFormSlot,
   ThemeBorder,
@@ -19,6 +19,7 @@ import { monthGrid, twoDigits } from './calendar';
 import { copyFor, type Copy } from './copy';
 import { sealText } from './initials';
 import { isLong } from './names';
+import { useScrollFade } from './reveal';
 import { WaxSeal } from './WaxSeal';
 import fonts from './fonts.module.css';
 import s from './theme.module.css';
@@ -26,8 +27,8 @@ import s from './theme.module.css';
 /** closed → opening (the seal lifts, the flap swings, the lace card rises) → open. */
 type Phase = 'closed' | 'opening' | 'open';
 
-/** From the designer's prototype: the card has risen and the headings have faded in. */
-const OPENING_MS = 2500;
+/** v6: the seal lifts, the flap swings open, the card rises and the swans fade in (see the bl6 keyframes). */
+const OPENING_MS = 2900;
 const REDUCED_MS = 200;
 
 const noop = () => () => {};
@@ -51,6 +52,9 @@ export default function BurgundyLace(props: ThemeProps) {
     () => true,
     () => false,
   );
+
+  const content = useRef<HTMLElement>(null);
+  useScrollFade(content, phase === 'open' && !reduced);
 
   const open = () => {
     if (phase !== 'closed') return;
@@ -111,22 +115,33 @@ export default function BurgundyLace(props: ThemeProps) {
             <ThemeBorder border={props.border} fallback={LACE_BORDER} medium="screen" />
           </div>
           <div className={c('si-painting')} aria-hidden="true" />
+          {/* v6: a few wild-rose petals that drift down while the envelope opens */}
+          <div className={c('bl6-petals')} aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
+          </div>
 
           <header className={c('si-cover-heading')} aria-hidden={closed ? undefined : true}>
             <p className={c('si-kicker')}>{t.wedding}</p>
             <h1 className={c('si-cover-names', 'si-script')}>{names}</h1>
+            <i className={c('bl6-cover-vine')} aria-hidden="true" />
           </header>
 
           <p className={c('si-open-heading', 'si-kicker')} aria-hidden={closed ? true : undefined}>
             {t.cordially}
           </p>
 
-          <div className={c('si-paper')}>
-            <div className={c('si-paper-back')} aria-hidden="true">
-              <div className={c('si-art', 'si-back-art')} />
-            </div>
-            <div className={c('si-card-pocket')}>
-              <div className={c('si-lace-card')} aria-hidden={closed ? true : undefined}>
+          <div className={c('si-paper', 'bl6-env')}>
+            {/* v6: one envelope drawn from matched pieces (back, card, front, a two-faced flap that swings in 3D),
+                so nothing swaps photographs mid-way and the card can never show below the envelope. */}
+            <div className={c('bl6-env-back')} aria-hidden="true" />
+            <div className={c('bl6-card-clip')}>
+              <div className={c('si-lace-card', 'bl6-card')} aria-hidden={closed ? true : undefined}>
                 <div className={c('si-lace-art', 'si-art')} aria-hidden="true" />
                 <div className={c('si-card-copy')}>
                   <h2 className={c('si-card-names', 'si-script')}>{names}</h2>
@@ -135,15 +150,12 @@ export default function BurgundyLace(props: ThemeProps) {
                 </div>
               </div>
             </div>
-            <div className={c('si-paper-front')} aria-hidden="true">
-              <div className={c('si-art', 'si-front-art')} />
+            <div className={c('bl6-env-front')} aria-hidden="true" />
+            <div className={c('bl6-flap')} aria-hidden="true">
+              <i className={c('bl6-flap-out')} />
+              <i className={c('bl6-flap-in')} />
             </div>
-            <div className={c('si-closed-shell')} aria-hidden="true">
-              <div className={c('si-art', 'si-closed-art')} />
-            </div>
-            <div className={c('si-flap')} aria-hidden="true">
-              <div className={c('si-art', 'si-closed-art')} />
-            </div>
+            <div className={c('bl6-sprig')} aria-hidden="true" />
             <WaxSeal seal={seal} className={c('bw-wax')} />
             <button type="button" className={c('si-paper-hit')} onClick={open} disabled={!closed} tabIndex={-1} aria-hidden="true" />
           </div>
@@ -170,7 +182,7 @@ export default function BurgundyLace(props: ThemeProps) {
         ) : null}
 
         {/* ---------------------------------------------------------------- the invitation */}
-        <main className={c('bl-content')} inert={hydrated && phase !== 'open' ? true : undefined}>
+        <main ref={content} className={c('bl-content')} inert={hydrated && phase !== 'open' ? true : undefined}>
           <section className={c('si-intro')}>
             <div className={c('si-ivory-ornament')} aria-hidden="true">
               <span />
