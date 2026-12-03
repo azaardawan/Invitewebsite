@@ -41,18 +41,21 @@ export class OrderError extends Error {
 export const PREVIEW_TTL_MS = 24 * 3600_000;
 
 
-/** A theme + package that can be bought right now, with everything needed to validate an order. */
-export async function loadPurchasable(db: DbOrTx, themeKey: string, packageId: string) {
+/**
+ * A theme + package that can be bought right now, with everything needed to validate an order. `test`: the owner's test
+ * order (src/server/orders/test-orders.ts), for a design not on sale yet (not archived) and any of its packages.
+ */
+export async function loadPurchasable(db: DbOrTx, themeKey: string, packageId: string, opts: { test?: boolean } = {}) {
   const [row] = await db
     .select({ theme: themes, version: themeVersions, section: sections })
     .from(themes)
     .innerJoin(themeVersions, eq(themeVersions.id, themes.currentVersionId))
     .leftJoin(sections, eq(sections.id, themes.sectionId))
     .where(eq(themes.key, themeKey));
-  if (!row || row.theme.status !== 'ACTIVE' || row.section?.status !== 'ACTIVE' || !row.version.inBuild) {
+  if (!row || !row.version.inBuild || (!opts.test && (row.theme.status !== 'ACTIVE' || row.section?.status !== 'ACTIVE')) || row.theme.status === 'ARCHIVED') {
     throw new OrderError('notAvailable');
   }
-  const pkg = (await packagesWithShape(db, row.theme.id)).find((p) => p.id === packageId && p.status === 'ACTIVE');
+  const pkg = (await packagesWithShape(db, row.theme.id)).find((p) => p.id === packageId && (p.status === 'ACTIVE' || opts.test));
   if (!pkg) throw new OrderError('notAvailable');
   return { ...row, pkg, defs: await fieldDefs(db, pkg.fieldKeys, row.version.id) };
 }

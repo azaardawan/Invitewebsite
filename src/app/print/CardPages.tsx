@@ -1,6 +1,6 @@
 import { FitLongTexts } from '@/components/invitation/FitLongTexts';
 import { AssetEdits } from '@/components/invitation/AssetEdits';
-import { assetEditsFor } from '@/server/catalog/asset-edits';
+import { assetEditsFor, invitationAssetEdits } from '@/server/catalog/asset-edits';
 import { PHOTOS_VARIANT, editsFor, qrPrint } from '@/lib/asset-edits';
 import { customerTexts } from '@/components/invitation/InvitationView';
 import { textsToShrink } from '@/catalog/text-limits';
@@ -40,6 +40,7 @@ export async function CardPages({
   watermark = null,
   png = false,
   placeAssets = true,
+  own = null,
 }: {
   codeRef: string;
   data: CardData;
@@ -50,10 +51,12 @@ export async function CardPages({
   png?: boolean;
   /** Apply the owner's placement of the decorations (off while the owner is moving them: the editor does it). */
   placeAssets?: boolean;
+  /** This invitation's own placement over the design's (Admin → the invitation → Move pieces), as stored. */
+  own?: unknown;
 }) {
   const loaders = printComponents[codeRef];
   // The owner's placement of the design's pieces (Move decorations), for this card's state (one or two QR codes).
-  const edits = await assetEditsFor(codeRef);
+  const edits = own ? await invitationAssetEdits(codeRef, own) : await assetEditsFor(codeRef);
   const variant = data.props.photoQrDataUrl ? PHOTOS_VARIANT : null;
   // A side that only one side is printed from still needs the other side's pieces sent to it (kept off the page).
   const sends = (from: string) => Object.values(editsFor(edits, from, variant) ?? {}).some((e) => e.to);
@@ -66,7 +69,7 @@ export async function CardPages({
     </>
   );
   // The guests' photo QR code, on the back, for designs that don't print it themselves.
-  const extraQr = data.props.photoQrDataUrl ? <ExtraQr src={data.props.photoQrDataUrl} caption={data.back.labels.scanToSharePhotos} /> : null;
+  const extraQr = data.props.photoQrDataUrl ? <ExtraQr src={data.props.photoQrDataUrl} caption={data.back.labels.scanToSharePhotos} main={qrPrint(data.props.qrDataUrl)} /> : null;
   if (data.shape && loaders?.shape) {
     const Shape = (await loaders.shape()).default;
     const offPage = (s: 'front' | 'back') => placeAssets && sends(`shape:${data.shape!.key}:${s}`);

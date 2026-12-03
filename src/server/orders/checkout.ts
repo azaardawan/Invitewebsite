@@ -21,6 +21,7 @@ import { markOrderPaid } from './payment';
 import { findByPreviewToken } from './drafts';
 import { accessCodeFor, accessCodeHash, receiptTokenFor, receiptTokenHash } from './tokens';
 import { validateFieldValues } from './validation';
+import type { TestLevel } from '@/catalog/test-orders';
 
 const customerSchema = z.object({
   name: z.string().trim().min(2).max(80),
@@ -48,7 +49,8 @@ export type CheckoutResult = { orderId: string; orderNumber: string; receiptToke
  * exactly what is being bought and at what price. Payment (WAYL) comes next (M6).
  * Safe to call repeatedly: the same checkout never creates two orders.
  */
-export async function createOrder(db: DbOrTx, input: CheckoutInput, ctx: RequestContext, now = new Date()): Promise<CheckoutResult> {
+/** `test`: the owner's test order at that level (src/server/orders/test-orders.ts): marked, not counted in analytics. */
+export async function createOrder(db: DbOrTx, input: CheckoutInput, ctx: RequestContext, now = new Date(), opts: { test?: TestLevel } = {}): Promise<CheckoutResult> {
   if (!input.acceptedTerms) throw new OrderError('termsRequired');
   const c = customerSchema.safeParse(input.customer);
   const phone = c.success ? normalizePhone(c.data.phone) : null;
@@ -83,7 +85,7 @@ export async function createOrder(db: DbOrTx, input: CheckoutInput, ctx: Request
 
     // Re-check availability and price now (the theme may have been archived or re-priced since the draft).
     const [themeRow] = await tx.select({ key: themes.key }).from(themes).where(eq(themes.id, inv!.themeId));
-    const p = await loadPurchasable(tx, themeRow!.key, inv!.packageId);
+    const p = await loadPurchasable(tx, themeRow!.key, inv!.packageId, { test: Boolean(opts.test) });
     if (p.version.id !== inv!.themeVersionId || !sameSet(p.pkg.fieldKeys, inv!.fieldKeys) || !sameSet(p.pkg.featureKeys, inv!.featureKeys)) {
       throw new OrderError('packageChanged');
     }
@@ -188,6 +190,7 @@ export async function createOrder(db: DbOrTx, input: CheckoutInput, ctx: Request
           legalAcceptance: { ...legal, acceptedAt: now.toISOString(), ipHash: ctx.ipHash, userAgent: ctx.userAgent },
           receiptTokenHash: 'pending',
           idempotencyKey: input.idempotencyKey,
+          testLevel: opts.test ?? null,
         })
         .onConflictDoNothing({ target: orders.orderNumber })
         .returning();
@@ -220,8 +223,8 @@ export async function createOrder(db: DbOrTx, input: CheckoutInput, ctx: Request
       },
       ipHash: ctx.ipHash,
     });
-    await trackEvent(tx, { name: 'order_placed', locale: inv!.locale, themeId: p.theme.id, packageId: p.pkg.id, invitationId: inv!.id, orderId: order.id, occurredAt: now });
-    if (amountIqd === 0) await markOrderPaid(tx, order.id, { kind: 'COUPON', code: discount?.kind === 'rewards' ? 'REWARDS' : (discount as { code: string }).code }, now);
+    if (!opts.test) await trackEvent(tx, { name: 'order_placed', locale: inv!.locale, themeId: p.theme.id, packageId: p.pkg.id, invitationId: inv!.id, orderId: order.id, occurredAt: now });
+    if (amountIqd === 0 && !opts.test) await markOrderPaid(tx, order.id, { kind: 'COUPON', code: discount?.kind === 'rewards' ? 'REWARDS' : (discount as { code: string }).code }, now);
     return { orderId: order.id, orderNumber: order.orderNumber, receiptToken, amountIqd: order.amountIqd, reused: false };
   });
 }

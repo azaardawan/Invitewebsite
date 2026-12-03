@@ -1,0 +1,1 @@
+ALTER TABLE "invitations" ADD COLUMN "asset_edits" jsonb DEFAULT '{}'::jsonb NOT NULL;

@@ -1,5 +1,5 @@
 import 'server-only';
-import { desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { DbOrTx } from '@/server/db/client';
 import { customers, invitations, orders } from '@/server/db/schema';
 import type { OrderSnapshot } from '@/server/orders/receipt';
@@ -25,7 +25,8 @@ export async function listCustomers(db: DbOrTx, f: { q?: string; limit?: number 
     })
     .from(customers)
     .innerJoin(orders, eq(orders.customerId, customers.id))
-    .where(q ? or(ilike(customers.name, q), ilike(customers.phoneE164, q), ilike(customers.email, q)) : undefined)
+    // The owner's test orders are not a customer's.
+    .where(and(isNull(orders.testLevel), q ? or(ilike(customers.name, q), ilike(customers.phoneE164, q), ilike(customers.email, q)) : undefined))
     .groupBy(customers.phoneE164)
     .orderBy(desc(sql`max(${orders.createdAt})`))
     .limit(f.limit ?? 100);

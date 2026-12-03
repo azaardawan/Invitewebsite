@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { applyAll, blockAround, findPieces, isNeutral, otherSide, resolvePiece, type AssetEdit, type AssetEdits, type Piece } from '@/lib/asset-edits';
+import { applyAll, blockAround, findPieces, isNeutral, otherSide, resolvePiece, upgradeNames, type AssetEdit, type AssetEdits, type Piece } from '@/lib/asset-edits';
 
 export type ArrangerLabels = {
   title: string;
@@ -29,6 +29,9 @@ export type ArrangerLabels = {
   stateOne: string;
   stateTwo: string;
   legend: string;
+  use: string;
+  arrange: string;
+  useHint: string;
 };
 
 type Kind = Piece['kind'];
@@ -44,6 +47,10 @@ const COLORS: Record<Kind, string> = { deco: '110,31,51', text: '30,90,170', qr:
  * with their «&»). A card is arranged for one QR code and, separately, for two (`variant`, guest photo sharing).
  * Saved per design version (`save`), it applies at once to every invitation and card of that version. Shifts are
  * shares of the surface's width, so they look the same on every screen and on paper.
+ *
+ * «Use the page» (owner, 2026-12-03: "it only lets me edit the preview, not the contents") takes the outlines away so
+ * the page works as usual: the owner opens the invitation (its cover's button is a piece too), scrolls and taps, then
+ * goes back to moving what is showing.
  */
 export function AssetArranger({
   initial,
@@ -75,6 +82,8 @@ export function AssetArranger({
   const [selected, setSelected] = useState<{ surface: string; key: string } | null>(null);
   const [boxes, setBoxes] = useState<Box[]>([]);
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
+  const [using, setUsing] = useState(false);
+  const upgraded = useRef(false);
   const editsRef = useRef(edits);
   const selectedRef = useRef(selected);
   const overlay = useRef<HTMLDivElement>(null);
@@ -91,7 +100,20 @@ export function AssetArranger({
 
   // Applies the current changes (as the real card will show them) and measures where every piece is now.
   const measure = useCallback(() => {
-    const all = editsRef.current;
+    let all = editsRef.current;
+    // Invitation pieces saved under their older names (before names carried their place) take today's names, once,
+    // as the page first shows (the cover, as when they were saved); saving keeps them.
+    const inv = !upgraded.current && !variant ? document.querySelector('[data-asset-surface="invitation"]') : null;
+    if (inv && all.invitation) {
+      upgraded.current = true;
+      const { edits: now, changed } = upgradeNames(inv, all.invitation, qrKey.split('|').map((x) => x || null));
+      if (changed) {
+        all = { ...all, invitation: now };
+        editsRef.current = all;
+        setEdits(all);
+        setDirty((d) => new Set(d).add('invitation'));
+      }
+    }
     // The applier reads `surface~variant` itself; give it this state's view of every surface.
     applyAll(all, { qr: qrKey.split('|').map((x) => x || null), variant });
     const next: Box[] = [];
@@ -207,7 +229,8 @@ export function AssetArranger({
   // Keyboard: arrows move (Shift: further), - and + resize, [ and ] turn.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!selected || (e.target as HTMLElement).closest('input, textarea')) return;
+      // While the page is in use its own keys (scrolling) work as usual.
+      if (!selected || using || (e.target as HTMLElement).closest('input, textarea')) return;
       const step = e.shiftKey ? 0.01 : 0.002;
       const map: Record<string, (x: AssetEdit) => AssetEdit> = {
         ArrowLeft: (x) => ({ ...x, x: x.x - step }),
@@ -227,7 +250,7 @@ export function AssetArranger({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selected, change]);
+  }, [selected, change, using]);
 
   const startDrag = (e: React.PointerEvent<HTMLButtonElement>, box: Box) => {
     e.preventDefault();
@@ -286,7 +309,7 @@ export function AssetArranger({
   if (!hydrated) return null;
   return createPortal(
     <div ref={overlay} dir="ltr" data-asset-arranger="" style={{ fontFamily: 'system-ui, sans-serif' }}>
-      {boxes.map((b) => {
+      {(using ? [] : boxes).map((b) => {
         const on = selected?.surface === b.surface && selected.key === b.key;
         const c = COLORS[b.kind];
         return (
@@ -321,6 +344,15 @@ export function AssetArranger({
         style={{ position: 'fixed', insetInline: 12, bottom: 12, zIndex: 2147483600, background: '#fffdf9', border: '1px solid #d9cfc6', borderRadius: 14, boxShadow: '0 10px 30px rgba(0,0,0,.18)', padding: 10, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', color: '#3b2a22', fontSize: 13 }}
       >
         <strong style={{ marginInlineEnd: 6 }}>{labels.title}</strong>
+        <button
+          type="button"
+          onClick={() => setUsing((u) => !u)}
+          aria-pressed={using}
+          data-arranger-use=""
+          style={{ height: 36, padding: '0 12px', borderRadius: 8, border: '1.5px solid #6e1f33', fontSize: 14, fontWeight: 600, background: using ? '#6e1f33' : '#fff', color: using ? '#fff' : '#6e1f33', cursor: 'pointer' }}
+        >
+          {using ? labels.arrange : labels.use}
+        </button>
         {states.length ? (
           <span style={{ display: 'inline-flex', border: '1px solid #d9cfc6', borderRadius: 999, overflow: 'hidden' }} data-arranger-states="">
             {states.map((s) => (
@@ -336,7 +368,7 @@ export function AssetArranger({
           </span>
         ) : null}
         <span style={{ flex: '1 1 160px', color: '#6b5a4f' }} data-arranger-selected={selected?.key ?? ''}>
-          {selected ? labels.selected.replace('{name}', `${selected.key} (${selected.surface})`) : boxes.length ? labels.hint : labels.none}
+          {using ? labels.useHint : selected ? labels.selected.replace('{name}', `${selected.key} (${selected.surface})`) : boxes.length ? labels.hint : labels.none}
         </span>
         <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, x: x.x - 0.002 }))} aria-label={labels.left}>←</button>
         <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, y: x.y - 0.002 }))} aria-label={labels.up}>↑</button>

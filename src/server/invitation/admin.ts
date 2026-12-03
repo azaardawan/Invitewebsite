@@ -2,7 +2,9 @@ import 'server-only';
 import { invitationNames } from '@/catalog/fields';
 import { and, desc, eq, gt, ilike, lte, or, sql, type SQL } from 'drizzle-orm';
 import type { DbOrTx } from '@/server/db/client';
-import { invitationPhotos, invitations, musicTracks, orders, packages, sections, themes } from '@/server/db/schema';
+import { invitationPhotos, invitations, musicTracks, orders, packages, sections, themeVersions, themes } from '@/server/db/schema';
+import { ownChanges, parseAssetEdits, type AssetEdit, type AssetEdits } from '@/lib/asset-edits';
+import { assetEditsFor } from '@/server/catalog/asset-edits';
 import { placeOptionalIn } from '@/server/catalog/occasions';
 import { closeGap, deletePhotoFiles } from '@/server/photos/photos';
 import { deleteSongFiles } from '@/server/music/custom';
@@ -280,3 +282,46 @@ export async function setInvitationTextOverrides(db: DbOrTx, id: string, input: 
     });
   });
 }
+
+/**
+ * The owner moves the design's pieces on this one invitation (owner, 2026-12-03: a customer asks for one detail placed
+ * otherwise; the design and every other invitation stay as they are). Saves, for one surface (the invitation, a card
+ * side or a shape's side, `~photos` for the two-QR card), only what differs from the design's own placement; the
+ * printed files are made again (the version changes). Audited, before and after.
+ */
+export async function setInvitationAssetEdits(db: DbOrTx, id: string, surface: string, edits: unknown, actor: Actor) {
+  if (!/^[a-z0-9:-]{1,60}(?:~[a-z]{1,20})?$/.test(surface)) throw new InvitationAdminError('invalidFields');
+  return db.transaction(async (tx) => {
+    const inv = await lockFor(tx, id);
+    const [version] = await tx.select({ codeRef: themeVersions.codeRef }).from(themeVersions).where(eq(themeVersions.id, inv.themeVersionId));
+    if (!version) throw new InvitationAdminError('notFound');
+    const clean = parseAssetEdits({ [surface]: edits }, { keepNeutral: true })[surface] ?? {};
+    const changes = ownChanges(await assetEditsFor(version.codeRef), surface, clean);
+    const before = parseAssetEdits(inv.assetEdits, { keepNeutral: true });
+    const next: AssetEdits = { ...before };
+    if (Object.keys(changes).length) next[surface] = changes;
+    else delete next[surface];
+    await tx.update(invitations).set({ assetEdits: next, version: inv.version + 1 }).where(eq(invitations.id, id));
+    await recordAudit(tx, {
+      ...auditActor(actor),
+      action: 'invitation.asset_edits_changed',
+      objectType: 'invitation',
+      objectId: id,
+      before: { surface, pieces: before[surface] ?? {} },
+      after: { surface, pieces: changes },
+    });
+    return next;
+  });
+}
+
+/** Everything on this invitation back where its design places it. Audited. */
+export async function resetInvitationAssetEdits(db: DbOrTx, id: string, actor: Actor) {
+  return db.transaction(async (tx) => {
+    const inv = await lockFor(tx, id);
+    await tx.update(invitations).set({ assetEdits: {}, version: inv.version + 1 }).where(eq(invitations.id, id));
+    await recordAudit(tx, { ...auditActor(actor), action: 'invitation.asset_edits_reset', objectType: 'invitation', objectId: id, before: { assetEdits: inv.assetEdits }, after: { assetEdits: {} } });
+  });
+}
+
+/** How many pieces this invitation places otherwise than its design. */
+export const ownPieceCount = (raw: unknown) => Object.values(parseAssetEdits(raw, { keepNeutral: true }) as Record<string, Record<string, AssetEdit>>).reduce((n, p) => n + Object.keys(p).length, 0);

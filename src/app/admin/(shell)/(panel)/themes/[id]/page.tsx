@@ -18,6 +18,7 @@ import { CardDesignSection } from './CardDesignSection';
 import { ProductDesignSection } from './ProductDesignSection';
 import { BoardDesignSection } from './BoardDesignSection';
 import { AssetEditsSection } from './AssetEditsSection';
+import { TestOrdersSection } from './TestOrdersSection';
 import { boardSection } from '@/catalog/signature-board';
 import { publicMediaUrl } from '@/server/storage';
 import type { I18nContent } from '@/server/db/schema';
@@ -318,6 +319,7 @@ export default async function ThemeDetailPage({ params }: PageProps<'/admin/them
         const extras = d.section?.key === 'newborn' || d.packages.some((p) => p.featureKeys.some((f) => f === 'story' || f === 'sticker' || f === 'bottle_label'));
         return (
           <>
+          {canManage && current?.inBuild ? <TestOrdersSection themeId={d.theme.id} version={current.version} /> : null}
           {canManage && current?.inBuild ? <AssetEditsSection themeKey={d.theme.key} codeRef={current.codeRef} version={current.version} /> : null}
           <CardDesignSection
             themeId={d.theme.id}

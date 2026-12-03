@@ -2577,3 +2577,15 @@ The printed card's thank-you line, when the customer kept the design's default a
 | Where | Sorani (ckb) | Badini (bdn) |
 | --- | --- | --- |
 | Card thank-you line | سوپاس بۆ ئامادەبوونتان لە {event} | سوپاس بۆ ئامادەبوونا هەوە ل {event} |
+
+## Batch 92 — Test orders' sample words (Admin → the design → Test orders) — ✅ AUTO-APPROVED (2026-12-03, owner checks in Admin → Translations)
+
+Sample data only, never shown to customers: what the owner's test orders are filled with (`src/catalog/test-orders.ts`).
+Admin's own words for the section are Arabic and English only.
+
+| Where | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| Long texts (repeated to the letter limit) | زۆر خۆشحاڵ دەبین ئەگەر لەم ڕۆژە تایبەتەدا لەگەڵمان بن و پێکەوە لەگەڵ خێزان و هاوڕێیان بە خۆشەویستی و سوپاسەوە ئاهەنگ بگێڕین | گەلەک دلخۆش دبین ئەگەر د ڤێ رۆژا تایبەت دا دگەل مە بن و پێکڤە دگەل مالباتێ و هەڤالان ب حەژێکرن و سوپاسیێ ئاهەنگێ بگێرین |
+| Short text | بە خۆشەویستییەوە بانگهێشتتان دەکەین بۆ خۆشیمان | ب حەژێکرن داخوازا هەوە دکەین بۆ خۆشیا مە |
+| Tiny text | بەخێربێن | بخێرهاتن |
+| Guests' messages | پیرۆزە، هیوای هەموو خۆشییەکتان بۆ دەخوازم · زۆر دڵخۆشین بۆتان، لەگەڵ خۆشەویستیمان · ڕۆژەکانتان پڕ بێت لە خۆشی و پێکەنین · هەواڵێکی زۆر خۆشە، لە دڵەوە پیرۆزە · گەرمترین هیواکانمان و خۆشەویستیمان بۆتان · خوا بتانپارێزێت و هەمیشە دڵخۆش بن | پیرۆز بیت، هیڤیا هەمی خۆشیان بۆ هەوە دخوازم · گەلەک دلخۆشین بۆ هەوە، دگەل حەژێکرنا مە · رۆژێن هەوە تژی خۆشی و کەنی بن · نووچەیەکا گەلەک خۆشە، ژ دلی پیرۆز بیت · گەرمترین هیڤی و حەژێکرنا مە بۆ هەوە · خودێ هەوە بپارێزیت و هەردەم دلخۆش بن |

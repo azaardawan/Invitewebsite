@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { artworkName, editsFor, isNeutral, otherSide, parseAssetEdits, styleName } from '@/lib/asset-edits';
+import { artworkName, editsFor, isNeutral, layerEdits, otherSide, ownChanges, parseAssetEdits, styleName } from '@/lib/asset-edits';
 
 describe('decoration placement (owner, 2026-12-02)', () => {
   it('names a piece by its artwork file, without the build hash', () => {
@@ -67,5 +67,42 @@ describe('texts, QR codes and the card’s two sides (owner, 2026-12-03)', () =>
     expect(styleName('print-module__Q_Laba__cardThanks')).toBe('cardThanks');
     expect(styleName('pdB')).toBe('pdB');
     expect(styleName('9x')).toBeNull();
+  });
+});
+
+describe('the invitation’s cover and opened page (owner, 2026-12-03)', () => {
+  it('keeps names that carry their place on the invitation, and the older names', () => {
+    const e = { x: 0.1, y: 0, s: 1, r: 0 };
+    const out = parseAssetEdits({ invitation: { 't:name~1x2y3z#0': e, 'deco-c~abc#1': e, 'b:names~q9#0': e, 't:name#0': e, 't:name~TOO-LONG-AND-BAD#0': e } });
+    expect(Object.keys(out.invitation!).sort()).toEqual(['b:names~q9#0', 'deco-c~abc#1', 't:name#0', 't:name~1x2y3z#0']);
+  });
+});
+
+describe('one invitation’s own placement', () => {
+  const design = { invitation: { 'deco-a#0': { x: 0.1, y: 0, s: 1, r: 0 }, 't:names#0': { x: 0, y: 0.2, s: 1.2, r: 0 } }, 'card:back': { 'qr:0': { x: 0.05, y: 0, s: 1, r: 0 } } };
+
+  it('keeps a neutral change in the invitation’s layer only', () => {
+    const raw = { invitation: { 'deco-a#0': { x: 0, y: 0, s: 1, r: 0 } } };
+    expect(parseAssetEdits(raw)).toEqual({});
+    expect(parseAssetEdits(raw, { keepNeutral: true })).toEqual(raw);
+  });
+
+  it('lays its pieces over the design’s, surface by surface', () => {
+    const own = { invitation: { 'deco-a#0': { x: 0, y: 0, s: 1, r: 0 } }, 'card:back~photos': { 'qr:1': { x: -0.1, y: 0, s: 1, r: 0 } } };
+    const out = layerEdits(design, own);
+    expect(out.invitation).toEqual({ 'deco-a#0': { x: 0, y: 0, s: 1, r: 0 }, 't:names#0': design.invitation['t:names#0'] });
+    // The two-QR back starts from the design's one-QR back (it has no two-QR one).
+    expect(out['card:back~photos']).toEqual({ 'qr:0': design['card:back']['qr:0'], 'qr:1': { x: -0.1, y: 0, s: 1, r: 0 } });
+    expect(out['card:back']).toEqual(design['card:back']);
+    expect(layerEdits(design, {})).toEqual(design);
+  });
+
+  it('saves only what differs from the design', () => {
+    // The editor shows the design's pieces; the owner moved the names and put the decoration back.
+    const shown = { 't:names#0': { x: 0, y: 0.3, s: 1.2, r: 0 } };
+    expect(ownChanges(design, 'invitation', shown)).toEqual({ 't:names#0': shown['t:names#0'], 'deco-a#0': { x: 0, y: 0, s: 1, r: 0 } });
+    // Nothing changed: nothing of its own.
+    expect(ownChanges(design, 'invitation', design.invitation)).toEqual({});
+    expect(ownChanges(design, 'card:back~photos', design['card:back'])).toEqual({});
   });
 });

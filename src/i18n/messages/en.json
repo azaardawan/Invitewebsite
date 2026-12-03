@@ -762,6 +762,35 @@
         "version": "Version {n}",
         "moved": "{n} pieces moved",
         "card": "Card (both sides)"
+      },
+      "testOrders": {
+        "title": "Test orders",
+        "intro": "Real paid orders of this design, made in one click and opened as the customer sees them: the invitation, and the receipt with every card, keepsake, board and file (no watermark). Marked as tests: never counted in sales or analytics, and nothing is sent to anyone.",
+        "package": "Package used: {name} (the biggest), with every add-on.",
+        "noPackage": "This design has no package yet: add one first.",
+        "levelLabel": "Level",
+        "langLabel": "Language",
+        "level_small": "Small",
+        "level_medium": "Medium",
+        "level_max": "Maximum",
+        "levelHint_small": "Every detail as small as it can be: the shortest names, optional texts left out, the fewest photos, two short messages.",
+        "levelHint_medium": "As a customer usually fills it in: normal names and texts, half the photos, one video, 20 ordinary messages.",
+        "levelHint_max": "Everything at its most: every text at its letter limit, every photo and video place filled, every add-on, 36 long and medium messages.",
+        "lang_ar": "Arabic",
+        "lang_en": "English",
+        "lang_ckb": "Sorani",
+        "lang_bdn": "Badini",
+        "make": "Make it",
+        "makeAgain": "Make again",
+        "making": "Making… (up to a minute)",
+        "notMade": "Not made yet.",
+        "invitation": "Invitation",
+        "receipt": "Receipt and files",
+        "guests": "Messages in Admin",
+        "old": "an older version of the design",
+        "failed": "Couldn’t make it. Try again.",
+        "failed_noPackage": "This design has no package yet.",
+        "failed_notInBuild": "This design’s version isn’t in the site yet."
       }
     },
     "settings": {
@@ -1011,7 +1040,14 @@
       "textsAdd": "Add another text",
       "textsRemove": "Remove",
       "textsSave": "Save texts",
-      "textsOpen": "Open the invitation to check"
+      "textsOpen": "Open the invitation to check",
+      "moveTitle": "Move pieces on this invitation only",
+      "moveHelp": "When a customer asks for something placed differently: move, resize or turn the design’s decorations, texts and QR codes on this invitation and its printed cards. The design and every other invitation stay as they are. To change words, use «Change any text» above; for the customer’s details, «Edit details».",
+      "moveInvitation": "The online invitation",
+      "moveCard": "Card: {card}",
+      "moveCount": "Pieces placed differently from the design: {count}",
+      "moveNone": "Nothing moved: everything is where the design puts it.",
+      "moveReset": "Put everything back as the design"
     },
     "legal": {
       "heading": "Legal policies",
@@ -1339,7 +1375,7 @@
     "arranger": {
       "title": "Move decorations and texts",
       "hint": "Pick a piece (decoration, text or QR code) and drag it, or move it with the arrow keys (Shift: further), − and + for size, [ and ] to turn.",
-      "none": "No pieces showing here. Scroll, or open the invitation.",
+      "none": "No pieces showing here. Scroll, or press «Use the page» to open the invitation.",
       "selected": "Selected: {name}",
       "left": "Left",
       "right": "Right",
@@ -1360,7 +1396,12 @@
       "group": "Whole group",
       "stateOne": "One QR code",
       "stateTwo": "Two QR codes (guest photos)",
-      "legend": "Wine: decoration · blue: text · green: QR code · orange: group. Drag a piece onto the other side to move it there."
+      "legend": "Wine: decoration · blue: text · green: QR code · orange: group. Drag a piece onto the other side to move it there.",
+      "use": "Use the page (open the invitation)",
+      "arrange": "Back to moving pieces",
+      "useHint": "The page works as usual now: open the invitation, scroll, tap. Then press «Back to moving pieces» to move what you see.",
+      "ownTitle": "Move pieces on this invitation only",
+      "ownSaved": "Saved — on this invitation and its cards only."
     }
   },
   "invitation": {

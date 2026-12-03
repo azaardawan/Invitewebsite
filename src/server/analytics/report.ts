@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, count, countDistinct, desc, eq, gte, isNotNull, sql, sum } from 'drizzle-orm';
+import { and, count, countDistinct, desc, eq, gte, isNotNull, isNull, sql, sum } from 'drizzle-orm';
 import type { DbOrTx } from '@/server/db/client';
 import { analyticsEvents, invitations, orders, themes } from '@/server/db/schema';
 
@@ -35,7 +35,7 @@ export async function analyticsReport(db: DbOrTx, days: Period, now = new Date()
     db
       .select({ n: count(), revenue: sum(orders.amountIqd) })
       .from(orders)
-      .where(and(eq(orders.status, 'PAID'), gte(orders.paidAt, from))),
+      .where(and(eq(orders.status, 'PAID'), isNull(orders.testLevel), gte(orders.paidAt, from))),
     db.select({ n: count() }).from(invitations).where(gte(invitations.publishedAt, from)),
     db
       .select({
@@ -48,7 +48,7 @@ export async function analyticsReport(db: DbOrTx, days: Period, now = new Date()
     db
       .select({ day: sql<string>`to_char(${orders.paidAt} at time zone ${TZ}, 'YYYY-MM-DD')`, n: count() })
       .from(orders)
-      .where(and(eq(orders.status, 'PAID'), gte(orders.paidAt, from)))
+      .where(and(eq(orders.status, 'PAID'), isNull(orders.testLevel), gte(orders.paidAt, from)))
       .groupBy(sql`1`),
     db
       .select({ themeId: analyticsEvents.themeId, name: themes.name, views: count() })
@@ -63,7 +63,7 @@ export async function analyticsReport(db: DbOrTx, days: Period, now = new Date()
       .from(orders)
       .innerJoin(invitations, eq(invitations.id, orders.invitationId))
       .innerJoin(themes, eq(themes.id, invitations.themeId))
-      .where(and(eq(orders.status, 'PAID'), gte(orders.paidAt, from)))
+      .where(and(eq(orders.status, 'PAID'), isNull(orders.testLevel), gte(orders.paidAt, from)))
       .groupBy(invitations.themeId, themes.name),
     db
       .select({ host: analyticsEvents.referrerHost, sessions: countDistinct(analyticsEvents.sessionId) })

@@ -19,9 +19,10 @@ import { occasionSectionId, placeOptionalIn, themeOccasions } from '@/server/cat
 export type DraftInput = { themeKey: string; packageId: string; locale: Locale; values: Record<string, unknown>; extras?: OrderExtras; occasion?: string };
 
 /** Step 1 of buying: the customer's details become a private draft with a preview link. */
-export async function createDraft(db: DbOrTx, input: DraftInput, ctx: RequestContext, now = new Date()) {
+/** `test`: the owner's test order (src/server/orders/test-orders.ts): any design and package, not counted in analytics. */
+export async function createDraft(db: DbOrTx, input: DraftInput, ctx: RequestContext, now = new Date(), opts: { test?: boolean } = {}) {
   if (ctx.ipHash && !(await consumeRateLimit(db, `draft:${ctx.ipHash}`, 30, 3600, now))) throw new OrderError('rateLimited');
-  const p = await loadPurchasable(db, input.themeKey, input.packageId);
+  const p = await loadPurchasable(db, input.themeKey, input.packageId, opts);
   // A design sold in several occasions needs to know which one this is; one occasion needs nothing.
   const occasions = await themeOccasions(db, p.theme.id, p.theme.sectionId);
   let sectionId = p.theme.sectionId;
@@ -88,7 +89,7 @@ export async function createDraft(db: DbOrTx, input: DraftInput, ctx: RequestCon
       .onConflictDoNothing({ target: invitations.publicId })
       .returning({ id: invitations.id, publicId: invitations.publicId });
     if (inserted[0]) {
-      await trackEvent(db, { name: 'order_started', locale: input.locale, themeId: p.theme.id, packageId: p.pkg.id, invitationId: inserted[0].id, occurredAt: now });
+      if (!opts.test) await trackEvent(db, { name: 'order_started', locale: input.locale, themeId: p.theme.id, packageId: p.pkg.id, invitationId: inserted[0].id, occurredAt: now });
       return { previewToken: token, invitationId: inserted[0].id };
     }
   }
