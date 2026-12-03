@@ -13,6 +13,7 @@ import { themeCardDesign } from '@/server/catalog/card-design';
 import { isLocale } from '@/i18n/config';
 import { manifestByCodeRef } from '@/theme-registry';
 import { CardPages } from '@/app/print/CardPages';
+import { PHOTOS_VARIANT, qrPrint } from '@/lib/asset-edits';
 
 const query = z.object({
   side: z.enum(['front', 'back']).default('front'),
@@ -68,10 +69,37 @@ export default async function CardSamplePreview({ params, searchParams }: PagePr
     shape ?? null,
     q.data.photos ? 'https://bahjaaa.com/g/sample' : null,
   );
+  if (!arrange) return <CardPages codeRef={sample.version.codeRef} data={data} view={q.data.side} png={q.data.png === '1'} />;
+  // Moving pieces: both sides at once (a piece can be dragged onto the other side), for the card with one QR code or,
+  // with `photos=1`, the card of a customer who bought guest photo sharing (two QR codes).
+  const sp = new URLSearchParams(Object.entries(await searchParams).flatMap(([k, v]) => (typeof v === 'string' ? [[k, v]] : [])));
+  const state = (photos: boolean) => {
+    const u = new URLSearchParams(sp);
+    if (photos) u.set('photos', '1');
+    else u.delete('photos');
+    return `?${u}`;
+  };
+  const labels = await arrangerLabels();
   return (
     <>
-      <CardPages codeRef={sample.version.codeRef} data={data} view={q.data.side} png={q.data.png === '1'} placeAssets={!arrange} />
-      {arrange ? <AssetArranger initial={await assetEditsFor(sample.version.codeRef)} save={saveAssetEditsAction.bind(null, sample.version.codeRef)} labels={await arrangerLabels()} /> : null}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 24, alignItems: 'flex-start', paddingBottom: 160 }}>
+        <CardPages codeRef={sample.version.codeRef} data={data} placeAssets={false} />
+      </div>
+      <AssetArranger
+        initial={await assetEditsFor(sample.version.codeRef)}
+        save={saveAssetEditsAction.bind(null, sample.version.codeRef)}
+        labels={labels}
+        qr={[qrPrint(data.props.qrDataUrl), qrPrint(data.props.photoQrDataUrl)]}
+        variant={q.data.photos ? PHOTOS_VARIANT : null}
+        states={
+          data.props.qrDataUrl
+            ? [
+                { label: labels.stateOne, href: state(false), active: !q.data.photos },
+                { label: labels.stateTwo, href: state(true), active: !!q.data.photos },
+              ]
+            : []
+        }
+      />
     </>
   );
 }

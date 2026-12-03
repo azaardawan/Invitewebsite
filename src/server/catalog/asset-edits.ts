@@ -18,14 +18,15 @@ export const assetEditsFor = cache(async (codeRef: string): Promise<AssetEdits> 
  * Applies at once to every invitation and printed card of that version, paid ones included.
  */
 export async function saveAssetEdits(db: DbOrTx, codeRef: string, surface: string, edits: unknown, actor: Actor) {
-  if (!/^[a-z0-9:-]{1,60}$/.test(surface)) throw new CatalogError('notFound');
+  if (!/^[a-z0-9:-]{1,60}(?:~[a-z]{1,20})?$/.test(surface)) throw new CatalogError('notFound');
   const clean = parseAssetEdits({ [surface]: edits })[surface] ?? {};
   return db.transaction(async (tx) => {
     const [row] = await tx.select().from(themeVersions).where(eq(themeVersions.codeRef, codeRef)).for('update');
     if (!row) throw new CatalogError('notFound');
     const before = parseAssetEdits(row.assetEdits);
     const next: AssetEdits = { ...before };
-    if (Object.keys(clean).length) next[surface] = clean;
+    // The two-QR card keeps even an empty arrangement ("nothing moved there", not "as the one-QR card").
+    if (Object.keys(clean).length || surface.includes('~')) next[surface] = clean;
     else delete next[surface];
     await tx.update(themeVersions).set({ assetEdits: next }).where(eq(themeVersions.id, row.id));
     await recordAudit(tx, {

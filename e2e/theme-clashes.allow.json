@@ -335,5 +335,11 @@
   "swan-garden@3": [
     "ar: over-picture:div2>div1>div1>div1>div1>p7|div2>div1>div1>div1>div1>img2",
     "en: over-picture:div2>div1>div1>div1>div1>p7|div2>div1>div1>div1>div1>img2"
+  ],
+  "royal-rose-crest@4": [
+    "ar: cover/on-drawing:div2>div1>main1>div1>div1>footer1>span1>span1",
+    "ar: cover/on-drawing:div2>div1>main1>div1>div1>section1>span1>span1",
+    "ar: on-drawing:div2>div1>main1>div1>div1>footer1>span1>span1",
+    "ar: on-drawing:div2>div1>main1>div1>div1>section1>span1>span1"
   ]
 }

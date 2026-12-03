@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { artworkName, isNeutral, parseAssetEdits } from '@/lib/asset-edits';
+import { artworkName, editsFor, isNeutral, otherSide, parseAssetEdits, styleName } from '@/lib/asset-edits';
 
 describe('decoration placement (owner, 2026-12-02)', () => {
   it('names a piece by its artwork file, without the build hash', () => {
@@ -23,5 +23,49 @@ describe('decoration placement (owner, 2026-12-02)', () => {
     expect(parseAssetEdits(null)).toEqual({});
     expect(isNeutral({ x: 0, y: 0, s: 1, r: 0 })).toBe(true);
     expect(isNeutral({ x: 0.01, y: 0, s: 1, r: 0 })).toBe(false);
+  });
+});
+
+describe('texts, QR codes and the card’s two sides (owner, 2026-12-03)', () => {
+  it('pairs each card side with its other side; the invitation has none', () => {
+    expect(otherSide('card:front')).toBe('card:back');
+    expect(otherSide('card:back~photos')).toBe('card:front');
+    expect(otherSide('shape:heart:back')).toBe('shape:heart:front');
+    expect(otherSide('invitation')).toBeNull();
+  });
+
+  it('keeps a piece sent to the other side only there, and texts, groups and QR codes by name', () => {
+    const out = parseAssetEdits({
+      'card:front': {
+        'qr:0': { x: 0.1, y: 0.2, s: 1, r: 0, to: 'card:back' },
+        't:cardThanks#0': { x: 0, y: 0.05, s: 1, r: 0 },
+        'b:names#0': { x: 0, y: 0, s: 0.9, r: 0 },
+        'qr:1': { x: 0.1, y: 0, s: 1, r: 0, to: 'shape:leaf:back' },
+        'qr:2': { x: 0.1, y: 0, s: 1, r: 0 },
+      },
+    });
+    expect(out['card:front']).toEqual({
+      'qr:0': { x: 0.1, y: 0.2, s: 1, r: 0, to: 'card:back' },
+      't:cardThanks#0': { x: 0, y: 0.05, s: 1, r: 0 },
+      'b:names#0': { x: 0, y: 0, s: 0.9, r: 0 },
+      // Not this card's other side: the move is dropped, the shift stays.
+      'qr:1': { x: 0.1, y: 0, s: 1, r: 0 },
+    });
+    // Sent to the other side counts as a change even at the corner.
+    expect(isNeutral({ x: 0, y: 0, s: 1, r: 0, to: 'card:back' })).toBe(false);
+  });
+
+  it('arranges the two-QR card on its own, falling back to the one-QR arrangement', () => {
+    const all = parseAssetEdits({ 'card:front': { 'qr:0': { x: 0.1, y: 0, s: 1, r: 0 } }, 'card:back~photos': {} });
+    expect(all['card:back~photos']).toEqual({});
+    expect(editsFor(all, 'card:front', 'photos')).toEqual({ 'qr:0': { x: 0.1, y: 0, s: 1, r: 0 } });
+    expect(editsFor(all, 'card:back', 'photos')).toEqual({});
+    expect(editsFor(all, 'card:front', null)).toEqual({ 'qr:0': { x: 0.1, y: 0, s: 1, r: 0 } });
+  });
+
+  it('names texts by their style, whatever the build', () => {
+    expect(styleName('print-module__Q_Laba__cardThanks')).toBe('cardThanks');
+    expect(styleName('pdB')).toBe('pdB');
+    expect(styleName('9x')).toBeNull();
   });
 });

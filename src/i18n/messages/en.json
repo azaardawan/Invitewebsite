@@ -751,8 +751,8 @@
         }
       },
       "assetEdits": {
-        "title": "Move decorations",
-        "intro": "Move this design’s decorations yourself, on the invitation and on every card side. Saved per version, and shown at once on all its invitations and cards (paid ones too).",
+        "title": "Move decorations and texts",
+        "intro": "Move this design’s decorations, texts and QR codes yourself, and send any piece to the other side of the card. Arrange the card once for one QR code and once for two (customers who bought guest photo sharing). Saved per version, and shown at once on all its invitations and cards (paid ones too).",
         "invitation": "Invitation",
         "cardFront": "Card: front",
         "cardBack": "Card: back",
@@ -760,7 +760,8 @@
         "front": "front",
         "back": "back",
         "version": "Version {n}",
-        "moved": "{n} pieces moved"
+        "moved": "{n} pieces moved",
+        "card": "Card (both sides)"
       }
     },
     "settings": {
@@ -1336,8 +1337,8 @@
       }
     },
     "arranger": {
-      "title": "Move decorations",
-      "hint": "Pick a piece (dashed outline) and drag it, or move it with the arrow keys (Shift: further), − and + for size, [ and ] to turn.",
+      "title": "Move decorations and texts",
+      "hint": "Pick a piece (decoration, text or QR code) and drag it, or move it with the arrow keys (Shift: further), − and + for size, [ and ] to turn.",
       "none": "No pieces showing here. Scroll, or open the invitation.",
       "selected": "Selected: {name}",
       "left": "Left",
@@ -1354,7 +1355,12 @@
       "saving": "Saving…",
       "saved": "Saved — shown on every invitation and card of this version.",
       "failed": "Couldn’t save.",
-      "unsaved": "Unsaved changes"
+      "unsaved": "Unsaved changes",
+      "otherSide": "To the other side",
+      "group": "Whole group",
+      "stateOne": "One QR code",
+      "stateTwo": "Two QR codes (guest photos)",
+      "legend": "Wine: decoration · blue: text · green: QR code · orange: group. Drag a piece onto the other side to move it there."
     }
   },
   "invitation": {
