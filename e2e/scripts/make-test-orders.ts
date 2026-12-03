@@ -2,7 +2,7 @@
  * E2E/dev fixture for the owner's test orders (src/server/orders/test-orders.ts): gives each design (THEMES, default
  * all) a complete package when it has none (every field and feature of its manifest, plus the platform's add-ons), then
  * makes its test orders at LEVELS (default small,medium,max) in LANGS (default ar). Prints one JSON line per order
- * ({ theme, themeId } first, then { theme, level, locale, receiptToken, path } or { theme, level, locale, error }).
+ * ({ theme, themeId } first, then { theme, level, locale, receiptToken, path, invitationId } or { theme, level, locale, error }).
  */
 import { eq } from 'drizzle-orm';
 import { closeDb, db } from '../../src/server/db/client';
@@ -45,7 +45,7 @@ try {
         const t0 = Date.now();
         try {
           const r = await makeTestOrder(db(), { themeId: theme.id, level, locale }, { adminId: admin!.id, ipHash: null });
-          console.log(JSON.stringify({ theme: theme.key, level, locale, ms: Date.now() - t0, receiptToken: r.receiptToken, path: r.path }));
+          console.log(JSON.stringify({ theme: theme.key, level, locale, ms: Date.now() - t0, receiptToken: r.receiptToken, path: r.path, invitationId: r.invitationId }));
         } catch (e) {
           const err = e as Error & { fieldErrors?: unknown; code?: string };
           console.log(JSON.stringify({ theme: theme.key, level, locale, error: err.code ?? err.message, fields: err.fieldErrors, stack: err.code ? undefined : err.stack?.split('\n').slice(0, 4).join(' | ') }));

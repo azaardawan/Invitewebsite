@@ -7,9 +7,9 @@ import { useEffect, useRef } from 'react';
  * photo sharing has two QR codes; only some designs draw the second). The platform puts it in a corner of the back,
  * hidden until the page shows the design didn't draw it; the owner can move it like any piece (Move decorations).
  */
-export function ExtraQr({ src, caption }: { src: string; caption: string }) {
+export function ExtraQr({ src, caption, main }: { src: string; caption: string; main?: string | null }) {
   return (
-    <div data-bahja-extra-qr="" hidden>
+    <div data-bahja-extra-qr="" data-main-qr={main ?? undefined} hidden>
       <figure style={{ position: 'absolute', insetInlineStart: '14mm', bottom: '13mm', margin: 0, zIndex: 20, width: '20mm', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1mm', textAlign: 'center', fontSize: '6.5pt', lineHeight: 1.25 }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- print document, data URL */}
         <img src={src} alt="" width={76} height={76} style={{ width: '18mm', height: '18mm', display: 'block' }} />
@@ -17,6 +17,47 @@ export function ExtraQr({ src, caption }: { src: string; caption: string }) {
       </figure>
     </div>
   );
+}
+
+/** The look of a caption, copied from the design's own (owner, 2026-12-03: both QR codes' words alike). */
+const LOOK = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'color', 'letterSpacing', 'textTransform', 'opacity'] as const;
+
+/** The texts inside `root` (not the platform's QR box), each as the element that holds it, in page order. */
+function textsIn(root: Element, skip: Element): HTMLElement[] {
+  const out: HTMLElement[] = [];
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    const el = n.parentElement;
+    if (!el || skip.contains(el) || !n.textContent?.trim() || out.includes(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width && r.height) out.push(el);
+  }
+  return out;
+}
+
+/**
+ * Whose look the caption takes: the words the design wrote under (or beside) its own QR code (all of their look), else
+ * the back's smallest words (its typeface and ink only, at the caption's own size).
+ */
+function designCaption(box: HTMLElement): { el: HTMLElement; whole: boolean } | null {
+  const surface = box.closest('[data-asset-surface]') ?? box.parentElement;
+  if (!surface) return null;
+  const print = box.dataset.mainQr;
+  const qr = print ? Array.from(surface.querySelectorAll('img')).find((img) => !box.contains(img) && img.getAttribute('src')?.endsWith(print)) : null;
+  if (qr) {
+    const q = qr.getBoundingClientRect();
+    let at: Element | null = qr.parentElement;
+    for (let i = 0; at && at !== surface && i < 5; at = at.parentElement, i++) {
+      const el = textsIn(at, box).find((t) => {
+        const r = t.getBoundingClientRect();
+        return Math.abs(r.top + r.height / 2 - (q.top + q.height / 2)) < q.height * 1.5 && Math.abs(r.left + r.width / 2 - (q.left + q.width / 2)) < q.width * 2;
+      });
+      if (el) return { el, whole: true };
+    }
+  }
+  const size = (el: HTMLElement) => parseFloat(getComputedStyle(el).fontSize) || Infinity;
+  const smallest = textsIn(surface, box).sort((a, b) => size(a) - size(b))[0];
+  return smallest ? { el: smallest, whole: false } : null;
 }
 
 /** Shows the platform's photo QR code where the design didn't draw its own. The renderers wait for it. */
@@ -27,6 +68,14 @@ export function ShowExtraQr() {
       const src = box.querySelector('img')?.getAttribute('src');
       const own = src ? Array.from(document.images).some((img) => img.getAttribute('src') === src && !img.closest('[data-bahja-extra-qr]')) : true;
       box.hidden = own;
+      if (own) continue;
+      // Written like the design's own QR caption: same typeface, size, ink.
+      const cap = box.querySelector<HTMLElement>('figcaption');
+      const like = designCaption(box);
+      if (cap && like) {
+        const cs = getComputedStyle(like.el);
+        for (const k of like.whole ? LOOK : (['fontFamily', 'color'] as const)) cap.style[k] = cs[k];
+      }
     }
     marker.current?.removeAttribute('data-bahja-fit-pending');
   }, []);

@@ -126,6 +126,11 @@ product spec's §74 business rules override assumptions.
   `deco-c#0`, `t:<style>#n`, `b:<style>#n`, `qr:0|1`; a piece sent to the other side is copied there, the side printed
   alone keeps the other side off the page). Surfaces are marked `data-asset-surface`; a new design needs nothing for it.
   A design that doesn't print the guests' photo QR gets the platform's on the back (`ExtraQr`).
+- One invitation only (owner, 2026-12-03): Admin → the invitation → «Move pieces on this invitation only» opens the same
+  editor on the customer's own invitation and printed cards (`/admin/preview/<lang>/invitation/<id>[/card?card=]`); saved on
+  `invitations.asset_edits` (only what differs from the design, `ownChanges`), laid over the design's by `layerEdits`
+  wherever that invitation is drawn (`invitationAssetEdits`). Words: «Change any text» (`text_overrides`). The platform's
+  second QR caption copies the design's own QR caption (`ExtraQr`).
 - Every design has an online invitation, newborn included (owner, 2026-10-28). A manifest with `onlineInvitation: false`
   is files only: never link to or serve `/i/` for it.
 - Test orders (owner, 2026-12-03): Admin → the design → Test orders makes a real paid order of the design's biggest package

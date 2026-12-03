@@ -13,7 +13,11 @@ import { db } from '@/server/db/client';
 import { requireAdmin } from '@/server/auth/guard';
 import { can } from '@/server/rbac/authz';
 import { env } from '@/server/env';
-import { activeMusicTracks, EXTEND_MAX, EXTEND_UNITS, getInvitation, invitationState, MAX_OVERRIDE_LENGTH, MAX_TEXT_OVERRIDES } from '@/server/invitation/admin';
+import { activeMusicTracks, EXTEND_MAX, EXTEND_UNITS, getInvitation, invitationState, MAX_OVERRIDE_LENGTH, MAX_TEXT_OVERRIDES, ownPieceCount } from '@/server/invitation/admin';
+import { resetInvitationAssetEditsAction } from '@/app/admin/_actions/invitation-asset-edits';
+import { themeVersions } from '@/server/db/schema';
+import { eq } from 'drizzle-orm';
+import { manifestByCodeRef } from '@/theme-registry';
 import { TextOverridesRows } from '@/components/admin/TextOverridesRows';
 import { guestResponseCounts, listGuestResponses } from '@/server/guests/responses';
 import { documentAvailable } from '@/server/documents/documents';
@@ -84,6 +88,11 @@ export default async function InvitationDetailPage({ params }: PageProps<'/admin
   const photos = inv.featureKeys.includes('photos') ? await listPhotos(db(), inv.id) : null;
   const guestPhotos = await guestPhotoSummary(db(), inv.id);
   const canEdit = can(authz, 'invitations.edit');
+  // Move pieces on this invitation only: how many it places otherwise, and whether it has an online invitation.
+  const moved = ownPieceCount(inv.assetEdits);
+  const [ver] = await db().select({ codeRef: themeVersions.codeRef }).from(themeVersions).where(eq(themeVersions.id, inv.themeVersionId));
+  const online = manifestByCodeRef(ver?.codeRef ?? '')?.onlineInvitation !== false;
+  const moveLink = 'inline-flex items-center gap-1 rounded-md border border-line bg-surface px-3 py-2 text-sm hover:border-accent';
   const canReissue = can(authz, 'payments.override');
   const to = await getTranslations('admin.orders');
   // The customer's own song (packages with `custom_music`): it plays instead of the design's; taken off on a complaint.
@@ -639,6 +648,40 @@ export default async function InvitationDetailPage({ params }: PageProps<'/admin
                   </a>
                 </div>
               </ActionForm>
+            </Card>
+          ) : null}
+
+          {/* The design's pieces placed otherwise on this invitation only (owner, 2026-12-03): its online invitation and cards. */}
+          {canEdit ? (
+            <Card>
+              <h2 className="mb-1 font-semibold" id="move">
+                {t('moveTitle')}
+              </h2>
+              <p className="mb-3 text-sm text-muted">{t('moveHelp')}</p>
+              <div className="flex flex-wrap items-center gap-2">
+                {online ? (
+                  <a href={`/admin/preview/${inv.locale}/invitation/${inv.id}`} target="_blank" rel="noopener" className={moveLink} data-move-open="invitation">
+                    {t('moveInvitation')} ↗
+                  </a>
+                ) : null}
+                {hasCard && !inv.cardCustomKey
+                  ? cards.map((c) => (
+                      <a key={c} href={`/admin/preview/${inv.locale}/invitation/${inv.id}/card?card=${c}`} target="_blank" rel="noopener" className={moveLink} data-move-open={`card:${c}`}>
+                        {t('moveCard', { card: c === MAIN_CARD ? 'A5' : c })} ↗
+                      </a>
+                    ))
+                  : null}
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+                <span className="text-muted" data-move-count={moved}>
+                  {moved ? t('moveCount', { count: moved }) : t('moveNone')}
+                </span>
+                {moved ? (
+                  <form action={resetInvitationAssetEditsAction.bind(null, inv.id)}>
+                    <SubmitButton>{t('moveReset')}</SubmitButton>
+                  </form>
+                ) : null}
+              </div>
             </Card>
           ) : null}
 

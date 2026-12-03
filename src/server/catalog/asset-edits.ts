@@ -5,13 +5,18 @@ import { db as defaultDb, type DbOrTx } from '@/server/db/client';
 import { themeVersions } from '@/server/db/schema';
 import { recordAudit } from '@/server/audit/audit';
 import { CatalogError, auditActor, type Actor } from './common';
-import { parseAssetEdits, type AssetEdits } from '@/lib/asset-edits';
+import { layerEdits, parseAssetEdits, type AssetEdits } from '@/lib/asset-edits';
 
 /** A design version's decoration placement (src/lib/asset-edits.ts), once per request. */
 export const assetEditsFor = cache(async (codeRef: string): Promise<AssetEdits> => {
   const [row] = await defaultDb().select({ edits: themeVersions.assetEdits }).from(themeVersions).where(eq(themeVersions.codeRef, codeRef));
   return parseAssetEdits(row?.edits ?? {});
 });
+
+/** What one invitation shows: its design version's placement, with the invitation's own changes over it. */
+export async function invitationAssetEdits(codeRef: string, own: unknown): Promise<AssetEdits> {
+  return layerEdits(await assetEditsFor(codeRef), parseAssetEdits(own, { keepNeutral: true }));
+}
 
 /**
  * Saves the owner's placement for one surface of a design version (the other surfaces stay). Audited with what changed.

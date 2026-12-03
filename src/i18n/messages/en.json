@@ -1040,7 +1040,14 @@
       "textsAdd": "Add another text",
       "textsRemove": "Remove",
       "textsSave": "Save texts",
-      "textsOpen": "Open the invitation to check"
+      "textsOpen": "Open the invitation to check",
+      "moveTitle": "Move pieces on this invitation only",
+      "moveHelp": "When a customer asks for something placed differently: move, resize or turn the design’s decorations, texts and QR codes on this invitation and its printed cards. The design and every other invitation stay as they are. To change words, use «Change any text» above; for the customer’s details, «Edit details».",
+      "moveInvitation": "The online invitation",
+      "moveCard": "Card: {card}",
+      "moveCount": "Pieces placed differently from the design: {count}",
+      "moveNone": "Nothing moved: everything is where the design puts it.",
+      "moveReset": "Put everything back as the design"
     },
     "legal": {
       "heading": "Legal policies",
@@ -1392,7 +1399,9 @@
       "legend": "Wine: decoration · blue: text · green: QR code · orange: group. Drag a piece onto the other side to move it there.",
       "use": "Use the page (open the invitation)",
       "arrange": "Back to moving pieces",
-      "useHint": "The page works as usual now: open the invitation, scroll, tap. Then press «Back to moving pieces» to move what you see."
+      "useHint": "The page works as usual now: open the invitation, scroll, tap. Then press «Back to moving pieces» to move what you see.",
+      "ownTitle": "Move pieces on this invitation only",
+      "ownSaved": "Saved — on this invitation and its cards only."
     }
   },
   "invitation": {

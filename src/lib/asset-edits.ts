@@ -42,8 +42,11 @@ export function otherSide(surface: string): string | null {
   return m ? `${m[1]}:${m[2] === 'front' ? 'back' : 'front'}` : null;
 }
 
-/** Stored data → clean edits (unknown or out-of-range values are dropped or clamped). */
-export function parseAssetEdits(raw: unknown): AssetEdits {
+/**
+ * Stored data → clean edits (unknown or out-of-range values are dropped or clamped). `keepNeutral`: one invitation's own
+ * layer, where "back where the design drew it" is a change too (it undoes the design's placement for that customer).
+ */
+export function parseAssetEdits(raw: unknown, { keepNeutral = false }: { keepNeutral?: boolean } = {}): AssetEdits {
   const out: AssetEdits = {};
   if (!raw || typeof raw !== 'object') return out;
   for (const [surface, pieces] of Object.entries(raw as Record<string, unknown>)) {
@@ -61,7 +64,7 @@ export function parseAssetEdits(raw: unknown): AssetEdits {
         r: num(v.r, -LIMIT.r, LIMIT.r, 0),
         ...(to ? { to } : {}),
       };
-      if (isNeutral(edit)) continue;
+      if (isNeutral(edit) && !keepNeutral) continue;
       (out[surface] ??= {})[key] = edit;
     }
   }
@@ -74,6 +77,38 @@ export const isNeutral = (e: AssetEdit) => !e.to && Math.abs(e.x) < 1e-4 && Math
 export function editsFor(all: AssetEdits, surface: string, variant: string | null | undefined): Record<string, AssetEdit> | undefined {
   if (variant && all[`${surface}~${variant}`]) return all[`${surface}~${variant}`];
   return all[surface];
+}
+
+/**
+ * One invitation's own placement over its design's (owner, 2026-12-03: "edit one invite only if the customer asks"):
+ * on every surface it changed, its pieces replace the design's, the design's other pieces stay. A two-QR surface of
+ * its own starts from the design's two-QR arrangement, or the design's one-QR one when there is none.
+ */
+export function layerEdits(design: AssetEdits, own: AssetEdits): AssetEdits {
+  const out: AssetEdits = { ...design };
+  for (const [surface, pieces] of Object.entries(own)) {
+    const [base, variant] = surface.split('~');
+    out[surface] = { ...(editsFor(design, base!, variant) ?? {}), ...pieces };
+  }
+  return out;
+}
+
+const same = (a: AssetEdit, b: AssetEdit) =>
+  a.to === b.to && Math.abs(a.x - b.x) < 1e-4 && Math.abs(a.y - b.y) < 1e-4 && Math.abs(a.s - b.s) < 1e-3 && Math.abs(a.r - b.r) < 0.05;
+
+/**
+ * What one invitation changed on a surface: the pieces placed otherwise than its design places them (a piece put back
+ * where the design drew it, though the design moved it, is kept as a neutral change).
+ */
+export function ownChanges(design: AssetEdits, surface: string, edits: Record<string, AssetEdit>): Record<string, AssetEdit> {
+  const [base, variant] = surface.split('~');
+  const theirs = editsFor(design, base!, variant) ?? {};
+  const NEUTRAL: AssetEdit = { x: 0, y: 0, s: 1, r: 0 };
+  const out: Record<string, AssetEdit> = {};
+  for (const [key, e] of Object.entries(edits)) if (!same(e, theirs[key] ?? NEUTRAL)) out[key] = e;
+  // A piece the design moved that the editor no longer lists as moved: put back for this invitation.
+  for (const key of Object.keys(theirs)) if (!edits[key] && !isNeutral(theirs[key]!)) out[key] = NEUTRAL;
+  return out;
 }
 
 /** The artwork's name from its address: `/_next/static/media/deco-c.8f2a1b3c.webp` → `deco-c`. */

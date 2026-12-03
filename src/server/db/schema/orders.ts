@@ -171,6 +171,12 @@ export const invitations = pgTable(
      * printed files of this invitation only. Audited.
      */
     textOverrides: jsonb('text_overrides').$type<{ from: string; to: string }[]>().notNull().default([]),
+    /**
+     * The owner's own placement of the design's pieces on this invitation only (Admin → the invitation → «Move pieces on
+     * this invitation», owner 2026-12-03), over the design's (src/lib/asset-edits.ts `layerEdits`): by surface, the
+     * pieces placed otherwise than the design places them. Applied on the online invitation and its printed cards. Audited.
+     */
+    assetEdits: jsonb('asset_edits').$type<Record<string, Record<string, { x: number; y: number; s: number; r: number; to?: string }>>>().notNull().default({}),
     /** The colour set the customer picked (packages with `color_choice`), copied so later edits never change it. */
     colors: jsonb('colors').$type<Record<string, string>>(),
     /** The customer chose no background music (packages with `music`): the design plays none and shows no sound button. */
