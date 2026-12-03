@@ -31,8 +31,8 @@ type Phase = 'closed' | 'opening' | 'open';
 const OPENING_MS = 2900;
 const REDUCED_MS = 200;
 /** v6: how long the petals keep falling after the tap, then how long they take to fade away. */
-const PETALS_MS = 16000;
-const PETALS_FADE_MS = 2500;
+const PETALS_MS = 7000;
+const PETALS_FADE_MS = 1900;
 const PETALS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 const noop = () => () => {};
