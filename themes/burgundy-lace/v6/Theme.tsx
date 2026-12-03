@@ -30,6 +30,10 @@ type Phase = 'closed' | 'opening' | 'open';
 /** v6: the seal lifts, the flap swings open, the card rises and the swans fade in (see the bl6 keyframes). */
 const OPENING_MS = 2900;
 const REDUCED_MS = 200;
+/** v6: how long the petals keep falling after the tap, then how long they take to fade away. */
+const PETALS_MS = 16000;
+const PETALS_FADE_MS = 2500;
+const PETALS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 const noop = () => () => {};
 
@@ -56,8 +60,16 @@ export default function BurgundyLace(props: ThemeProps) {
   const content = useRef<HTMLElement>(null);
   useScrollFade(content, phase === 'open' && !reduced);
 
+  const [petals, setPetals] = useState<'off' | 'on' | 'ending'>('off');
+  useEffect(() => {
+    if (petals === 'off') return;
+    const id = window.setTimeout(() => setPetals(petals === 'on' ? 'ending' : 'off'), petals === 'on' ? PETALS_MS : PETALS_FADE_MS);
+    return () => window.clearTimeout(id);
+  }, [petals]);
+
   const open = () => {
     if (phase !== 'closed') return;
+    if (!reduced) setPetals('on');
     music.start();
     setAnimating(true);
     setPhase('opening');
@@ -115,16 +127,6 @@ export default function BurgundyLace(props: ThemeProps) {
             <ThemeBorder border={props.border} fallback={LACE_BORDER} medium="screen" />
           </div>
           <div className={c('si-painting')} aria-hidden="true" />
-          {/* v6: a few wild-rose petals that drift down while the envelope opens */}
-          <div className={c('bl6-petals')} aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <i />
-            <i />
-            <i />
-            <i />
-          </div>
 
           <header className={c('si-cover-heading')} aria-hidden={closed ? undefined : true}>
             <p className={c('si-kicker')}>{t.wedding}</p>
@@ -167,6 +169,15 @@ export default function BurgundyLace(props: ThemeProps) {
             {t.celebrate}
           </p>
         </section>
+
+        {/* v6: wild-rose petals drift down the screen from the opening, and on while the guest scrolls, then fade */}
+        {petals !== 'off' ? (
+          <div className={c('bl6-petals')} data-ending={petals === 'ending' ? '' : undefined} aria-hidden="true">
+            {PETALS.map((n) => (
+              <i key={n} />
+            ))}
+          </div>
+        ) : null}
 
         {music.available && phase === 'open' ? (
           <button

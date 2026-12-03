@@ -402,3 +402,38 @@
 .closing .rule {
   color: var(--ink);
 }
+
+/* ---------------------------------------------------------------- v6 (owner, 2026-12-03): option A, the swans */
+
+/* Each printed side holds its own corners: the platform draws print borders `position: fixed` (one per printed
+   page), which on a screen wider or narrower than the card pinned them to the window instead of the card. */
+.card,
+.back {
+  contain: layout paint;
+}
+/* The design's swan painting behind the card, darkened into the wine at the top (where the lace square sits)
+   and at the foot, so every line stays legible. */
+.card {
+  background:
+    linear-gradient(#49110ee6 0%, #49110eb3 30%, #3a0d0b66 62%, #2a0908cc 100%),
+    url(../assets/painting.webp) center 70% / cover no-repeat,
+    var(--wine);
+}
+.card .lace {
+  filter: drop-shadow(0 2mm 3mm #12030388);
+}
+/* the owner's engraved rose vine instead of the small diamond rule */
+.card .rule {
+  width: 62mm;
+  height: 7.5mm;
+  background: url(../assets/rose-vine.webp) center / contain no-repeat;
+}
+.card .rule::before,
+.card .rule::after,
+.card .rule > span {
+  display: none;
+}
+/* a soft shade under the lines that sit on the swans */
+.card :is(.cardDate, .cardTime, .cardVenue, .cardExtra, .cardMessage) {
+  text-shadow: 0 0 2.5mm #1a0405, 0 0.3mm 0.8mm #1a0405cc;
+}
