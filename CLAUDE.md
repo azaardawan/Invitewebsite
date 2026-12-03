@@ -128,6 +128,11 @@ product spec's §74 business rules override assumptions.
   A design that doesn't print the guests' photo QR gets the platform's on the back (`ExtraQr`).
 - Every design has an online invitation, newborn included (owner, 2026-10-28). A manifest with `onlineInvitation: false`
   is files only: never link to or serve `/i/` for it.
+- Test orders (owner, 2026-12-03): Admin → the design → Test orders makes a real paid order of the design's biggest package
+  with every add-on, at `small` / `medium` / `max` in any language (`src/server/orders/test-orders.ts`, words in
+  `src/catalog/test-orders.ts`). They go through the customer's own steps but are marked (`orders.test_level`): no invoice
+  number from the year's series, nothing sent, never counted (orders list, customers, analytics). A new order query that
+  counts money or customers must leave them out (`isNull(orders.testLevel)`).
 - A theme version that has been activated is **frozen**. Never edit its folder; copy it to `v<N+1>`.
 - `pnpm db:seed` is idempotent and runs on every deploy: permissions/roles, field library, starter
   sections, theme registration. It never overwrites owner edits.

@@ -37,7 +37,8 @@ export async function publishInvitation(tx: DbOrTx, invitationId: string, now: D
 }
 
 /** COUPON: a 100% coupon left nothing to pay, so the order is paid when it is placed. */
-export type PaymentSource = { kind: 'WAYL' } | { kind: 'MANUAL'; adminId: string; reason: string } | { kind: 'COUPON'; code: string };
+/** `TEST`: the owner's test order (src/server/orders/test-orders.ts): no invoice number from the year's series, nothing sent, nothing counted. */
+export type PaymentSource = { kind: 'WAYL' } | { kind: 'MANUAL'; adminId: string; reason: string } | { kind: 'COUPON'; code: string } | { kind: 'TEST'; adminId: string };
 
 /**
  * Marks an order paid and publishes its invitation, in one transaction.
@@ -53,21 +54,24 @@ export async function markOrderPaid(db: DbOrTx, orderId: string, source: Payment
     if (order.status === 'PAID') return { alreadyPaid: true, invoiceNumber: order.invoiceNumber! };
     if (order.status === 'REFUNDED') throw new OrderError('refunded');
 
-    const invoiceNumber = await nextInvoiceNumber(tx, now);
-    await tx.update(orders).set({ status: 'PAID', paidAt: now, invoiceNumber }).where(eq(orders.id, orderId));
+    const test = source.kind === 'TEST';
+    if (test !== Boolean(order.testLevel)) throw new OrderError('notFound');
+    // A test order never takes a number from the year's gap-free series (and is marked as delivered: nothing is sent).
+    const invoiceNumber = test ? `TEST-${order.orderNumber}` : await nextInvoiceNumber(tx, now);
+    await tx.update(orders).set({ status: 'PAID', paidAt: now, invoiceNumber, ...(test ? { deliveredAt: now } : {}) }).where(eq(orders.id, orderId));
     const actorType = source.kind === 'WAYL' ? 'WEBHOOK' : source.kind === 'COUPON' ? 'CUSTOMER' : 'ADMIN';
-    const actorAdminId = source.kind === 'MANUAL' ? source.adminId : null;
+    const actorAdminId = source.kind === 'MANUAL' || source.kind === 'TEST' ? source.adminId : null;
     const reason = source.kind === 'MANUAL' ? source.reason : null;
     await tx.insert(orderStatusHistory).values({ orderId, fromStatus: order.status, toStatus: 'PAID', actorType, actorAdminId, reason });
     await tx.update(invitations).set({ status: 'PAID' }).where(eq(invitations.id, order.invitationId));
     const pub = await publishInvitation(tx, order.invitationId, now);
     // Referrals: this order's referral earns its reward, rewards it used are spent, and its customer gets a code.
-    await onOrderPaid(tx, order, now);
+    if (!test) await onOrderPaid(tx, order, now);
 
     await recordAudit(tx, {
       actorType,
       actorAdminId,
-      action: source.kind === 'MANUAL' ? 'order.marked_paid_manually' : source.kind === 'COUPON' ? 'order.paid_by_coupon' : 'order.paid',
+      action: source.kind === 'MANUAL' ? 'order.marked_paid_manually' : source.kind === 'COUPON' ? 'order.paid_by_coupon' : test ? 'order.test_made' : 'order.paid',
       objectType: 'order',
       objectId: orderId,
       before: { status: order.status },
@@ -85,15 +89,16 @@ export async function markOrderPaid(db: DbOrTx, orderId: string, source: Payment
       });
     }
     const [inv] = await tx.select({ themeId: invitations.themeId, packageId: invitations.packageId, locale: invitations.locale }).from(invitations).where(eq(invitations.id, order.invitationId));
+    if (test) return { alreadyPaid: false, invoiceNumber, test: true };
     await trackEvent(tx, { name: 'order_paid', locale: inv?.locale, themeId: inv?.themeId, packageId: inv?.packageId, invitationId: order.invitationId, orderId, occurredAt: now });
     const snap = order.snapshot as OrderSnapshot;
-    notice = paidOrderMessage({ orderNumber: order.orderNumber, amountIqd: order.amountIqd, theme: `${themeNumber(snap.theme.key) ? `#${themeNumber(snap.theme.key)} ` : ''}${snap.theme.name.ar}`, pkg: snap.package.name.ar, via: source.kind });
+    notice = paidOrderMessage({ orderNumber: order.orderNumber, amountIqd: order.amountIqd, theme: `${themeNumber(snap.theme.key) ? `#${themeNumber(snap.theme.key)} ` : ''}${snap.theme.name.ar}`, pkg: snap.package.name.ar, via: source.kind as 'WAYL' | 'COUPON' | 'MANUAL' });
     return { alreadyPaid: false, invoiceNumber };
   });
   // The owner's WhatsApp notice, sent after the payment is saved; it never holds up or breaks the order.
   if (notice) void notifyOwner(notice);
   // The customer's links on WhatsApp and the link-preview picture, right away (src/server/notify/customer.ts).
-  if (!result.alreadyPaid) deliverSoon();
+  if (!result.alreadyPaid && !('test' in result)) deliverSoon();
   return result;
 }
 

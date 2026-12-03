@@ -281,10 +281,18 @@ export const orders = pgTable(
      * link, and the link-preview picture): set once, so a message is never sent twice.
      */
     deliveredAt: timestamp('delivered_at', { withTimezone: true }),
+    /**
+     * The owner's test order (Admin → the design → Test orders, owner 2026-12-03): `small`, `medium` or `max`, null for
+     * a customer's. Made and paid by the platform for the owner to see a design as a customer does; never counted
+     * (revenue, analytics, customers, invoice numbers) and never sent to anyone.
+     */
+    testLevel: text('test_level'),
     ...timestamps,
   },
   (t) => [
     index('orders_status_created_idx').on(t.status, t.createdAt),
+    index('orders_test_idx').on(t.testLevel).where(sql`${t.testLevel} is not null`),
+    check('orders_test_level', sql`${t.testLevel} is null or ${t.testLevel} in ('small', 'medium', 'max')`),
     index('orders_invitation_idx').on(t.invitationId),
     // At most one open or paid order per invitation.
     uniqueIndex('orders_one_active_per_invitation')

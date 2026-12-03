@@ -505,6 +505,13 @@
       "when": 1796232468362,
       "tag": "0071_previous_the_leader",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1796310397331,
+      "tag": "0072_sturdy_sersi",
+      "breakpoints": true
     }
   ]
 }

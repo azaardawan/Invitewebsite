@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, desc, eq, ilike, lt, or, type SQL } from 'drizzle-orm';
+import { and, desc, eq, ilike, isNull, lt, or, type SQL } from 'drizzle-orm';
 import type { DbOrTx } from '@/server/db/client';
 import { customers, orders } from '@/server/db/schema';
 import type { OrderSnapshot } from './receipt';
@@ -7,7 +7,8 @@ import type { OrderSnapshot } from './receipt';
 export type OrderStatus = (typeof orders.$inferSelect)['status'];
 
 export async function listOrders(db: DbOrTx, f: { status?: OrderStatus; q?: string; before?: Date; limit?: number } = {}) {
-  const where: SQL[] = [];
+  // The owner's test orders are listed with their design (Admin → the design → Test orders), not among customers' orders.
+  const where: SQL[] = [isNull(orders.testLevel)];
   if (f.status) where.push(eq(orders.status, f.status));
   if (f.before) where.push(lt(orders.createdAt, f.before));
   if (f.q) {
