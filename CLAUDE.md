@@ -126,6 +126,11 @@ product spec's §74 business rules override assumptions.
   `deco-c#0`, `t:<style>#n`, `b:<style>#n`, `qr:0|1`; a piece sent to the other side is copied there, the side printed
   alone keeps the other side off the page). Surfaces are marked `data-asset-surface`; a new design needs nothing for it.
   A design that doesn't print the guests' photo QR gets the platform's on the back (`ExtraQr`).
+- Editor extras (owner, 2026-12-04): pieces snap to the side's edges and middle and to other pieces (pink guide; Alt =
+  free); a text's letters change size (`AssetEdit.f`, applied with CSS `zoom`: same width, rewrapped; shifts divided by it).
+  Long names (any of `NAME_KEYS` longer than half its limit, `namesAreLong`) use a layer over the short names'
+  arrangement (`~long`, `~photos-long`; saved as the difference, `longLayer`); the editor's «Long names» state fills
+  the names to their limit. Every page that draws an invitation or card passes the state (`assetVariant`, `variantOf`).
 - One invitation only (owner, 2026-12-03): Admin → the invitation → «Move pieces on this invitation only» opens the same
   editor on the customer's own invitation and printed cards (`/admin/preview/<lang>/invitation/<id>[/card?card=]`); saved on
   `invitations.asset_edits` (only what differs from the design, `ownChanges`), laid over the design's by `layerEdits`

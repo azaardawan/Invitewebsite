@@ -21,15 +21,38 @@
  * arrangement, that card follows the one-QR arrangement.
  */
 
-export type AssetEdit = { x: number; y: number; s: number; r: number; to?: string };
-/** By surface (with `~photos` for the two-QR card), then by piece. */
+/**
+ * `f`: the size of a text's letters (owner, 2026-12-04), as a share of the design's; the text keeps its width and wraps
+ * again (CSS `zoom`), where `s` scales the whole piece like a picture. Absent = 1.
+ */
+export type AssetEdit = { x: number; y: number; s: number; r: number; f?: number; to?: string };
+/** By surface (with `~photos`, `~long`, `~photos-long` for the other states), then by piece. */
 export type AssetEdits = Record<string, Record<string, AssetEdit>>;
 
 /** The card's other state: the customer bought guest photo sharing (a second QR code). */
 export const PHOTOS_VARIANT = 'photos';
+/**
+ * Long names (owner, 2026-12-04): a name longer than half its limit on the design. Arranged as a layer over the short
+ * names' arrangement (`~long`, and `~photos-long` on the two-QR card): a piece it doesn't change stays as for short names.
+ */
+export const LONG_VARIANT = 'long';
+export const VARIANTS = ['photos', 'long', 'photos-long'] as const;
 
-const LIMIT = { x: 1, y: 3, s: [0.2, 4], r: 180 } as const;
-const SURFACE = /^[a-z0-9:-]{1,60}(?:~[a-z]{1,20})?$/;
+/** The state's name: `photos`, `long`, `photos-long`, or null (one QR code, short names). */
+export function variantOf(state: { photos?: boolean; long?: boolean }): string | null {
+  return state.photos && state.long ? 'photos-long' : state.photos ? 'photos' : state.long ? 'long' : null;
+}
+
+/** A surface's state on the invitation (which has no second QR code): only its names' length. */
+export function surfaceVariant(surface: string, variant: string | null | undefined): string | null {
+  if (!variant) return null;
+  return surface === 'invitation' ? (variant.includes('long') ? 'long' : null) : variant;
+}
+
+const isLong = (surface: string) => /~(?:photos-)?long$/.test(surface);
+
+const LIMIT = { x: 1, y: 3, s: [0.2, 4], r: 180, f: [0.4, 3] } as const;
+const SURFACE = /^[a-z0-9:-]{1,60}(?:~(?:photos|long|photos-long))?$/;
 // `~xxxx`: the place on the invitation a piece is in (see `findPieces`).
 const KEY = /^(?:[\w.-]{1,80}(?:~[a-z0-9]{1,8})?#\d{1,3}|[tb]:[\w.>-]{1,80}(?:~[a-z0-9]{1,8})?#\d{1,3}|qr:[01])$/;
 
@@ -57,26 +80,36 @@ export function parseAssetEdits(raw: unknown, { keepNeutral = false }: { keepNeu
       if (!KEY.test(key) || !e || typeof e !== 'object') continue;
       const v = e as Record<string, unknown>;
       const to = typeof v.to === 'string' && v.to === otherSide(surface) ? v.to : undefined;
+      const f = num(v.f, LIMIT.f[0], LIMIT.f[1], 1);
       const edit: AssetEdit = {
         x: num(v.x, to ? 0 : -LIMIT.x, LIMIT.x, 0),
         y: num(v.y, to ? 0 : -LIMIT.y, LIMIT.y, 0),
         s: num(v.s, LIMIT.s[0], LIMIT.s[1], 1),
         r: num(v.r, -LIMIT.r, LIMIT.r, 0),
+        ...(Math.abs(f - 1) >= 1e-3 ? { f } : {}),
         ...(to ? { to } : {}),
       };
-      if (isNeutral(edit) && !keepNeutral) continue;
+      // In a long-names layer "where the design draws it" undoes the short names' placement: kept.
+      if (isNeutral(edit) && !keepNeutral && !isLong(surface)) continue;
       (out[surface] ??= {})[key] = edit;
     }
   }
   return out;
 }
 
-export const isNeutral = (e: AssetEdit) => !e.to && Math.abs(e.x) < 1e-4 && Math.abs(e.y) < 1e-4 && Math.abs(e.s - 1) < 1e-3 && Math.abs(e.r) < 0.05;
+export const isNeutral = (e: AssetEdit) =>
+  !e.to && Math.abs(e.x) < 1e-4 && Math.abs(e.y) < 1e-4 && Math.abs(e.s - 1) < 1e-3 && Math.abs(e.r) < 0.05 && Math.abs((e.f ?? 1) - 1) < 1e-3;
 
-/** A surface's edits for this card: its two-QR arrangement when the card has two QR codes and one was made. */
+/**
+ * A surface's edits in a state: on a card with two QR codes its two-QR arrangement when one was made (else the one-QR
+ * one); with long names, the long-names layer over that (the two-QR card's own, else the one-QR card's).
+ */
 export function editsFor(all: AssetEdits, surface: string, variant: string | null | undefined): Record<string, AssetEdit> | undefined {
-  if (variant && all[`${surface}~${variant}`]) return all[`${surface}~${variant}`];
-  return all[surface];
+  const photos = Boolean(variant?.includes('photos'));
+  const short = (photos ? all[`${surface}~photos`] : undefined) ?? all[surface];
+  if (!variant?.includes('long')) return short;
+  const long = (photos ? all[`${surface}~photos-long`] : undefined) ?? all[`${surface}~long`];
+  return long ? { ...(short ?? {}), ...long } : short;
 }
 
 /**
@@ -88,13 +121,15 @@ export function layerEdits(design: AssetEdits, own: AssetEdits): AssetEdits {
   const out: AssetEdits = { ...design };
   for (const [surface, pieces] of Object.entries(own)) {
     const [base, variant] = surface.split('~');
-    out[surface] = { ...(editsFor(design, base!, variant) ?? {}), ...pieces };
+    // A long-names layer stays a layer (over this invitation's own short-names placement, when it has one).
+    const under = variant?.includes('long') ? (design[surface] ?? (variant === 'photos-long' ? design[`${base}~long`] : undefined)) : editsFor(design, base!, variant);
+    out[surface] = { ...(under ?? {}), ...pieces };
   }
   return out;
 }
 
 const same = (a: AssetEdit, b: AssetEdit) =>
-  a.to === b.to && Math.abs(a.x - b.x) < 1e-4 && Math.abs(a.y - b.y) < 1e-4 && Math.abs(a.s - b.s) < 1e-3 && Math.abs(a.r - b.r) < 0.05;
+  a.to === b.to && Math.abs(a.x - b.x) < 1e-4 && Math.abs(a.y - b.y) < 1e-4 && Math.abs(a.s - b.s) < 1e-3 && Math.abs(a.r - b.r) < 0.05 && Math.abs((a.f ?? 1) - (b.f ?? 1)) < 1e-3;
 
 /**
  * What one invitation changed on a surface: the pieces placed otherwise than its design places them (a piece put back
@@ -109,6 +144,16 @@ export function ownChanges(design: AssetEdits, surface: string, edits: Record<st
   // A piece the design moved that the editor no longer lists as moved: put back for this invitation.
   for (const key of Object.keys(theirs)) if (!edits[key] && !isNeutral(theirs[key]!)) out[key] = NEUTRAL;
   return out;
+}
+
+/**
+ * A long-names arrangement as saved: only what differs from the short names' arrangement under it (`edits` is the whole
+ * state as the editor shows it). A piece put back where the design draws it, though short names move it, stays (neutral).
+ */
+export function longLayer(all: AssetEdits, surface: string, edits: Record<string, AssetEdit>): Record<string, AssetEdit> {
+  const [base, variant] = surface.split('~');
+  const under = editsFor(all, base!, variant === 'photos-long' ? 'photos' : null) ?? {};
+  return ownChanges({ [base!]: under }, base!, edits);
 }
 
 /** The artwork's name from its address: `/_next/static/media/deco-c.8f2a1b3c.webp` → `deco-c`. */
@@ -296,6 +341,7 @@ export function applyEdit(el: HTMLElement, edit: AssetEdit | undefined, width: n
       el.style.translate = '';
       el.style.scale = '';
       el.style.rotate = '';
+      el.style.zoom = '';
       delete el.dataset.assetMoved;
     }
     if (edit?.to) {
@@ -311,7 +357,10 @@ export function applyEdit(el: HTMLElement, edit: AssetEdit | undefined, width: n
     el.style.visibility = '';
     delete el.dataset.assetSent;
   }
-  el.style.translate = `${(edit.x * width).toFixed(2)}px ${(edit.y * width).toFixed(2)}px`;
+  // `zoom` (the letters' size) also enlarges the element's own shift: the shift is divided by it.
+  const f = edit.f ?? 1;
+  el.style.zoom = f === 1 ? '' : String(f);
+  el.style.translate = `${((edit.x * width) / f).toFixed(2)}px ${((edit.y * width) / f).toFixed(2)}px`;
   el.style.scale = String(edit.s);
   el.style.rotate = `${edit.r}deg`;
   el.dataset.assetMoved = '1';
@@ -366,17 +415,21 @@ function copyLook(from: Element, to: HTMLElement, root: boolean) {
 /** Draws a piece sent to the other side there: a copy at `x`, `y` (shares of that side's width), sized as the original. */
 export function placeCopy(el: HTMLElement, surfaceName: string, key: string, edit: AssetEdit, target: HTMLElement) {
   const width = target.getBoundingClientRect().width || target.offsetWidth;
+  const f = edit.f ?? 1;
   const copy = el.cloneNode(true) as HTMLElement;
   copy.removeAttribute('id');
   copy.style.cssText = '';
   copyLook(el, copy, true);
+  // The original's zoom is in its measured width; the copy is zoomed itself.
+  if (f !== 1) copy.style.width = `${parseFloat(copy.style.width || '0') / f}px`;
   copy.style.visibility = 'visible';
   copy.dataset.assetClone = `${surfaceName}|${key}`;
   Object.assign(copy.style, {
     position: 'absolute',
-    left: `${(edit.x * width).toFixed(2)}px`,
-    top: `${(edit.y * width).toFixed(2)}px`,
+    left: `${((edit.x * width) / f).toFixed(2)}px`,
+    top: `${((edit.y * width) / f).toFixed(2)}px`,
     margin: '0',
+    zoom: f === 1 ? '' : String(f),
     maxWidth: 'none',
     translate: 'none',
     inset: 'auto',
@@ -385,8 +438,8 @@ export function placeCopy(el: HTMLElement, surfaceName: string, key: string, edi
     zIndex: '30',
     boxSizing: 'border-box',
   });
-  copy.style.left = `${(edit.x * width).toFixed(2)}px`;
-  copy.style.top = `${(edit.y * width).toFixed(2)}px`;
+  copy.style.left = `${((edit.x * width) / f).toFixed(2)}px`;
+  copy.style.top = `${((edit.y * width) / f).toFixed(2)}px`;
   if (getComputedStyle(target).position === 'static') target.style.position = 'relative';
   target.appendChild(copy);
   return copy;
@@ -408,7 +461,7 @@ export function applyAll(edits: AssetEdits, ctx: PlaceContext, root: ParentNode 
   const copies: HTMLElement[] = [];
   for (const surface of surfaces) {
     const name = surface.dataset.assetSurface!;
-    const mine = editsFor(edits, name, ctx.variant) ?? {};
+    const mine = editsFor(edits, name, surfaceVariant(name, ctx.variant)) ?? {};
     const width = surface.getBoundingClientRect().width || surface.offsetWidth;
     const pieces = findPieces(surface, ctx.qr);
     const touched = new Set<HTMLElement>();

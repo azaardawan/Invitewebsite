@@ -83,3 +83,71 @@ test('the owner opens the invitation in the editor and moves a piece inside it',
   await page.locator('[data-arranger-save]').click();
   await expect(page.getByRole('status')).toContainText(/Saved|حُفظ/);
 });
+
+// Owner, 2026-12-04: pieces snap to the page's middle (a pink guide shows), texts' letters change size, and long names
+// (more than half the limit) are arranged on their own, over the short names' arrangement.
+test('the owner snaps a text to the middle, changes its letters and arranges long names separately', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop');
+  test.setTimeout(180_000);
+  await signInAsNewOwner(page);
+  const base = '/admin/preview/en/card/bluebird-garden?side=front&v=8&arrange=1';
+  await page.setViewportSize({ width: 700, height: 900 });
+  await page.goto(base, { waitUntil: 'load' });
+  const text = page.locator('[data-asset-arranger] [data-piece^="t:"]').first();
+  await expect(text).toBeVisible({ timeout: 20_000 });
+  const key = (await text.getAttribute('data-piece'))!;
+  const side = (await page.locator('[data-asset-surface="card:front"]').first().boundingBox())!;
+  const box = (await text.boundingBox())!;
+  const middle = side.x + side.width / 2;
+  // Drag it to 4px right of the middle: it snaps onto the middle, with the guide showing.
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  const to = { x: middle + 4, y: box.y + box.height / 2 + 30 };
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await expect(page.locator('[data-arranger-guide="x"]')).toBeVisible();
+  await page.mouse.up();
+  await expect(page.locator('[data-arranger-guide]')).toHaveCount(0);
+  const placed = page.locator(`[data-asset-arranger] [data-piece="${key}"]`);
+  await expect.poll(async () => {
+    const b = (await placed.boundingBox())!;
+    return Math.abs(b.x + b.width / 2 - middle);
+  }).toBeLessThan(1.5);
+
+  // Bigger letters: the text keeps its width, its letters grow.
+  await page.locator('[data-arranger-letters-up]').click();
+  await page.locator('[data-arranger-letters-up]').click();
+  await expect(page.locator('[data-arranger-letters-value]')).toHaveValue('110');
+  await page.locator('[data-arranger-save]').click();
+  await expect(page.getByRole('status')).toContainText(/Saved|حُفظ|تم/);
+
+  // Long names: the short names' placement shows under it; a change here stays with long names.
+  await page.getByRole('link', { name: /Long names|أسماء طويلة/ }).click();
+  await page.waitForURL(/names=long/);
+  const deco = page.locator('[data-asset-arranger] [data-piece-kind="deco"]').first();
+  await expect(deco).toBeVisible({ timeout: 20_000 });
+  const decoKey = (await deco.getAttribute('data-piece'))!;
+  await deco.click({ force: true });
+  await page.keyboard.press('Shift+ArrowDown');
+  await page.locator('[data-arranger-save]').click();
+  await expect(page.getByRole('status')).toContainText(/Saved|حُفظ|تم/);
+  await page.reload({ waitUntil: 'load' });
+  // The text keeps its bigger letters with long names too (from the short names' arrangement).
+  await page.locator(`[data-asset-arranger] [data-piece="${key}"]`).dispatchEvent('pointerdown', { button: 0, pointerId: 1, clientX: 0, clientY: 0 });
+  await expect(page.locator('[data-arranger-selected]')).toHaveAttribute('data-arranger-selected', key);
+  await expect(page.locator('[data-arranger-letters-value]')).toHaveValue('110');
+
+  // Short names: the decoration is where it was.
+  await page.goto(base, { waitUntil: 'load' });
+  await page.locator(`[data-asset-arranger] [data-piece="${decoKey}"]`).click({ force: true });
+  await expect(page.locator('[data-arranger-selected]')).toHaveAttribute('data-arranger-selected', decoKey);
+  const surface = page.locator('[data-asset-surface="card:front"]').first();
+  await expect(surface.locator('[data-asset-moved]')).toHaveCount(1);
+
+  // Clean up both states.
+  for (const url of [base, `${base}&names=long`]) {
+    await page.goto(url, { waitUntil: 'load' });
+    await page.getByRole('button', { name: /Reset all|إرجاع الكل/ }).click();
+    await page.locator('[data-arranger-save]').click();
+    await expect(page.getByRole('status')).toContainText(/Saved|حُفظ|تم/);
+  }
+});

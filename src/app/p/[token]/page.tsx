@@ -1,4 +1,4 @@
-import { invitationAssetEdits } from '@/server/catalog/asset-edits';
+import { invitationAssetEdits, namesAreLong } from '@/server/catalog/asset-edits';
 import { db } from '@/server/db/client';
 import { invitationRenderData } from '@/server/invitation/load';
 import { invitationMessages } from '@/server/invitation/theme-props';
@@ -31,6 +31,7 @@ export default async function PersonalPreviewPage({ params }: PageProps<'/p/[tok
     <InvitationView
       codeRef={codeRef}
       assetEdits={await invitationAssetEdits(codeRef, inv.assetEdits)}
+      assetVariant={(await namesAreLong(codeRef, props.fields)) ? 'long' : null}
       props={props}
       ribbon={msgs.previewRibbon}
       errorText={{ message: msgs.renderError, retry: msgs.retry }}
