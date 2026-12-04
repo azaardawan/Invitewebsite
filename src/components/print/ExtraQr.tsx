@@ -43,11 +43,14 @@ function designCaption(box: HTMLElement): { el: HTMLElement; whole: boolean } | 
   const surface = box.closest('[data-asset-surface]') ?? box.parentElement;
   if (!surface) return null;
   const print = box.dataset.mainQr;
-  const qr = print ? Array.from(surface.querySelectorAll('img')).find((img) => !box.contains(img) && img.getAttribute('src')?.endsWith(print)) : null;
+  // The design's own QR code: on this side, else on the other (a design that prints it on the front).
+  const find = (root: ParentNode) => (print ? Array.from(root.querySelectorAll('img')).find((img) => !box.contains(img) && !img.closest('[data-asset-clone]') && img.getAttribute('src')?.endsWith(print)) : undefined);
+  const qr = find(surface) ?? find(document);
   if (qr) {
     const q = qr.getBoundingClientRect();
+    const home = qr.closest('[data-asset-surface]') ?? document.body;
     let at: Element | null = qr.parentElement;
-    for (let i = 0; at && at !== surface && i < 5; at = at.parentElement, i++) {
+    for (let i = 0; at && at !== home && i < 5; at = at.parentElement, i++) {
       const el = textsIn(at, box).find((t) => {
         const r = t.getBoundingClientRect();
         return Math.abs(r.top + r.height / 2 - (q.top + q.height / 2)) < q.height * 1.5 && Math.abs(r.left + r.width / 2 - (q.left + q.width / 2)) < q.width * 2;

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { applyAll, blockAround, findPieces, isNeutral, otherSide, resolvePiece, upgradeNames, type AssetEdit, type AssetEdits, type Piece } from '@/lib/asset-edits';
+import { applyAll, blockAround, editsFor, findPieces, isNeutral, otherSide, resolvePiece, surfaceVariant, upgradeNames, type AssetEdit, type AssetEdits, type Piece } from '@/lib/asset-edits';
 
 export type ArrangerLabels = {
   title: string;
@@ -32,7 +32,17 @@ export type ArrangerLabels = {
   use: string;
   arrange: string;
   useHint: string;
+  namesShort: string;
+  namesLong: string;
+  letters: string;
+  lettersSmaller: string;
+  lettersBigger: string;
+  snapHint: string;
 };
+
+type Guide = { x: number | null; y: number | null; area: { left: number; top: number; width: number; height: number } };
+/** How close (screen px) an edge or centre must come to a line to snap onto it. */
+const SNAP = 6;
 
 type Kind = Piece['kind'];
 type Box = { surface: string; key: string; kind: Kind; left: number; top: number; width: number; height: number };
@@ -65,19 +75,29 @@ export function AssetArranger({
   labels: ArrangerLabels;
   /** The card's QR fingerprints (`qrPrint`), to find its QR codes. */
   qr?: (string | null)[];
-  /** `photos`: arranging the card with two QR codes. */
+  /** The state arranged: `photos` (the card with two QR codes), `long` (long names), `photos-long`. */
   variant?: string | null;
-  /** Links between the card's states (one QR code / two). */
-  states?: { label: string; href: string; active: boolean }[];
+  /** Links between the states (one QR code / two; short names / long), in groups. */
+  states?: { label: string; href: string; active: boolean }[][];
 }) {
-  // Where a surface's edits are kept in this state: the two-QR card starts as a copy of the one-QR arrangement.
-  const slot = useCallback((surface: string) => (variant && surface !== 'invitation' ? `${surface}~${variant}` : surface), [variant]);
+  // Where a surface's edits are kept in this state (the invitation has no second QR code, only short or long names).
+  const slot = useCallback((surface: string) => {
+    const v = surfaceVariant(surface, variant);
+    return v ? `${surface}~${v}` : surface;
+  }, [variant]);
+  // A long-names state shows the short names' placement under it, and keeps "back where the design draws it" as a change.
+  const keepsNeutral = (at: string) => at.endsWith('long');
   const [edits, setEdits] = useState<AssetEdits>(() => {
     if (!variant) return initial;
+    // Each surface in this state starts as it shows now: the two-QR card as the one-QR one, long names over short ones.
     const out: AssetEdits = { ...initial };
-    for (const s of Object.keys(initial)) if (!s.includes('~') && s !== 'invitation' && !out[`${s}~${variant}`]) out[`${s}~${variant}`] = { ...initial[s] };
+    for (const base of new Set(Object.keys(initial).map((k) => k.split('~')[0]!))) {
+      const v = surfaceVariant(base, variant);
+      if (v) out[`${base}~${v}`] = { ...(editsFor(initial, base, v) ?? {}) };
+    }
     return out;
   });
+  const [guide, setGuide] = useState<Guide | null>(null);
   const [dirty, setDirty] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState<{ surface: string; key: string } | null>(null);
   const [boxes, setBoxes] = useState<Box[]>([]);
@@ -85,6 +105,7 @@ export function AssetArranger({
   const [using, setUsing] = useState(false);
   const upgraded = useRef(false);
   const editsRef = useRef(edits);
+  const boxesRef = useRef<Box[]>([]);
   const selectedRef = useRef(selected);
   const overlay = useRef<HTMLDivElement>(null);
   const qrKey = qr.join('|');
@@ -142,6 +163,7 @@ export function AssetArranger({
     // Groups first (under), then decorations, texts and QR codes (on top, easier to pick).
     const order: Kind[] = ['block', 'deco', 'text', 'qr'];
     next.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+    boxesRef.current = next;
     setBoxes(next);
   }, [qrKey, slot, variant]);
 
@@ -188,8 +210,9 @@ export function AssetArranger({
         const was = all[at]?.[key] ?? NEUTRAL;
         const now = f(was);
         const pieces = { ...(all[at] ?? {}) };
-        if (isNeutral(now)) delete pieces[key];
-        else pieces[key] = { x: round(now.x), y: round(now.y), s: Math.round(now.s * 1000) / 1000, r: Math.round(now.r * 10) / 10, ...(now.to ? { to: now.to } : {}) };
+        const size = Math.round((now.f ?? 1) * 1000) / 1000;
+        if (isNeutral(now) && !keepsNeutral(at)) delete pieces[key];
+        else pieces[key] = { x: round(now.x), y: round(now.y), s: Math.round(now.s * 1000) / 1000, r: Math.round(now.r * 10) / 10, ...(size !== 1 ? { f: size } : {}), ...(now.to ? { to: now.to } : {}) };
         return { ...all, [at]: pieces };
       });
       setDirty((d) => new Set(d).add(at));
@@ -262,11 +285,41 @@ export function AssetArranger({
     const target = e.currentTarget;
     target.setPointerCapture(e.pointerId);
     let moved = false;
+    // Snap guides (owner, 2026-12-04): the side's edges and middle, and every other piece's edges and centre on it.
+    const area = surfaceEl(on)?.getBoundingClientRect();
+    const lines = { x: [] as number[], y: [] as number[] };
+    if (area) {
+      lines.x.push(area.left, area.left + area.width / 2, area.right);
+      lines.y.push(area.top, area.top + area.height / 2, area.bottom);
+      for (const b of boxesRef.current) {
+        if ((b.surface === box.surface && b.key === box.key) || b.left + b.width < area.left || b.left > area.right || b.top + b.height < area.top || b.top > area.bottom) continue;
+        lines.x.push(b.left, b.left + b.width / 2, b.left + b.width);
+        lines.y.push(b.top, b.top + b.height / 2, b.top + b.height);
+      }
+    }
+    /** The nearest line to any of `edges` (moved by `d`), as the shift that puts it there, or null. */
+    const snap = (edges: number[], d: number, to: number[]) => {
+      let best: { d: number; at: number } | null = null;
+      for (const edge of edges) for (const l of to) {
+        const gap = l - (edge + d);
+        if (Math.abs(gap) <= SNAP && (!best || Math.abs(gap) < Math.abs(best.d - d))) best = { d: d + gap, at: l };
+      }
+      return best;
+    };
     const move = (ev: PointerEvent) => {
       moved = true;
-      change(box.surface, box.key, () => ({ ...start.edit, x: start.edit.x + (ev.clientX - start.x) / w, y: start.edit.y + (ev.clientY - start.y) / w }));
+      let dx = ev.clientX - start.x;
+      let dy = ev.clientY - start.y;
+      // Alt: free (no snapping).
+      const sx = area && !ev.altKey ? snap([box.left, box.left + box.width / 2, box.left + box.width], dx, lines.x) : null;
+      const sy = area && !ev.altKey ? snap([box.top, box.top + box.height / 2, box.top + box.height], dy, lines.y) : null;
+      if (sx) dx = sx.d;
+      if (sy) dy = sy.d;
+      setGuide(area && (sx || sy) ? { x: sx?.at ?? null, y: sy?.at ?? null, area } : null);
+      change(box.surface, box.key, () => ({ ...start.edit, x: start.edit.x + dx / w, y: start.edit.y + dy / w }));
     };
     const up = (ev: PointerEvent) => {
+      setGuide(null);
       target.removeEventListener('pointermove', move);
       target.removeEventListener('pointerup', up);
       target.removeEventListener('pointercancel', up);
@@ -303,6 +356,10 @@ export function AssetArranger({
   };
 
   const nudge = (f: (x: AssetEdit) => AssetEdit) => selected && change(selected.surface, selected.key, f);
+  // The letters' size: texts and groups of texts only.
+  const selKind = selected ? boxes.find((b) => b.surface === selected.surface && b.key === selected.key)?.kind : undefined;
+  const wordy = Boolean(current) && (selKind === 'text' || selKind === 'block' || Boolean(selected?.key.match(/^[tb]:/)));
+  const letters = (to: number) => nudge((x) => ({ ...x, f: Math.min(3, Math.max(0.4, Math.round(to * 100) / 100)) }));
   const btn = 'h-9 min-w-9 rounded-md border border-[#d9cfc6] bg-white px-2 text-sm text-[#3b2a22] disabled:opacity-40';
   const mineHere = (s: string) => Object.keys(edits[slot(s)] ?? {});
 
@@ -338,6 +395,12 @@ export function AssetArranger({
           />
         );
       })}
+      {guide ? (
+        <>
+          {guide.x !== null ? <div data-arranger-guide="x" style={{ position: 'fixed', left: guide.x - 0.5, top: guide.area.top, width: 1, height: guide.area.height, background: '#e0287a', zIndex: 2147483100, pointerEvents: 'none' }} /> : null}
+          {guide.y !== null ? <div data-arranger-guide="y" style={{ position: 'fixed', top: guide.y - 0.5, left: guide.area.left, height: 1, width: guide.area.width, background: '#e0287a', zIndex: 2147483100, pointerEvents: 'none' }} /> : null}
+        </>
+      ) : null}
       <div
         role="toolbar"
         aria-label={labels.title}
@@ -353,9 +416,9 @@ export function AssetArranger({
         >
           {using ? labels.arrange : labels.use}
         </button>
-        {states.length ? (
-          <span style={{ display: 'inline-flex', border: '1px solid #d9cfc6', borderRadius: 999, overflow: 'hidden' }} data-arranger-states="">
-            {states.map((s) => (
+        {states.map((group, i) => (
+          <span key={i} style={{ display: 'inline-flex', border: '1px solid #d9cfc6', borderRadius: 999, overflow: 'hidden' }} data-arranger-states="">
+            {group.map((s) => (
               <a
                 key={s.href}
                 href={s.href}
@@ -366,7 +429,7 @@ export function AssetArranger({
               </a>
             ))}
           </span>
-        ) : null}
+        ))}
         <span style={{ flex: '1 1 160px', color: '#6b5a4f' }} data-arranger-selected={selected?.key ?? ''}>
           {using ? labels.useHint : selected ? labels.selected.replace('{name}', `${selected.key} (${selected.surface})`) : boxes.length ? labels.hint : labels.none}
         </span>
@@ -378,6 +441,28 @@ export function AssetArranger({
         <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, s: Math.min(4, x.s + 0.02) }))} aria-label={labels.bigger}>+</button>
         <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, r: x.r - 1 }))} aria-label={labels.turnLeft}>⟲</button>
         <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, r: x.r + 1 }))} aria-label={labels.turnRight}>⟳</button>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }} data-arranger-letters="">
+          <span style={{ color: '#6b5a4f' }}>{labels.letters}</span>
+          <button type="button" className={btn} disabled={!wordy} onClick={() => letters((current?.f ?? 1) - 0.05)} aria-label={labels.lettersSmaller} data-arranger-letters-down="">
+            A−
+          </button>
+          <input
+            type="number"
+            min={40}
+            max={300}
+            step={5}
+            disabled={!wordy}
+            value={Math.round((current?.f ?? 1) * 100)}
+            onChange={(e) => Number.isFinite(e.target.valueAsNumber) && letters(e.target.valueAsNumber / 100)}
+            aria-label={labels.letters}
+            data-arranger-letters-value=""
+            style={{ width: 58, height: 36, border: '1px solid #d9cfc6', borderRadius: 6, padding: '0 4px', textAlign: 'center' }}
+          />
+          <span style={{ color: '#6b5a4f' }}>%</span>
+          <button type="button" className={btn} disabled={!wordy} onClick={() => letters((current?.f ?? 1) + 0.05)} aria-label={labels.lettersBigger} data-arranger-letters-up="">
+            A+
+          </button>
+        </span>
         <button type="button" className={btn} disabled={!selected} onClick={pickGroup} data-arranger-group="">
           {labels.group}
         </button>
@@ -404,7 +489,9 @@ export function AssetArranger({
         <span role="status" style={{ minWidth: 70, color: status === 'failed' ? '#a3242a' : '#2f7a55' }}>
           {status === 'saved' ? labels.saved : status === 'failed' ? labels.failed : dirty.size ? labels.unsaved : ''}
         </span>
-        <span style={{ flexBasis: '100%', color: '#8a7a70', fontSize: 12 }}>{labels.legend}</span>
+        <span style={{ flexBasis: '100%', color: '#8a7a70', fontSize: 12 }}>
+          {labels.legend} {labels.snapHint}
+        </span>
       </div>
     </div>,
     document.body,

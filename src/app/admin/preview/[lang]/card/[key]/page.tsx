@@ -13,7 +13,8 @@ import { themeCardDesign } from '@/server/catalog/card-design';
 import { isLocale } from '@/i18n/config';
 import { manifestByCodeRef } from '@/theme-registry';
 import { CardPages } from '@/app/print/CardPages';
-import { PHOTOS_VARIANT, qrPrint } from '@/lib/asset-edits';
+import { qrPrint, variantOf } from '@/lib/asset-edits';
+import { longSampleNames } from '@/server/catalog/long-names-sample';
 
 const query = z.object({
   side: z.enum(['front', 'back']).default('front'),
@@ -48,7 +49,11 @@ export default async function CardSamplePreview({ params, searchParams }: PagePr
   const q = query.safeParse(await searchParams);
   if (!q.success) notFound();
   const probe = parseTextProbe(q.data.try);
-  const sample = await resolveSample(db(), { themeKey: key, locale: lang, version: q.data.v, names: q.data.names, values: probe.values, wording: probe.wording });
+  // Arranging for long names: every name at the most the design takes (the most crowded case).
+  const longState = arrange && q.data.names === 'long';
+  const codeRefGuess = longState ? (await resolveSample(db(), { themeKey: key, locale: lang, version: q.data.v }))?.version.codeRef : undefined;
+  const values = codeRefGuess ? { ...(await longSampleNames(codeRefGuess, lang)), ...probe.values } : probe.values;
+  const sample = await resolveSample(db(), { themeKey: key, locale: lang, version: q.data.v, names: q.data.names, values, wording: probe.wording });
   if (!sample) notFound();
   const manifest = manifestByCodeRef(sample.version.codeRef);
   if (!manifest) notFound();
@@ -79,26 +84,38 @@ export default async function CardSamplePreview({ params, searchParams }: PagePr
     else u.delete('photos');
     return `?${u}`;
   };
+  const names = (long: boolean) => {
+    const u = new URLSearchParams(sp);
+    if (long) u.set('names', 'long');
+    else u.delete('names');
+    return `?${u}`;
+  };
   const labels = await arrangerLabels();
   return (
     <>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 24, alignItems: 'flex-start', paddingBottom: 160 }}>
-        <CardPages codeRef={sample.version.codeRef} data={data} placeAssets={false} />
+        <CardPages codeRef={sample.version.codeRef} data={data} placeAssets={false} names={longState} />
       </div>
       <AssetArranger
         initial={await assetEditsFor(sample.version.codeRef)}
         save={saveAssetEditsAction.bind(null, sample.version.codeRef)}
         labels={labels}
         qr={[qrPrint(data.props.qrDataUrl), qrPrint(data.props.photoQrDataUrl)]}
-        variant={q.data.photos ? PHOTOS_VARIANT : null}
-        states={
-          data.props.qrDataUrl
+        variant={variantOf({ photos: Boolean(q.data.photos), long: longState })}
+        states={[
+          ...(data.props.qrDataUrl
             ? [
-                { label: labels.stateOne, href: state(false), active: !q.data.photos },
-                { label: labels.stateTwo, href: state(true), active: !!q.data.photos },
+                [
+                  { label: labels.stateOne, href: state(false), active: !q.data.photos },
+                  { label: labels.stateTwo, href: state(true), active: !!q.data.photos },
+                ],
               ]
-            : []
-        }
+            : []),
+          [
+            { label: labels.namesShort, href: names(false), active: !longState },
+            { label: labels.namesLong, href: names(true), active: longState },
+          ],
+        ]}
       />
     </>
   );
