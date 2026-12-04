@@ -27,8 +27,10 @@ test('the owner moves a piece on one customer’s invitation only', async ({ pag
   await page.goto(href, { waitUntil: 'load' });
   const piece = page.locator('[data-asset-arranger] [data-piece]').first();
   await expect(piece).toBeVisible({ timeout: 20_000 });
-  await piece.click({ force: true });
-  await expect(page.locator('[data-arranger-selected]')).toBeAttached();
+  const key = (await piece.getAttribute('data-piece'))!;
+  // Picked directly (the editor's toolbar may cover the piece's middle).
+  await piece.dispatchEvent('pointerdown', { button: 0, pointerId: 1, clientX: 0, clientY: 0 });
+  await expect(page.locator('[data-arranger-selected]')).toHaveAttribute('data-arranger-selected', key);
   await page.keyboard.press('Shift+ArrowRight');
   await page.locator('[data-arranger-save]').click();
   await expect(page.getByRole('status')).toContainText(/this invitation|هذه الدعوة/);
