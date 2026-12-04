@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from 'react';
 
 /**
- * v6 (owner, 2026-12-03): as the guest scrolls, each part of the invitation fades softly up into place the first time
+ * v7 (owner, 2026-12-03): as the guest scrolls, each part of the invitation fades softly up into place the first time
  * it comes into view, like the other designs. Only the script hides a part (`data-bl-wait`) and only once it is
  * watching, so without JavaScript, or with reduced motion (`active = false`), everything is simply there.
  */

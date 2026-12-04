@@ -34,19 +34,6 @@ function ems(text: string, slot: Slot, arabic: boolean) {
   return n * ((slot.upper ? 0.68 : 0.47) + (slot.track ?? 0) / slot.size);
 }
 
-/** A name in two parts, split at the space nearest its middle (null for a single word). */
-function halves(text: string): [string, string] | null {
-  const words = text.trim().split(/\s+/);
-  if (words.length < 2) return null;
-  let best: [string, string] | null = null;
-  for (let i = 1; i < words.length; i++) {
-    const a = words.slice(0, i).join(' ');
-    const b = words.slice(i).join(' ');
-    if (!best || Math.max(a.length, b.length) < Math.max(best[0].length, best[1].length)) best = [a, b];
-  }
-  return best;
-}
-
 /** A box from frames.ts as absolute position (% of the card). */
 export function boxStyle([left, top, width, height]: Box): CSSProperties {
   return {
@@ -73,33 +60,6 @@ export function SlotText({ frame, role, text, className }: { frame: Frame; role:
   const gapMm = ((slot.gap ?? 0) / 100) * frame.heightMm;
   let size = base;
   let top: number;
-  // v6 (owner, 2026-12-03: long names): a name too long for the script at a good size is set in the serif, as on
-  // the online card (narrower, and clear when small); if even the serif would be tiny, it goes on two lines, split at
-  // the space nearest its middle: the first name grows upwards and the second downwards, into the linen's free room.
-  if (lines === 1 && (role === 'name1' || role === 'name2') && slot.font === 'script' && widthMm / est < 0.62) {
-    const serif: Slot = { ...slot, font: 'serif' };
-    const fit = (t: string) => (widthMm * 0.82) / (ems(t, serif, arabic) * base);
-    const split = fit(text) < 0.38 ? halves(text) : null;
-    const k = split ? Math.min(...split.map(fit)) : fit(text);
-    size *= Math.max(0.3, Math.min(0.5, k));
-    const lineMm = size * 1.3;
-    const single = (slot.y / 100) * frame.heightMm - lineMm / 2 - size * 0.32;
-    top = split && role === 'name1' ? single - lineMm : single;
-    const style: CSSProperties = {
-      left: `${slot.x - slot.w / 2}%`,
-      width: `${slot.w}%`,
-      top: `${top}mm`,
-      color: slot.color,
-      fontSize: `${size}mm`,
-      lineHeight: `${lineMm}mm`,
-      whiteSpace: 'pre',
-    };
-    return (
-      <p className={`${p.slot} ${p.serif} ${p.line} ${className ?? ''}`} data-arabic={arabic ? '' : undefined} style={style}>
-        {split ? split.join('\n') : text}
-      </p>
-    );
-  }
   if (lines === 1) {
     size *= Math.max(0.42, Math.min(1, widthMm / est));
     top = (slot.y / 100) * frame.heightMm - (size * 1.3) / 2 - size * 0.32;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
   GuestFormSlot,
   ThemeBorder,
@@ -19,7 +19,6 @@ import { monthGrid, twoDigits } from './calendar';
 import { copyFor, type Copy } from './copy';
 import { sealText } from './initials';
 import { isLong } from './names';
-import { useScrollFade } from './reveal';
 import { WaxSeal } from './WaxSeal';
 import fonts from './fonts.module.css';
 import s from './theme.module.css';
@@ -27,27 +26,11 @@ import s from './theme.module.css';
 /** closed → opening (the seal lifts, the flap swings, the lace card rises) → open. */
 type Phase = 'closed' | 'opening' | 'open';
 
-/** v6: the seal lifts, the flap swings open, the card rises and the swans fade in (see the bl6 keyframes). */
-const OPENING_MS = 2900;
+/** From the designer's prototype: the card has risen and the headings have faded in. */
+const OPENING_MS = 2500;
 const REDUCED_MS = 200;
-/** v6: how long the petals keep falling after the tap, then how long they take to fade away. */
-const PETALS_MS = 7000;
-const PETALS_FADE_MS = 1900;
-const PETALS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 const noop = () => () => {};
-
-/**
- * v6: the families' names sit side by side in narrow columns; a long name, or one long word in it, gets a smaller
- * size so no word is broken in the middle (owner, 2026-12-03: long names tested in Arabic and English).
- */
-function familySize(name: string | null | undefined): 'm' | 's' | undefined {
-  if (!name) return undefined;
-  const word = Math.max(...name.split(/\s+/).map((w) => Array.from(w).length));
-  if (word > 11 || name.length > 34) return 's';
-  if (word > 8 || name.length > 20) return 'm';
-  return undefined;
-}
 
 /** Class names from the module; the prototype's hyphenated names are kept so the styles read like the design. */
 const c = (...names: (string | false | null | undefined)[]) =>
@@ -69,19 +52,8 @@ export default function BurgundyLace(props: ThemeProps) {
     () => false,
   );
 
-  const content = useRef<HTMLElement>(null);
-  useScrollFade(content, phase === 'open' && !reduced);
-
-  const [petals, setPetals] = useState<'off' | 'on' | 'ending'>('off');
-  useEffect(() => {
-    if (petals === 'off') return;
-    const id = window.setTimeout(() => setPetals(petals === 'on' ? 'ending' : 'off'), petals === 'on' ? PETALS_MS : PETALS_FADE_MS);
-    return () => window.clearTimeout(id);
-  }, [petals]);
-
   const open = () => {
     if (phase !== 'closed') return;
-    if (!reduced) setPetals('on');
     music.start();
     setAnimating(true);
     setPhase('opening');
@@ -143,19 +115,18 @@ export default function BurgundyLace(props: ThemeProps) {
           <header className={c('si-cover-heading')} aria-hidden={closed ? undefined : true}>
             <p className={c('si-kicker')}>{t.wedding}</p>
             <h1 className={c('si-cover-names', 'si-script')}>{names}</h1>
-            <i className={c('bl6-cover-vine')} aria-hidden="true" />
           </header>
 
           <p className={c('si-open-heading', 'si-kicker')} aria-hidden={closed ? true : undefined}>
             {t.cordially}
           </p>
 
-          <div className={c('si-paper', 'bl6-env')}>
-            {/* v6: one envelope drawn from matched pieces (back, card, front, a two-faced flap that swings in 3D),
-                so nothing swaps photographs mid-way and the card can never show below the envelope. */}
-            <div className={c('bl6-env-back')} aria-hidden="true" />
-            <div className={c('bl6-card-clip')}>
-              <div className={c('si-lace-card', 'bl6-card')} aria-hidden={closed ? true : undefined}>
+          <div className={c('si-paper')}>
+            <div className={c('si-paper-back')} aria-hidden="true">
+              <div className={c('si-art', 'si-back-art')} />
+            </div>
+            <div className={c('si-card-pocket')}>
+              <div className={c('si-lace-card')} aria-hidden={closed ? true : undefined}>
                 <div className={c('si-lace-art', 'si-art')} aria-hidden="true" />
                 <div className={c('si-card-copy')}>
                   <h2 className={c('si-card-names', 'si-script')}>{names}</h2>
@@ -164,12 +135,15 @@ export default function BurgundyLace(props: ThemeProps) {
                 </div>
               </div>
             </div>
-            <div className={c('bl6-env-front')} aria-hidden="true" />
-            <div className={c('bl6-flap')} aria-hidden="true">
-              <i className={c('bl6-flap-out')} />
-              <i className={c('bl6-flap-in')} />
+            <div className={c('si-paper-front')} aria-hidden="true">
+              <div className={c('si-art', 'si-front-art')} />
             </div>
-            <div className={c('bl6-sprig')} aria-hidden="true" />
+            <div className={c('si-closed-shell')} aria-hidden="true">
+              <div className={c('si-art', 'si-closed-art')} />
+            </div>
+            <div className={c('si-flap')} aria-hidden="true">
+              <div className={c('si-art', 'si-closed-art')} />
+            </div>
             <WaxSeal seal={seal} className={c('bw-wax')} />
             <button type="button" className={c('si-paper-hit')} onClick={open} disabled={!closed} tabIndex={-1} aria-hidden="true" />
           </div>
@@ -181,15 +155,6 @@ export default function BurgundyLace(props: ThemeProps) {
             {t.celebrate}
           </p>
         </section>
-
-        {/* v6: wild-rose petals drift down the screen from the opening, and on while the guest scrolls, then fade */}
-        {petals !== 'off' ? (
-          <div className={c('bl6-petals')} data-ending={petals === 'ending' ? '' : undefined} aria-hidden="true">
-            {PETALS.map((n) => (
-              <i key={n} />
-            ))}
-          </div>
-        ) : null}
 
         {music.available && phase === 'open' ? (
           <button
@@ -205,7 +170,7 @@ export default function BurgundyLace(props: ThemeProps) {
         ) : null}
 
         {/* ---------------------------------------------------------------- the invitation */}
-        <main ref={content} className={c('bl-content')} inert={hydrated && phase !== 'open' ? true : undefined}>
+        <main className={c('bl-content')} inert={hydrated && phase !== 'open' ? true : undefined}>
           <section className={c('si-intro')}>
             <div className={c('si-ivory-ornament')} aria-hidden="true">
               <span />
@@ -226,7 +191,7 @@ export default function BurgundyLace(props: ThemeProps) {
                 {fields.person_1_family ? (
                   <div className={c('bl-family')}>
                     <p className={c('bl-family-label')}>{t.groomFamily}</p>
-                    <p className={c('bl-family-name')} data-size={familySize(fields.person_1_family)}>{fields.person_1_family}</p>
+                    <p className={c('bl-family-name')}>{fields.person_1_family}</p>
                   </div>
                 ) : null}
                 {fields.person_1_family && fields.person_2_family ? (
@@ -237,7 +202,7 @@ export default function BurgundyLace(props: ThemeProps) {
                 {fields.person_2_family ? (
                   <div className={c('bl-family')}>
                     <p className={c('bl-family-label')}>{t.brideFamily}</p>
-                    <p className={c('bl-family-name')} data-size={familySize(fields.person_2_family)}>{fields.person_2_family}</p>
+                    <p className={c('bl-family-name')}>{fields.person_2_family}</p>
                   </div>
                 ) : null}
               </div>
