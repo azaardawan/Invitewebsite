@@ -4,14 +4,14 @@ import { z } from 'zod';
 import { db } from '@/server/db/client';
 import { invitations } from '@/server/db/schema';
 import { requireAdmin } from '@/server/auth/guard';
-import { invitationAssetEdits } from '@/server/catalog/asset-edits';
+import { invitationAssetEdits, namesAreLong } from '@/server/catalog/asset-edits';
 import { printData } from '@/server/documents/data';
 import { CardPages } from '@/app/print/CardPages';
 import { TextOverrides } from '@/components/invitation/TextOverrides';
 import { AssetArranger } from '@/components/admin/AssetArranger';
 import { ownArrangerLabels } from '@/app/admin/preview/arranger-labels';
 import { saveInvitationAssetEditsAction } from '@/app/admin/_actions/invitation-asset-edits';
-import { PHOTOS_VARIANT, qrPrint } from '@/lib/asset-edits';
+import { qrPrint, variantOf } from '@/lib/asset-edits';
 
 /**
  * Admin → the invitation → Move pieces on this invitation: one of the customer's printed cards (`card=`: `a5` or a
@@ -40,8 +40,8 @@ export default async function InvitationCardArrangePage({ params, searchParams }
         save={saveInvitationAssetEditsAction.bind(null, inv.id)}
         labels={await ownArrangerLabels()}
         qr={[qrPrint(data.props.qrDataUrl), qrPrint(data.props.photoQrDataUrl)]}
-        // This card's own state: two QR codes when the customer bought guest photo sharing.
-        variant={data.props.photoQrDataUrl ? PHOTOS_VARIANT : null}
+        // This card's own state: two QR codes when the customer bought guest photo sharing; their names' length.
+        variant={variantOf({ photos: Boolean(data.props.photoQrDataUrl), long: await namesAreLong(data.codeRef, data.props.fields) })}
       />
     </>
   );

@@ -1,4 +1,4 @@
-import { invitationAssetEdits } from '@/server/catalog/asset-edits';
+import { invitationAssetEdits, namesAreLong } from '@/server/catalog/asset-edits';
 import { notFound } from 'next/navigation';
 import { eq } from 'drizzle-orm';
 import { db } from '@/server/db/client';
@@ -44,7 +44,7 @@ export default async function PrintPage({ params, searchParams }: PageProps<'/pr
     return (
       <>
         <InvitationView codeRef={codeRef}
-        assetEdits={await invitationAssetEdits(codeRef, inv.assetEdits)} props={props} ribbon={null} errorText={{ message: msgs.renderError, retry: msgs.retry }} />
+        assetEdits={await invitationAssetEdits(codeRef, inv.assetEdits)} assetVariant={(await namesAreLong(codeRef, props.fields)) ? 'long' : null} props={props} ribbon={null} errorText={{ message: msgs.renderError, retry: msgs.retry }} />
         <TextOverrides overrides={inv.textOverrides} />
       </>
     );

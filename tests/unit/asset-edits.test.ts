@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { artworkName, editsFor, isNeutral, layerEdits, otherSide, ownChanges, parseAssetEdits, styleName } from '@/lib/asset-edits';
+import { artworkName, editsFor, isNeutral, layerEdits, longLayer, otherSide, ownChanges, parseAssetEdits, styleName, surfaceVariant, variantOf } from '@/lib/asset-edits';
 
 describe('decoration placement (owner, 2026-12-02)', () => {
   it('names a piece by its artwork file, without the build hash', () => {
@@ -104,5 +104,51 @@ describe('one invitation’s own placement', () => {
     // Nothing changed: nothing of its own.
     expect(ownChanges(design, 'invitation', design.invitation)).toEqual({});
     expect(ownChanges(design, 'card:back~photos', design['card:back'])).toEqual({});
+  });
+});
+
+describe('letters’ size and long names (owner, 2026-12-04)', () => {
+  const A = { x: 0.1, y: 0, s: 1, r: 0 };
+  const B = { x: 0, y: 0.2, s: 1, r: 0, f: 0.8 };
+
+  it('keeps a text’s letters’ size, clamped, and drops it at 1', () => {
+    expect(parseAssetEdits({ invitation: { 't:names#0': { x: 0, y: 0, s: 1, r: 0, f: 1.25 } } }).invitation).toEqual({ 't:names#0': { x: 0, y: 0, s: 1, r: 0, f: 1.25 } });
+    expect(parseAssetEdits({ invitation: { 't:names#0': { x: 0, y: 0, s: 1, r: 0, f: 9 } } }).invitation!['t:names#0']!.f).toBe(3);
+    expect(parseAssetEdits({ invitation: { 't:names#0': { x: 0, y: 0, s: 1, r: 0, f: 1 } } })).toEqual({});
+    expect(isNeutral({ x: 0, y: 0, s: 1, r: 0, f: 0.9 })).toBe(false);
+  });
+
+  it('names its states', () => {
+    expect(variantOf({})).toBeNull();
+    expect(variantOf({ photos: true })).toBe('photos');
+    expect(variantOf({ long: true })).toBe('long');
+    expect(variantOf({ photos: true, long: true })).toBe('photos-long');
+    expect(surfaceVariant('invitation', 'photos-long')).toBe('long');
+    expect(surfaceVariant('invitation', 'photos')).toBeNull();
+    expect(surfaceVariant('card:back', 'photos-long')).toBe('photos-long');
+  });
+
+  it('lays the long-names arrangement over the short one', () => {
+    const all = { 'card:back': { a: A, b: B }, 'card:back~long': { b: { x: 0, y: 0, s: 1, r: 0 }, c: A }, 'card:back~photos': { a: B } };
+    expect(editsFor(all, 'card:back', 'long')).toEqual({ a: A, b: { x: 0, y: 0, s: 1, r: 0 }, c: A });
+    // The two-QR card with long names: its own two-QR placement, with the one-QR card's long names over it.
+    expect(editsFor(all, 'card:back', 'photos-long')).toEqual({ a: B, b: { x: 0, y: 0, s: 1, r: 0 }, c: A });
+    expect(editsFor(all, 'card:back', null)).toEqual({ a: A, b: B });
+    // A long-names layer keeps "back where the design draws it".
+    expect(parseAssetEdits({ 'card:back~long': { 'deco-a#0': { x: 0, y: 0, s: 1, r: 0 } } })).toEqual({ 'card:back~long': { 'deco-a#0': { x: 0, y: 0, s: 1, r: 0 } } });
+  });
+
+  it('saves only what long names change', () => {
+    const all = { invitation: { a: A, b: B } };
+    // The editor shows a and b as for short names; the owner moved c and put b back where the design draws it.
+    expect(longLayer(all, 'invitation~long', { a: A, c: B })).toEqual({ c: B, b: { x: 0, y: 0, s: 1, r: 0 } });
+    expect(longLayer(all, 'invitation~long', { a: A, b: B })).toEqual({});
+  });
+
+  it('keeps one invitation’s long-names layer a layer', () => {
+    const design = { invitation: { a: A }, 'invitation~long': { a: B } };
+    const out = layerEdits(design, { 'invitation~long': { c: A } });
+    expect(out['invitation~long']).toEqual({ a: B, c: A });
+    expect(editsFor(out, 'invitation', 'long')).toEqual({ a: B, c: A });
   });
 });

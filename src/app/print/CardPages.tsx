@@ -1,7 +1,7 @@
 import { FitLongTexts } from '@/components/invitation/FitLongTexts';
 import { AssetEdits } from '@/components/invitation/AssetEdits';
-import { assetEditsFor, invitationAssetEdits } from '@/server/catalog/asset-edits';
-import { PHOTOS_VARIANT, editsFor, qrPrint } from '@/lib/asset-edits';
+import { assetEditsFor, invitationAssetEdits, namesAreLong } from '@/server/catalog/asset-edits';
+import { editsFor, qrPrint, variantOf } from '@/lib/asset-edits';
 import { customerTexts } from '@/components/invitation/InvitationView';
 import { textsToShrink } from '@/catalog/text-limits';
 import type React from 'react';
@@ -41,6 +41,7 @@ export async function CardPages({
   png = false,
   placeAssets = true,
   own = null,
+  names,
 }: {
   codeRef: string;
   data: CardData;
@@ -53,11 +54,14 @@ export async function CardPages({
   placeAssets?: boolean;
   /** This invitation's own placement over the design's (Admin → the invitation → Move pieces), as stored. */
   own?: unknown;
+  /** The names' state, when the page chose it (the editor's short / long names); else from the names' length. */
+  names?: boolean;
 }) {
   const loaders = printComponents[codeRef];
   // The owner's placement of the design's pieces (Move decorations), for this card's state (one or two QR codes).
   const edits = own ? await invitationAssetEdits(codeRef, own) : await assetEditsFor(codeRef);
-  const variant = data.props.photoQrDataUrl ? PHOTOS_VARIANT : null;
+  // Its state: two QR codes (guest photo sharing), long names.
+  const variant = variantOf({ photos: Boolean(data.props.photoQrDataUrl), long: names ?? (await namesAreLong(codeRef, data.props.fields)) });
   // A side that only one side is printed from still needs the other side's pieces sent to it (kept off the page).
   const sends = (from: string) => Object.values(editsFor(edits, from, variant) ?? {}).some((e) => e.to);
   // The design's long texts written smaller, and the owner's placement.
