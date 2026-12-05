@@ -290,7 +290,7 @@ export async function setInvitationTextOverrides(db: DbOrTx, id: string, input: 
  * printed files are made again (the version changes). Audited, before and after.
  */
 export async function setInvitationAssetEdits(db: DbOrTx, id: string, surface: string, edits: unknown, actor: Actor) {
-  if (!/^[a-z0-9:-]{1,60}(?:~(?:photos|long|photos-long))?$/.test(surface)) throw new InvitationAdminError('invalidFields');
+  if (!/^[a-z0-9:-]{1,60}(?:~[a-z]{1,20})?$/.test(surface)) throw new InvitationAdminError('invalidFields');
   return db.transaction(async (tx) => {
     const inv = await lockFor(tx, id);
     const [version] = await tx.select({ codeRef: themeVersions.codeRef }).from(themeVersions).where(eq(themeVersions.id, inv.themeVersionId));

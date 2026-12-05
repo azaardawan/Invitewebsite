@@ -1,6 +1,9 @@
 import { AssetArranger } from '@/components/admin/AssetArranger';
 import { saveAssetEditsAction } from '@/app/admin/_actions/asset-edits';
-import { arrangerLabels } from '@/app/admin/preview/arranger-labels';
+import { arrangerLabels, textsStates } from '@/app/admin/preview/arranger-labels';
+import { TEST_WORDS, textOfLength } from '@/catalog/test-orders';
+import { cardBackLimits } from '@/catalog/text-limits';
+import { CARD_BACK_LIMITS } from '@/server/orders/extras';
 import { assetEditsFor } from '@/server/catalog/asset-edits';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
@@ -13,8 +16,7 @@ import { themeCardDesign } from '@/server/catalog/card-design';
 import { isLocale } from '@/i18n/config';
 import { manifestByCodeRef } from '@/theme-registry';
 import { CardPages } from '@/app/print/CardPages';
-import { qrPrint, variantOf } from '@/lib/asset-edits';
-import { longSampleNames } from '@/server/catalog/long-names-sample';
+import { PHOTOS_VARIANT, qrPrint } from '@/lib/asset-edits';
 
 const query = z.object({
   side: z.enum(['front', 'back']).default('front'),
@@ -35,6 +37,8 @@ const query = z.object({
   try: z.string().max(8000).optional(),
   /** `1`: move the design's decorations on this side (Admin → the design → Move decorations). */
   arrange: z.literal('1').optional(),
+  /** While arranging: `usual` shows the sample's texts instead of every text at its limit. */
+  texts: z.literal('usual').optional(),
 });
 
 /**
@@ -49,11 +53,9 @@ export default async function CardSamplePreview({ params, searchParams }: PagePr
   const q = query.safeParse(await searchParams);
   if (!q.success) notFound();
   const probe = parseTextProbe(q.data.try);
-  // Arranging for long names: every name at the most the design takes (the most crowded case).
-  const longState = arrange && q.data.names === 'long';
-  const codeRefGuess = longState ? (await resolveSample(db(), { themeKey: key, locale: lang, version: q.data.v }))?.version.codeRef : undefined;
-  const values = codeRefGuess ? { ...(await longSampleNames(codeRefGuess, lang)), ...probe.values } : probe.values;
-  const sample = await resolveSample(db(), { themeKey: key, locale: lang, version: q.data.v, names: q.data.names, values, wording: probe.wording });
+  // Arranging: every text at its limit first (each text's area is measured there), the sample's texts on request.
+  const longest = arrange && q.data.texts !== 'usual';
+  const sample = await resolveSample(db(), { themeKey: key, locale: lang, version: q.data.v, names: q.data.names, values: probe.values, wording: probe.wording, longest });
   if (!sample) notFound();
   const manifest = manifestByCodeRef(sample.version.codeRef);
   if (!manifest) notFound();
@@ -63,7 +65,9 @@ export default async function CardSamplePreview({ params, searchParams }: PagePr
     sample.props,
     manifest,
     q.data.cut ? 'cardBleed' : 'card',
-    probe.title !== undefined || probe.message !== undefined
+    longest
+      ? longestBack(key, lang)
+      : probe.title !== undefined || probe.message !== undefined
       ? { backTitle: probe.title, backMessage: probe.message }
       : q.data.msg && sample.props.fields.invitation_message
         ? { backMessage: sample.props.fields.invitation_message }
@@ -84,25 +88,22 @@ export default async function CardSamplePreview({ params, searchParams }: PagePr
     else u.delete('photos');
     return `?${u}`;
   };
-  const names = (long: boolean) => {
-    const u = new URLSearchParams(sp);
-    if (long) u.set('names', 'long');
-    else u.delete('names');
-    return `?${u}`;
-  };
   const labels = await arrangerLabels();
   return (
     <>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 24, alignItems: 'flex-start', paddingBottom: 160 }}>
-        <CardPages codeRef={sample.version.codeRef} data={data} placeAssets={false} names={longState} />
+        <CardPages codeRef={sample.version.codeRef} data={data} placeAssets={false} />
       </div>
       <AssetArranger
         initial={await assetEditsFor(sample.version.codeRef)}
         save={saveAssetEditsAction.bind(null, sample.version.codeRef)}
         labels={labels}
         qr={[qrPrint(data.props.qrDataUrl), qrPrint(data.props.photoQrDataUrl)]}
-        variant={variantOf({ photos: Boolean(q.data.photos), long: longState })}
+        variant={q.data.photos ? PHOTOS_VARIANT : null}
+        lang={lang}
+        texts={longest ? 'longest' : 'usual'}
         states={[
+          textsStates(await searchParams, longest, labels),
           ...(data.props.qrDataUrl
             ? [
                 [
@@ -111,12 +112,15 @@ export default async function CardSamplePreview({ params, searchParams }: PagePr
                 ],
               ]
             : []),
-          [
-            { label: labels.namesShort, href: names(false), active: !longState },
-            { label: labels.namesLong, href: names(true), active: longState },
-          ],
         ]}
       />
     </>
   );
+}
+
+/** The card back's own title and message at the most the design takes (the editor's «Longest texts»). */
+function longestBack(themeKey: string, lang: keyof typeof TEST_WORDS) {
+  const limits = cardBackLimits(themeKey, CARD_BACK_LIMITS);
+  const words = TEST_WORDS[lang].text.split(' ');
+  return { backTitle: textOfLength(words, limits.title), backMessage: textOfLength(words, limits.message) };
 }

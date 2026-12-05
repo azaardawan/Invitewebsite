@@ -33,7 +33,6 @@ export function InvitationView({
   watermark,
   referral,
   assetEdits,
-  assetVariant = null,
 }: {
   codeRef: string;
   props: ThemeProps;
@@ -46,8 +45,6 @@ export function InvitationView({
   referral?: { code: string; text: string; linkText: string; href: string } | null;
   /** The owner's placement of the design's decorations (Admin → the design → Move decorations). */
   assetEdits?: Edits;
-  /** `long`: the names are longer than half their limit, so the design's long-names placement applies. */
-  assetVariant?: string | null;
 }) {
   const guest = {
     enabled: props.features.includes('rsvp'),
@@ -76,7 +73,7 @@ export function InvitationView({
           {props.features.includes('photos') ? <LiveThemeHost codeRef={codeRef} props={props} /> : <ThemeHost codeRef={codeRef} {...props} />}
         </ThemeErrorBoundary>
       </div>
-      {assetEdits ? <AssetEdits edits={assetEdits} variant={assetVariant} /> : null}
+      {assetEdits ? <AssetEdits edits={assetEdits} lang={props.lang} /> : null}
       {referral && props.mode === 'live' ? <ReferralNote {...referral} dir={props.dir} lang={props.lang} /> : null}
       {/* Texts longer than the design holds at its size are written smaller (src/catalog/text-limits.ts). */}
       <FitLongTexts texts={textsToShrink(codeRef.split('@')[0], customerTexts(props))} root="[data-bahja-theme]" />

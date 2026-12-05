@@ -1,4 +1,4 @@
-import { assetEditsFor, namesAreLong } from '@/server/catalog/asset-edits';
+import { assetEditsFor } from '@/server/catalog/asset-edits';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { and, eq } from 'drizzle-orm';
@@ -48,7 +48,6 @@ export default async function PublicThemeSample({ params, searchParams }: PagePr
     <InvitationView
       codeRef={sample.version.codeRef}
       assetEdits={await assetEditsFor(sample.version.codeRef)}
-      assetVariant={(await namesAreLong(sample.version.codeRef, sample.props.fields)) ? 'long' : null}
       props={sample.props}
       ribbon={msgs.sampleRibbon}
       errorText={{ message: msgs.renderError, retry: msgs.retry }}

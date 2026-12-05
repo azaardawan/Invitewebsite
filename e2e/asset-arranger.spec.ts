@@ -84,9 +84,8 @@ test('the owner opens the invitation in the editor and moves a piece inside it',
   await expect(page.getByRole('status')).toContainText(/Saved|حُفظ/);
 });
 
-// Owner, 2026-12-04: pieces snap to the page's middle (a pink guide shows), texts' letters change size, and long names
-// (more than half the limit) are arranged on their own, over the short names' arrangement.
-test('the owner snaps a text to the middle, changes its letters and arranges long names separately', async ({ page }, info) => {
+// Owner, 2026-12-04: pieces snap to the page's middle (a pink guide shows), and texts' letters change size.
+test('the owner snaps a text to the middle and changes its letters', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop');
   test.setTimeout(180_000);
   await signInAsNewOwner(page);
@@ -120,36 +119,45 @@ test('the owner snaps a text to the middle, changes its letters and arranges lon
   await page.locator('[data-arranger-save]').click();
   await expect(page.getByRole('status')).toContainText(/Saved|حُفظ|تم/);
 
-  // Long names: the short names' placement shows under it; a change here stays with long names.
-  await page.getByRole('link', { name: /Long names|أسماء طويلة/ }).click();
-  await page.waitForURL(/names=long/);
-  const deco = page.locator('[data-asset-arranger] [data-piece-kind="deco"]').first();
-  await expect(deco).toBeVisible({ timeout: 20_000 });
-  const decoKey = (await deco.getAttribute('data-piece'))!;
-  await deco.click({ force: true });
-  await page.keyboard.press('Shift+ArrowDown');
+  // Clean up.
+  await page.getByRole('button', { name: /Reset all|إرجاع الكل/ }).click();
   await page.locator('[data-arranger-save]').click();
   await expect(page.getByRole('status')).toContainText(/Saved|حُفظ|تم/);
-  await page.reload({ waitUntil: 'load' });
-  // The text keeps its bigger letters with long names too (from the short names' arrangement).
-  await page.locator(`[data-asset-arranger] [data-piece="${key}"]`).dispatchEvent('pointerdown', { button: 0, pointerId: 1, clientX: 0, clientY: 0 });
-  await expect(page.locator('[data-arranger-selected]')).toHaveAttribute('data-arranger-selected', key);
-  await expect(page.locator('[data-arranger-letters-value]')).toHaveValue('110');
+});
 
-  // Short names: the decoration is where it was.
-  await page.goto(base, { waitUntil: 'load' });
-  await page.locator(`[data-asset-arranger] [data-piece="${decoKey}"]`).click({ force: true });
-  await expect(page.locator('[data-arranger-selected]')).toHaveAttribute('data-arranger-selected', decoKey);
-  const surface = page.locator('[data-asset-surface="card:front"]').first();
-  await expect(surface.locator('[data-asset-moved]')).toHaveCount(1);
-
-  // Clean up both states.
-  for (const url of [base, `${base}&names=long`]) {
-    await page.goto(url, { waitUntil: 'load' });
-    await page.getByRole('button', { name: /Reset all|إرجاع الكل/ }).click();
-    await page.locator('[data-arranger-save]').click();
+// Owner, 2026-12-05: the editor shows each text's area (the room it takes with every text at its limit, measured in
+// «Longest texts», its first view); a text never grows past it on a customer's card: its letters get smaller.
+test('the owner sees each text’s area, and a longer text stays inside it', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop');
+  test.setTimeout(180_000);
+  await signInAsNewOwner(page);
+  const base = '/admin/preview/en/card/bluebird-garden?side=front&v=8';
+  await page.setViewportSize({ width: 700, height: 900 });
+  await page.goto(`${base}&arrange=1`, { waitUntil: 'load' });
+  await expect(page.locator('[data-asset-arranger] [data-piece^="t:"]').first()).toBeVisible({ timeout: 20_000 });
+  await expect.poll(() => page.locator('[data-text-area]').count()).toBeGreaterThan(0);
+  await expect(page.locator('[data-arranger-area-note]')).toContainText(/Longest texts|أطول النصوص/);
+  // The areas are measured here; saving keeps them.
+  const save = page.locator('[data-arranger-save]');
+  if (await save.isEnabled()) {
+    await save.click();
     await expect(page.getByRole('status')).toContainText(/Saved|حُفظ|تم/);
   }
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/areas-longest.png` });
+
+  // With the sample's own texts the frames still show, and nothing is made smaller.
+  await page.getByRole('link', { name: /Usual texts|النصوص العادية/ }).click();
+  await page.waitForURL(/texts=usual/);
+  await expect.poll(() => page.locator('[data-text-area]').count()).toBeGreaterThan(0);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/areas-usual.png` });
+  await page.goto(base, { waitUntil: 'load' });
+  await expect(page.locator('[data-asset-surface="card:front"] [data-asset-fitted]')).toHaveCount(0);
+
+  // Names far longer (and wider) than the longest sample: their letters get smaller, so they stay in their areas.
+  const long = 'WMWMWMWMWM WMWMWMWMWM WMWMWMWMWM';
+  await page.goto(`${base}&try=${encodeURIComponent(JSON.stringify({ values: { person_1_name: long, person_2_name: long, baby_name: long } }))}`, { waitUntil: 'load' });
+  await expect.poll(() => page.locator('[data-asset-surface="card:front"] [data-asset-fitted]').count(), { timeout: 15_000 }).toBeGreaterThan(0);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/areas-fitted.png` });
 });
 
 // Owner, 2026-12-05: a QR code's caption changes size with «Letters»; the code itself keeps its size.
