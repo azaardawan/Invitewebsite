@@ -8,7 +8,7 @@ test('the owner makes a test order of a design and opens it as the customer sees
   test.skip(info.project.name !== 'desktop');
   test.setTimeout(180_000);
   const out = execFileSync('pnpm', ['-s', 'exec', 'tsx', '--conditions=react-server', '--env-file-if-exists=.env', 'e2e/scripts/make-test-orders.ts'], {
-    env: { ...process.env, DATABASE_URL: E2E_DATABASE_URL, THEMES: 'embroidered-garden', LEVELS: 'none' },
+    env: { ...process.env, DATABASE_URL: E2E_DATABASE_URL, THEMES: 'embroidered-garden', VERSION: '4', LEVELS: 'none' },
   })
     .toString()
     .trim()
