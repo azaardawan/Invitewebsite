@@ -334,6 +334,41 @@ export function upgradeNames(surface: Element, edits: Record<string, AssetEdit>,
   return { edits: out, changed };
 }
 
+/**
+ * The words inside a piece that also holds a picture (a QR code with its caption): the outermost elements with words of
+ * their own. Their letters change size, the picture doesn't (owner, 2026-12-05: "make both QR captions the same").
+ */
+function wordsBeside(el: HTMLElement): HTMLElement[] {
+  if (el instanceof HTMLImageElement || !el.querySelector('img, svg, canvas')) return [];
+  const out: HTMLElement[] = [];
+  for (const d of Array.from(el.querySelectorAll<HTMLElement>('*'))) {
+    if (d instanceof SVGElement || out.some((o) => o.contains(d))) continue;
+    if (Array.from(d.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim())) out.push(d);
+  }
+  return out;
+}
+
+/** Sets a piece's letters' size: on the piece itself (a text), or on its words only (a QR code and its caption). */
+function setLetters(el: HTMLElement, f: number): boolean {
+  const words = wordsBeside(el);
+  const z = f === 1 ? '' : String(f);
+  for (const w of Array.from(el.querySelectorAll<HTMLElement>('[data-asset-letters]'))) if (!words.includes(w)) {
+    w.style.zoom = '';
+    delete w.dataset.assetLetters;
+  }
+  if (words.length || el.querySelector('img, svg, canvas')) {
+    el.style.zoom = '';
+    for (const w of words) {
+      w.style.zoom = z;
+      if (z) w.dataset.assetLetters = '1';
+      else delete w.dataset.assetLetters;
+    }
+    return false;
+  }
+  el.style.zoom = z;
+  return true;
+}
+
 /** Applies (or clears) one piece's change in place. `width`: the surface's width in px. */
 export function applyEdit(el: HTMLElement, edit: AssetEdit | undefined, width: number) {
   if (!edit || isNeutral(edit) || edit.to) {
@@ -341,7 +376,7 @@ export function applyEdit(el: HTMLElement, edit: AssetEdit | undefined, width: n
       el.style.translate = '';
       el.style.scale = '';
       el.style.rotate = '';
-      el.style.zoom = '';
+      setLetters(el, 1);
       delete el.dataset.assetMoved;
     }
     if (edit?.to) {
@@ -357,9 +392,8 @@ export function applyEdit(el: HTMLElement, edit: AssetEdit | undefined, width: n
     el.style.visibility = '';
     delete el.dataset.assetSent;
   }
-  // `zoom` (the letters' size) also enlarges the element's own shift: the shift is divided by it.
-  const f = edit.f ?? 1;
-  el.style.zoom = f === 1 ? '' : String(f);
+  // A zoomed piece's own shift is enlarged by its zoom: divided by it (not when only its words are zoomed).
+  const f = setLetters(el, edit.f ?? 1) ? (edit.f ?? 1) : 1;
   el.style.translate = `${((edit.x * width) / f).toFixed(2)}px ${((edit.y * width) / f).toFixed(2)}px`;
   el.style.scale = String(edit.s);
   el.style.rotate = `${edit.r}deg`;
@@ -415,8 +449,9 @@ function copyLook(from: Element, to: HTMLElement, root: boolean) {
 /** Draws a piece sent to the other side there: a copy at `x`, `y` (shares of that side's width), sized as the original. */
 export function placeCopy(el: HTMLElement, surfaceName: string, key: string, edit: AssetEdit, target: HTMLElement) {
   const width = target.getBoundingClientRect().width || target.offsetWidth;
-  const f = edit.f ?? 1;
   const copy = el.cloneNode(true) as HTMLElement;
+  // A QR code's caption: only its words change size (the copy's own, after its look is copied below).
+  const f = el.querySelector('img, svg, canvas') ? 1 : (edit.f ?? 1);
   copy.removeAttribute('id');
   copy.style.cssText = '';
   copyLook(el, copy, true);
@@ -442,6 +477,7 @@ export function placeCopy(el: HTMLElement, surfaceName: string, key: string, edi
   copy.style.top = `${((edit.y * width) / f).toFixed(2)}px`;
   if (getComputedStyle(target).position === 'static') target.style.position = 'relative';
   target.appendChild(copy);
+  if (f === 1 && (edit.f ?? 1) !== 1) setLetters(copy, edit.f!);
   return copy;
 }
 

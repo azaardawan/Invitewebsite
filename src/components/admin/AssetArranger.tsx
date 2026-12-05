@@ -356,9 +356,10 @@ export function AssetArranger({
   };
 
   const nudge = (f: (x: AssetEdit) => AssetEdit) => selected && change(selected.surface, selected.key, f);
-  // The letters' size: texts and groups of texts only.
+  // The letters' size: texts, groups of texts, and QR codes' captions.
   const selKind = selected ? boxes.find((b) => b.surface === selected.surface && b.key === selected.key)?.kind : undefined;
-  const wordy = Boolean(current) && (selKind === 'text' || selKind === 'block' || Boolean(selected?.key.match(/^[tb]:/)));
+  // A QR code's caption too (its words only; the code keeps its size).
+  const wordy = Boolean(current) && (selKind === 'text' || selKind === 'block' || selKind === 'qr' || Boolean(selected?.key.match(/^([tb]:|qr:)/)));
   const letters = (to: number) => nudge((x) => ({ ...x, f: Math.min(3, Math.max(0.4, Math.round(to * 100) / 100)) }));
   const btn = 'h-9 min-w-9 rounded-md border border-[#d9cfc6] bg-white px-2 text-sm text-[#3b2a22] disabled:opacity-40';
   const mineHere = (s: string) => Object.keys(edits[slot(s)] ?? {});

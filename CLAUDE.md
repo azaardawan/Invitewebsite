@@ -127,7 +127,8 @@ product spec's §74 business rules override assumptions.
   alone keeps the other side off the page). Surfaces are marked `data-asset-surface`; a new design needs nothing for it.
   A design that doesn't print the guests' photo QR gets the platform's on the back (`ExtraQr`).
 - Editor extras (owner, 2026-12-04): pieces snap to the side's edges and middle and to other pieces (pink guide; Alt =
-  free); a text's letters change size (`AssetEdit.f`, applied with CSS `zoom`: same width, rewrapped; shifts divided by it).
+  free); a text's letters change size (`AssetEdit.f`, applied with CSS `zoom`: same width, rewrapped; shifts divided by it;
+  on a QR code only its caption's words). The platform's second QR is as big as the design's own, its caption on one line.
   Long names (any of `NAME_KEYS` longer than half its limit, `namesAreLong`) use a layer over the short names'
   arrangement (`~long`, `~photos-long`; saved as the difference, `longLayer`); the editor's «Long names» state fills
   the names to their limit. Every page that draws an invitation or card passes the state (`assetVariant`, `variantOf`).

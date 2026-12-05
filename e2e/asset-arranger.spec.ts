@@ -151,3 +151,24 @@ test('the owner snaps a text to the middle, changes its letters and arranges lon
     await expect(page.getByRole('status')).toContainText(/Saved|حُفظ|تم/);
   }
 });
+
+// Owner, 2026-12-05: a QR code's caption changes size with «Letters»; the code itself keeps its size.
+test('the owner changes the size of a QR code’s words only', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop');
+  test.setTimeout(120_000);
+  await signInAsNewOwner(page);
+  await page.setViewportSize({ width: 1000, height: 1300 });
+  await page.goto('/admin/preview/en/card/blush-floral?side=back&photos=1&arrange=1', { waitUntil: 'load' });
+  const qr = page.locator('[data-asset-arranger] [data-piece="qr:1"]');
+  await expect(qr).toBeVisible({ timeout: 20_000 });
+  const img = page.locator('[data-bahja-extra-qr]:not([hidden]) img');
+  const before = (await img.boundingBox())!;
+  await qr.dispatchEvent('pointerdown', { button: 0, pointerId: 1, clientX: 0, clientY: 0 });
+  await expect(page.locator('[data-arranger-letters-up]')).toBeEnabled();
+  await page.locator('[data-arranger-letters-up]').click();
+  await page.locator('[data-arranger-letters-up]').click();
+  await expect(page.locator('[data-bahja-extra-qr]:not([hidden]) figcaption')).toHaveCSS('zoom', '1.1');
+  const after = (await img.boundingBox())!;
+  expect(Math.abs(after.width - before.width)).toBeLessThan(0.5);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/qr-letters.png` });
+});
