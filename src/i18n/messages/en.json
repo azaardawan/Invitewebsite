@@ -1402,12 +1402,15 @@
       "useHint": "The page works as usual now: open the invitation, scroll, tap. Then press «Back to moving pieces» to move what you see.",
       "ownTitle": "Move pieces on this invitation only",
       "ownSaved": "Saved — on this invitation and its cards only.",
-      "namesShort": "Short names",
-      "namesLong": "Long names (more than half the limit)",
       "letters": "Letters",
       "lettersSmaller": "Smaller letters",
       "lettersBigger": "Bigger letters",
-      "snapHint": "Pieces snap to the page’s middle and edges and to other pieces (pink line); hold Alt to move freely."
+      "snapHint": "Pieces snap to the page’s middle and edges and to other pieces (pink line); hold Alt to move freely.",
+      "textsLongest": "Longest texts (every text at its limit)",
+      "textsUsual": "Usual texts",
+      "areaLegend": "Amber frame: the most room each text takes when the customer writes up to the limit. A text never grows past its frame; if it would, its letters get smaller.",
+      "areaMeasure": "Frames are measured in «Longest texts»: arrange there and press Save to keep them.",
+      "areaMissing": "Open «Longest texts» and Save to see every text’s frame."
     }
   },
   "invitation": {

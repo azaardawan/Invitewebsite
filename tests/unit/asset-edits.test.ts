@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { artworkName, editsFor, isNeutral, layerEdits, longLayer, otherSide, ownChanges, parseAssetEdits, styleName, surfaceVariant, variantOf } from '@/lib/asset-edits';
+import { areaFor, areaLang, areaLimit, artworkName, editsFor, isNeutral, layerEdits, otherSide, ownChanges, parseAssetEdits, styleName, type Area } from '@/lib/asset-edits';
 
 describe('decoration placement (owner, 2026-12-02)', () => {
   it('names a piece by its artwork file, without the build hash', () => {
@@ -107,10 +107,7 @@ describe('one invitation’s own placement', () => {
   });
 });
 
-describe('letters’ size and long names (owner, 2026-12-04)', () => {
-  const A = { x: 0.1, y: 0, s: 1, r: 0 };
-  const B = { x: 0, y: 0.2, s: 1, r: 0, f: 0.8 };
-
+describe('letters’ size (owner, 2026-12-04)', () => {
   it('keeps a text’s letters’ size, clamped, and drops it at 1', () => {
     expect(parseAssetEdits({ invitation: { 't:names#0': { x: 0, y: 0, s: 1, r: 0, f: 1.25 } } }).invitation).toEqual({ 't:names#0': { x: 0, y: 0, s: 1, r: 0, f: 1.25 } });
     expect(parseAssetEdits({ invitation: { 't:names#0': { x: 0, y: 0, s: 1, r: 0, f: 9 } } }).invitation!['t:names#0']!.f).toBe(3);
@@ -118,37 +115,45 @@ describe('letters’ size and long names (owner, 2026-12-04)', () => {
     expect(isNeutral({ x: 0, y: 0, s: 1, r: 0, f: 0.9 })).toBe(false);
   });
 
-  it('names its states', () => {
-    expect(variantOf({})).toBeNull();
-    expect(variantOf({ photos: true })).toBe('photos');
-    expect(variantOf({ long: true })).toBe('long');
-    expect(variantOf({ photos: true, long: true })).toBe('photos-long');
-    expect(surfaceVariant('invitation', 'photos-long')).toBe('long');
-    expect(surfaceVariant('invitation', 'photos')).toBeNull();
-    expect(surfaceVariant('card:back', 'photos-long')).toBe('photos-long');
+  it('no longer reads the long-names arrangements', () => {
+    expect(parseAssetEdits({ 'card:back~long': { 'deco-a#0': { x: 0.1, y: 0, s: 1, r: 0 } } })).toEqual({});
+  });
+});
+
+describe('texts’ areas (owner, 2026-12-05)', () => {
+  const area: Area = [0.5, 0.3, 0.6, 0.1, 1];
+
+  it('keeps a text’s areas by language, even where the text isn’t moved', () => {
+    const raw = { invitation: { 't:names#0': { x: 0, y: 0, s: 1, r: 0, a: { en: area, ar: [0.5, 0.3, 0.5, 0.12, 1], 'en-GB': area, xx: [1, 2] } } } };
+    expect(parseAssetEdits(raw).invitation!['t:names#0']!.a).toEqual({ en: area, ar: [0.5, 0.3, 0.5, 0.12, 1] });
+    // A broken area is dropped, and with it the unmoved piece.
+    expect(parseAssetEdits({ invitation: { 't:names#0': { x: 0, y: 0, s: 1, r: 0, a: { en: [0.5, 0.3, 0, 0.1, 1] } } } })).toEqual({});
+    // An area is not a move.
+    expect(isNeutral({ x: 0, y: 0, s: 1, r: 0, a: { en: area } })).toBe(true);
   });
 
-  it('lays the long-names arrangement over the short one', () => {
-    const all = { 'card:back': { a: A, b: B }, 'card:back~long': { b: { x: 0, y: 0, s: 1, r: 0 }, c: A }, 'card:back~photos': { a: B } };
-    expect(editsFor(all, 'card:back', 'long')).toEqual({ a: A, b: { x: 0, y: 0, s: 1, r: 0 }, c: A });
-    // The two-QR card with long names: its own two-QR placement, with the one-QR card's long names over it.
-    expect(editsFor(all, 'card:back', 'photos-long')).toEqual({ a: B, b: { x: 0, y: 0, s: 1, r: 0 }, c: A });
-    expect(editsFor(all, 'card:back', null)).toEqual({ a: A, b: B });
-    // A long-names layer keeps "back where the design draws it".
-    expect(parseAssetEdits({ 'card:back~long': { 'deco-a#0': { x: 0, y: 0, s: 1, r: 0 } } })).toEqual({ 'card:back~long': { 'deco-a#0': { x: 0, y: 0, s: 1, r: 0 } } });
+  it('finds the page’s language’s area, else any', () => {
+    const e = { x: 0, y: 0, s: 1, r: 0, a: { en: area, ar: [0, 0, 0.2, 0.2, 1] as Area } };
+    expect(areaFor(e, 'ar')).toEqual([0, 0, 0.2, 0.2, 1]);
+    expect(areaFor(e, 'ckb')).toEqual(area);
+    expect(areaFor({ x: 0, y: 0, s: 1, r: 0 }, 'en')).toBeUndefined();
+    expect(areaLang('ar-IQ')).toBe('ar');
+    expect(areaLang('kmr-Arab-IQ')).toBe('bdn');
+    expect(areaLang('')).toBeNull();
   });
 
-  it('saves only what long names change', () => {
-    const all = { invitation: { a: A, b: B } };
-    // The editor shows a and b as for short names; the owner moved c and put b back where the design draws it.
-    expect(longLayer(all, 'invitation~long', { a: A, c: B })).toEqual({ c: B, b: { x: 0, y: 0, s: 1, r: 0 } });
-    expect(longLayer(all, 'invitation~long', { a: A, b: B })).toEqual({});
+  it('grows or shrinks the room with letters changed after measuring', () => {
+    expect(areaLimit(area, { x: 0, y: 0, s: 1, r: 0 })).toEqual({ w: 0.6, h: 0.1 });
+    const l = areaLimit(area, { x: 0, y: 0, s: 1.5, r: 0, f: 1.2 });
+    expect(l.w).toBeCloseTo(0.72);
+    expect(l.h).toBeCloseTo(0.12);
   });
 
-  it('keeps one invitation’s long-names layer a layer', () => {
-    const design = { invitation: { a: A }, 'invitation~long': { a: B } };
-    const out = layerEdits(design, { 'invitation~long': { c: A } });
-    expect(out['invitation~long']).toEqual({ a: B, c: A });
-    expect(editsFor(out, 'invitation', 'long')).toEqual({ a: B, c: A });
+  it('gives one invitation’s moved texts their design’s areas', () => {
+    const design = { invitation: { 't:names#0': { x: 0, y: 0, s: 1, r: 0, a: { en: area } } } };
+    const out = layerEdits(design, { invitation: { 't:names#0': { x: 0.1, y: 0, s: 1, r: 0 } } });
+    expect(out.invitation!['t:names#0']).toEqual({ x: 0.1, y: 0, s: 1, r: 0, a: { en: area } });
+    // Areas aren't a change of the invitation's own.
+    expect(ownChanges(design, 'invitation', { 't:names#0': { x: 0, y: 0, s: 1, r: 0 } })).toEqual({});
   });
 });

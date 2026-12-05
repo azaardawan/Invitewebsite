@@ -25,34 +25,25 @@
  * `f`: the size of a text's letters (owner, 2026-12-04), as a share of the design's; the text keeps its width and wraps
  * again (CSS `zoom`), where `s` scales the whole piece like a picture. Absent = 1.
  */
-export type AssetEdit = { x: number; y: number; s: number; r: number; f?: number; to?: string };
-/** By surface (with `~photos`, `~long`, `~photos-long` for the other states), then by piece. */
+export type AssetEdit = { x: number; y: number; s: number; r: number; f?: number; to?: string; a?: Record<string, Area> };
+/** By surface (with `~photos` for the card with two QR codes), then by piece. */
 export type AssetEdits = Record<string, Record<string, AssetEdit>>;
+
+/**
+ * A text's area (owner, 2026-12-05: "however much the customer writes, the result stays in my control"): the room it
+ * takes with every text at its longest, as the editor's «Longest texts» view measured it, by language. `[cx, cy, w, h,
+ * f]`: its centre where the design draws it (without the owner's shift) and its size before the owner's scale `s`, as
+ * shares of the surface's width, with its letters at `f`. A text is never drawn larger than its area: its letters get
+ * smaller instead (`fitInto`).
+ */
+export type Area = [number, number, number, number, number];
 
 /** The card's other state: the customer bought guest photo sharing (a second QR code). */
 export const PHOTOS_VARIANT = 'photos';
-/**
- * Long names (owner, 2026-12-04): a name longer than half its limit on the design. Arranged as a layer over the short
- * names' arrangement (`~long`, and `~photos-long` on the two-QR card): a piece it doesn't change stays as for short names.
- */
-export const LONG_VARIANT = 'long';
-export const VARIANTS = ['photos', 'long', 'photos-long'] as const;
-
-/** The state's name: `photos`, `long`, `photos-long`, or null (one QR code, short names). */
-export function variantOf(state: { photos?: boolean; long?: boolean }): string | null {
-  return state.photos && state.long ? 'photos-long' : state.photos ? 'photos' : state.long ? 'long' : null;
-}
-
-/** A surface's state on the invitation (which has no second QR code): only its names' length. */
-export function surfaceVariant(surface: string, variant: string | null | undefined): string | null {
-  if (!variant) return null;
-  return surface === 'invitation' ? (variant.includes('long') ? 'long' : null) : variant;
-}
-
-const isLong = (surface: string) => /~(?:photos-)?long$/.test(surface);
 
 const LIMIT = { x: 1, y: 3, s: [0.2, 4], r: 180, f: [0.4, 3] } as const;
-const SURFACE = /^[a-z0-9:-]{1,60}(?:~(?:photos|long|photos-long))?$/;
+const SURFACE = /^[a-z0-9:-]{1,60}(?:~photos)?$/;
+const LANG = /^[a-z]{2,3}$/;
 // `~xxxx`: the place on the invitation a piece is in (see `findPieces`).
 const KEY = /^(?:[\w.-]{1,80}(?:~[a-z0-9]{1,8})?#\d{1,3}|[tb]:[\w.>-]{1,80}(?:~[a-z0-9]{1,8})?#\d{1,3}|qr:[01])$/;
 
@@ -89,27 +80,50 @@ export function parseAssetEdits(raw: unknown, { keepNeutral = false }: { keepNeu
         ...(Math.abs(f - 1) >= 1e-3 ? { f } : {}),
         ...(to ? { to } : {}),
       };
-      // In a long-names layer "where the design draws it" undoes the short names' placement: kept.
-      if (isNeutral(edit) && !keepNeutral && !isLong(surface)) continue;
+      const a = parseAreas(v.a);
+      if (a) edit.a = a;
+      // A text's area is kept where the text itself isn't moved.
+      if (isNeutral(edit) && !keepNeutral && !a) continue;
       (out[surface] ??= {})[key] = edit;
     }
   }
   return out;
 }
 
+/** Stored areas → clean ones (by language; each a centre, a size and the letters' size it was measured at). */
+function parseAreas(raw: unknown): Record<string, Area> | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const out: Record<string, Area> = {};
+  for (const [lang, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!LANG.test(lang) || !Array.isArray(v) || v.length !== 5 || !v.every((n) => typeof n === 'number' && Number.isFinite(n))) continue;
+    const [cx, cy, w, h, f] = v as number[];
+    if (w! <= 0 || h! <= 0) continue;
+    out[lang] = [num(cx, -1, 2, 0), num(cy, -1, 6, 0), num(w, 0.001, 3, 1), num(h, 0.001, 10, 1), num(f, LIMIT.f[0], LIMIT.f[1], 1)];
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** Placement only: a piece where the design draws it (its area, if any, is not a move). */
 export const isNeutral = (e: AssetEdit) =>
   !e.to && Math.abs(e.x) < 1e-4 && Math.abs(e.y) < 1e-4 && Math.abs(e.s - 1) < 1e-3 && Math.abs(e.r) < 0.05 && Math.abs((e.f ?? 1) - 1) < 1e-3;
 
-/**
- * A surface's edits in a state: on a card with two QR codes its two-QR arrangement when one was made (else the one-QR
- * one); with long names, the long-names layer over that (the two-QR card's own, else the one-QR card's).
- */
+/** A surface's edits for this card: its two-QR arrangement when the card has two QR codes and one was made. */
 export function editsFor(all: AssetEdits, surface: string, variant: string | null | undefined): Record<string, AssetEdit> | undefined {
-  const photos = Boolean(variant?.includes('photos'));
-  const short = (photos ? all[`${surface}~photos`] : undefined) ?? all[surface];
-  if (!variant?.includes('long')) return short;
-  const long = (photos ? all[`${surface}~photos-long`] : undefined) ?? all[`${surface}~long`];
-  return long ? { ...(short ?? {}), ...long } : short;
+  if (variant && all[`${surface}~${variant}`]) return all[`${surface}~${variant}`];
+  return all[surface];
+}
+
+/** A text's area in a language: that language's, else any measured (the owner arranged in another language). */
+export function areaFor(edit: AssetEdit | undefined, lang: string | null | undefined): Area | undefined {
+  if (!edit?.a) return undefined;
+  return (lang ? edit.a[lang] : undefined) ?? Object.values(edit.a)[0];
+}
+
+/** The page's language as the areas are kept (`ar-IQ` → `ar`, Badini's `kmr-…` → `bdn`). */
+export function areaLang(lang: string | null | undefined): string | null {
+  const l = (lang ?? '').toLowerCase();
+  if (!l) return null;
+  return l.startsWith('kmr') ? 'bdn' : l.split('-')[0]!;
 }
 
 /**
@@ -121,9 +135,10 @@ export function layerEdits(design: AssetEdits, own: AssetEdits): AssetEdits {
   const out: AssetEdits = { ...design };
   for (const [surface, pieces] of Object.entries(own)) {
     const [base, variant] = surface.split('~');
-    // A long-names layer stays a layer (over this invitation's own short-names placement, when it has one).
-    const under = variant?.includes('long') ? (design[surface] ?? (variant === 'photos-long' ? design[`${base}~long`] : undefined)) : editsFor(design, base!, variant);
-    out[surface] = { ...(under ?? {}), ...pieces };
+    const under = editsFor(design, base!, variant) ?? {};
+    // The design's text areas stay with the pieces this invitation moved.
+    const mine = Object.fromEntries(Object.entries(pieces).map(([k, e]) => [k, e.a || !under[k]?.a ? e : { ...e, a: under[k]!.a }]));
+    out[surface] = { ...under, ...mine };
   }
   return out;
 }
@@ -144,16 +159,6 @@ export function ownChanges(design: AssetEdits, surface: string, edits: Record<st
   // A piece the design moved that the editor no longer lists as moved: put back for this invitation.
   for (const key of Object.keys(theirs)) if (!edits[key] && !isNeutral(theirs[key]!)) out[key] = NEUTRAL;
   return out;
-}
-
-/**
- * A long-names arrangement as saved: only what differs from the short names' arrangement under it (`edits` is the whole
- * state as the editor shows it). A piece put back where the design draws it, though short names move it, stays (neutral).
- */
-export function longLayer(all: AssetEdits, surface: string, edits: Record<string, AssetEdit>): Record<string, AssetEdit> {
-  const [base, variant] = surface.split('~');
-  const under = editsFor(all, base!, variant === 'photos-long' ? 'photos' : null) ?? {};
-  return ownChanges({ [base!]: under }, base!, edits);
 }
 
 /** The artwork's name from its address: `/_next/static/media/deco-c.8f2a1b3c.webp` → `deco-c`. */
@@ -334,14 +339,55 @@ export function upgradeNames(surface: Element, edits: Record<string, AssetEdit>,
   return { edits: out, changed };
 }
 
+/**
+ * The words inside a piece that also holds a picture (a QR code with its caption): the outermost elements with words of
+ * their own. Their letters change size, the picture doesn't (owner, 2026-12-05: "make both QR captions the same").
+ */
+function wordsBeside(el: HTMLElement): HTMLElement[] {
+  if (el instanceof HTMLImageElement || !el.querySelector('img, svg, canvas')) return [];
+  const out: HTMLElement[] = [];
+  for (const d of Array.from(el.querySelectorAll<HTMLElement>('*'))) {
+    if (d instanceof SVGElement || out.some((o) => o.contains(d))) continue;
+    if (Array.from(d.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim())) out.push(d);
+  }
+  return out;
+}
+
+/** Sets a piece's letters' size: on the piece itself (a text), or on its words only (a QR code and its caption). */
+function setLetters(el: HTMLElement, f: number): boolean {
+  const words = wordsBeside(el);
+  const z = f === 1 ? '' : String(f);
+  for (const w of Array.from(el.querySelectorAll<HTMLElement>('[data-asset-letters]'))) if (!words.includes(w)) {
+    w.style.zoom = '';
+    delete w.dataset.assetLetters;
+  }
+  if (words.length || el.querySelector('img, svg, canvas')) {
+    el.style.zoom = '';
+    for (const w of words) {
+      w.style.zoom = z;
+      if (z) w.dataset.assetLetters = '1';
+      else delete w.dataset.assetLetters;
+    }
+    return false;
+  }
+  el.style.zoom = z;
+  return true;
+}
+
 /** Applies (or clears) one piece's change in place. `width`: the surface's width in px. */
 export function applyEdit(el: HTMLElement, edit: AssetEdit | undefined, width: number) {
+  // Letters made smaller to stay in their area last time: measured again from the owner's own size.
+  if (el.dataset.assetFitted) {
+    el.style.zoom = '';
+    if (!el.dataset.assetMoved) el.style.translate = '';
+    delete el.dataset.assetFitted;
+  }
   if (!edit || isNeutral(edit) || edit.to) {
     if (el.dataset.assetMoved) {
       el.style.translate = '';
       el.style.scale = '';
       el.style.rotate = '';
-      el.style.zoom = '';
+      setLetters(el, 1);
       delete el.dataset.assetMoved;
     }
     if (edit?.to) {
@@ -357,9 +403,8 @@ export function applyEdit(el: HTMLElement, edit: AssetEdit | undefined, width: n
     el.style.visibility = '';
     delete el.dataset.assetSent;
   }
-  // `zoom` (the letters' size) also enlarges the element's own shift: the shift is divided by it.
-  const f = edit.f ?? 1;
-  el.style.zoom = f === 1 ? '' : String(f);
+  // A zoomed piece's own shift is enlarged by its zoom: divided by it (not when only its words are zoomed).
+  const f = setLetters(el, edit.f ?? 1) ? (edit.f ?? 1) : 1;
   el.style.translate = `${((edit.x * width) / f).toFixed(2)}px ${((edit.y * width) / f).toFixed(2)}px`;
   el.style.scale = String(edit.s);
   el.style.rotate = `${edit.r}deg`;
@@ -415,8 +460,9 @@ function copyLook(from: Element, to: HTMLElement, root: boolean) {
 /** Draws a piece sent to the other side there: a copy at `x`, `y` (shares of that side's width), sized as the original. */
 export function placeCopy(el: HTMLElement, surfaceName: string, key: string, edit: AssetEdit, target: HTMLElement) {
   const width = target.getBoundingClientRect().width || target.offsetWidth;
-  const f = edit.f ?? 1;
   const copy = el.cloneNode(true) as HTMLElement;
+  // A QR code's caption: only its words change size (the copy's own, after its look is copied below).
+  const f = el.querySelector('img, svg, canvas') ? 1 : (edit.f ?? 1);
   copy.removeAttribute('id');
   copy.style.cssText = '';
   copyLook(el, copy, true);
@@ -442,11 +488,75 @@ export function placeCopy(el: HTMLElement, surfaceName: string, key: string, edi
   copy.style.top = `${((edit.y * width) / f).toFixed(2)}px`;
   if (getComputedStyle(target).position === 'static') target.style.position = 'relative';
   target.appendChild(copy);
+  if (f === 1 && (edit.f ?? 1) !== 1) setLetters(copy, edit.f!);
   return copy;
 }
 
-/** Context for placing pieces: the card's QR fingerprints and its state (two QR codes). */
-export type PlaceContext = { qr?: readonly (string | null)[]; variant?: string | null };
+/**
+ * A piece's area as drawn now (`Area`): its centre without the owner's shift, its size before the owner's scale (both
+ * as shares of the surface's width), its letters' size. Layout sizes, so the design's own animations don't count.
+ */
+export function measureArea(el: HTMLElement, surface: HTMLElement, edit: AssetEdit | undefined): Area | null {
+  const sw = surface.offsetWidth;
+  const sr = surface.getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  if (!sw || !sr.width || r.width < 1 || r.height < 1) return null;
+  const { w, h } = layoutSize(el, surface);
+  const cx = (r.left + r.width / 2 - sr.left) / sr.width - (edit?.x ?? 0);
+  const cy = (r.top + r.height / 2 - sr.top) / sr.width - (edit?.y ?? 0);
+  const k = (n: number) => Math.round(n * 10000) / 10000;
+  return [k(cx), k(cy), k(w), k(h), edit?.f ?? 1];
+}
+
+type Zoomed = HTMLElement & { currentCSSZoom?: number };
+
+/** An element's layout size (with its letters' zoom, not its transforms) as shares of the surface's width. */
+function layoutSize(el: HTMLElement, surface: HTMLElement) {
+  const z = ((el as Zoomed).currentCSSZoom ?? 1) / ((surface as Zoomed).currentCSSZoom ?? 1);
+  const sw = surface.offsetWidth || 1;
+  return { w: (Math.max(el.offsetWidth, el.scrollWidth) * z) / sw, h: (Math.max(el.offsetHeight, el.scrollHeight) * z) / sw };
+}
+
+/**
+ * The most room a text may take with the owner's letters' size: its area, grown or shrunk with the letters when the
+ * owner changed them after measuring (shares of the surface's width, before the owner's scale).
+ */
+export function areaLimit(area: Area, edit: AssetEdit | undefined) {
+  const k = (edit?.f ?? 1) / area[4];
+  return { w: area[2] * k, h: area[3] * k };
+}
+
+/**
+ * Keeps a text inside its area: when it is drawn larger (a longer text, wider letters than the longest sample), its
+ * letters get smaller until it fits. A size it can't change that way (a block as wide as its column) is left alone.
+ */
+export function fitInto(el: HTMLElement, surface: HTMLElement, edit: AssetEdit, area: Area, width: number) {
+  const max = areaLimit(area, edit);
+  const dims = new Set<'w' | 'h'>(['w', 'h']);
+  const f0 = edit.f ?? 1;
+  let f = f0;
+  let now = layoutSize(el, surface);
+  for (let i = 0; i < 10; i++) {
+    const over = [...dims].filter((d) => now[d] > max[d] * 1.01);
+    if (!over.length) break;
+    const next = Math.max(0.2, f * Math.min(...over.map((d) => max[d] / now[d])) * 0.98);
+    if (next >= f) break;
+    f = next;
+    el.style.zoom = String(f);
+    if (el.dataset.assetMoved) el.style.translate = `${((edit.x * width) / f).toFixed(2)}px ${((edit.y * width) / f).toFixed(2)}px`;
+    el.dataset.assetFitted = '1';
+    const was = now;
+    now = layoutSize(el, surface);
+    for (const d of over) if (now[d] > was[d] * 0.995) dims.delete(d);
+  }
+  return f;
+}
+
+/**
+ * Context for placing pieces: the card's QR fingerprints, its state (two QR codes), the page's language (which text
+ * areas), and `fit: false` where texts may outgrow their areas (the editor's «Longest texts» view, which measures them).
+ */
+export type PlaceContext = { qr?: readonly (string | null)[]; variant?: string | null; lang?: string | null; fit?: boolean };
 
 /**
  * Applies every surface's changes on the page: pieces moved in place, and pieces sent to the other side drawn there
@@ -461,7 +571,8 @@ export function applyAll(edits: AssetEdits, ctx: PlaceContext, root: ParentNode 
   const copies: HTMLElement[] = [];
   for (const surface of surfaces) {
     const name = surface.dataset.assetSurface!;
-    const mine = editsFor(edits, name, surfaceVariant(name, ctx.variant)) ?? {};
+    const mine = editsFor(edits, name, ctx.variant) ?? {};
+    const lang = areaLang(ctx.lang ?? surface.closest('[lang]')?.getAttribute('lang'));
     const width = surface.getBoundingClientRect().width || surface.offsetWidth;
     const pieces = findPieces(surface, ctx.qr);
     const touched = new Set<HTMLElement>();
@@ -470,6 +581,9 @@ export function applyAll(edits: AssetEdits, ctx: PlaceContext, root: ParentNode 
       if (!el) continue;
       touched.add(el);
       applyEdit(el, edit, width);
+      // A text stays inside its area (its letters smaller when it would outgrow it).
+      const area = ctx.fit === false || edit.to ? undefined : areaFor(edit, lang);
+      if (area && pieces.find((p) => p.el === el)?.kind === 'text') fitInto(el, surface, edit, area, width);
       if (edit.to) {
         const target = byName.get(edit.to);
         // Drawn only on the visible side (the off-page copy is just where it comes from).
@@ -477,7 +591,7 @@ export function applyAll(edits: AssetEdits, ctx: PlaceContext, root: ParentNode 
       }
     }
     // Pieces no longer changed go back to where the design put them.
-    for (const el of Array.from(surface.querySelectorAll<HTMLElement>('[data-asset-moved], [data-asset-sent]'))) if (!touched.has(el)) applyEdit(el, undefined, width);
+    for (const el of Array.from(surface.querySelectorAll<HTMLElement>('[data-asset-moved], [data-asset-sent], [data-asset-fitted]'))) if (!touched.has(el)) applyEdit(el, undefined, width);
   }
   return copies;
 }

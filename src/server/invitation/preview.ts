@@ -11,6 +11,8 @@ import { buildThemeProps, sampleValues } from './theme-props';
 import { occasionKey } from './load';
 import { themeOccasions } from '@/server/catalog/occasions';
 import { themeNumber } from '@/theme-registry';
+import { fieldDefs } from '@/server/orders/common';
+import { testValues } from '@/server/orders/test-values';
 
 export type SampleRequest = {
   themeKey: string;
@@ -33,6 +35,8 @@ export type SampleRequest = {
   /** The live preview (and admin checks): the event a wedding or engagement is held as (occasion-wording.ts). */
   eventKind?: string | null;
   eventName?: string | null;
+  /** The design editor's «Longest texts» view (owner, 2026-12-05): every text at the most the design takes. */
+  longest?: boolean;
 };
 
 /**
@@ -87,6 +91,7 @@ export async function resolveSample(db: DbOrTx, req: SampleRequest) {
     features,
     values: {
       ...sampleValues(req.locale, req.names ?? 'short', { babyGender: group?.key === 'girl' ? 'girl' : 'boy', seed: themeNumber(theme.key), kurdishNames: req.kurdishNames }),
+      ...(req.longest ? testValues('max', req.locale, fieldKeys, await fieldDefs(db, fieldKeys, version.id), { seed: themeNumber(theme.key) ?? 0, girl: group?.key === 'girl' }) : {}),
       ...req.values,
     },
     musicSrc: music ? publicMediaUrl(music.key) : null,

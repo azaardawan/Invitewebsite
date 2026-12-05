@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { applyAll, blockAround, editsFor, findPieces, isNeutral, otherSide, resolvePiece, surfaceVariant, upgradeNames, type AssetEdit, type AssetEdits, type Piece } from '@/lib/asset-edits';
+import { applyAll, areaFor, areaLang, areaLimit, blockAround, findPieces, isNeutral, measureArea, otherSide, resolvePiece, upgradeNames, type Area, type AssetEdit, type AssetEdits, type Piece } from '@/lib/asset-edits';
 
 export type ArrangerLabels = {
   title: string;
@@ -32,13 +32,19 @@ export type ArrangerLabels = {
   use: string;
   arrange: string;
   useHint: string;
-  namesShort: string;
-  namesLong: string;
   letters: string;
   lettersSmaller: string;
   lettersBigger: string;
   snapHint: string;
+  textsLongest: string;
+  textsUsual: string;
+  areaLegend: string;
+  areaMeasure: string;
+  areaMissing: string;
 };
+
+/** A text's area drawn over the page (screen px, its centre, size and turn). */
+type Frame = { id: string; cx: number; cy: number; width: number; height: number; r: number };
 
 type Guide = { x: number | null; y: number | null; area: { left: number; top: number; width: number; height: number } };
 /** How close (screen px) an edge or centre must come to a line to snap onto it. */
@@ -69,34 +75,36 @@ export function AssetArranger({
   qr = [],
   variant = null,
   states = [],
+  lang = null,
+  texts = null,
 }: {
   initial: AssetEdits;
   save: (surface: string, edits: Record<string, AssetEdit>) => Promise<boolean>;
   labels: ArrangerLabels;
   /** The card's QR fingerprints (`qrPrint`), to find its QR codes. */
   qr?: (string | null)[];
-  /** The state arranged: `photos` (the card with two QR codes), `long` (long names), `photos-long`. */
+  /** `photos`: arranging the card with two QR codes. */
   variant?: string | null;
-  /** Links between the states (one QR code / two; short names / long), in groups. */
+  /** Links between the views (the texts: longest / usual; one QR code / two), in groups. */
   states?: { label: string; href: string; active: boolean }[][];
+  /** The page's language: texts' areas are kept per language. */
+  lang?: string | null;
+  /**
+   * The texts shown (owner, 2026-12-05): `longest` (every text at its limit) measures each text's area, saved with the
+   * placement; `usual` shows the areas measured and keeps each text inside its own, as customers' pages do.
+   */
+  texts?: 'longest' | 'usual' | null;
 }) {
-  // Where a surface's edits are kept in this state (the invitation has no second QR code, only short or long names).
-  const slot = useCallback((surface: string) => {
-    const v = surfaceVariant(surface, variant);
-    return v ? `${surface}~${v}` : surface;
-  }, [variant]);
-  // A long-names state shows the short names' placement under it, and keeps "back where the design draws it" as a change.
-  const keepsNeutral = (at: string) => at.endsWith('long');
+  // Where a surface's edits are kept in this state: the two-QR card starts as a copy of the one-QR arrangement.
+  const slot = useCallback((surface: string) => (variant && surface !== 'invitation' ? `${surface}~${variant}` : surface), [variant]);
+  const areaKey = areaLang(lang);
   const [edits, setEdits] = useState<AssetEdits>(() => {
     if (!variant) return initial;
-    // Each surface in this state starts as it shows now: the two-QR card as the one-QR one, long names over short ones.
     const out: AssetEdits = { ...initial };
-    for (const base of new Set(Object.keys(initial).map((k) => k.split('~')[0]!))) {
-      const v = surfaceVariant(base, variant);
-      if (v) out[`${base}~${v}`] = { ...(editsFor(initial, base, v) ?? {}) };
-    }
+    for (const s of Object.keys(initial)) if (!s.includes('~') && s !== 'invitation' && !out[`${s}~${variant}`]) out[`${s}~${variant}`] = { ...initial[s] };
     return out;
   });
+  const [frames, setFrames] = useState<Frame[]>([]);
   const [guide, setGuide] = useState<Guide | null>(null);
   const [dirty, setDirty] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState<{ surface: string; key: string } | null>(null);
@@ -135,9 +143,12 @@ export function AssetArranger({
         setDirty((d) => new Set(d).add('invitation'));
       }
     }
-    // The applier reads `surface~variant` itself; give it this state's view of every surface.
-    applyAll(all, { qr: qrKey.split('|').map((x) => x || null), variant });
+    // The applier reads `surface~variant` itself. In «Longest texts» the texts take the room they need (measured here).
+    applyAll(all, { qr: qrKey.split('|').map((x) => x || null), variant, lang: areaKey, fit: texts !== 'longest' });
     const next: Box[] = [];
+    const nextFrames: Frame[] = [];
+    // Areas measured now that differ from those kept (`longest` only), by slot.
+    const measured: Record<string, Record<string, Area>> = {};
     const sel = selectedRef.current;
     for (const surface of Array.from(document.querySelectorAll<HTMLElement>('[data-asset-surface]'))) {
       if (surface.closest('[data-asset-offpage]')) continue;
@@ -150,7 +161,30 @@ export function AssetArranger({
         if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.top > window.innerHeight) return;
         next.push({ surface: name, key, kind, left: r.left, top: r.top, width: r.width, height: r.height });
       };
+      const sr = surface.getBoundingClientRect();
       for (const p of pieces) {
+        const e = mine[p.key];
+        if (texts && p.kind === 'text' && !e?.to) {
+          let area = areaFor(e, areaKey);
+          if (texts === 'longest' && areaKey) {
+            const now = measureArea(p.el, surface, e);
+            const kept = e?.a?.[areaKey];
+            if (now && (!kept || now.some((n, i) => Math.abs(n - kept[i]!) > (i === 4 ? 1e-3 : 0.002)))) (measured[slot(name)] ??= {})[p.key] = now;
+            area = now ?? area;
+          }
+          if (area) {
+            const lim = areaLimit(area, e);
+            const s = e?.s ?? 1;
+            nextFrames.push({
+              id: `${name}|${p.key}`,
+              cx: sr.left + (area[0] + (e?.x ?? 0)) * sr.width,
+              cy: sr.top + (area[1] + (e?.y ?? 0)) * sr.width,
+              width: lim.w * s * sr.width,
+              height: lim.h * s * sr.width,
+              r: e?.r ?? 0,
+            });
+          }
+        }
         // A piece sent to the other side is shown (and moved) where it now is.
         add(p.key, p.kind, mine[p.key]?.to ? document.querySelector(`[data-asset-clone="${CSS.escape(`${name}|${p.key}`)}"]`) : p.el);
       }
@@ -165,7 +199,24 @@ export function AssetArranger({
     next.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
     boxesRef.current = next;
     setBoxes(next);
-  }, [qrKey, slot, variant]);
+    setFrames(nextFrames);
+    // Areas measured in «Longest texts» are kept with the placement (saved with it).
+    const at = Object.keys(measured);
+    if (at.length) {
+      const merged: AssetEdits = { ...editsRef.current };
+      for (const s of at) {
+        const pieces = { ...(merged[s] ?? {}) };
+        for (const [key, area] of Object.entries(measured[s]!)) {
+          const e = pieces[key] ?? NEUTRAL;
+          pieces[key] = { ...e, a: { ...(e.a ?? {}), [areaKey!]: area } };
+        }
+        merged[s] = pieces;
+      }
+      editsRef.current = merged;
+      setEdits(merged);
+      setDirty((d) => new Set([...d, ...at]));
+    }
+  }, [qrKey, slot, variant, areaKey, texts]);
 
   useEffect(() => {
     editsRef.current = edits;
@@ -211,8 +262,10 @@ export function AssetArranger({
         const now = f(was);
         const pieces = { ...(all[at] ?? {}) };
         const size = Math.round((now.f ?? 1) * 1000) / 1000;
-        if (isNeutral(now) && !keepsNeutral(at)) delete pieces[key];
-        else pieces[key] = { x: round(now.x), y: round(now.y), s: Math.round(now.s * 1000) / 1000, r: Math.round(now.r * 10) / 10, ...(size !== 1 ? { f: size } : {}), ...(now.to ? { to: now.to } : {}) };
+        // A text's area stays with it (placement changes don't measure it again; «Longest texts» does).
+        const a = now.a ?? was.a;
+        if (isNeutral(now) && !a) delete pieces[key];
+        else pieces[key] = { x: round(now.x), y: round(now.y), s: Math.round(now.s * 1000) / 1000, r: Math.round(now.r * 10) / 10, ...(size !== 1 ? { f: size } : {}), ...(now.to ? { to: now.to } : {}), ...(a ? { a } : {}) };
         return { ...all, [at]: pieces };
       });
       setDirty((d) => new Set(d).add(at));
@@ -356,16 +409,37 @@ export function AssetArranger({
   };
 
   const nudge = (f: (x: AssetEdit) => AssetEdit) => selected && change(selected.surface, selected.key, f);
-  // The letters' size: texts and groups of texts only.
+  // The letters' size: texts, groups of texts, and QR codes' captions.
   const selKind = selected ? boxes.find((b) => b.surface === selected.surface && b.key === selected.key)?.kind : undefined;
-  const wordy = Boolean(current) && (selKind === 'text' || selKind === 'block' || Boolean(selected?.key.match(/^[tb]:/)));
+  // A QR code's caption too (its words only; the code keeps its size).
+  const wordy = Boolean(current) && (selKind === 'text' || selKind === 'block' || selKind === 'qr' || Boolean(selected?.key.match(/^([tb]:|qr:)/)));
   const letters = (to: number) => nudge((x) => ({ ...x, f: Math.min(3, Math.max(0.4, Math.round(to * 100) / 100)) }));
   const btn = 'h-9 min-w-9 rounded-md border border-[#d9cfc6] bg-white px-2 text-sm text-[#3b2a22] disabled:opacity-40';
-  const mineHere = (s: string) => Object.keys(edits[slot(s)] ?? {});
+  const mineHere = (s: string) => Object.keys(edits[slot(s)] ?? {}).filter((k) => !isNeutral(edits[slot(s)]![k]!));
 
   if (!hydrated) return null;
   return createPortal(
     <div ref={overlay} dir="ltr" data-asset-arranger="" style={{ fontFamily: 'system-ui, sans-serif' }}>
+      {(using ? [] : frames).map((f) => (
+        <div
+          key={f.id}
+          data-text-area={f.id}
+          aria-hidden
+          style={{
+            position: 'fixed',
+            left: f.cx - f.width / 2,
+            top: f.cy - f.height / 2,
+            width: f.width,
+            height: f.height,
+            rotate: `${f.r}deg`,
+            zIndex: 2147482900,
+            border: '1.5px dashed #d08a00',
+            background: 'rgba(240,170,20,0.08)',
+            borderRadius: 3,
+            pointerEvents: 'none',
+          }}
+        />
+      ))}
       {(using ? [] : boxes).map((b) => {
         const on = selected?.surface === b.surface && selected.key === b.key;
         const c = COLORS[b.kind];
@@ -476,7 +550,9 @@ export function AssetArranger({
           disabled={!Array.from(document.querySelectorAll<HTMLElement>('[data-asset-surface]')).some((s) => mineHere(s.dataset.assetSurface!).length)}
           onClick={() => {
             const names = new Set(Array.from(document.querySelectorAll<HTMLElement>('[data-asset-surface]')).map((s) => slot(s.dataset.assetSurface!)));
-            setEdits((all) => ({ ...all, ...Object.fromEntries([...names].map((s) => [s, {}])) }));
+            // Every piece back where the design draws it; the texts keep their areas.
+            const keep = (pieces: Record<string, AssetEdit> = {}) => Object.fromEntries(Object.entries(pieces).flatMap(([k, e]) => (e.a ? [[k, { ...NEUTRAL, a: e.a }]] : [])));
+            setEdits((all) => ({ ...all, ...Object.fromEntries([...names].map((s) => [s, keep(all[s])])) }));
             setDirty((d) => new Set([...d, ...names]));
             setStatus('idle');
           }}
@@ -491,6 +567,11 @@ export function AssetArranger({
         </span>
         <span style={{ flexBasis: '100%', color: '#8a7a70', fontSize: 12 }}>
           {labels.legend} {labels.snapHint}
+          {texts ? (
+            <span data-arranger-area-note="" style={{ display: 'block', color: '#9a6400' }}>
+              {labels.areaLegend} {texts === 'longest' ? labels.areaMeasure : frames.length ? '' : labels.areaMissing}
+            </span>
+          ) : null}
         </span>
       </div>
     </div>,

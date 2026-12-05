@@ -16,15 +16,13 @@ import { photoSpec, setPhoto, setPhotoText, PHOTO_TEXT_LIMITS } from '@/server/p
 import { setVideo, videoPlacesOf } from '@/server/video/video';
 import { customMusicIncluded, setCustomSong } from '@/server/music/custom';
 import { newDeviceToken, deviceHashOf, newUploadToken, uploadGuestPhoto } from '@/server/guest-photos/service';
-import { sampleValues } from '@/server/invitation/theme-props';
 import { invitationPath } from '@/lib/ids';
 import { BASE_CAP, DEFAULT_PER_GUEST } from '@/catalog/guest-photos';
 import { BOTTLE_SIZE_KEYS, DEFAULT_BOTTLE_SIZE } from '@/catalog/products';
 import { EVENT_KIND_SECTIONS, EVENT_NAME_MAX } from '@/catalog/occasion-wording';
-import { INITIALS_MAX, STANDARD_FIELDS } from '@/catalog/fields';
 import { MAIN_CARD, shapeFeature } from '@/catalog/features';
 import { cardBackLimits, themeTextLimit } from '@/catalog/text-limits';
-import { SHORT_NAMES, TEST_WORDS, testWishes, textOfLength, textUpTo, type TestLevel } from '@/catalog/test-orders';
+import { TEST_WORDS, testWishes, textOfLength, textUpTo, type TestLevel } from '@/catalog/test-orders';
 import { sampleSignature } from '@/components/board/samples';
 import { themeNumber } from '@/theme-registry';
 import { ATTACHED_PHOTO_PLACE } from '@/theme-sdk/places';
@@ -32,6 +30,7 @@ import type { ThemeManifest } from '@/theme-sdk/manifest';
 import type { Locale } from '@/i18n/config';
 import { CARD_BACK_LIMITS, type OrderExtras } from './extras';
 import { fieldDefs, OrderError } from './common';
+import { testValues } from './test-values';
 import { createDraft } from './drafts';
 import { createOrder } from './checkout';
 import { markOrderPaid } from './payment';
@@ -47,7 +46,6 @@ import { randomToken } from '@/lib/crypto';
  * and is counted nowhere.
  */
 
-const NAME_KEYS = new Set(['person_1_name', 'person_2_name', 'baby_name', 'mother_name', 'father_name', 'person_1_family', 'person_2_family']);
 const SAMPLE_PHOTOS = Array.from({ length: 6 }, (_, i) => path.join(process.cwd(), 'public/samples/photos', `photo-${i + 1}.webp`));
 
 export type TestOrderResult = { orderId: string; receiptToken: string; path: string; invitationId: string };
@@ -69,52 +67,6 @@ export async function biggestPackage(db: DbOrTx, themeId: string) {
       return 0;
     })[0] ?? null
   );
-}
-
-type Defs = Awaited<ReturnType<typeof fieldDefs>>;
-
-/** The customer's details at a level, for the package's fields. */
-export function testValues(level: TestLevel, locale: Locale, fieldKeys: readonly string[], defs: Defs, opts: { seed: number; girl: boolean }): Record<string, string> {
-  const words = TEST_WORDS[locale];
-  const sentence = words.text.split(' ');
-  const sample = sampleValues(locale, 'short', { seed: opts.seed, babyGender: opts.girl ? 'girl' : 'boy' });
-  const short = SHORT_NAMES[locale];
-  const out: Record<string, string> = {};
-  for (const key of fieldKeys) {
-    const def = defs.get(key);
-    const type = def?.type ?? STANDARD_FIELDS[key as keyof typeof STANDARD_FIELDS]?.type ?? 'text';
-    const cap = def?.maxLength ?? (type === 'longtext' ? 500 : 80);
-    if (level === 'small' && def?.optional) continue;
-    switch (type) {
-      case 'text':
-      case 'longtext': {
-        if (level === 'max') out[key] = textOfLength(NAME_KEYS.has(key) ? words.names : sentence, cap);
-        else if (level === 'medium') out[key] = sample[key] && sample[key]!.length <= cap ? sample[key]! : textUpTo(NAME_KEYS.has(key) ? words.names : sentence, Math.min(cap, type === 'longtext' ? 120 : 30));
-        else {
-          const name =
-            key === 'baby_name' ? (opts.girl ? short.girl : short.boy) : key === 'person_2_name' || key === 'mother_name' ? short.woman : key.endsWith('_name') || key.endsWith('_family') ? short.man : null;
-          out[key] = (name ?? (key === 'venue_name' ? short.place : words.tiny)).slice(0, cap);
-        }
-        break;
-      }
-      case 'initials': {
-        const letters = (s: string, n: number) => Array.from(s).slice(0, n).join('');
-        const n = level === 'max' ? INITIALS_MAX : 1;
-        out[key] = `${letters(words.names[0]!, n)}|${letters(words.names[1]!, n)}`;
-        break;
-      }
-      case 'choice':
-        out[key] = key === 'baby_gender' ? (opts.girl ? 'girl' : 'boy') : (STANDARD_FIELDS[key as keyof typeof STANDARD_FIELDS] as { options?: readonly string[] })?.options?.[0] ?? '';
-        break;
-      case 'phone':
-        out[key] = '07701234567';
-        break;
-      default:
-        // Dates, the time and the map link: the sample's (always valid).
-        if (sample[key]) out[key] = sample[key]!;
-    }
-  }
-  return out;
 }
 
 /** A drawn signature as the order form sends it (a PNG data URL). */
@@ -331,4 +283,4 @@ export async function testOrdersOf(db: DbOrTx, themeId: string) {
   return out;
 }
 
-export { OrderError };
+export { OrderError, testValues };

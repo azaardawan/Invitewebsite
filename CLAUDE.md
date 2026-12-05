@@ -127,10 +127,14 @@ product spec's §74 business rules override assumptions.
   alone keeps the other side off the page). Surfaces are marked `data-asset-surface`; a new design needs nothing for it.
   A design that doesn't print the guests' photo QR gets the platform's on the back (`ExtraQr`).
 - Editor extras (owner, 2026-12-04): pieces snap to the side's edges and middle and to other pieces (pink guide; Alt =
-  free); a text's letters change size (`AssetEdit.f`, applied with CSS `zoom`: same width, rewrapped; shifts divided by it).
-  Long names (any of `NAME_KEYS` longer than half its limit, `namesAreLong`) use a layer over the short names'
-  arrangement (`~long`, `~photos-long`; saved as the difference, `longLayer`); the editor's «Long names» state fills
-  the names to their limit. Every page that draws an invitation or card passes the state (`assetVariant`, `variantOf`).
+  free); a text's letters change size (`AssetEdit.f`, applied with CSS `zoom`: same width, rewrapped; shifts divided by it;
+  on a QR code only its caption's words). The platform's second QR is as big as the design's own, its caption on one line.
+- Texts' areas (owner, 2026-12-05; replaces the short/long names arrangements): the editor opens on «Longest texts»
+  (every text at its limit, `resolveSample({ longest })` = the test orders' `max` values, card back at its caps) and
+  measures each text's area (`AssetEdit.a`, by language: centre without the owner's shift, size before `s`, at letters
+  `f`; saved with the placement); amber frames show them in both views. Everywhere a design is drawn, a text larger
+  than its area gets smaller letters (`fitInto`, `data-asset-fitted`; the pages pass `lang`), so whatever the customer
+  writes, the owner's arrangement holds.
 - One invitation only (owner, 2026-12-03): Admin → the invitation → «Move pieces on this invitation only» opens the same
   editor on the customer's own invitation and printed cards (`/admin/preview/<lang>/invitation/<id>[/card?card=]`); saved on
   `invitations.asset_edits` (only what differs from the design, `ownChanges`), laid over the design's by `layerEdits`

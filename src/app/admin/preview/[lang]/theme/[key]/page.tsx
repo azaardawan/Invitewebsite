@@ -1,8 +1,7 @@
-import { assetEditsFor, namesAreLong } from '@/server/catalog/asset-edits';
-import { longSampleNames } from '@/server/catalog/long-names-sample';
+import { assetEditsFor } from '@/server/catalog/asset-edits';
 import { AssetArranger } from '@/components/admin/AssetArranger';
 import { saveAssetEditsAction } from '@/app/admin/_actions/asset-edits';
-import { arrangerLabels } from '@/app/admin/preview/arranger-labels';
+import { arrangerLabels, textsStates } from '@/app/admin/preview/arranger-labels';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { eq } from 'drizzle-orm';
@@ -32,6 +31,8 @@ const query = z.object({
   try: z.string().max(8000).optional(),
   /** `1`: move the design's decorations (Admin → the design → Move decorations). */
   arrange: z.literal('1').optional(),
+  /** While arranging: `usual` shows the sample's texts instead of every text at its limit. */
+  texts: z.literal('usual').optional(),
 });
 
 const list = (v: string | undefined) => (v === undefined ? undefined : v.split(',').filter(Boolean));
@@ -47,9 +48,8 @@ export default async function ThemeSamplePreview({ params, searchParams }: PageP
   if (!isLocale(lang)) notFound();
   const q = query.safeParse(await searchParams);
   const probe = parseTextProbe(q.data?.try);
-  // Arranging for long names: every name at the most the design takes (the owner arranges the most crowded case).
-  const longState = arrange && q.data?.names === 'long';
-  const codeRefGuess = longState ? (await resolveSample(db(), { themeKey: key, locale: lang, version: q.data?.v }))?.version.codeRef : undefined;
+  // Arranging: every text at its limit first (each text's area is measured there), the sample's texts on request.
+  const longest = arrange && q.data?.texts !== 'usual';
   const sample = await resolveSample(db(), {
     themeKey: key,
     locale: lang,
@@ -59,7 +59,8 @@ export default async function ThemeSamplePreview({ params, searchParams }: PageP
     custom: q.data?.features !== undefined || q.data?.fields !== undefined ? { features: list(q.data?.features) ?? [], fields: list(q.data?.fields) ?? [] } : undefined,
     names: q.data?.names,
     occasion: q.data?.occasion,
-    values: codeRefGuess ? { ...(await longSampleNames(codeRefGuess, lang)), ...probe.values } : probe.values,
+    values: probe.values,
+    longest,
     wording: probe.wording,
     colors: q.data?.palette ? (await db().select({ colors: themePalettes.colors }).from(themePalettes).where(eq(themePalettes.id, q.data.palette)))[0]?.colors : undefined,
   });
@@ -69,14 +70,6 @@ export default async function ThemeSamplePreview({ params, searchParams }: PageP
   const msgs = invitationMessages(lang);
 
   const edits = await assetEditsFor(sample.version.codeRef);
-  // Short / long names (owner, 2026-12-04): arranged separately; elsewhere chosen by the names' length.
-  const sp = new URLSearchParams(Object.entries(await searchParams).flatMap(([k, v]) => (typeof v === 'string' ? [[k, v]] : [])));
-  const names = (long: boolean) => {
-    const u = new URLSearchParams(sp);
-    if (long) u.set('names', 'long');
-    else u.delete('names');
-    return `?${u}`;
-  };
   const labels = arrange ? await arrangerLabels() : null;
   return (
     <>
@@ -84,7 +77,6 @@ export default async function ThemeSamplePreview({ params, searchParams }: PageP
         codeRef={sample.version.codeRef}
         // While arranging, the editor places the pieces itself (with the changes not saved yet).
         assetEdits={arrange ? undefined : edits}
-        assetVariant={(await namesAreLong(sample.version.codeRef, sample.props.fields)) ? 'long' : null}
         props={sample.props}
         ribbon={arrange ? null : msgs.sampleRibbon}
         errorText={{ message: msgs.renderError, retry: msgs.retry }}
@@ -94,13 +86,9 @@ export default async function ThemeSamplePreview({ params, searchParams }: PageP
           initial={edits}
           save={saveAssetEditsAction.bind(null, sample.version.codeRef)}
           labels={labels}
-          variant={longState ? 'long' : null}
-          states={[
-            [
-              { label: labels.namesShort, href: names(false), active: !longState },
-              { label: labels.namesLong, href: names(true), active: longState },
-            ],
-          ]}
+          lang={lang}
+          texts={longest ? 'longest' : 'usual'}
+          states={[textsStates(await searchParams, longest, labels)]}
         />
       ) : null}
     </>

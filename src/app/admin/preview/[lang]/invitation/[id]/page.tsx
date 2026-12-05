@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { db } from '@/server/db/client';
 import { invitations } from '@/server/db/schema';
 import { requireAdmin } from '@/server/auth/guard';
-import { invitationAssetEdits, namesAreLong } from '@/server/catalog/asset-edits';
+import { invitationAssetEdits } from '@/server/catalog/asset-edits';
 import { invitationRenderData } from '@/server/invitation/load';
 import { invitationMessages } from '@/server/invitation/theme-props';
 import { manifestByCodeRef } from '@/theme-registry';
@@ -34,13 +34,7 @@ export default async function InvitationArrangePage({ params }: PageProps<'/admi
       {/* The editor places the pieces itself (with the changes not saved yet). */}
       <InvitationView codeRef={codeRef} props={props} ribbon={null} errorText={{ message: msgs.renderError, retry: msgs.retry }} />
       <TextOverrides overrides={inv.textOverrides} />
-      <AssetArranger
-        initial={await invitationAssetEdits(codeRef, inv.assetEdits)}
-        save={saveInvitationAssetEditsAction.bind(null, inv.id)}
-        labels={await ownArrangerLabels()}
-        // This customer's names choose the state (short or long), as on their invitation.
-        variant={(await namesAreLong(codeRef, props.fields)) ? 'long' : null}
-      />
+      <AssetArranger initial={await invitationAssetEdits(codeRef, inv.assetEdits)} save={saveInvitationAssetEditsAction.bind(null, inv.id)} labels={await ownArrangerLabels()} lang={lang} texts="usual" />
     </>
   );
 }

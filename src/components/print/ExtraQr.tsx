@@ -20,7 +20,7 @@ export function ExtraQr({ src, caption, main }: { src: string; caption: string; 
 }
 
 /** The look of a caption, copied from the design's own (owner, 2026-12-03: both QR codes' words alike). */
-const LOOK = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'color', 'letterSpacing', 'textTransform', 'opacity'] as const;
+const LOOK = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'lineHeight', 'color', 'letterSpacing', 'textTransform', 'opacity'] as const;
 
 /** The texts inside `root` (not the platform's QR box), each as the element that holds it, in page order. */
 function textsIn(root: Element, skip: Element): HTMLElement[] {
@@ -39,7 +39,7 @@ function textsIn(root: Element, skip: Element): HTMLElement[] {
  * Whose look the caption takes: the words the design wrote under (or beside) its own QR code (all of their look), else
  * the back's smallest words (its typeface and ink only, at the caption's own size).
  */
-function designCaption(box: HTMLElement): { el: HTMLElement; whole: boolean } | null {
+function designCaption(box: HTMLElement): { el: HTMLElement; whole: boolean; qr?: HTMLImageElement } | null {
   const surface = box.closest('[data-asset-surface]') ?? box.parentElement;
   if (!surface) return null;
   const print = box.dataset.mainQr;
@@ -55,12 +55,12 @@ function designCaption(box: HTMLElement): { el: HTMLElement; whole: boolean } | 
         const r = t.getBoundingClientRect();
         return Math.abs(r.top + r.height / 2 - (q.top + q.height / 2)) < q.height * 1.5 && Math.abs(r.left + r.width / 2 - (q.left + q.width / 2)) < q.width * 2;
       });
-      if (el) return { el, whole: true };
+      if (el) return { el, whole: true, qr };
     }
   }
   const size = (el: HTMLElement) => parseFloat(getComputedStyle(el).fontSize) || Infinity;
   const smallest = textsIn(surface, box).sort((a, b) => size(a) - size(b))[0];
-  return smallest ? { el: smallest, whole: false } : null;
+  return smallest ? { el: smallest, whole: false, qr } : null;
 }
 
 /** Shows the platform's photo QR code where the design didn't draw its own. The renderers wait for it. */
@@ -78,6 +78,18 @@ export function ShowExtraQr() {
       if (cap && like) {
         const cs = getComputedStyle(like.el);
         for (const k of like.whole ? LOOK : (['fontFamily', 'color'] as const)) cap.style[k] = cs[k];
+      }
+      // As big as the design's own QR code (owner, 2026-12-05), its words as wide as the design's caption, so they
+      // don't wrap where the design's don't.
+      const img = box.querySelector<HTMLImageElement>('img');
+      const figure = box.querySelector<HTMLElement>('figure');
+      const side = like?.qr?.offsetWidth;
+      if (img && figure && side && side >= 24) {
+        img.style.width = img.style.height = `${side}px`;
+        // Its words on one line as the design's are (up to a little over twice the code's width).
+        figure.style.width = 'max-content';
+        figure.style.minWidth = `${side}px`;
+        figure.style.maxWidth = `${Math.round(side * 2.6)}px`;
       }
     }
     marker.current?.removeAttribute('data-bahja-fit-pending');
