@@ -3,12 +3,14 @@
  * all) a complete package when it has none (every field and feature of its manifest, plus the platform's add-ons), then
  * makes its test orders at LEVELS (default small,medium,max) in LANGS (default ar). Prints one JSON line per order
  * ({ theme, themeId } first, then { theme, level, locale, receiptToken, path, invitationId } or { theme, level, locale, error }).
+ * VERSION: with one design in THEMES, make that version its current one first (another test may have left an older one,
+ * e.g. e2e/embroidered-garden.spec.ts sets its files-only v2).
  */
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { closeDb, db } from '../../src/server/db/client';
 import { adminUsers, themeVersions, themes } from '../../src/server/db/schema';
 import { createPackage } from '../../src/server/catalog/packages';
-import { packagesWithShape } from '../../src/server/catalog/themes';
+import { packagesWithShape, setCurrentVersion } from '../../src/server/catalog/themes';
 import { makeTestOrder } from '../../src/server/orders/test-orders';
 import type { ThemeManifest } from '../../src/theme-sdk/manifest';
 import { isTestLevel } from '../../src/catalog/test-orders';
@@ -25,8 +27,15 @@ try {
   const rows = await db().select({ theme: themes, version: themeVersions }).from(themes).innerJoin(themeVersions, eq(themeVersions.id, themes.currentVersionId));
   for (const { theme, version } of rows) {
     if (wanted && !wanted.includes(theme.key)) continue;
-    if (!version.inBuild) continue;
-    const m = version.manifest as ThemeManifest;
+    let current = version;
+    if (env.VERSION) {
+      const [v] = await db().select().from(themeVersions).where(and(eq(themeVersions.themeId, theme.id), eq(themeVersions.version, Number(env.VERSION))));
+      if (!v) throw new Error(`${theme.key}@${env.VERSION} not registered`);
+      if (v.id !== theme.currentVersionId) await setCurrentVersion(db(), theme.id, v.id, actor);
+      current = v;
+    }
+    if (!current.inBuild) continue;
+    const m = current.manifest as ThemeManifest;
     if (!(await packagesWithShape(db(), theme.id)).length) {
       const features = new Set<string>(m.features);
       features.add('self_edit');
