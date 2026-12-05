@@ -242,11 +242,14 @@ export function AssetArranger({
     mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'src', 'hidden', 'data-stage', 'data-state'] });
     window.addEventListener('scroll', soon, true);
     window.addEventListener('resize', soon);
+    // Texts change size when their fonts arrive.
+    document.fonts?.addEventListener('loadingdone', soon);
     const tick = window.setInterval(soon, 900);
     return () => {
       mo.disconnect();
       window.removeEventListener('scroll', soon, true);
       window.removeEventListener('resize', soon);
+      document.fonts?.removeEventListener('loadingdone', soon);
       window.clearInterval(tick);
       if (frame) cancelAnimationFrame(frame);
     };
@@ -328,8 +331,12 @@ export function AssetArranger({
     return () => window.removeEventListener('keydown', onKey);
   }, [selected, change, using]);
 
-  const startDrag = (e: React.PointerEvent<HTMLButtonElement>, box: Box) => {
+  const startDrag = (e: React.PointerEvent<HTMLButtonElement>, picked: Box) => {
     e.preventDefault();
+    // Measure again now: a font or picture that finished loading since the last look moves pieces, and snapping from an
+    // old box puts the piece off the line its guide shows.
+    measure();
+    const box = boxesRef.current.find((b) => b.surface === picked.surface && b.key === picked.key) ?? picked;
     setSelected({ surface: box.surface, key: box.key });
     const start = { x: e.clientX, y: e.clientY, edit: editsRef.current[slot(box.surface)]?.[box.key] ?? NEUTRAL };
     // Shifts are shares of the width of the side the piece is on now.
