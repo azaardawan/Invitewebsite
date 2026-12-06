@@ -2589,3 +2589,65 @@ Admin's own words for the section are Arabic and English only.
 | Short text | بە خۆشەویستییەوە بانگهێشتتان دەکەین بۆ خۆشیمان | ب حەژێکرن داخوازا هەوە دکەین بۆ خۆشیا مە |
 | Tiny text | بەخێربێن | بخێرهاتن |
 | Guests' messages | پیرۆزە، هیوای هەموو خۆشییەکتان بۆ دەخوازم · زۆر دڵخۆشین بۆتان، لەگەڵ خۆشەویستیمان · ڕۆژەکانتان پڕ بێت لە خۆشی و پێکەنین · هەواڵێکی زۆر خۆشە، لە دڵەوە پیرۆزە · گەرمترین هیواکانمان و خۆشەویستیمان بۆتان · خوا بتانپارێزێت و هەمیشە دڵخۆش بن | پیرۆز بیت، هیڤیا هەمی خۆشیان بۆ هەوە دخوازم · گەلەک دلخۆشین بۆ هەوە، دگەل حەژێکرنا مە · رۆژێن هەوە تژی خۆشی و کەنی بن · نووچەیەکا گەلەک خۆشە، ژ دلی پیرۆز بیت · گەرمترین هیڤی و حەژێکرنا مە بۆ هەوە · خودێ هەوە بپارێزیت و هەردەم دلخۆش بن |
+
+## Batch 93 — Separate printable cards and Add ons (a card or the photo QR bought alone) — ✅ AUTO-APPROVED (2026-12-06, owner checks in Admin → Translations)
+
+The separate card add-on in the order form, its files on the receipt, the home page's «Add ons» section and the
+card-only / photo-QR-only order pages. Admin's own words (Admin → Cards) are Arabic and English only.
+
+| Key | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| home.addons.title | زیادکراوەکان | زێدەکری |
+| home.addons.subtitle | تەنها تایبەتمەندیی جیات دەوێت؟ لە خوارەوە هەڵبژێرە. | تەنێ تایبەتمەندیێن جودا دڤێت؟ ل خوارێ هەلبژێرە. |
+| home.addons.cardTitle | کارتی چاپکراو | کارتێن چاپکری |
+| home.addons.cardBody | دیزاینی کارت و پەرەگرافێک هەڵبژێرە، ناو و وردەکارییەکانتان لەسەری دەنووسین. | دیزاینا کارتێ و پەرەگرافەکێ هەلبژێرە، ئەم ناڤ و هویرگلیێن هەوە ل سەر دنڤیسین. |
+| home.addons.qrTitle | کۆدی QRی وێنە | کۆدێ QR یێ وێنەیان |
+| home.addons.qrBody | میوانان سکانی دەکەن و وێنەکانی ڕۆژەکەتان بۆ دەنێرن. | میڤان سکان دکەن و وێنەیێن ڕۆژا هەوە بۆ هەوە دهنێرن. |
+| home.addons.from | لە | ژ |
+| receipt.navExtraCard | کارت | کارت |
+| receipt.extraCard.title | کارتە جیاکەت | کارتا تە یا جودا |
+| receipt.extraCard.help | ئامادەیە بۆ چاپ: فایلی PDF هەردوو ڕووەکەی تێدایە، هەر ڕوویەکیش وێنەیەکە. | بۆ چاپێ ئامادەیە: فایلا PDF هەردوو ڕوو تێدانە، هەر ڕوویەک ژی وێنەیەکە. |
+| receipt.extraCard.front | ڕووی پێشەوەی کارت | ڕوویێ پێشیێ یێ کارتێ |
+| receipt.extraCard.back | پشتەوەی کارت | پشتا کارتێ |
+| receipt.extraCard.pdf | داگرتنی PDF | داگرتنا PDF |
+| receipt.extraCard.png.front | ڕووی پێشەوە (PNG) | ڕوویێ پێشیێ (PNG) |
+| receipt.extraCard.png.back | پشتەوە (PNG) | پشت (PNG) |
+| store.extraCard.addOn | زیادکراو | زێدەکری |
+| store.extraCard.title | کارتی چاپکراوی جیا | کارتا چاپکری یا جودا |
+| store.extraCard.help | کارتێکی زیادە جگە لە کارتی دیزاینەکەت: یەکێک لە دیزاینی کارتەکانمان هەڵبژێرە، پەرەگرافی پشتەوەی و کۆدەکانی QR لەسەری. وەک PDF و PNG بۆ چاپکردن وەریدەگریت. | کارتەکا زێدە ژبلی کارتا دیزاینا تە: ئێک ژ دیزاینێن کارتێن مە هەلبژێرە، پەرەگرافا پشتێ وێ و کۆدێن QR ل سەر. وەکی PDF و PNG بۆ چاپکرنێ وەردگری. |
+| store.extraCard.from | لە | ژ |
+| store.extraCard.step1 | ١. کارتێک هەڵبژێرە | ١. کارتەکێ هەلبژێرە |
+| store.extraCard.step2 | ٢. پەرەگرافی پشتەوە | ٢. پەرەگرافا پشتێ |
+| store.extraCard.step3 | ٣. کۆدەکانی QR لەسەر کارتەکە | ٣. کۆدێن QR ل سەر کارتێ |
+| store.extraCard.writeOwn | خۆم دەینووسم | ئەز ب خۆ دنڤیسم |
+| store.extraCard.ownPlaceholder | وشەکانت بۆ پشتەوەی کارتەکە | پەیڤێن تە بۆ پشتا کارتێ |
+| store.extraCard.qrInvitation | کۆدی QRی بانگهێشتی ئۆنلاین | کۆدێ QR یێ داخوازیا ئۆنلاین |
+| store.extraCard.qrPhotos | کۆدی QRی وێنەکانی میوانان | کۆدێ QR یێ وێنەیێن میڤانان |
+| store.extraCard.preview | پێشبینین | پێشدیتن |
+| store.extraCard.previewNote | بە ناوەکانتان وەک دەینووسن. نیشانەی ئاوی دوای پارەدان لادەبرێت. | ب ناڤێن هەوە وەکی هوین دنڤیسن. نیشانا ئاڤێ پشتی پارەدانێ دهێتە ڕاکرن. |
+| store.extraCard.front | ڕووی پێشەوە | ڕوویێ پێشیێ |
+| store.extraCard.back | پشتەوە | پشت |
+| store.extraCard.cardError | ئەم کارتە ئیتر بەردەست نییە. تکایە یەکێکی تر هەڵبژێرە. | ئەڤ کارتە ئێدی بەردەست نینە. هیڤییە ئێکا دی هەلبژێرە. |
+| store.extraCard.paragraphError.required | پەرەگرافێک هەڵبژێرە یان هی خۆت بنووسە. | پەرەگرافەکێ هەلبژێرە یان یا خۆ بنڤیسە. |
+| store.extraCard.paragraphError.tooLong | پەرەگرافەکە بۆ کارتەکە زۆر درێژە. | پەرەگراف بۆ کارتێ زێدە درێژە. |
+| store.addonOrder.continue | بەردەوامبە | بەردەوام بە |
+| store.addonOrder.qrName | ناوێک بۆ وێنەکان (بۆ نموونە ناوەکانتان) | ناڤەک بۆ وێنەیان (بۆ نموونە ناڤێن هەوە) |
+| store.addonOrder.name1 | ناو | ناڤ |
+| store.addonOrder.name2 | ناوی دووەم (ئارەزوومەندانە) | ناڤێ دووێ (ب دلێ خۆ) |
+| store.addonOrder.card.title | کارتێکی چاپکراو | کارتەکا چاپکری |
+| store.addonOrder.card.subtitle | ناو و وردەکارییەکانتان لەسەر کارتێک کە خۆتان هەڵیدەبژێرن لەگەڵ پەرەگرافێک لە پشتەوەی، ئامادە بۆ چاپ بە PDF و PNG. | ناڤ و هویرگلیێن هەوە ل سەر کارتەکا هەوە هەلبژارتی دگەل پەرەگرافەکێ ل پشتێ، بۆ چاپێ ئامادە ب PDF و PNG. |
+| store.addonOrder.qr.title | کۆدی QRی وێنەکانی میوانان | کۆدێ QR یێ وێنەیێن میڤانان |
+| store.addonOrder.qr.subtitle | کۆدێکی QR بۆ چاپکردن یان هاوبەشکردن: میوانان سکانی دەکەن، ناویان دەنووسن و وێنەکانیان بۆ دەنێرن، ئێوەش لە پەڕەی پسوولەکەوە دایاندەگرن. | کۆدەکێ QR بۆ چاپکرنێ یان پارڤەکرنێ: میڤان سکان دکەن، ناڤێ خۆ دنڤیسن و وێنەیێن خۆ بۆ هەوە دهنێرن، هوین ژ پەڕا پسوولێ دادگرن. |
+| store.addonOrder.qrReview | کۆدی QR و پەڕەی داگرتنی وێنەکانی میوانانتان هەر کە پارەتان دا لە پەڕەی پسوولەکەدایە. | کۆدێ QR و پەڕا داگرتنا وێنەیێن میڤانێن هەوە هەر کو هوین پارەی ددەن ل پەڕا پسوولێ نە. |
+
+Words written in code (the owner can change the ready paragraphs in Admin → Cards → General paragraphs, or per card):
+
+| Where | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| Ready paragraph 1 (`src/catalog/extra-cards.ts`) | بە هەموو خۆشەویستی و شادییەوە بانگهێشتتان دەکەین بۆ بەشداربوون لە خۆشیماندا، ئامادەبوونتان خۆشیمان تەواو دەکات. | ب هەمی حەژێکرن و شادیێ ڤە مە هوین داخوازکرن بۆ بەشداربوونێ د خۆشیا مە دا، هاتنا هەوە خۆشیا مە تەمام دکەت. |
+| Ready paragraph 2 | شانازی و خۆشحاڵیمانە کە لەو ڕۆژەدا لەگەڵمان بن کە بە تامەزرۆییەوە چاوەڕێی دەکەین. | شانازی و دلخۆشیا مەیە کو هوین د وێ ڕۆژێ دا دگەل مە بن یا ئەم ب هیڤی چاڤەڕێ دکەین. |
+| Ready paragraph 3 | لەگەڵ خێزانەکانمان بانگهێشتتان دەکەین بۆ ئاهەنگگێڕان بە دەستپێکی ژیانی نوێمان. | دگەل مالباتێن خۆ مە هوین داخوازکرن بۆ ئاهەنگگێڕانا دەستپێکا ژیانا مە یا نوو. |
+| Package: separate card (`src/catalog/addons.ts`) | کارتی جیا | کارتا جودا |
+| Package: guest photos QR code | کۆدی QRی وێنەکانی میوانان | کۆدێ QR یێ وێنەیێن میڤانان |
+| Section «Add ons» (hidden, `src/server/catalog/seed.ts`) | زیادکراوەکان | زێدەکری |
+| Platform design title (`themes/addons/v1/manifest.ts`, Admin only) | زیادکراوەکان (پلاتفۆرم) | زێدەکری (پلاتفۆرم) |

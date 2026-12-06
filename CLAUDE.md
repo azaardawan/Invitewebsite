@@ -147,6 +147,14 @@ product spec's §74 business rules override assumptions.
   `src/catalog/test-orders.ts`). They go through the customer's own steps but are marked (`orders.test_level`): no invoice
   number from the year's series, nothing sent, never counted (orders list, customers, analytics). A new order query that
   counts money or customers must leave them out (`isNull(orders.testLevel)`).
+- Separate cards and Add ons (owner, 2026-12-06): Admin → Cards holds printable cards that aren't any design's own
+  (`extra_cards`, `src/server/extra-cards/*`), each with its price, artwork per side, ready paragraphs (general per language
+  in `src/catalog/extra-cards.ts` / Settings, or the card's own) and «Move texts». Any design's order form offers one as an
+  extra card (`ExtraCardAddon`, opens in place): card, a ready or own paragraph, which QR codes (invitation if online,
+  guests' photos if bought); choice on `invitations.extra_card`, placement for one invitation under `xcard:` keys; PDF/PNG
+  on the receipt once paid. The home page's «Add ons» sells a card or the photo QR alone (`/add-ons/card|photo-qr`)
+  through the hidden platform design `addons` (#33, `ensureAddons`, never listed); the QR alone has its own price and is
+  open from payment for Settings' days. Guest-photo upload times: Settings, or one customer's exact start/end in Admin.
 - A theme version that has been activated is **frozen**. Never edit its folder; copy it to `v<N+1>`.
 - `pnpm db:seed` is idempotent and runs on every deploy: permissions/roles, field library, starter
   sections, theme registration. It never overwrites owner edits.
