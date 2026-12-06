@@ -32,5 +32,3 @@ export function guestPhotoPrice(cap: number, pricing: Pick<GuestPhotoPricing, 'b
 
 /** Occasions without an event date (or a short one-day window): uploads stay open while the invitation is online. */
 export const OPEN_WHILE_LIVE_SECTIONS = ['couples', 'friends', 'birthday'] as const;
-/** Other occasions: from this many days before the event date to this many after. */
-export const WINDOW_DAYS = 2;

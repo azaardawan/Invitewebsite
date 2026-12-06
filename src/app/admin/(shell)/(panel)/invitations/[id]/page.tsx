@@ -31,7 +31,7 @@ import { accessCodeFor, formatAccessCode } from '@/server/orders/tokens';
 import { Badge, Card } from '@/components/admin/bits';
 import { ActionForm, SubmitButton } from '@/components/admin/forms';
 import { reissueLinksAction } from '@/app/admin/_actions/orders';
-import { guestPhotoSummary } from '@/server/guest-photos/service';
+import { guestPhotoSummary, uploadWindow } from '@/server/guest-photos/service';
 import { BASE_CAP, DEFAULT_PER_GUEST, PER_GUEST_OPTIONS, STEP } from '@/catalog/guest-photos';
 import {
   cardOptionsAction,
@@ -39,6 +39,7 @@ import {
   extendInvitationAction,
   removePhotoAction,
   guestPhotosAction,
+  guestPhotosWindowAction,
   removeGuestPhotoAction,
   removeSongAction,
   removeCustomCardAction,
@@ -87,6 +88,10 @@ export default async function InvitationDetailPage({ params }: PageProps<'/admin
   // The customer's photos (packages with `photos`): looked at here, and taken off when unsuitable.
   const photos = inv.featureKeys.includes('photos') ? await listPhotos(db(), inv.id) : null;
   const guestPhotos = await guestPhotoSummary(db(), inv.id);
+  const photoWindow = guestPhotos ? await uploadWindow(db(), inv) : null;
+  // Times shown and edited in Baghdad time (UTC+3 all year).
+  const baghdad = (d: Date | null | undefined) => (d ? new Date(d.getTime() + 3 * 3600_000).toISOString().slice(0, 16) : '');
+  const when = (d: Date | null | undefined) => (d ? baghdad(d).replace('T', ' ') : t('guestPhotosWindowNever'));
   const canEdit = can(authz, 'invitations.edit');
   // Move pieces on this invitation only: how many it places otherwise, and whether it has an online invitation.
   const moved = ownPieceCount(inv.assetEdits);
@@ -225,6 +230,34 @@ export default async function InvitationDetailPage({ params }: PageProps<'/admin
         ) : (
           <p className="text-sm text-muted">{t('guestPhotosNone')}</p>
         )}
+        {photoWindow ? (
+          <div className="space-y-2 rounded-md border border-line p-3 text-sm" data-admin-photo-window>
+            <p>
+              {t('guestPhotosWindow', { opens: when(photoWindow.opensAt), closes: when(photoWindow.closesAt) })}
+              {photoWindow.own ? <span className="ms-2 rounded-full bg-[#eef6ef] px-2 py-0.5 text-xs text-[#2f7a55]">{t('guestPhotosWindowOwn')}</span> : null}
+            </p>
+            {photoWindow.own ? <p className="text-muted">{t('guestPhotosWindowGeneral', { opens: when(photoWindow.general.opensAt), closes: when(photoWindow.general.closesAt) })}</p> : null}
+            {canEdit ? (
+              <ActionForm action={guestPhotosWindowAction} className="flex flex-wrap items-end gap-3">
+                <input type="hidden" name="id" value={inv.id} />
+                <label className="block">
+                  <span className="mb-1 block">{t('guestPhotosOpens')}</span>
+                  <input type="datetime-local" name="opensAt" dir="ltr" defaultValue={baghdad(photoWindow.opensAt)} className="rounded-md border border-line bg-surface px-3 py-2" />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block">{t('guestPhotosCloses')}</span>
+                  <input type="datetime-local" name="closesAt" dir="ltr" defaultValue={baghdad(photoWindow.closesAt)} className="rounded-md border border-line bg-surface px-3 py-2" />
+                </label>
+                <SubmitButton>{t('guestPhotosWindowSave')}</SubmitButton>
+                {photoWindow.own ? (
+                  <button name="reset" value="1" className="rounded-md border border-line px-4 py-2 text-sm">
+                    {t('guestPhotosWindowReset')}
+                  </button>
+                ) : null}
+              </ActionForm>
+            ) : null}
+          </div>
+        ) : null}
         {canEdit ? (
           <details>
             <summary className="cursor-pointer text-sm text-accent">{guestPhotos ? t('guestPhotosChange') : t('guestPhotosAdd')}</summary>

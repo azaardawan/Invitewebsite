@@ -11,7 +11,8 @@ import { randomToken, sha256, sha256Buffer } from '@/lib/crypto';
 import { recordAudit } from '@/server/audit/audit';
 import { isLive } from '@/server/orders/payment';
 import { occasionKey } from '@/server/invitation/load';
-import { DEFAULT_PER_GUEST, MAX_PHOTO_BYTES, OPEN_WHILE_LIVE_SECTIONS, WINDOW_DAYS } from '@/catalog/guest-photos';
+import { DEFAULT_PER_GUEST, MAX_PHOTO_BYTES, OPEN_WHILE_LIVE_SECTIONS } from '@/catalog/guest-photos';
+import { getSettings } from '@/server/settings/service';
 
 type InvitationRow = typeof invitations.$inferSelect;
 export type GuestPhoto = typeof guestPhotos.$inferSelect;
@@ -40,23 +41,57 @@ export async function invitationByUploadToken(db: DbOrTx, token: string): Promis
 }
 
 /**
- * When guests may upload (owner, 2026-11-21): only while the invitation is online, and for occasions with an event date
- * from 2 days before it to 2 days after (Baghdad days). Couples, Friends and Birthdays: the whole time it is online.
+ * When guests may upload (owner, 2026-11-21; the times set in Admin 2026-12-06): one customer's own times when the owner
+ * set them (Admin → the invitation), once the order is paid. Otherwise only while the invitation is online and, for
+ * occasions with an event date, from Settings' days before it to its days after (Baghdad days, 2 and 2 at first).
+ * Couples, Friends and Birthdays: the whole time it is online. `general`: the times without the customer's own.
  */
 export async function uploadWindow(db: DbOrTx, inv: InvitationRow, now = new Date()) {
   const live = isLive(inv, now);
+  const { guestPhotos: s } = await getSettings(db);
   const section = await occasionKey(db, inv.sectionId);
   const date = /^\d{4}-\d{2}-\d{2}$/.test(inv.fieldValues.event_date ?? '') ? inv.fieldValues.event_date! : null;
   let opensAt = inv.publishedAt;
   let closesAt = inv.expiresAt;
   if (date && !(OPEN_WHILE_LIVE_SECTIONS as readonly string[]).includes(section ?? '')) {
     const midnight = Date.parse(`${date}T00:00:00Z`) - BAGHDAD_OFFSET_MS;
-    opensAt = new Date(midnight - WINDOW_DAYS * DAY);
-    const end = new Date(midnight + (WINDOW_DAYS + 1) * DAY - 1000);
+    opensAt = new Date(midnight - s.daysBefore * DAY);
+    const end = new Date(midnight + (s.daysAfter + 1) * DAY - 1000);
     closesAt = closesAt && closesAt < end ? closesAt : end;
   }
+  const general = { opensAt, closesAt };
+  if (inv.guestPhotosOpensAt && inv.guestPhotosClosesAt) {
+    const paid = Boolean(inv.publishedAt);
+    const open = paid && inv.guestPhotosOpensAt <= now && inv.guestPhotosClosesAt > now;
+    return { open, opensAt: inv.guestPhotosOpensAt, closesAt: inv.guestPhotosClosesAt, live, own: true, general };
+  }
   const open = live && (!opensAt || opensAt <= now) && (!closesAt || closesAt > now);
-  return { open, opensAt, closesAt, live };
+  return { open, opensAt, closesAt, live, own: false, general };
+}
+
+/**
+ * One customer's own upload times (Admin → the invitation), or back to the general ones (`null`). Audited.
+ */
+export async function setUploadWindow(db: DbOrTx, invitationId: string, times: { opensAt: Date; closesAt: Date } | null, actor: { adminId: string; ipHash: string | null }) {
+  if (times && !(times.opensAt.getTime() < times.closesAt.getTime())) throw new GuestPhotoError('closed');
+  return db.transaction(async (tx) => {
+    const [inv] = await tx.select().from(invitations).where(eq(invitations.id, invitationId)).for('update');
+    if (!inv?.guestPhotosCap) throw new GuestPhotoError('notFound');
+    await tx
+      .update(invitations)
+      .set({ guestPhotosOpensAt: times?.opensAt ?? null, guestPhotosClosesAt: times?.closesAt ?? null })
+      .where(eq(invitations.id, invitationId));
+    await recordAudit(tx, {
+      actorType: 'ADMIN',
+      actorAdminId: actor.adminId,
+      ipHash: actor.ipHash,
+      action: 'invitation.guest_photos_window_updated',
+      objectType: 'invitation',
+      objectId: invitationId,
+      before: { opensAt: inv.guestPhotosOpensAt?.toISOString() ?? null, closesAt: inv.guestPhotosClosesAt?.toISOString() ?? null },
+      after: { opensAt: times?.opensAt.toISOString() ?? null, closesAt: times?.closesAt.toISOString() ?? null },
+    });
+  });
 }
 
 /** The file's kind from its first bytes (never from its name or what the phone says). */

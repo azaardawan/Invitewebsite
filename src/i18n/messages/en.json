@@ -832,7 +832,15 @@
       "boardEnabled": "Offer it to customers",
       "boardPrice": "Price (IQD)",
       "boardPerBoard": "People per board",
-      "signatureBoardInvalid": "Check the price and the people per board (6 to 120)."
+      "signatureBoardInvalid": "Check the price and the people per board (6 to 120).",
+      "guestPhotosWindowHeading": "How long guests can upload",
+      "guestPhotosWindowIntro": "For every customer. One customer's own times: Admin → the invitation → Guest photo sharing.",
+      "guestPhotosDaysBefore": "With an event date: open this many days before it",
+      "guestPhotosDaysAfter": "… and close this many days after it",
+      "guestPhotosAloneHeading": "Photo QR code on its own (Add ons)",
+      "guestPhotosAloneDays": "Open for this many days from payment",
+      "guestPhotosAlonePrice": "Price on its own (IQD)",
+      "guestPhotosWithCardPrice": "Price when added to a separate card bought on its own (IQD)"
     },
     "orders": {
       "heading": "Orders & invoices",
@@ -1047,7 +1055,16 @@
       "moveCard": "Card: {card}",
       "moveCount": "Pieces placed differently from the design: {count}",
       "moveNone": "Nothing moved: everything is where the design puts it.",
-      "moveReset": "Put everything back as the design"
+      "moveReset": "Put everything back as the design",
+      "guestPhotosWindow": "Guests can upload: {opens} → {closes}",
+      "guestPhotosWindowGeneral": "General times (Settings): {opens} → {closes}",
+      "guestPhotosWindowOwn": "Own times",
+      "guestPhotosOpens": "Opens (Baghdad time)",
+      "guestPhotosCloses": "Closes (Baghdad time)",
+      "guestPhotosWindowSave": "Save for this customer",
+      "guestPhotosWindowReset": "Back to the general times",
+      "guestPhotosWindowInvalid": "Choose an opening and a closing time, the closing after the opening.",
+      "guestPhotosWindowNever": "not set yet (the invitation isn't paid)"
     },
     "legal": {
       "heading": "Legal policies",

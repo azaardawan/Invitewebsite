@@ -59,6 +59,17 @@ export const guestPhotoSettings = z.object({
   basePriceIqd: z.number().int().min(0).max(100_000_000),
   stepPriceIqd: z.number().int().min(0).max(100_000_000),
   maxCap: z.number().int().min(750).max(20_000),
+  /**
+   * How long guests can upload (owner, 2026-12-06), for every customer (one customer's own times: Admin → the
+   * invitation): with an event date, from `daysBefore` days before it to `daysAfter` days after (Baghdad days).
+   */
+  daysBefore: z.number().int().min(0).max(365).default(2),
+  daysAfter: z.number().int().min(0).max(365).default(2),
+  /** The photo QR code bought on its own (Add ons): open this many days from payment, at this price. */
+  aloneDays: z.number().int().min(1).max(3650).default(7),
+  alonePriceIqd: z.number().int().min(0).max(100_000_000).default(10_000),
+  /** The photo QR code added to a separate card bought on its own (Add ons → Cards). */
+  withCardPriceIqd: z.number().int().min(0).max(100_000_000).default(10_000),
 });
 
 /**
@@ -90,7 +101,7 @@ export const settingsData = z.object({
   payment: paymentSettings.default({ whatsapp: null, manualInstructions: null }),
   contact: contactSettings.default({ phone: null, email: null, instagram: null, facebook: null, tiktok: null, address: null, hours: null }),
   featured: featuredSettings.default({ themeIds: [] }),
-  guestPhotos: guestPhotoSettings.default({ enabled: true, basePriceIqd: 15_000, stepPriceIqd: 5_000, maxCap: 3_000 }),
+  guestPhotos: guestPhotoSettings.default({ enabled: true, basePriceIqd: 15_000, stepPriceIqd: 5_000, maxCap: 3_000, daysBefore: 2, daysAfter: 2, aloneDays: 7, alonePriceIqd: 10_000, withCardPriceIqd: 10_000 }),
   signatureBoard: signatureBoardSettings.default({ enabled: true, priceIqd: 25_000, perBoard: 30 }),
   referrals: referralSettings.default({ enabled: true, guestPercent: 20, rewardPercent: 20, maxPercent: 100 }),
 });

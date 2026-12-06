@@ -1,4 +1,5 @@
 import 'server-only';
+import type { z } from 'zod';
 import { and, eq, inArray } from 'drizzle-orm';
 import type { DbOrTx } from '@/server/db/client';
 import { themes, websiteSettings } from '@/server/db/schema';
@@ -122,7 +123,7 @@ export async function updateFeaturedThemes(db: DbOrTx, input: FeaturedSettings, 
 }
 
 /** Guest photo sharing prices (Admin → Settings): the basic price, the rate per 50 photos more, the highest total. */
-export async function updateGuestPhotoSettings(db: DbOrTx, input: GuestPhotoSettings, actor: Actor) {
+export async function updateGuestPhotoSettings(db: DbOrTx, input: z.input<typeof guestPhotoSettings>, actor: Actor) {
   const next = guestPhotoSettings.parse(input);
   return db.transaction(async (tx) => {
     await tx.insert(websiteSettings).values({ id: 1 }).onConflictDoNothing();

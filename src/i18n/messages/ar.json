@@ -832,7 +832,15 @@
       "boardEnabled": "اعرضها على الزبائن",
       "boardPrice": "السعر (د.ع)",
       "boardPerBoard": "عدد الأشخاص في كل لوحة",
-      "signatureBoardInvalid": "تحقق من السعر وعدد الأشخاص (من 6 إلى 120)."
+      "signatureBoardInvalid": "تحقق من السعر وعدد الأشخاص (من 6 إلى 120).",
+      "guestPhotosWindowHeading": "مدة رفع الضيوف للصور",
+      "guestPhotosWindowIntro": "لكل الزبائن. أوقات زبون واحد: الإدارة ← الدعوة ← مشاركة صور الضيوف.",
+      "guestPhotosDaysBefore": "مع تاريخ المناسبة: يفتح قبلها بهذا العدد من الأيام",
+      "guestPhotosDaysAfter": "… ويُغلق بعدها بهذا العدد من الأيام",
+      "guestPhotosAloneHeading": "رمز QR للصور وحده (الإضافات)",
+      "guestPhotosAloneDays": "يبقى مفتوحاً هذا العدد من الأيام من الدفع",
+      "guestPhotosAlonePrice": "سعره وحده (دينار)",
+      "guestPhotosWithCardPrice": "سعره مع بطاقة منفصلة تُشترى وحدها (دينار)"
     },
     "orders": {
       "heading": "الطلبات والفواتير",
@@ -1047,7 +1055,16 @@
       "moveCard": "البطاقة: {card}",
       "moveCount": "قطع في مكان غير مكانها في التصميم: {count}",
       "moveNone": "لم يُحرَّك شيء: كل شيء في مكانه في التصميم.",
-      "moveReset": "إعادة كل شيء كما في التصميم"
+      "moveReset": "إعادة كل شيء كما في التصميم",
+      "guestPhotosWindow": "يمكن للضيوف الرفع: {opens} ← {closes}",
+      "guestPhotosWindowGeneral": "الأوقات العامة (الإعدادات): {opens} ← {closes}",
+      "guestPhotosWindowOwn": "أوقات خاصة",
+      "guestPhotosOpens": "يفتح (بتوقيت بغداد)",
+      "guestPhotosCloses": "يُغلق (بتوقيت بغداد)",
+      "guestPhotosWindowSave": "حفظ لهذا الزبون",
+      "guestPhotosWindowReset": "العودة إلى الأوقات العامة",
+      "guestPhotosWindowInvalid": "اختر وقت فتح ووقت إغلاق، والإغلاق بعد الفتح.",
+      "guestPhotosWindowNever": "لم يُحدد بعد (الدعوة غير مدفوعة)"
     },
     "legal": {
       "heading": "السياسات القانونية",

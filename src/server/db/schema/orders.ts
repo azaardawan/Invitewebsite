@@ -192,6 +192,12 @@ export const invitations = pgTable(
     guestPhotosPerGuest: integer('guest_photos_per_guest'),
     guestPhotosToken: text('guest_photos_token').unique(),
     /**
+     * One customer's own upload times (owner, 2026-12-06: Admin → the invitation), both set or both null; null = the
+     * general times in Settings (src/server/guest-photos/service.ts `uploadWindow`).
+     */
+    guestPhotosOpensAt: timestamp('guest_photos_opens_at', { withTimezone: true }),
+    guestPhotosClosesAt: timestamp('guest_photos_closes_at', { withTimezone: true }),
+    /**
      * The signature board (add-on, src/catalog/signature-board.ts): bought or not, and how the couple arranged the
      * messages on it (null = laid out automatically). The price paid is in the order's snapshot.
      */

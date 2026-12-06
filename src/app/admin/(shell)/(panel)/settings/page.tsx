@@ -58,6 +58,18 @@ export default async function SettingsPage() {
             <Field label={t('guestPhotosStep', { step: STEP })} name="stepPriceIqd" inputMode="numeric" dir="ltr" defaultValue={String(guestPhotos.stepPriceIqd)} />
             <Field label={t('guestPhotosMax')} name="maxCap" inputMode="numeric" dir="ltr" defaultValue={String(guestPhotos.maxCap)} />
           </div>
+          <h3 className="pt-2 font-semibold">{t('guestPhotosWindowHeading')}</h3>
+          <p className="text-sm text-muted">{t('guestPhotosWindowIntro')}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label={t('guestPhotosDaysBefore')} name="daysBefore" inputMode="numeric" dir="ltr" defaultValue={String(guestPhotos.daysBefore)} />
+            <Field label={t('guestPhotosDaysAfter')} name="daysAfter" inputMode="numeric" dir="ltr" defaultValue={String(guestPhotos.daysAfter)} />
+          </div>
+          <h3 className="pt-2 font-semibold">{t('guestPhotosAloneHeading')}</h3>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Field label={t('guestPhotosAloneDays')} name="aloneDays" inputMode="numeric" dir="ltr" defaultValue={String(guestPhotos.aloneDays)} />
+            <Field label={t('guestPhotosAlonePrice')} name="alonePriceIqd" inputMode="numeric" dir="ltr" defaultValue={String(guestPhotos.alonePriceIqd)} />
+            <Field label={t('guestPhotosWithCardPrice')} name="withCardPriceIqd" inputMode="numeric" dir="ltr" defaultValue={String(guestPhotos.withCardPriceIqd)} />
+          </div>
           <p className="text-sm">
             {t('guestPhotosExample', {
               cap: (BASE_CAP + 5 * STEP).toLocaleString(),
