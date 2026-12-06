@@ -22,11 +22,24 @@ function typed(form: HTMLFormElement | null | undefined): Record<string, string>
  * and the QR codes it shows (the invitation's when the design has one; the guests' photos' when bought), with a live
  * preview (watermarked). The server checks every choice and prices the card again at checkout.
  */
-export function ExtraCardAddon({ offer, lang, photosOn, error }: { offer: Offer; lang: Locale; photosOn: boolean; error?: { card?: string; paragraph?: string } }) {
+export function ExtraCardAddon({
+  offer,
+  lang,
+  photosOn,
+  error,
+  required = false,
+}: {
+  offer: Offer;
+  lang: Locale;
+  photosOn: boolean;
+  error?: { card?: string; paragraph?: string };
+  /** The order itself (Add ons → Card): always open, no tick box. */
+  required?: boolean;
+}) {
   const t = useTranslations('store.extraCard');
   const site = useLocale() as Locale;
   const cur = offer.current;
-  const [on, setOn] = useState(Boolean(cur));
+  const [on, setOn] = useState(Boolean(cur) || required);
   const [cardId, setCardId] = useState(cur?.cardId && offer.cards.some((c) => c.id === cur.cardId) ? cur.cardId : offer.cards[0]!.id);
   const card = offer.cards.find((c) => c.id === cardId) ?? offer.cards[0]!;
   const ready = card.paragraphs[lang] ?? card.paragraphs.ar ?? [];
@@ -86,7 +99,7 @@ export function ExtraCardAddon({ offer, lang, photosOn, error }: { offer: Offer;
             {t('from')} <Price iqd={Math.min(...offer.cards.map((c) => c.priceIqd))} />
           </span>
         </span>
-        <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} className="mt-1 size-6 shrink-0 accent-accent" aria-label={t('title')} />
+        {required ? null : <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} className="mt-1 size-6 shrink-0 accent-accent" aria-label={t('title')} />}
       </label>
 
       {on ? (

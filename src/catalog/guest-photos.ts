@@ -32,3 +32,11 @@ export function guestPhotoPrice(cap: number, pricing: Pick<GuestPhotoPricing, 'b
 
 /** Occasions without an event date (or a short one-day window): uploads stay open while the invitation is online. */
 export const OPEN_WHILE_LIVE_SECTIONS = ['couples', 'friends', 'birthday'] as const;
+
+/**
+ * Bought from Add ons (owner, 2026-12-06): the photo QR alone at the owner's price for it, or with a separate card at the
+ * add-on price (Admin → Settings), for the basic total of photos.
+ */
+export function addonPhotoPricing(p: { enabled: boolean; alonePriceIqd: number; withCardPriceIqd: number }, withCard: boolean): GuestPhotoPricing {
+  return { enabled: p.enabled, basePriceIqd: withCard ? p.withCardPriceIqd : p.alonePriceIqd, stepPriceIqd: 0, maxCap: BASE_CAP };
+}

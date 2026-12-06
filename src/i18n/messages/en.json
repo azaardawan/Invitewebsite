@@ -97,7 +97,16 @@
     "topSubtitle": "The designs our customers love most.",
     "bestSeller": "Best seller",
     "topPick": "Top pick",
-    "swipeHint": "Swipe to browse the designs"
+    "swipeHint": "Swipe to browse the designs",
+    "addons": {
+      "title": "Add ons",
+      "subtitle": "You only want separate features? Choose below.",
+      "cardTitle": "Printable cards",
+      "cardBody": "Choose a card design and a paragraph; we write your names and details on it.",
+      "qrTitle": "Photo QR code",
+      "qrBody": "Guests scan it and send you their photos of the day.",
+      "from": "From"
+    }
   },
   "footer": {
     "rights": "© {year} Bahja. All rights reserved.",
@@ -2230,6 +2239,21 @@
         "required": "Choose a paragraph or write your own.",
         "tooLong": "The paragraph is too long for the card."
       }
+    },
+    "addonOrder": {
+      "continue": "Continue",
+      "qrName": "Name for the photos (e.g. your names)",
+      "name1": "Name",
+      "name2": "Second name (optional)",
+      "card": {
+        "title": "A printable card",
+        "subtitle": "Your names and details, a card of your choice and the paragraph on its back. Ready to print as PDF and PNG."
+      },
+      "qr": {
+        "title": "Guest photos QR code",
+        "subtitle": "A QR code to print or share: guests scan it, write their name and send you their photos, which you download from your receipt."
+      },
+      "qrReview": "Your QR code and the page to download your guests’ photos are on your receipt as soon as you pay."
     }
   },
   "contact": {

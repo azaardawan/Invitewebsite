@@ -62,6 +62,8 @@ export type OrderFormExtras = {
   guestPhotos?: { pricing: { basePriceIqd: number; stepPriceIqd: number; maxCap: number }; current: { cap: number; perGuest: number } | null };
   /** The signature board add-on (designs with board artwork, weddings and newborns). */
   signatureBoard?: { priceIqd: number; perBoard: number; current: boolean };
+  /** An order from Add ons: the separate card (`card`) or the guests' photo QR (`qr`) is the order itself, never unticked. */
+  addon?: 'card' | 'qr';
   /** Separate printable cards on sale (add-on): the cards, what is chosen, whether the invitation's QR can be on it. */
   extraCard?: {
     cards: { id: string; number: number; name: { ar: string; en: string; ckb?: string | null; bdn?: string | null }; priceIqd: number; src: string; paragraphs: Partial<Record<Locale, string[]>> }[];
@@ -114,7 +116,7 @@ export function OrderForm({
   // when there is more than the invitation.
   const sections = Boolean(extras.cardShape || extras.cardBack || extras.guestPhotos || extras.signatureBoard || extras.extraCard);
   // Guest photo sharing ticked: the separate card may show its QR code too.
-  const [photosOn, setPhotosOn] = useState(Boolean(extras.guestPhotos?.current));
+  const [photosOn, setPhotosOn] = useState(Boolean(extras.guestPhotos?.current) || extras.addon === 'qr');
 
   return (
     <form action={formAction} className="flex flex-col gap-6" noValidate>
@@ -460,12 +462,12 @@ export function OrderForm({
         </fieldset>
       ) : null}
 
-      {extras.guestPhotos ? <GuestPhotosAddon pricing={extras.guestPhotos.pricing} current={extras.guestPhotos.current} error={errors.guestPhotos} onToggle={setPhotosOn} /> : null}
+      {extras.guestPhotos ? <GuestPhotosAddon pricing={extras.guestPhotos.pricing} current={extras.guestPhotos.current} error={errors.guestPhotos} onToggle={setPhotosOn} required={extras.addon === 'qr'} /> : null}
       {extras.signatureBoard ? (
         <SignatureBoardAddon priceIqd={extras.signatureBoard.priceIqd} perBoard={extras.signatureBoard.perBoard} current={extras.signatureBoard.current} error={errors.signatureBoard} />
       ) : null}
       {extras.extraCard ? (
-        <ExtraCardAddon offer={extras.extraCard} lang={lang} photosOn={photosOn} error={errors.extraCard || errors.extraCardParagraph ? { card: errors.extraCard, paragraph: errors.extraCardParagraph } : undefined} />
+        <ExtraCardAddon offer={extras.extraCard} lang={lang} photosOn={photosOn} required={extras.addon === 'card'} error={errors.extraCard || errors.extraCardParagraph ? { card: errors.extraCard, paragraph: errors.extraCardParagraph } : undefined} />
       ) : null}
 
       <button

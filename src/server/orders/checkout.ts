@@ -1,5 +1,6 @@
 import 'server-only';
-import { DEFAULT_PER_GUEST, guestPhotoPrice } from '@/catalog/guest-photos';
+import { DEFAULT_PER_GUEST, addonPhotoPricing, guestPhotoPrice } from '@/catalog/guest-photos';
+import { ADDONS_KEY, addonKindOf } from '@/catalog/addons';
 import { listPhotos, photoSpec } from '@/server/photos/photos';
 import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
@@ -115,7 +116,12 @@ export async function createOrder(db: DbOrTx, input: CheckoutInput, ctx: Request
       .returning();
     const { currency, guestPhotos: photoPricing, signatureBoard: boardPricing } = await getSettings(tx);
     // Guest photo sharing (add-on): priced from its total at today's rates.
-    const addOn = inv!.guestPhotosCap ? { cap: inv!.guestPhotosCap, perGuest: inv!.guestPhotosPerGuest ?? DEFAULT_PER_GUEST, priceIqd: guestPhotoPrice(inv!.guestPhotosCap, photoPricing) } : null;
+    // From Add ons: the photo QR at its own price, alone or with a card (src/catalog/addons.ts); and one of the two.
+    const addonKind = p.theme.key === ADDONS_KEY ? addonKindOf(p.pkg.fieldKeys) : null;
+    if (addonKind === 'card' && !inv!.extraCard) throw new OrderError('invalidFields', { extraCard: 'required' });
+    if (addonKind === 'qr' && !inv!.guestPhotosCap) throw new OrderError('invalidFields', { guestPhotos: 'required' });
+    const photoPrice = addonKind ? addonPhotoPricing(photoPricing, addonKind === 'card') : photoPricing;
+    const addOn = inv!.guestPhotosCap ? { cap: inv!.guestPhotosCap, perGuest: inv!.guestPhotosPerGuest ?? DEFAULT_PER_GUEST, priceIqd: guestPhotoPrice(inv!.guestPhotosCap, photoPrice) } : null;
     // The signature board (add-on): the owner's price today.
     const boardAddOn = inv!.signatureBoard ? { priceIqd: boardPricing.priceIqd, perBoard: boardPricing.perBoard } : null;
     // A separate card (add-on): its price today, only while it is still on sale.

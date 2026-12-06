@@ -1,5 +1,6 @@
 import 'server-only';
-import { DEFAULT_PER_GUEST, guestPhotoPrice } from '@/catalog/guest-photos';
+import { DEFAULT_PER_GUEST, addonPhotoPricing, guestPhotoPrice } from '@/catalog/guest-photos';
+import { ADDONS_KEY, addonKindOf } from '@/catalog/addons';
 import { boardSection } from '@/catalog/signature-board';
 import { boardOffered } from '@/server/board/data';
 import { getSettings } from '@/server/settings/service';
@@ -87,7 +88,7 @@ export async function draftByToken(token: string) {
     },
     fieldKeys: inv.fieldKeys,
     /** Guest photo sharing chosen on the form (its price is added at checkout), or null. */
-    guestPhotos: inv.guestPhotosCap ? { cap: inv.guestPhotosCap, priceIqd: guestPhotoPrice(inv.guestPhotosCap, (await getSettings(db())).guestPhotos) } : null,
+    guestPhotos: inv.guestPhotosCap ? { cap: inv.guestPhotosCap, priceIqd: guestPhotoPrice(inv.guestPhotosCap, await photoPricingFor(row.theme.key, inv.fieldKeys)) } : null,
     /** The signature board chosen on the form (its price is added at checkout), or null. */
     signatureBoard: inv.signatureBoard ? { priceIqd: (await getSettings(db())).signatureBoard.priceIqd } : null,
     /** The separate card chosen on the form (its price is added at checkout), or null. */
@@ -337,7 +338,11 @@ export async function orderFormExtras(
     extras.event = { own: current.event!.occasion, current: current.event!.kind ?? '', name: current.event!.name ?? '', max: EVENT_NAME_MAX };
   }
   // Guest photo sharing: an add-on at the end of the form while the owner offers it (Admin → Settings).
-  const { guestPhotos: pricing } = await getSettings(db());
+  // From Add ons (src/catalog/addons.ts): the card is the order, or the photo QR is; the QR at its flat price.
+  const addon = designKey === ADDONS_KEY ? addonKindOf(fieldKeys) : null;
+  if (addon) extras.addon = addon;
+  const { guestPhotos: settings } = await getSettings(db());
+  const pricing = addon ? addonPhotoPricing(settings, addon === 'card') : settings;
   if (pricing.enabled || current.guestPhotos) {
     extras.guestPhotos = {
       pricing: { basePriceIqd: pricing.basePriceIqd, stepPriceIqd: pricing.stepPriceIqd, maxCap: pricing.maxCap },
@@ -350,7 +355,7 @@ export async function orderFormExtras(
     extras.signatureBoard = { priceIqd: board.priceIqd, perBoard: board.perBoard, current: current.signatureBoard ?? false };
   }
   // A separate printable card (owner, 2026-12-06): every design, while the owner sells cards and has one on sale.
-  const extraCards = await extraCardOffer(current.extraCard ?? null, current.online !== false);
+  const extraCards = addon === 'qr' ? null : await extraCardOffer(current.extraCard ?? null, current.online !== false && !addon);
   if (extraCards) extras.extraCard = extraCards;
   return extras;
 }
@@ -416,3 +421,9 @@ export function cardPictures(featureKeys: readonly string[], choices: readonly s
   });
 }
 
+
+/** The guests' photo QR's pricing: the design orders' (by its total), or from Add ons the owner's flat price. */
+export async function photoPricingFor(themeKey: string, fieldKeys: readonly string[]) {
+  const { guestPhotos } = await getSettings(db());
+  return themeKey === ADDONS_KEY ? addonPhotoPricing(guestPhotos, addonKindOf(fieldKeys) === 'card') : guestPhotos;
+}

@@ -3,6 +3,7 @@ import { Link } from '@/i18n/navigation';
 import { localized } from '@/lib/localized';
 import type { I18nText as I18nContent } from '@/catalog/fields';
 import { OccasionArt, occasionTone } from '../art/OccasionArt';
+import { Price } from '../currency';
 
 function Ornament({ className = '' }: { className?: string }) {
   return (
@@ -170,6 +171,46 @@ export async function CtaBand() {
         <Link href="/themes" className="relative inline-flex h-[54px] items-center rounded-full bg-canvas px-8 text-base font-semibold text-accent lg:h-[60px] lg:px-10 lg:text-lg">
           {t('ctaButton')}
         </Link>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Add ons (owner, 2026-12-06), below the designs: «You only want separate features? Choose below.» The separate
+ * printable card and the guests' photo QR code alone, as arch tiles in the occasions' style. Only what is offered.
+ */
+export async function AddOns({ offer }: { offer: { card: { priceIqd: number } | null; qr: { priceIqd: number } | null } }) {
+  const t = await getTranslations('home.addons');
+  const tiles = [
+    offer.card ? { key: 'card', href: '/add-ons/card', art: 'addon-cards', tone: 'bg-blush text-accent-deep', title: t('cardTitle'), body: t('cardBody'), from: true, priceIqd: offer.card.priceIqd } : null,
+    offer.qr ? { key: 'qr', href: '/add-ons/photo-qr', art: 'addon-photo-qr', tone: 'bg-sand text-heading', title: t('qrTitle'), body: t('qrBody'), from: false, priceIqd: offer.qr.priceIqd } : null,
+  ].filter((x) => x !== null);
+  if (!tiles.length) return null;
+  return (
+    <section id="add-ons" aria-labelledby="add-ons-title" className="mx-auto max-w-[1440px] scroll-mt-6 pt-28 lg:pt-40" data-home-addons>
+      <SectionTitle id="add-ons-title" title={t('title')} subtitle={t('subtitle')} />
+      <div className="mx-auto mt-8 grid max-w-[820px] grid-cols-2 gap-4 px-6 lg:mt-11 lg:gap-7">
+        {tiles.map((tile) => (
+          <Link
+            key={tile.key}
+            href={tile.href}
+            data-reveal
+            data-addon-tile={tile.key}
+            className={`group relative flex h-[300px] flex-col items-center justify-between overflow-hidden rounded-t-[80px] rounded-b-2xl px-3 pt-8 pb-5 text-center transition hover:-translate-y-1 lg:h-[420px] lg:rounded-t-[140px] lg:px-6 lg:pt-14 lg:pb-8 ${tile.tone}`}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/occasion-art/${tile.art}.webp`} alt="" width={320} height={320} loading="lazy" decoding="async" className="size-[92px] object-contain transition duration-700 group-hover:scale-105 lg:size-[140px]" />
+            <span className="relative flex flex-col items-center gap-1.5">
+              <span className="font-display text-[24px] leading-tight lg:text-[36px]">{tile.title}</span>
+              <span className="text-xs leading-relaxed opacity-85 lg:text-sm">{tile.body}</span>
+              <span className="text-sm font-semibold lg:text-base">
+                {tile.from ? `${t('from')} ` : ''}
+                <Price iqd={tile.priceIqd} />
+              </span>
+            </span>
+          </Link>
+        ))}
       </div>
     </section>
   );

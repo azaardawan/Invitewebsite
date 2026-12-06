@@ -1,0 +1,2 @@
+ALTER TABLE "packages" DROP CONSTRAINT "packages_price_range";--> statement-breakpoint
+ALTER TABLE "packages" ADD CONSTRAINT "packages_price_range" CHECK ("packages"."price_iqd" >= 0 and "packages"."price_iqd" <= 100000000);

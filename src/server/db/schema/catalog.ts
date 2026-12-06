@@ -347,7 +347,7 @@ export const packages = pgTable(
   },
   (t) => [
     index('packages_theme_idx').on(t.themeId, t.status, t.sortOrder),
-    check('packages_price_range', sql`${t.priceIqd} > 0 and ${t.priceIqd} <= 100000000`),
+    check('packages_price_range', sql`${t.priceIqd} >= 0 and ${t.priceIqd} <= 100000000`),
     check('packages_photo_limit_range', sql`${t.photoLimit} is null or (${t.photoLimit} >= 1 and ${t.photoLimit} <= 50)`),
     check('packages_video_limit_range', sql`${t.videoLimit} is null or (${t.videoLimit} >= 1 and ${t.videoLimit} <= 3)`),
   ],

@@ -1,4 +1,5 @@
 import 'server-only';
+import { ADDONS_KEY } from '@/catalog/addons';
 import { randomUUID } from 'node:crypto';
 import { PassThrough, type Readable } from 'node:stream';
 import archiver from 'archiver';
@@ -57,6 +58,10 @@ export async function uploadWindow(db: DbOrTx, inv: InvitationRow, now = new Dat
     const midnight = Date.parse(`${date}T00:00:00Z`) - BAGHDAD_OFFSET_MS;
     opensAt = new Date(midnight - s.daysBefore * DAY);
     const end = new Date(midnight + (s.daysAfter + 1) * DAY - 1000);
+    closesAt = closesAt && closesAt < end ? closesAt : end;
+  } else if (!date && section === ADDONS_KEY && inv.publishedAt) {
+    // The photo QR bought alone (Add ons): open from payment for the owner's days (Admin → Settings).
+    const end = new Date(inv.publishedAt.getTime() + s.aloneDays * DAY);
     closesAt = closesAt && closesAt < end ? closesAt : end;
   }
   const general = { opensAt, closesAt };

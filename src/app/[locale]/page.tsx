@@ -5,7 +5,8 @@ import { storefrontSections, storefrontThemes, storefrontTopPicks } from '@/serv
 import { TopPicks } from '@/components/storefront/home/TopPicks';
 import { Hero } from '@/components/storefront/home/Hero';
 import { ThemeCarousel } from '@/components/storefront/home/ThemeCarousel';
-import { CtaBand, Faq, Features, HowItWorks, Occasions, SectionTitle } from '@/components/storefront/home/Sections';
+import { AddOns, CtaBand, Faq, Features, HowItWorks, Occasions, SectionTitle } from '@/components/storefront/home/Sections';
+import { addonsOffer } from '@/server/storefront/addons';
 import { publicContact } from '@/server/settings/public';
 import { socialLinks } from '@/lib/contact-links';
 
@@ -13,7 +14,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations('home');
-  const [sections, themes, top] = await Promise.all([storefrontSections(), storefrontThemes(), storefrontTopPicks()]);
+  const [sections, themes, top, addons] = await Promise.all([storefrontSections(), storefrontThemes(), storefrontTopPicks(), addonsOffer()]);
 
   // What search engines show for the site: its name (بهجه, also known as Bahja) and its logo.
   const site = (process.env.APP_URL ?? 'http://localhost:3000').replace(/\/$/, '');
@@ -77,6 +78,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
           </div>
         ) : null}
       </section>
+      <AddOns offer={addons} />
       <HowItWorks />
       <Features />
       <Faq />

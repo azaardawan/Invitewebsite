@@ -1,6 +1,7 @@
 import 'server-only';
 import { boardOffered } from '@/server/board/data';
-import { validCap, validPerGuest } from '@/catalog/guest-photos';
+import { addonPhotoPricing, validCap, validPerGuest } from '@/catalog/guest-photos';
+import { ADDONS_KEY, addonKindOf } from '@/catalog/addons';
 import { PARAGRAPH_MAX, cardLocale } from '@/catalog/extra-cards';
 import { cardOnSale, cardParagraphs } from '@/server/extra-cards/cards';
 import { EVENT_KIND_SECTIONS, EVENT_NAME_MAX, cleanEventName, isEventKind } from '@/catalog/occasion-wording';
@@ -180,8 +181,11 @@ export async function extrasUpdate(
   }
 
   // Guest photo sharing: only offered while the owner has it switched on; the price is worked out at checkout.
+  // Add ons (src/catalog/addons.ts): the photo QR at its own price, for the basic total.
+  const addons = design?.key === ADDONS_KEY;
   if (extras.guestPhotos) {
-    const { guestPhotos: pricing } = await getSettings(db);
+    const { guestPhotos: settings } = await getSettings(db);
+    const pricing = addons ? addonPhotoPricing(settings, addonKindOf(inv.fieldKeys ?? []) === 'card') : settings;
     const g = extras.guestPhotos;
     if (!g.on || !pricing.enabled) {
       set.guestPhotosCap = null;
@@ -225,6 +229,13 @@ export async function extrasUpdate(
       else if (/[<>]/.test(paragraph)) errors.extraCardParagraph = 'invalidText';
       else set.extraCard = { cardId: card.id, choice: ready ? x.choice : 'own', paragraph, qr: { invitation: x.qr.invitation && inv.online !== false, photos: x.qr.photos && photos } };
     }
+  }
+
+  // An Add ons order is the card or the photo QR: it can't be left out.
+  if (addons) {
+    const kind = addonKindOf(inv.fieldKeys ?? []);
+    if (kind === 'card' && extras.extraCard && set.extraCard === null) errors.extraCard = 'required';
+    if (kind === 'qr' && extras.guestPhotos && set.guestPhotosCap === null) errors.guestPhotos = 'required';
   }
 
   if (extras.cardBack && inv.featureKeys.includes('print_card')) {

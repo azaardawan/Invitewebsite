@@ -23,6 +23,7 @@ import { posterLabels, templateLabels } from '@/components/storefront/order/temp
 import { PosterEditor } from '@/components/storefront/order/PosterEditor';
 import { onlinePaymentsEnabled } from '@/server/payments/wayl';
 import { placeOrderAction } from '../../_actions/order';
+import { ADDONS_KEY } from '@/catalog/addons';
 
 export const dynamicParams = true;
 
@@ -47,6 +48,8 @@ export default async function ReviewPage({ params, searchParams }: PageProps<'/[
     );
   }
   const previewSrc = `/p/${token}`;
+  // An order from Add ons (src/catalog/addons.ts): no design to preview.
+  const addon = draft.theme.key === ADDONS_KEY;
   // A template design is filled in place: the design itself, editable, instead of the phone preview and photo list.
   const template = draft.template && draft.status === 'DRAFT' && draft.photos ? { ...draft.template, photos: draft.photos } : null;
   // With the posters (couple_poster) the order goes: the page itself, then the posters (`?step=posters`), then checkout.
@@ -107,7 +110,25 @@ export default async function ReviewPage({ params, searchParams }: PageProps<'/[
       ) : null}
       <div className={`mt-8 grid gap-12 lg:gap-20 ${template ? 'mx-auto max-w-[760px]' : 'lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]'}`}>
         <div className={`flex flex-col items-center gap-4 lg:sticky lg:top-6 lg:self-start ${template ? 'hidden' : ''}`}>
-          {draft.onlineInvitation ? (
+          {addon ? (
+            // Add ons: the separate card itself (both sides), or the photo QR's picture.
+            draft.extraCard ? (
+              <div className="flex w-full max-w-[380px] flex-col items-center gap-3" data-addon-review="card">
+                <div className="overflow-hidden rounded-[18px] bg-white shadow-[0_30px_60px_rgb(58_21_32/0.18)]" style={{ width: 280, height: 397 }}>
+                  <iframe data-order-preview src={`${previewSrc}/xcard?side=front`} title={t('extraCard.front')} style={{ width: 560, height: 794, border: 0, transform: 'scale(0.5)', transformOrigin: '0 0' }} />
+                </div>
+                <div className="overflow-hidden rounded-[18px] bg-white shadow-[0_20px_40px_rgb(58_21_32/0.14)]" style={{ width: 280, height: 198 }}>
+                  <iframe src={`${previewSrc}/xcard?side=back`} title={t('extraCard.back')} style={{ width: 794, height: 560, border: 0, transform: 'scale(0.3527)', transformOrigin: '0 0' }} />
+                </div>
+              </div>
+            ) : (
+              <div className="flex w-full max-w-[380px] flex-col items-center gap-3 rounded-t-[140px] rounded-b-2xl bg-sand px-6 pt-14 pb-8 text-center" data-addon-review="qr">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/occasion-art/addon-photo-qr.webp" alt="" width={160} height={160} />
+                <p className="text-sm leading-relaxed text-heading">{t('addonOrder.qrReview')}</p>
+              </div>
+            )
+          ) : draft.onlineInvitation ? (
             <div className="w-full max-w-[380px] rounded-[44px] bg-heading p-3 shadow-[0_30px_60px_rgb(58_21_32/0.25)]">
               <iframe data-order-preview src={previewSrc} title={t('reviewTitle')} className="block h-[640px] w-full rounded-[34px] bg-surface lg:h-[700px]" />
             </div>
@@ -142,7 +163,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps<'/[
             <div className="flex flex-col">
               <span className="text-xs text-muted">{t('packageLabel')}</span>
               <span className="font-semibold text-heading">
-                {localized(draft.theme.name, locale)} · {localized(draft.pkg.name, locale)}
+                {addon ? localized(draft.pkg.name, locale) : `${localized(draft.theme.name, locale)} · ${localized(draft.pkg.name, locale)}`}
               </span>
               {draft.onlineInvitation ? <span className="text-sm text-muted" data-online-for>{common(`onlineFor.${draft.pkg.lifetime}`)}</span> : null}
               {draft.guestPhotos ? (
