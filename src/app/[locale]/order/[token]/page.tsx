@@ -155,11 +155,16 @@ export default async function ReviewPage({ params, searchParams }: PageProps<'/[
                   + {t('signatureBoard.title')} · <Price iqd={draft.signatureBoard.priceIqd} />
                 </span>
               ) : null}
+              {draft.extraCard ? (
+                <span className="text-sm text-muted" data-extra-card-line>
+                  + {t('extraCard.title')} ({draft.extraCard.name}) · <Price iqd={draft.extraCard.priceIqd} />
+                </span>
+              ) : null}
             </div>
             <div className="flex flex-col items-end">
               <span className="text-xs text-muted">{t('total')}</span>
               <span className="text-lg font-semibold text-accent">
-                <Price iqd={draft.pkg.priceIqd + (draft.guestPhotos?.priceIqd ?? 0) + (draft.signatureBoard?.priceIqd ?? 0)} />
+                <Price iqd={draft.pkg.priceIqd + (draft.guestPhotos?.priceIqd ?? 0) + (draft.signatureBoard?.priceIqd ?? 0) + (draft.extraCard?.priceIqd ?? 0)} />
               </span>
             </div>
           </div>

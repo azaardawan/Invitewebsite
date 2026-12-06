@@ -64,6 +64,8 @@ function orderExtras(form: FormData): OrderExtras {
     extras.eventName = str(form, 'eventName');
   }
   if (form.has('sb.sent')) extras.signatureBoard = { on: form.get('sb.on') === '1' };
+  if (form.has('xc.sent'))
+    extras.extraCard = { on: form.get('xc.on') === '1', cardId: str(form, 'xc.card'), choice: str(form, 'xc.choice'), text: str(form, 'xc.text'), qr: { invitation: form.get('xc.qi') === '1', photos: form.get('xc.qp') === '1' } };
   if (form.has('gp.sent')) extras.guestPhotos = { on: form.get('gp.on') === '1', cap: Number(str(form, 'gp.cap')), perGuest: Number(str(form, 'gp.perGuest')) };
   // The design's changeable lines: radio `w.<key>` (ar | lang | custom) and the text `w.<key>.text`.
   for (const [k, v] of form.entries()) {

@@ -13,7 +13,10 @@ export function GuestPhotosAddon({
   pricing,
   current,
   error,
+  onToggle,
 }: {
+  /** Told when ticked or unticked (the separate card offers the photo QR only then). */
+  onToggle?: (on: boolean) => void;
   pricing: { basePriceIqd: number; stepPriceIqd: number; maxCap: number };
   current: { cap: number; perGuest: number } | null;
   error?: string;
@@ -37,7 +40,10 @@ export function GuestPhotosAddon({
           <span className="text-lg font-semibold text-heading">{t('title')}</span>
           <span className="text-sm leading-relaxed text-muted">{t('help')}</span>
         </span>
-        <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} className="mt-1 size-6 shrink-0 accent-accent" />
+        <input type="checkbox" checked={on} onChange={(e) => {
+          setOn(e.target.checked);
+          onToggle?.(e.target.checked);
+        }} className="mt-1 size-6 shrink-0 accent-accent" />
       </label>
       {on ? (
         <>

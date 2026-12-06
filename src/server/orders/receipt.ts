@@ -90,6 +90,8 @@ export async function getReceipt(db: DbOrTx, token: string, now = new Date()) {
       hasMessages: row.invitation.featureKeys.includes('congratulations'),
       /** The signature board (add-on): the couple arrange it here and download it once paid. */
       signatureBoard: row.invitation.signatureBoard,
+      /** The separate printable card (add-on): its files once paid. */
+      extraCard: row.invitation.extraCard,
       publicGuestbook: row.invitation.publicGuestbook,
       hasRsvp: row.invitation.featureKeys.includes('rsvp'),
       publicAttendance: row.invitation.publicAttendance,

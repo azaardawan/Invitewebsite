@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { and, eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import { db } from '@/server/db/client';
@@ -18,7 +18,28 @@ import {
 } from '@/server/extra-cards/cards';
 import { extraCardSample } from '@/server/extra-cards/render';
 import { DEFAULT_READY_PARAGRAPHS, parseParagraphs } from '@/catalog/extra-cards';
-import { makeAdmin } from '../helpers';
+import { makeAdmin, ctx } from '../helpers';
+import { activeTheme, weddingValues } from '../fixtures';
+import { createDraft } from '@/server/orders/drafts';
+import { createOrder } from '@/server/orders/checkout';
+import { invitations, orders } from '@/server/db/schema';
+import { randomToken } from '@/lib/crypto';
+import { extraCardData } from '@/server/extra-cards/render';
+
+let shop: Awaited<ReturnType<typeof activeTheme>>;
+beforeAll(async () => {
+  shop = await activeTheme();
+});
+
+async function cardForSale(priceIqd = 8000) {
+  const actor = { adminId: (await makeAdmin()).id, ipHash: null };
+  const card = await createExtraCard(db(), { name, priceIqd }, actor);
+  const png = await sharp({ create: { width: 300, height: 425, channels: 3, background: '#e8dcc8' } }).png().toBuffer();
+  const art = await storeImage(db(), png, { uploadedBy: null });
+  await updateExtraCardSide(db(), card.id, 'front', { ...style, assetId: art.id }, actor);
+  await setExtraCardStatus(db(), card.id, 'ACTIVE', actor);
+  return { card, actor };
+}
 
 const style = { ink: '#222222', accent: '#7a1f3d', headingFont: 'ruqaa', bodyFont: 'sans', align: 'center', insetMm: 20, scale: 110 } as const;
 const name = { ar: 'وردي', en: 'Blush', ckb: 'پەمەیی', bdn: 'پەمبەیی' };
@@ -72,5 +93,37 @@ describe('separate printable cards (owner, 2026-12-06)', () => {
     const both = await extraCardSample(saved, 'en', { paragraph: 'Hello', qr: { invitation: true, photos: true } });
     expect(both.props.qrDataUrl).toMatch(/^data:image\/png/);
     expect(both.props.photoQrDataUrl).toMatch(/^data:image\/png/);
+  });
+});
+
+describe('separate card with a design order', () => {
+  it('stores the chosen card, paragraph and QR codes, and adds its price at checkout', async () => {
+    const { card } = await cardForSale(8000);
+    const visitor = { ...ctx, ipHash: randomToken(8) };
+    const base = { themeKey: shop.theme.key, packageId: shop.full.id, locale: 'en' as const, values: weddingValues() };
+    // A paragraph that isn't offered, and an empty own one, are refused.
+    await expect(createDraft(db(), { ...base, extras: { extraCard: { on: true, cardId: card.id, choice: 'ready:99', text: '', qr: { invitation: true, photos: false } } } }, visitor)).rejects.toMatchObject({ code: 'invalidFields' });
+    await expect(createDraft(db(), { ...base, extras: { extraCard: { on: true, cardId: card.id, choice: 'own', text: '  ', qr: { invitation: true, photos: false } } } }, visitor)).rejects.toMatchObject({ code: 'invalidFields' });
+    const d = await createDraft(db(), { ...base, extras: { extraCard: { on: true, cardId: card.id, choice: 'ready:1', text: '', qr: { invitation: true, photos: true } } } }, visitor);
+    const [inv] = await db().select().from(invitations).where(eq(invitations.id, d.invitationId));
+    // The ready paragraph is copied; the photo QR only with guest photo sharing (not bought here).
+    expect(inv!.extraCard).toMatchObject({ cardId: card.id, choice: 'ready:1', paragraph: DEFAULT_READY_PARAGRAPHS.en[1], qr: { invitation: true, photos: false } });
+    const data = await extraCardData(db(), inv!, (await getExtraCard(db(), card.id))!);
+    expect(data.back.message).toBe(DEFAULT_READY_PARAGRAPHS.en[1]);
+    expect(data.props.qrDataUrl).toMatch(/^data:image/);
+    expect(data.props.photoQrDataUrl).toBeNull();
+
+    const o = await createOrder(db(), { previewToken: d.previewToken, customer: { name: 'Customer', phone: '07701234567', email: 'c@example.com' }, acceptedTerms: true, idempotencyKey: randomToken(18) }, visitor);
+    const [order] = await db().select().from(orders).where(eq(orders.id, o.orderId));
+    expect(order!.amountIqd).toBe(shop.full.priceIqd + 8000);
+    expect((order!.snapshot as { pricing: { extraCard: { priceIqd: number; number: number } } }).pricing.extraCard).toMatchObject({ priceIqd: 8000, number: card.number });
+  });
+
+  it('refuses checkout once the chosen card is no longer on sale', async () => {
+    const { card, actor } = await cardForSale(5000);
+    const visitor = { ...ctx, ipHash: randomToken(8) };
+    const d = await createDraft(db(), { themeKey: shop.theme.key, packageId: shop.full.id, locale: 'ar', values: weddingValues(), extras: { extraCard: { on: true, cardId: card.id, choice: 'own', text: 'كلماتنا', qr: { invitation: false, photos: false } } } }, visitor);
+    await setExtraCardStatus(db(), card.id, 'HIDDEN', actor);
+    await expect(createOrder(db(), { previewToken: d.previewToken, customer: { name: 'زبون', phone: '07701234567', email: 'c@example.com' }, acceptedTerms: true, idempotencyKey: randomToken(18) }, visitor)).rejects.toMatchObject({ code: 'invalidFields' });
   });
 });

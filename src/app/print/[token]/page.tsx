@@ -19,6 +19,8 @@ import { WatermarkLayer } from '@/components/print/watermark';
 import { boardView } from '@/server/board/data';
 import { MAX_BOARDS } from '@/catalog/signature-board';
 import { TextOverrides } from '@/components/invitation/TextOverrides';
+import { extraCardEdits, getExtraCard } from '@/server/extra-cards/cards';
+import { extraCardData } from '@/server/extra-cards/render';
 
 export const dynamic = 'force-dynamic';
 
@@ -62,6 +64,23 @@ export default async function PrintPage({ params, searchParams }: PageProps<'/pr
           <BoardPrint view={view} board={n} />
           {isPaid(inv) ? null : <WatermarkLayer text={await watermarkLabels(inv.locale)} />}
         </div>
+        <TextOverrides overrides={inv.textOverrides} />
+      </>
+    );
+  }
+  if (claim.kind === 'xcard') {
+    // The separate printable card (add-on): its artwork with the invitation's details, watermarked until paid.
+    const card = inv.extraCard ? await getExtraCard(db(), inv.extraCard.cardId) : null;
+    if (!card) notFound();
+    return (
+      <>
+        <CardPages
+          codeRef="extra-card"
+          data={await extraCardData(db(), inv, card, sp.bleed === '1' ? 'cardBleed' : 'card')}
+          view={view === 'front' || view === 'back' ? view : undefined}
+          edits={extraCardEdits(card, inv.assetEdits)}
+          watermark={isPaid(inv) ? null : await watermarkLabels(inv.locale)}
+        />
         <TextOverrides overrides={inv.textOverrides} />
       </>
     );

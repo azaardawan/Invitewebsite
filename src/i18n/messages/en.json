@@ -1066,7 +1066,10 @@
       "guestPhotosWindowSave": "Save for this customer",
       "guestPhotosWindowReset": "Back to the general times",
       "guestPhotosWindowInvalid": "Choose an opening and a closing time, the closing after the opening.",
-      "guestPhotosWindowNever": "not set yet (the invitation isn't paid)"
+      "guestPhotosWindowNever": "not set yet (the invitation isn't paid)",
+      "moveExtraCard": "Separate card",
+      "extraCardChosen": "Separate card (add-on), QR codes: {qr}. Its paragraph:",
+      "extraCardPhotoQr": "guest photos QR"
     },
     "legal": {
       "heading": "Legal policies",
@@ -1779,7 +1782,19 @@
       "filesNote": "The files are made from the boards as you arranged them, at print quality. They change as new messages arrive."
     },
     "discountRewards": "Your rewards ({percent}%)",
-    "discountReferral": "Friend’s code {code} ({percent}%)"
+    "discountReferral": "Friend’s code {code} ({percent}%)",
+    "navExtraCard": "Card",
+    "extraCard": {
+      "title": "Your separate card",
+      "help": "Ready to print: the PDF has both sides; each side is also a picture.",
+      "front": "Front of the card",
+      "back": "Back of the card",
+      "pdf": "Download PDF",
+      "png": {
+        "front": "Front (PNG)",
+        "back": "Back (PNG)"
+      }
+    }
   },
   "nav": {
     "home": "Home",
@@ -2193,7 +2208,29 @@
     },
     "discountLabel": "Discount",
     "discountUseCode": "A discount or friend’s code",
-    "discountUseRewards": "My rewards"
+    "discountUseRewards": "My rewards",
+    "extraCard": {
+      "addOn": "Add-on",
+      "title": "Separate printable card",
+      "help": "An extra card besides your design’s own: choose one of our card designs, the paragraph on its back and the QR codes on it. You get it as a PDF and PNG to print.",
+      "from": "From",
+      "step1": "1. Choose a card",
+      "step2": "2. The paragraph on the back",
+      "step3": "3. QR codes on the card",
+      "writeOwn": "Write my own",
+      "ownPlaceholder": "Your words for the back of the card",
+      "qrInvitation": "The online invitation’s QR code",
+      "qrPhotos": "The guests’ photos QR code",
+      "preview": "Preview",
+      "previewNote": "With your names as you type them. The watermark is removed after payment.",
+      "front": "Front",
+      "back": "Back",
+      "cardError": "This card isn’t available any more. Please choose another.",
+      "paragraphError": {
+        "required": "Choose a paragraph or write your own.",
+        "tooLong": "The paragraph is too long for the card."
+      }
+    }
   },
   "contact": {
     "title": "Contact us",

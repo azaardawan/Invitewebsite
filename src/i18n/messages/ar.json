@@ -1066,7 +1066,10 @@
       "guestPhotosWindowSave": "حفظ لهذا الزبون",
       "guestPhotosWindowReset": "العودة إلى الأوقات العامة",
       "guestPhotosWindowInvalid": "اختر وقت فتح ووقت إغلاق، والإغلاق بعد الفتح.",
-      "guestPhotosWindowNever": "لم يُحدد بعد (الدعوة غير مدفوعة)"
+      "guestPhotosWindowNever": "لم يُحدد بعد (الدعوة غير مدفوعة)",
+      "moveExtraCard": "البطاقة المنفصلة",
+      "extraCardChosen": "بطاقة منفصلة (إضافة)، رموز QR: {qr}. فقرتها:",
+      "extraCardPhotoQr": "رمز صور الضيوف"
     },
     "legal": {
       "heading": "السياسات القانونية",
@@ -1779,7 +1782,19 @@
       "filesNote": "تُصنع الملفات من اللوحات كما رتّبتموها، بجودة الطباعة. تتغير كلما وصلت رسائل جديدة."
     },
     "discountRewards": "مكافآتكم ({percent}٪)",
-    "discountReferral": "رمز صديق {code} ({percent}٪)"
+    "discountReferral": "رمز صديق {code} ({percent}٪)",
+    "navExtraCard": "البطاقة",
+    "extraCard": {
+      "title": "بطاقتك المنفصلة",
+      "help": "جاهزة للطباعة: ملف PDF فيه الوجهان، وكل وجه أيضاً صورة.",
+      "front": "وجه البطاقة",
+      "back": "ظهر البطاقة",
+      "pdf": "تنزيل PDF",
+      "png": {
+        "front": "الوجه (PNG)",
+        "back": "الظهر (PNG)"
+      }
+    }
   },
   "nav": {
     "home": "الرئيسية",
@@ -2193,7 +2208,29 @@
     },
     "discountLabel": "الخصم",
     "discountUseCode": "رمز خصم أو رمز صديق",
-    "discountUseRewards": "مكافآتي"
+    "discountUseRewards": "مكافآتي",
+    "extraCard": {
+      "addOn": "إضافة",
+      "title": "بطاقة مطبوعة منفصلة",
+      "help": "بطاقة إضافية بجانب بطاقة تصميمك: اختر واحدة من تصاميم بطاقاتنا، والفقرة على ظهرها، ورموز QR عليها. تستلمها ملف PDF وصورة PNG جاهزة للطباعة.",
+      "from": "تبدأ من",
+      "step1": "١. اختر البطاقة",
+      "step2": "٢. الفقرة على الظهر",
+      "step3": "٣. رموز QR على البطاقة",
+      "writeOwn": "أكتب فقرتي بنفسي",
+      "ownPlaceholder": "كلماتك لظهر البطاقة",
+      "qrInvitation": "رمز QR للدعوة الإلكترونية",
+      "qrPhotos": "رمز QR لصور الضيوف",
+      "preview": "المعاينة",
+      "previewNote": "بأسمائكم كما تكتبونها. تُزال العلامة المائية بعد الدفع.",
+      "front": "الوجه",
+      "back": "الظهر",
+      "cardError": "هذه البطاقة لم تعد متوفرة. يرجى اختيار غيرها.",
+      "paragraphError": {
+        "required": "اختر فقرة أو اكتب فقرتك.",
+        "tooLong": "الفقرة أطول من أن تتسع لها البطاقة."
+      }
+    }
   },
   "contact": {
     "title": "تواصل معنا",

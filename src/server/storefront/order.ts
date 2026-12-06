@@ -14,7 +14,9 @@ import { MAIN_CARD, chosenCards, shapeIncluded } from '@/catalog/features';
 import { connection } from 'next/server';
 import { eq } from 'drizzle-orm';
 import { db } from '@/server/db/client';
-import { invitations, packages, sections, themeVersions, themes, type CardOptions } from '@/server/db/schema';
+import { invitations, packages, sections, themeVersions, themes, type CardOptions, type ExtraCardChoice } from '@/server/db/schema';
+import { cardOnSale, cardParagraphs, listExtraCards } from '@/server/extra-cards/cards';
+import { PARAGRAPH_MAX } from '@/catalog/extra-cards';
 import { listPhotos, photoSpec, POSTER_PHOTO_PLACE } from '@/server/photos/photos';
 import { customerVideos, videoIncluded, videoPlaces } from '@/server/video/video';
 import { cardBackPortrait, wordingDefault } from '@/theme-sdk/manifest';
@@ -79,6 +81,8 @@ export async function draftByToken(token: string) {
       switches: inv.switches,
       guestPhotos: inv.guestPhotosCap ? { cap: inv.guestPhotosCap, perGuest: inv.guestPhotosPerGuest ?? DEFAULT_PER_GUEST } : null,
       signatureBoard: inv.signatureBoard,
+      extraCard: inv.extraCard,
+      online: manifestByCodeRef(row.codeRef)?.onlineInvitation !== false,
       event: { occasion: section?.key ?? null, kind: inv.eventKind, name: inv.eventName, version: row.version },
     },
     fieldKeys: inv.fieldKeys,
@@ -86,6 +90,8 @@ export async function draftByToken(token: string) {
     guestPhotos: inv.guestPhotosCap ? { cap: inv.guestPhotosCap, priceIqd: guestPhotoPrice(inv.guestPhotosCap, (await getSettings(db())).guestPhotos) } : null,
     /** The signature board chosen on the form (its price is added at checkout), or null. */
     signatureBoard: inv.signatureBoard ? { priceIqd: (await getSettings(db())).signatureBoard.priceIqd } : null,
+    /** The separate card chosen on the form (its price is added at checkout), or null. */
+    extraCard: inv.extraCard ? await chosenCardLine(inv.extraCard.cardId, inv.locale) : null,
     theme: { key: row.theme.key, name: row.theme.name },
     /** False for a design sold only as files (no online invitation). */
     onlineInvitation: manifestByCodeRef(row.codeRef)?.onlineInvitation !== false,
@@ -265,6 +271,9 @@ export async function orderFormExtras(
     guestPhotos?: { cap: number; perGuest: number } | null;
     /** The signature board chosen so far. */
     signatureBoard?: boolean;
+    /** The separate card chosen so far, and whether the design has an online invitation (for its QR code). */
+    extraCard?: ExtraCardChoice | null;
+    online?: boolean;
     /** The occasion (section key; null = still to choose among the design's) and the event chosen so far. */
     event?: { occasion: string | null; kind?: string | null; name?: string | null; choices?: readonly string[]; version?: number | null };
   } = {},
@@ -340,7 +349,42 @@ export async function orderFormExtras(
   if ((board.enabled || current.signatureBoard) && featureKeys.includes('congratulations') && occasions.some(boardSection) && (await boardOffered(db(), themeId, occasions.find(boardSection)))) {
     extras.signatureBoard = { priceIqd: board.priceIqd, perBoard: board.perBoard, current: current.signatureBoard ?? false };
   }
+  // A separate printable card (owner, 2026-12-06): every design, while the owner sells cards and has one on sale.
+  const extraCards = await extraCardOffer(current.extraCard ?? null, current.online !== false);
+  if (extraCards) extras.extraCard = extraCards;
   return extras;
+}
+
+/**
+ * The cards on sale for the order form's card picker: each with its picture, price and ready paragraphs in every
+ * language (the form shows the invitation's language), what is chosen so far, and whether the invitation's QR can be on it.
+ */
+export async function extraCardOffer(current: ExtraCardChoice | null, online: boolean): Promise<OrderFormExtras['extraCard'] | null> {
+  const { extraCards: settings } = await getSettings(db());
+  if (!settings.enabled) return null;
+  const cards = await listExtraCards(db(), { onSale: true });
+  if (!cards.length) return null;
+  return {
+    cards: await Promise.all(
+      cards.map(async (c) => ({
+        id: c.id,
+        number: c.number,
+        name: c.name,
+        priceIqd: c.priceIqd,
+        src: c.front!.src,
+        paragraphs: Object.fromEntries(await Promise.all(locales.map(async (l) => [l, await cardParagraphs(db(), c, l)] as const))) as Record<Locale, string[]>,
+      })),
+    ),
+    current,
+    online,
+    max: PARAGRAPH_MAX,
+  };
+}
+
+/** The chosen card's line on the order summary: its name and today's price (null once it's no longer on sale). */
+async function chosenCardLine(cardId: string, locale: Locale) {
+  const card = await cardOnSale(db(), cardId);
+  return card ? { name: localized(card.name, locale), priceIqd: card.priceIqd } : null;
 }
 
 /**

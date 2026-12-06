@@ -60,3 +60,8 @@ export function parseParagraphs(text: string): string[] {
     .slice(0, READY_MAX)
     .map((p) => p.slice(0, PARAGRAPH_MAX));
 }
+
+/** The paragraphs' language for an invitation's language (any other falls back to Arabic). */
+export function cardLocale(locale: string | null | undefined): CardLocale {
+  return (CARD_LOCALES as readonly string[]).includes(locale ?? '') ? (locale as CardLocale) : 'ar';
+}

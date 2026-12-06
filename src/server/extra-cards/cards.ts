@@ -84,11 +84,22 @@ export async function cardParagraphs(db: DbOrTx, card: Pick<ExtraCardRow, 'parag
   return readyParagraphs(Object.fromEntries(Object.entries(general).filter(([, v]) => v)) as Record<CardLocale, string[]>, card.paragraphs, locale);
 }
 
-/** The owner's placement of a card's texts, with one invitation's own changes over it. */
-export function extraCardEdits(card: Pick<ExtraCardRow, 'assetEdits'>, own: unknown = null): AssetEdits {
+/**
+ * The owner's placement of a card's texts, with one invitation's own changes over it: those are kept with the
+ * invitation's other placements (`invitations.asset_edits`), under `xcard:front` / `xcard:back`.
+ */
+export function extraCardEdits(card: Pick<ExtraCardRow, 'assetEdits'>, invitationEdits: unknown = null): AssetEdits {
   const base = parseAssetEdits(card.assetEdits);
-  return own ? layerEdits(base, parseAssetEdits(own, { keepNeutral: true })) : base;
+  const own = Object.fromEntries(
+    Object.entries(parseAssetEdits(invitationEdits, { keepNeutral: true }))
+      .filter(([k]) => k.startsWith(OWN_PREFIX))
+      .map(([k, v]) => [k.slice(1), v]),
+  );
+  return Object.keys(own).length ? layerEdits(base, own) : base;
 }
+
+/** An invitation's own placement of its separate card: `xcard:front` is the card's `card:front`. */
+export const OWN_PREFIX = 'xcard:';
 
 /** A new card (hidden until it has its front artwork and the owner puts it on sale). Audited. */
 export async function createExtraCard(db: DbOrTx, input: z.input<typeof extraCardInput>, actor: Actor) {

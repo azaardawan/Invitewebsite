@@ -6,6 +6,7 @@ import { locales, localeMeta, type Locale } from '@/i18n/config';
 import { SignaturePad } from './SignaturePad';
 import { GuestPhotosAddon } from './GuestPhotosAddon';
 import { SignatureBoardAddon } from './SignatureBoardAddon';
+import { ExtraCardAddon } from './ExtraCardAddon';
 import { EventChoice } from './EventChoice';
 import { fieldOptions, INITIALS_MAX, isOptionalField, PLACE_FIELDS, PLACE_TOGGLE, placeChosen, splitInitials } from '@/catalog/fields';
 
@@ -61,6 +62,13 @@ export type OrderFormExtras = {
   guestPhotos?: { pricing: { basePriceIqd: number; stepPriceIqd: number; maxCap: number }; current: { cap: number; perGuest: number } | null };
   /** The signature board add-on (designs with board artwork, weddings and newborns). */
   signatureBoard?: { priceIqd: number; perBoard: number; current: boolean };
+  /** Separate printable cards on sale (add-on): the cards, what is chosen, whether the invitation's QR can be on it. */
+  extraCard?: {
+    cards: { id: string; number: number; name: { ar: string; en: string; ckb?: string | null; bdn?: string | null }; priceIqd: number; src: string; paragraphs: Partial<Record<Locale, string[]>> }[];
+    current: { cardId: string; choice: string; paragraph: string; qr: { invitation: boolean; photos: boolean } } | null;
+    online: boolean;
+    max: number;
+  };
 };
 type State = { error?: string; fieldErrors?: Record<string, string>; values?: Record<string, string> };
 
@@ -104,7 +112,9 @@ export function OrderForm({
   const firstPlace = fields.find((f) => isPlace(f.key))?.key;
   // The form's parts (owner, 2026-11-21): the online invitation, then the printable card, then the add-ons; headed
   // when there is more than the invitation.
-  const sections = Boolean(extras.cardShape || extras.cardBack || extras.guestPhotos || extras.signatureBoard);
+  const sections = Boolean(extras.cardShape || extras.cardBack || extras.guestPhotos || extras.signatureBoard || extras.extraCard);
+  // Guest photo sharing ticked: the separate card may show its QR code too.
+  const [photosOn, setPhotosOn] = useState(Boolean(extras.guestPhotos?.current));
 
   return (
     <form action={formAction} className="flex flex-col gap-6" noValidate>
@@ -450,9 +460,12 @@ export function OrderForm({
         </fieldset>
       ) : null}
 
-      {extras.guestPhotos ? <GuestPhotosAddon pricing={extras.guestPhotos.pricing} current={extras.guestPhotos.current} error={errors.guestPhotos} /> : null}
+      {extras.guestPhotos ? <GuestPhotosAddon pricing={extras.guestPhotos.pricing} current={extras.guestPhotos.current} error={errors.guestPhotos} onToggle={setPhotosOn} /> : null}
       {extras.signatureBoard ? (
         <SignatureBoardAddon priceIqd={extras.signatureBoard.priceIqd} perBoard={extras.signatureBoard.perBoard} current={extras.signatureBoard.current} error={errors.signatureBoard} />
+      ) : null}
+      {extras.extraCard ? (
+        <ExtraCardAddon offer={extras.extraCard} lang={lang} photosOn={photosOn} error={errors.extraCard || errors.extraCardParagraph ? { card: errors.extraCard, paragraph: errors.extraCardParagraph } : undefined} />
       ) : null}
 
       <button

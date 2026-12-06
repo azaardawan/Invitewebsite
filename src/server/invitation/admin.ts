@@ -1,4 +1,5 @@
 import 'server-only';
+import { OWN_PREFIX, extraCardEdits, getExtraCard } from '@/server/extra-cards/cards';
 import { invitationNames } from '@/catalog/fields';
 import { and, desc, eq, gt, ilike, lte, or, sql, type SQL } from 'drizzle-orm';
 import type { DbOrTx } from '@/server/db/client';
@@ -296,7 +297,11 @@ export async function setInvitationAssetEdits(db: DbOrTx, id: string, surface: s
     const [version] = await tx.select({ codeRef: themeVersions.codeRef }).from(themeVersions).where(eq(themeVersions.id, inv.themeVersionId));
     if (!version) throw new InvitationAdminError('notFound');
     const clean = parseAssetEdits({ [surface]: edits }, { keepNeutral: true })[surface] ?? {};
-    const changes = ownChanges(await assetEditsFor(version.codeRef), surface, clean);
+    // The separate card's sides (`xcard:front`) differ from the card's own placement, the rest from the design's.
+    const card = surface.startsWith(OWN_PREFIX) && inv.extraCard ? await getExtraCard(tx, inv.extraCard.cardId) : null;
+    if (surface.startsWith(OWN_PREFIX) && !card) throw new InvitationAdminError('notFound');
+    const base = card ? Object.fromEntries(Object.entries(extraCardEdits(card)).map(([k, v]) => [`x${k}`, v])) : await assetEditsFor(version.codeRef);
+    const changes = ownChanges(base, surface, clean);
     const before = parseAssetEdits(inv.assetEdits, { keepNeutral: true });
     const next: AssetEdits = { ...before };
     if (Object.keys(changes).length) next[surface] = changes;

@@ -1,6 +1,8 @@
 import 'server-only';
 import { boardOffered } from '@/server/board/data';
 import { validCap, validPerGuest } from '@/catalog/guest-photos';
+import { PARAGRAPH_MAX, cardLocale } from '@/catalog/extra-cards';
+import { cardOnSale, cardParagraphs } from '@/server/extra-cards/cards';
 import { EVENT_KIND_SECTIONS, EVENT_NAME_MAX, cleanEventName, isEventKind } from '@/catalog/occasion-wording';
 import { getSettings } from '@/server/settings/service';
 import { newUploadToken } from '@/server/guest-photos/service';
@@ -65,6 +67,11 @@ export type OrderExtras = {
   guestPhotos?: { on: boolean; cap: number; perGuest: number };
   /** The signature board (add-on, src/catalog/signature-board.ts): bought or not. */
   signatureBoard?: { on: boolean };
+  /**
+   * A separate printable card (add-on, src/catalog/extra-cards.ts): which card, its paragraph (`ready:<n>`, the n-th
+   * ready one in the invitation's language, or `own` with `text`) and the QR codes on it.
+   */
+  extraCard?: { on: boolean; cardId: string; choice: string; text: string; qr: { invitation: boolean; photos: boolean } };
 };
 
 /** One changeable line: at most this many characters, on one line, no markup characters. */
@@ -100,7 +107,9 @@ export async function prestoreSignatures(db: DbOrTx, featureKeys: readonly strin
 export async function extrasUpdate(
   db: DbOrTx,
   inv: Pick<InvitationRow, 'themeId' | 'featureKeys' | 'cardOptions' | 'signatureAssetId' | 'signature2AssetId' | 'colors'> & { sectionId?: string | null } &
-    Partial<Pick<InvitationRow, 'signatureStrokes' | 'signature2Strokes' | 'paletteIds' | 'guestPhotosToken'>> & {
+    Partial<Pick<InvitationRow, 'signatureStrokes' | 'signature2Strokes' | 'paletteIds' | 'guestPhotosToken' | 'guestPhotosCap'>> & {
+    /** For `extraCard`: whether the design has an online invitation (its QR code can be on the card). */
+    online?: boolean;
     fieldKeys?: readonly string[];
     /** For `wording`: the design's changeable lines, what is stored now, and the invitation's language. */
     wordingLines?: readonly WordingLine[];
@@ -137,6 +146,7 @@ export async function extrasUpdate(
       | 'guestPhotosPerGuest'
       | 'guestPhotosToken'
       | 'signatureBoard'
+      | 'extraCard'
       | 'eventKind'
       | 'eventName'
     >
@@ -193,6 +203,27 @@ export async function extrasUpdate(
       const [section] = inv.sectionId ? await db.select({ key: sections.key }).from(sections).where(eq(sections.id, inv.sectionId)) : [];
       if (board.enabled && inv.featureKeys.includes('congratulations') && (await boardOffered(db, inv.themeId, section?.key))) set.signatureBoard = true;
       else errors.signatureBoard = 'invalid';
+    }
+  }
+
+  // A separate card: only while the owner sells them and the card is on sale; the price is added at checkout.
+  if (extras.extraCard) {
+    const x = extras.extraCard;
+    const { extraCards: cards } = await getSettings(db);
+    const card = x.on && cards.enabled ? await cardOnSale(db, x.cardId) : null;
+    if (!x.on) set.extraCard = null;
+    else if (!card) errors.extraCard = 'invalid';
+    else {
+      const ready = /^ready:(\d+)$/.exec(x.choice);
+      const own = x.text.replace(/\r\n/g, '\n').replace(/[ \t]+/g, ' ').trim();
+      const paragraph = ready ? (await cardParagraphs(db, card, cardLocale(inv.locale)))[Number(ready[1])] : x.choice === 'own' ? own : undefined;
+      // The guests' photo QR only with guest photo sharing (bought in this same step, or before).
+      const photos = (set.guestPhotosCap !== undefined ? set.guestPhotosCap : inv.guestPhotosCap) != null;
+      if (paragraph === undefined) errors.extraCardParagraph = 'invalidChoice';
+      else if (!paragraph) errors.extraCardParagraph = 'required';
+      else if (paragraph.length > PARAGRAPH_MAX) errors.extraCardParagraph = 'tooLong';
+      else if (/[<>]/.test(paragraph)) errors.extraCardParagraph = 'invalidText';
+      else set.extraCard = { cardId: card.id, choice: ready ? x.choice : 'own', paragraph, qr: { invitation: x.qr.invitation && inv.online !== false, photos: x.qr.photos && photos } };
     }
   }
 

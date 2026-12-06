@@ -4,7 +4,8 @@ import { listPhotos, photoSpec } from '@/server/photos/photos';
 import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import type { DbOrTx } from '@/server/db/client';
-import { customers, invitations, orderStatusHistory, orders, sections, themes } from '@/server/db/schema';
+import { customers, invitations, orderStatusHistory, orders, sections, themes, type I18nContent } from '@/server/db/schema';
+import { cardOnSale } from '@/server/extra-cards/cards';
 import { placeOptionalIn } from '@/server/catalog/occasions';
 import { recordAudit } from '@/server/audit/audit';
 import type { RequestContext } from '@/server/auth/request-context';
@@ -117,6 +118,10 @@ export async function createOrder(db: DbOrTx, input: CheckoutInput, ctx: Request
     const addOn = inv!.guestPhotosCap ? { cap: inv!.guestPhotosCap, perGuest: inv!.guestPhotosPerGuest ?? DEFAULT_PER_GUEST, priceIqd: guestPhotoPrice(inv!.guestPhotosCap, photoPricing) } : null;
     // The signature board (add-on): the owner's price today.
     const boardAddOn = inv!.signatureBoard ? { priceIqd: boardPricing.priceIqd, perBoard: boardPricing.perBoard } : null;
+    // A separate card (add-on): its price today, only while it is still on sale.
+    const card = inv!.extraCard ? await cardOnSale(tx, inv!.extraCard.cardId) : null;
+    if (inv!.extraCard && !card) throw new OrderError('invalidFields', { extraCard: 'unavailable' });
+    const cardAddOn = card ? { id: card.id, number: card.number, name: card.name, priceIqd: card.priceIqd } : null;
     const snapshot = {
       theme: { id: p.theme.id, key: p.theme.key, name: p.theme.name },
       themeVersion: { id: p.version.id, codeRef: p.version.codeRef },
@@ -144,6 +149,7 @@ export async function createOrder(db: DbOrTx, input: CheckoutInput, ctx: Request
         discountPercent?: number | null;
         guestPhotos?: { cap: number; perGuest: number; priceIqd: number } | null;
         signatureBoard?: { priceIqd: number; perBoard: number } | null;
+        extraCard?: { id: string; number: number; name: I18nContent; priceIqd: number } | null;
       },
       createdAt: now.toISOString(),
     };
@@ -151,7 +157,7 @@ export async function createOrder(db: DbOrTx, input: CheckoutInput, ctx: Request
     // One discount (owner, 2026-12-02): a coupon, a friend's referral code, or the customer's own rewards, checked
     // (and a coupon counted) inside this transaction; 100% off leaves nothing to pay.
     // It is taken off the whole price, the add-ons included (owner, 2026-11-26).
-    const subtotalIqd = p.pkg.priceIqd + (addOn?.priceIqd ?? 0) + (boardAddOn?.priceIqd ?? 0);
+    const subtotalIqd = p.pkg.priceIqd + (addOn?.priceIqd ?? 0) + (boardAddOn?.priceIqd ?? 0) + (cardAddOn?.priceIqd ?? 0);
     const discount = await checkoutDiscount(
       tx,
       { code: input.couponCode, useRewards: input.useRewards, rewardsProof: input.rewardsProof, phoneE164: phone, subtotalIqd, themeId: p.theme.id, now },
@@ -170,6 +176,7 @@ export async function createOrder(db: DbOrTx, input: CheckoutInput, ctx: Request
       discountPercent: discount?.kind === 'referral' ? discount.guestPercent : discount?.kind === 'rewards' ? discount.percent : null,
       guestPhotos: addOn,
       signatureBoard: boardAddOn,
+      extraCard: cardAddOn,
     };
 
     // Newborn invitations accept their own terms (once the owner has published them).

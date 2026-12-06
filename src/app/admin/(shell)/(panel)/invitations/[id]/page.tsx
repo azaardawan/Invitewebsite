@@ -704,7 +704,18 @@ export default async function InvitationDetailPage({ params }: PageProps<'/admin
                       </a>
                     ))
                   : null}
+                {inv.extraCard ? (
+                  <a href={`/admin/preview/${inv.locale}/invitation/${inv.id}/xcard`} target="_blank" rel="noopener" className={moveLink} data-move-open="xcard">
+                    {t('moveExtraCard')} ↗
+                  </a>
+                ) : null}
               </div>
+              {inv.extraCard ? (
+                <p className="mt-2 text-sm text-muted" data-admin-extra-card>
+                  {t('extraCardChosen', { qr: [inv.extraCard.qr.invitation ? 'QR' : null, inv.extraCard.qr.photos ? t('extraCardPhotoQr') : null].filter(Boolean).join(' + ') || '—' })}{' '}
+                  «{inv.extraCard.paragraph}»
+                </p>
+              ) : null}
               <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
                 <span className="text-muted" data-move-count={moved}>
                   {moved ? t('moveCount', { count: moved }) : t('moveNone')}
