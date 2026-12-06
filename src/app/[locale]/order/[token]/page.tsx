@@ -155,8 +155,8 @@ export default async function ReviewPage({ params, searchParams }: PageProps<'/[
         <div className="flex flex-col gap-8">
           {template ? null : (
             <div className="flex flex-col gap-2">
-              <h1 className="font-display text-[36px] leading-[1.3] font-bold text-heading lg:text-[48px]">{t('reviewTitle')}</h1>
-              <p className="text-[15px] leading-relaxed text-muted">{t('reviewSubtitle')}</p>
+              <h1 className="font-display text-[36px] leading-[1.3] font-bold text-heading lg:text-[48px]">{t(addon ? 'addonOrder.reviewTitle' : 'reviewTitle')}</h1>
+              <p className="text-[15px] leading-relaxed text-muted">{t(addon ? 'addonOrder.reviewSubtitle' : 'reviewSubtitle')}</p>
             </div>
           )}
           <div className="flex items-center justify-between gap-4 rounded-[22px] border border-line bg-paper px-5 py-4">

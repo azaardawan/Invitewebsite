@@ -2238,7 +2238,8 @@
       "paragraphError": {
         "required": "Choose a paragraph or write your own.",
         "tooLong": "The paragraph is too long for the card."
-      }
+      },
+      "helpAlone": "Choose one of our card designs, the paragraph on its back and whether the guests’ photo QR code is on it. You get it as a PDF and PNG to print."
     },
     "addonOrder": {
       "continue": "Continue",
@@ -2253,7 +2254,14 @@
         "title": "Guest photos QR code",
         "subtitle": "A QR code to print or share: guests scan it, write their name and send you their photos, which you download from your receipt."
       },
-      "qrReview": "Your QR code and the page to download your guests’ photos are on your receipt as soon as you pay."
+      "qrReview": "Your QR code and the page to download your guests’ photos are on your receipt as soon as you pay.",
+      "details": "Your details",
+      "language": {
+        "card": "Card language",
+        "qr": "Language of the guests’ page"
+      },
+      "reviewTitle": "Review your order",
+      "reviewSubtitle": "Check your details before paying. The preview link works for 24 hours after your last edit."
     }
   },
   "contact": {

@@ -1,3 +1,4 @@
+import { sampleValues } from '@/server/invitation/theme-props';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { db } from '@/server/db/client';
@@ -43,7 +44,7 @@ export default async function ExtraCardPreview({ params, searchParams }: PagePro
   const qr = { invitation: q.data.qr !== '0', photos: q.data.qr === '2' };
   const paragraph = longest ? textOfLength(words.text.split(' '), PARAGRAPH_MAX) : ((await cardParagraphs(db(), card, lang))[0] ?? words.text);
   const values = longest
-    ? { person_1_name: textOfLength(words.names, NAME_CEILING.person_1_name!), person_2_name: textOfLength([...words.names].reverse(), NAME_CEILING.person_2_name!), venue_name: textOfLength(words.text.split(' '), 60) }
+    ? { ...sampleValues(lang, 'short', { seed: card.number }), person_1_name: textOfLength(words.names, NAME_CEILING.person_1_name!), person_2_name: textOfLength([...words.names].reverse(), NAME_CEILING.person_2_name!), venue_name: textOfLength(words.text.split(' '), 60) }
     : undefined;
   const data = await extraCardSample(card, lang, { paragraph, qr, values });
   const edits = extraCardEdits(card);

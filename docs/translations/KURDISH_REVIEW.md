@@ -2651,3 +2651,14 @@ Words written in code (the owner can change the ready paragraphs in Admin → Ca
 | Package: guest photos QR code | کۆدی QRی وێنەکانی میوانان | کۆدێ QR یێ وێنەیێن میڤانان |
 | Section «Add ons» (hidden, `src/server/catalog/seed.ts`) | زیادکراوەکان | زێدەکری |
 | Platform design title (`themes/addons/v1/manifest.ts`, Admin only) | زیادکراوەکان (پلاتفۆرم) | زێدەکری (پلاتفۆرم) |
+
+Added the same day, on the card-alone and photo-QR-alone order pages:
+
+| Key | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| store.addonOrder.details | زانیارییەکانتان | زانیاریێن هەوە |
+| store.addonOrder.language.card | زمانی کارتەکە | زمانێ کارتێ |
+| store.addonOrder.language.qr | زمانی پەڕەی میوانان | زمانێ پەڕا میڤانان |
+| store.extraCard.helpAlone | یەکێک لە دیزاینی کارتەکانمان هەڵبژێرە، پەرەگرافی پشتەوەی و ئایا کۆدی QRی وێنەکانی میوانان لەسەری بێت. وەک PDF و PNG بۆ چاپکردن وەریدەگریت. | ئێک ژ دیزاینێن کارتێن مە هەلبژێرە، پەرەگرافا پشتێ وێ و ئەرێ کۆدێ QR یێ وێنەیێن میڤانان ل سەر بیت. وەکی PDF و PNG بۆ چاپکرنێ وەردگری. |
+| store.addonOrder.reviewTitle | داواکارییەکەتان پێدا بچنەوە | داخوازیا خۆ پێدا بچنەڤە |
+| store.addonOrder.reviewSubtitle | پێش پارەدان دڵنیا بن لە زانیارییەکانتان. بەستەری پێشبینین ٢٤ کاتژمێر دوای دوایین دەستکاری کار دەکات. | بەری پارەدانێ پشتراست بن ژ زانیاریێن خۆ. لینکا پێشدیتنێ ٢٤ دەمژمێران پشتی دوماهیک گوهۆڕینێ کار دکەت. |

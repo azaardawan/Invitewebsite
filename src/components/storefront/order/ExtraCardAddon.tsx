@@ -12,7 +12,8 @@ type Offer = NonNullable<OrderFormExtras['extraCard']>;
 function typed(form: HTMLFormElement | null | undefined): Record<string, string> {
   if (!form) return {};
   const data = new FormData(form);
-  const get = (k: string) => (typeof data.get(k) === 'string' ? String(data.get(k)).trim() : '');
+  // The order form's fields are named `f.<key>`.
+  const get = (k: string) => (typeof data.get(`f.${k}`) === 'string' ? String(data.get(`f.${k}`)).trim() : '');
   return { n1: get('person_1_name'), n2: get('person_2_name'), d: get('event_date'), v: get('venue_name') };
 }
 
@@ -94,7 +95,7 @@ export function ExtraCardAddon({
       <label className="flex cursor-pointer items-start justify-between gap-4">
         <span className="flex flex-col gap-1">
           <span className="text-lg font-semibold text-heading">{t('title')}</span>
-          <span className="text-sm leading-relaxed text-muted">{t('help')}</span>
+          <span className="text-sm leading-relaxed text-muted">{t(required ? 'helpAlone' : 'help')}</span>
           <span className="text-sm font-medium text-heading">
             {t('from')} <Price iqd={Math.min(...offer.cards.map((c) => c.priceIqd))} />
           </span>

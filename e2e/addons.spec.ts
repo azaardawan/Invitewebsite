@@ -1,7 +1,8 @@
+import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import sharp from 'sharp';
-import { signInAsNewOwner } from './helpers';
+import { E2E_DATABASE_URL, signInAsNewOwner } from './helpers';
 
 /**
  * Separate cards and Add ons (owner, 2026-12-06): the owner adds a card in Admin → Cards and puts it on sale; the
@@ -66,9 +67,17 @@ test('the owner sells a separate card; customers buy it alone, or the photo QR a
   await expect(card.getByText('The online invitation’s QR code')).toHaveCount(0);
   await page.locator('[data-guest-photos]').getByRole('checkbox').check();
   await expect(card.locator('[data-extra-card-preview] iframe').first()).toBeVisible();
+  await card.locator('[data-extra-card-preview]').scrollIntoViewIfNeeded();
+  await expect(card.frameLocator('[data-extra-card-preview] iframe').first().locator('[data-asset-surface]').first()).toBeVisible({ timeout: 20_000 });
+  // The customer's own name, not the sample's.
+  await expect(card.frameLocator('[data-extra-card-preview] iframe').first().locator('body')).toContainText('Sara', { timeout: 20_000 });
+  await page.waitForLoadState('networkidle');
   await shot(page, '4-card-alone');
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page).toHaveURL(/\/order\/[\w-]+$/);
+  await expect(page.getByRole('heading', { name: 'Review your order' })).toBeVisible();
+  await expect(page.frameLocator('[data-addon-review=card] iframe').first().locator('body')).toContainText('Sara', { timeout: 20_000 });
+  await page.waitForLoadState('networkidle');
   await shot(page, '5-card-review');
 
   // The photo QR alone, at its own price.
@@ -81,7 +90,8 @@ test('the owner sells a separate card; customers buy it alone, or the photo QR a
   await expect(page).toHaveURL(/\/order\/[\w-]+$/);
   await shot(page, '7-qr-review');
 
-  // A design's order form: the separate card is an add-on that opens in place.
+  // A design's order form (the demo design, put on sale by the order script): the separate card opens in place.
+  execFileSync('pnpm', ['-s', 'exec', 'tsx', '--conditions=react-server', '--env-file-if-exists=.env', 'e2e/scripts/make-order.ts'], { env: { ...process.env, DATABASE_URL: E2E_DATABASE_URL } });
   await page.goto('/en/themes/demo-minimal#packages');
   await page.locator('#packages a[href*="/themes/demo-minimal/order?pkg="]').first().click();
   const extra = page.locator('[data-extra-card-addon]');

@@ -28,7 +28,8 @@ export async function extraCardSample(card: ResolvedExtraCard, locale: Locale, o
     locale,
     fieldKeys: [...EXTRA_CARD_FIELDS],
     features: [],
-    values: { ...sampleValues(locale, 'short', { seed: card.number }), ...opts.values },
+    // Once the customer has typed their details, only theirs (an empty optional part is left out, not filled with a sample).
+    values: opts.values && Object.keys(opts.values).length ? opts.values : sampleValues(locale, 'short', { seed: card.number }),
     musicSrc: null,
   });
   return cardData(

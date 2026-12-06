@@ -130,7 +130,7 @@ export function OrderForm({
       ) : null}
 
       {sections ? (
-        <h2 className="mt-2 border-b border-line pb-2 font-display text-[26px] font-bold text-heading">{t('formSections.invitation')}</h2>
+        <h2 className="mt-2 border-b border-line pb-2 font-display text-[26px] font-bold text-heading">{extras.addon ? t('addonOrder.details') : t('formSections.invitation')}</h2>
       ) : null}
       {occasions?.length ? (
         <fieldset className="flex flex-col gap-3" aria-describedby={errors.occasion ? 'occasion-err' : undefined}>
@@ -365,7 +365,7 @@ export function OrderForm({
 
       <div className="flex flex-col gap-2">
         <label htmlFor="invitationLocale" className="text-[15px] font-medium text-heading">
-          {t('languageLabel')}
+          {extras.addon ? t(`addonOrder.language.${extras.addon}`) : t('languageLabel')}
         </label>
         <select id="invitationLocale" name="invitationLocale" defaultValue={invitationLocale} onChange={(e) => setLang(e.target.value as Locale)} className={inputCls}>
           {locales.map((l) => (
