@@ -154,7 +154,9 @@ product spec's §74 business rules override assumptions.
   guests' photos if bought); choice on `invitations.extra_card`, placement for one invitation under `xcard:` keys; PDF/PNG
   on the receipt once paid. The home page's «Add ons» sells a card or the photo QR alone (`/add-ons/card|photo-qr`)
   through the hidden platform design `addons` (#33, `ensureAddons`, never listed); the QR alone has its own price and is
-  open from payment for Settings' days. Guest-photo upload times: Settings, or one customer's exact start/end in Admin.
+  open from payment for Settings' days, and takes more photos at the usual rate like the design add-on. Guest-photo upload
+  times: Settings, or one customer's exact start/end in Admin. The photos in the basic price (750 until changed) are
+  Settings' `guestPhotos.baseCap` (`baseCapOf`); never use `BASE_CAP` for a price or a check.
 - A theme version that has been activated is **frozen**. Never edit its folder; copy it to `v<N+1>`.
 - `pnpm db:seed` is idempotent and runs on every deploy: permissions/roles, field library, starter
   sections, theme registration. It never overwrites owner edits.

@@ -52,13 +52,15 @@ export const featuredSettings = z.object({
 
 /**
  * Guest photo sharing (src/catalog/guest-photos.ts): offered at the end of the order form when `enabled`. The basic
- * price covers 750 photos; each 50 more cost `stepPriceIqd`, up to `maxCap` in total.
+ * price covers `baseCap` photos (750 until the owner changes it); each 50 more cost `stepPriceIqd`, up to `maxCap` in total.
  */
 export const guestPhotoSettings = z.object({
   enabled: z.boolean(),
   basePriceIqd: z.number().int().min(0).max(100_000_000),
   stepPriceIqd: z.number().int().min(0).max(100_000_000),
-  maxCap: z.number().int().min(750).max(20_000),
+  maxCap: z.number().int().min(50).max(20_000),
+  /** Photos in total the basic price covers, the least a customer buys (owner, 2026-12-06), in steps of 50. */
+  baseCap: z.number().int().min(50).max(20_000).multipleOf(50).default(750),
   /**
    * How long guests can upload (owner, 2026-12-06), for every customer (one customer's own times: Admin → the
    * invitation): with an event date, from `daysBefore` days before it to `daysAfter` days after (Baghdad days).
@@ -111,7 +113,7 @@ export const settingsData = z.object({
   payment: paymentSettings.default({ whatsapp: null, manualInstructions: null }),
   contact: contactSettings.default({ phone: null, email: null, instagram: null, facebook: null, tiktok: null, address: null, hours: null }),
   featured: featuredSettings.default({ themeIds: [] }),
-  guestPhotos: guestPhotoSettings.default({ enabled: true, basePriceIqd: 15_000, stepPriceIqd: 5_000, maxCap: 3_000, daysBefore: 2, daysAfter: 2, aloneDays: 7, alonePriceIqd: 10_000, withCardPriceIqd: 10_000 }),
+  guestPhotos: guestPhotoSettings.default({ enabled: true, basePriceIqd: 15_000, stepPriceIqd: 5_000, maxCap: 3_000, baseCap: 750, daysBefore: 2, daysAfter: 2, aloneDays: 7, alonePriceIqd: 10_000, withCardPriceIqd: 10_000 }),
   signatureBoard: signatureBoardSettings.default({ enabled: true, priceIqd: 25_000, perBoard: 30 }),
   extraCards: extraCardSettings.default({ enabled: true, paragraphs: {} }),
   referrals: referralSettings.default({ enabled: true, guestPercent: 20, rewardPercent: 20, maxPercent: 100 }),

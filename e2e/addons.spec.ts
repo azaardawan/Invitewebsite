@@ -84,7 +84,31 @@ test('the owner sells a separate card; customers buy it alone, or the photo QR a
   await page.goto('/en/add-ons/photo-qr');
   await expect(page.locator('[data-addon-order=qr]')).toBeVisible();
   await expect(page.locator('[data-extra-card-addon]')).toHaveCount(0);
+  // The total is a choice too: more photos at the usual rate per 50.
+  const qr = page.locator('[data-guest-photos]');
+  await expect(qr).toContainText('10,000');
+  await qr.getByRole('button', { name: 'More photos' }).click();
+  await expect(qr.locator('output')).toHaveText('800');
+  await expect(qr).toContainText('15,000');
   await shot(page, '6-qr-alone');
+
+  // The photos in the basic price are the owner's to change (Settings), and the order form starts there.
+  const settings = async (base: string) => {
+    await page.goto('/admin/settings');
+    const box = page.locator('form', { has: page.locator('input[name=baseCap]') });
+    await box.locator('input[name=baseCap]').fill(base);
+    await box.getByRole('button', { name: 'حفظ' }).click();
+    await expect(box.getByText('تم الحفظ.')).toBeVisible();
+    return box;
+  };
+  const box = await settings('500');
+  await box.scrollIntoViewIfNeeded();
+  await box.screenshot({ path: shots ? `${shots}/9-settings.png` : testInfo.outputPath('settings.png') });
+  await page.goto('/en/add-ons/photo-qr');
+  await expect(page.locator('[data-guest-photos] output')).toHaveText('500');
+  await expect(page.locator('[data-guest-photos]')).toContainText('Up to 500 photos');
+  await settings('750');
+  await page.goto('/en/add-ons/photo-qr');
   await page.locator('#f-person_1_name').fill('Sara & Omar');
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page).toHaveURL(/\/order\/[\w-]+$/);

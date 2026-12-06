@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Price } from '../currency';
-import { BASE_CAP, DEFAULT_PER_GUEST, PER_GUEST_OPTIONS, STEP, guestPhotoPrice } from '@/catalog/guest-photos';
+import { DEFAULT_PER_GUEST, PER_GUEST_OPTIONS, STEP, guestPhotoPrice } from '@/catalog/guest-photos';
 
 /**
  * Guest photo sharing, the add-on at the end of the order form (owner, 2026-11-21): ticked or not, photos per guest
@@ -20,14 +20,15 @@ export function GuestPhotosAddon({
   required?: boolean;
   /** Told when ticked or unticked (the separate card offers the photo QR only then). */
   onToggle?: (on: boolean) => void;
-  pricing: { basePriceIqd: number; stepPriceIqd: number; maxCap: number };
+  pricing: { basePriceIqd: number; stepPriceIqd: number; maxCap: number; baseCap: number };
   current: { cap: number; perGuest: number } | null;
   error?: string;
 }) {
   const t = useTranslations('store.guestPhotos');
   const [on, setOn] = useState(Boolean(current) || required);
   const [perGuest, setPerGuest] = useState(current?.perGuest ?? DEFAULT_PER_GUEST);
-  const [cap, setCap] = useState(current?.cap ?? BASE_CAP);
+  const BASE_CAP = pricing.baseCap;
+  const [cap, setCap] = useState(Math.max(current?.cap ?? BASE_CAP, BASE_CAP));
   const max = Math.max(BASE_CAP, pricing.maxCap);
   const step = (d: number) => setCap((c) => Math.min(max, Math.max(BASE_CAP, c + d * STEP)));
   const pill = 'h-10 min-w-12 rounded-full border border-line bg-surface px-4 text-sm transition aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-accent-ink';

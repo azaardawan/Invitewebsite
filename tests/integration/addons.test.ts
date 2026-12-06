@@ -13,7 +13,7 @@ import { createDraft } from '@/server/orders/drafts';
 import { createOrder } from '@/server/orders/checkout';
 import { markOrderPaid } from '@/server/orders/payment';
 import { uploadWindow } from '@/server/guest-photos/service';
-import { getSettings } from '@/server/settings/service';
+import { getSettings, updateGuestPhotoSettings } from '@/server/settings/service';
 import { storefrontSections, storefrontTheme, storefrontThemes } from '@/server/storefront/catalog';
 import { addonsOffer } from '@/server/storefront/addons';
 import { BASE_CAP } from '@/catalog/guest-photos';
@@ -72,9 +72,8 @@ describe('Add ons (owner, 2026-12-06)', () => {
     expect(order!.amountIqd).toBe(6000 + (await getSettings(db())).guestPhotos.withCardPriceIqd);
   });
 
-  it('sells the photo QR alone at its own price, for the basic total, open from payment for the owner’s days', async () => {
+  it('sells the photo QR alone at its own price, open from payment for the owner’s days', async () => {
     const v = visitor();
-    await expect(createDraft(db(), { themeKey: 'addons', packageId: pkg('qr'), locale: 'ar', values: { person_1_name: 'سارة' }, extras: { guestPhotos: { on: true, cap: BASE_CAP + 50, perGuest: 5 } } }, v)).rejects.toMatchObject({ code: 'invalidFields' });
     await expect(createDraft(db(), { themeKey: 'addons', packageId: pkg('qr'), locale: 'ar', values: { person_1_name: 'سارة' }, extras: { guestPhotos: { on: false, cap: BASE_CAP, perGuest: 5 } } }, v)).rejects.toMatchObject({ code: 'invalidFields' });
     const d = await createDraft(db(), { themeKey: 'addons', packageId: pkg('qr'), locale: 'ar', values: { person_1_name: 'سارة' }, extras: { guestPhotos: { on: true, cap: BASE_CAP, perGuest: 10 } } }, v);
     const o = await checkout(d.previewToken, v);
@@ -86,5 +85,40 @@ describe('Add ons (owner, 2026-12-06)', () => {
     const paidAt = inv!.publishedAt!.getTime();
     expect((await uploadWindow(db(), inv!, new Date(paidAt + 3600_000))).open).toBe(true);
     expect((await uploadWindow(db(), inv!, new Date(paidAt + (settings.aloneDays + 1) * 86400_000))).open).toBe(false);
+  });
+});
+
+describe('Add ons: more photos (owner, 2026-12-06)', () => {
+  it('the photo QR alone takes more photos at the usual rate per 50, up to the usual most', async () => {
+    const v = visitor();
+    const settings = (await getSettings(db())).guestPhotos;
+    const d = await createDraft(db(), { themeKey: 'addons', packageId: pkg('qr'), locale: 'en', values: { person_1_name: 'Sara' }, extras: { guestPhotos: { on: true, cap: BASE_CAP + 100, perGuest: 5 } } }, v);
+    const o = await checkout(d.previewToken, v);
+    const [order] = await db().select().from(orders).where(eq(orders.id, o.orderId));
+    expect(order!.amountIqd).toBe(settings.alonePriceIqd + 2 * settings.stepPriceIqd);
+    await expect(
+      createDraft(db(), { themeKey: 'addons', packageId: pkg('qr'), locale: 'en', values: { person_1_name: 'Sara' }, extras: { guestPhotos: { on: true, cap: settings.maxCap + 50, perGuest: 5 } } }, visitor()),
+    ).rejects.toMatchObject({ code: 'invalidFields' });
+  });
+});
+
+describe('the photos in the basic price are the owner’s (owner, 2026-12-06)', () => {
+  it('a lower minimum in Settings is what customers buy from, priced from there', async () => {
+    const actor = { adminId: (await makeAdmin()).id, ipHash: null };
+    const before = (await getSettings(db())).guestPhotos;
+    await updateGuestPhotoSettings(db(), { ...before, baseCap: 500 }, actor);
+    try {
+      const values = { person_1_name: 'Sara' };
+      const draft = (cap: number) => createDraft(db(), { themeKey: 'addons', packageId: pkg('qr'), locale: 'en', values, extras: { guestPhotos: { on: true, cap, perGuest: 5 } } }, visitor());
+      await expect(draft(450)).rejects.toMatchObject({ code: 'invalidFields' });
+      const v = visitor();
+      const d = await createDraft(db(), { themeKey: 'addons', packageId: pkg('qr'), locale: 'en', values, extras: { guestPhotos: { on: true, cap: 550, perGuest: 5 } } }, v);
+      const o = await checkout(d.previewToken, v);
+      const [order] = await db().select().from(orders).where(eq(orders.id, o.orderId));
+      expect(order!.amountIqd).toBe(before.alonePriceIqd + before.stepPriceIqd);
+      await expect(updateGuestPhotoSettings(db(), { ...before, baseCap: 520 }, actor)).rejects.toThrow();
+    } finally {
+      await updateGuestPhotoSettings(db(), before, actor);
+    }
   });
 });

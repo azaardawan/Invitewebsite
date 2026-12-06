@@ -93,6 +93,7 @@ export async function guestPhotoSettingsAction(_: ActionState, form: FormData): 
         basePriceIqd: num('basePriceIqd'),
         stepPriceIqd: num('stepPriceIqd'),
         maxCap: num('maxCap'),
+        baseCap: num('baseCap'),
         daysBefore: num('daysBefore'),
         daysAfter: num('daysAfter'),
         aloneDays: num('aloneDays'),

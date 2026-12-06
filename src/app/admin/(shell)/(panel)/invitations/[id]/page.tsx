@@ -10,6 +10,7 @@ import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { z } from 'zod';
 import { db } from '@/server/db/client';
+import { getSettings } from '@/server/settings/service';
 import { requireAdmin } from '@/server/auth/guard';
 import { can } from '@/server/rbac/authz';
 import { env } from '@/server/env';
@@ -32,7 +33,7 @@ import { Badge, Card } from '@/components/admin/bits';
 import { ActionForm, SubmitButton } from '@/components/admin/forms';
 import { reissueLinksAction } from '@/app/admin/_actions/orders';
 import { guestPhotoSummary, uploadWindow } from '@/server/guest-photos/service';
-import { BASE_CAP, DEFAULT_PER_GUEST, PER_GUEST_OPTIONS, STEP } from '@/catalog/guest-photos';
+import { DEFAULT_PER_GUEST, PER_GUEST_OPTIONS, STEP } from '@/catalog/guest-photos';
 import {
   cardOptionsAction,
   editInvitationAction,
@@ -88,6 +89,7 @@ export default async function InvitationDetailPage({ params }: PageProps<'/admin
   // The customer's photos (packages with `photos`): looked at here, and taken off when unsuitable.
   const photos = inv.featureKeys.includes('photos') ? await listPhotos(db(), inv.id) : null;
   const guestPhotos = await guestPhotoSummary(db(), inv.id);
+  const photoBase = (await getSettings(db())).guestPhotos.baseCap;
   const photoWindow = guestPhotos ? await uploadWindow(db(), inv) : null;
   // Times shown and edited in Baghdad time (UTC+3 all year).
   const baghdad = (d: Date | null | undefined) => (d ? new Date(d.getTime() + 3 * 3600_000).toISOString().slice(0, 16) : '');
@@ -265,8 +267,8 @@ export default async function InvitationDetailPage({ params }: PageProps<'/admin
               <input type="hidden" name="id" value={inv.id} />
               <div className="flex flex-wrap gap-3">
                 <label className="block text-sm">
-                  <span className="mb-1 block">{t('guestPhotosCap', { base: BASE_CAP, step: STEP })}</span>
-                  <input name="cap" inputMode="numeric" dir="ltr" defaultValue={guestPhotos?.cap ?? BASE_CAP} className="w-32 rounded-md border border-line bg-surface px-3 py-2" />
+                  <span className="mb-1 block">{t('guestPhotosCap', { base: photoBase, step: STEP })}</span>
+                  <input name="cap" inputMode="numeric" dir="ltr" defaultValue={guestPhotos?.cap ?? photoBase} className="w-32 rounded-md border border-line bg-surface px-3 py-2" />
                 </label>
                 <label className="block text-sm">
                   <span className="mb-1 block">{t('guestPhotosPerGuest')}</span>

@@ -837,7 +837,7 @@
       "guestPhotosStep": "Price for every {step} photos more (IQD)",
       "guestPhotosMax": "Most photos a customer can buy",
       "guestPhotosExample": "Example: {cap} photos cost {price}.",
-      "guestPhotosInvalid": "Please check the prices (whole numbers) and the highest total (750 to 20,000).",
+      "guestPhotosInvalid": "Please check the prices (whole numbers), the photos in the basic price (50 to 20,000, in steps of 50) and the highest total.",
       "boardHeading": "Signature board",
       "boardIntro": "An add-on at the end of the order form for weddings and newborns, on designs with board artwork.",
       "boardEnabled": "Offer it to customers",
@@ -851,7 +851,8 @@
       "guestPhotosAloneHeading": "Photo QR code on its own (Add ons)",
       "guestPhotosAloneDays": "Open for this many days from payment",
       "guestPhotosAlonePrice": "Price on its own (IQD)",
-      "guestPhotosWithCardPrice": "Price when added to a separate card bought on its own (IQD)"
+      "guestPhotosWithCardPrice": "Price when added to a separate card bought on its own (IQD)",
+      "guestPhotosBaseCap": "Photos in the basic price (the least a customer buys, in steps of {step})"
     },
     "orders": {
       "heading": "Orders & invoices",
@@ -1051,7 +1052,7 @@
       "guestPhotosPerGuest": "Photos per guest",
       "guestPhotosSave": "Save",
       "guestPhotosOff": "Take it off",
-      "guestPhotosInvalid": "The total must be 750 or more in steps of 50, up to the highest in Settings.",
+      "guestPhotosInvalid": "The total must be at least the photos in the basic price (Settings), in steps of 50, up to the highest in Settings.",
       "textsTitle": "Change any text",
       "textsHelp": "Type the text exactly as it shows on the invitation, and the new text to show instead (leave it empty to hide it). Changes this invitation only: the link and the printed files.",
       "textsFrom": "Current text",

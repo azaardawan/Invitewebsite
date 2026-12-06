@@ -1,5 +1,5 @@
 import 'server-only';
-import { DEFAULT_PER_GUEST, addonPhotoPricing, guestPhotoPrice } from '@/catalog/guest-photos';
+import { DEFAULT_PER_GUEST, addonPhotoPricing, baseCapOf, guestPhotoPrice } from '@/catalog/guest-photos';
 import { ADDONS_KEY, addonKindOf } from '@/catalog/addons';
 import { boardSection } from '@/catalog/signature-board';
 import { boardOffered } from '@/server/board/data';
@@ -345,7 +345,7 @@ export async function orderFormExtras(
   const pricing = addon ? addonPhotoPricing(settings, addon === 'card') : settings;
   if (pricing.enabled || current.guestPhotos) {
     extras.guestPhotos = {
-      pricing: { basePriceIqd: pricing.basePriceIqd, stepPriceIqd: pricing.stepPriceIqd, maxCap: pricing.maxCap },
+      pricing: { basePriceIqd: pricing.basePriceIqd, stepPriceIqd: pricing.stepPriceIqd, maxCap: pricing.maxCap, baseCap: baseCapOf(pricing) },
       current: current.guestPhotos ?? null,
     };
   }

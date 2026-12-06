@@ -6,7 +6,7 @@ import { formatIqd, formatUsd } from '@/lib/currency';
 import { ActionForm, Field, SubmitButton } from '@/components/admin/forms';
 import { Card } from '@/components/admin/bits';
 import { contactSettingsAction, currencySettingsAction, guestPhotoSettingsAction, paymentSettingsAction, signatureBoardSettingsAction } from '@/app/admin/_actions/settings';
-import { BASE_CAP, STEP } from '@/catalog/guest-photos';
+import { STEP } from '@/catalog/guest-photos';
 import { I18nInputs } from '@/components/admin/I18nInputs';
 
 export default async function SettingsPage() {
@@ -47,14 +47,15 @@ export default async function SettingsPage() {
       </Card>
       <Card className="space-y-3" data-guest-photo-settings>
         <h2 className="text-lg font-semibold">{t('guestPhotosHeading')}</h2>
-        <p className="text-sm text-muted">{t('guestPhotosIntro', { base: BASE_CAP, step: STEP })}</p>
+        <p className="text-sm text-muted">{t('guestPhotosIntro', { base: guestPhotos.baseCap, step: STEP })}</p>
         <ActionForm action={guestPhotoSettingsAction} className="space-y-4">
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="enabled" defaultChecked={guestPhotos.enabled} />
             {t('guestPhotosEnabled')}
           </label>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Field label={t('guestPhotosBase', { base: BASE_CAP })} name="basePriceIqd" inputMode="numeric" dir="ltr" defaultValue={String(guestPhotos.basePriceIqd)} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label={t('guestPhotosBaseCap', { step: STEP })} name="baseCap" inputMode="numeric" dir="ltr" defaultValue={String(guestPhotos.baseCap)} />
+            <Field label={t('guestPhotosBase', { base: guestPhotos.baseCap })} name="basePriceIqd" inputMode="numeric" dir="ltr" defaultValue={String(guestPhotos.basePriceIqd)} />
             <Field label={t('guestPhotosStep', { step: STEP })} name="stepPriceIqd" inputMode="numeric" dir="ltr" defaultValue={String(guestPhotos.stepPriceIqd)} />
             <Field label={t('guestPhotosMax')} name="maxCap" inputMode="numeric" dir="ltr" defaultValue={String(guestPhotos.maxCap)} />
           </div>
@@ -72,7 +73,7 @@ export default async function SettingsPage() {
           </div>
           <p className="text-sm">
             {t('guestPhotosExample', {
-              cap: (BASE_CAP + 5 * STEP).toLocaleString(),
+              cap: (guestPhotos.baseCap + 5 * STEP).toLocaleString(),
               price: formatIqd(guestPhotos.basePriceIqd + 5 * guestPhotos.stepPriceIqd, locale),
             })}
           </p>

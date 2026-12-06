@@ -59,7 +59,7 @@ export type OrderFormExtras = {
    */
   event?: { own: string | null; current: string; name: string; max: number };
   /** Guest photo sharing (add-on, while the owner offers it): the owner's prices and what is chosen so far. */
-  guestPhotos?: { pricing: { basePriceIqd: number; stepPriceIqd: number; maxCap: number }; current: { cap: number; perGuest: number } | null };
+  guestPhotos?: { pricing: { basePriceIqd: number; stepPriceIqd: number; maxCap: number; baseCap: number }; current: { cap: number; perGuest: number } | null };
   /** The signature board add-on (designs with board artwork, weddings and newborns). */
   signatureBoard?: { priceIqd: number; perBoard: number; current: boolean };
   /** An order from Add ons: the separate card (`card`) or the guests' photo QR (`qr`) is the order itself, never unticked. */
