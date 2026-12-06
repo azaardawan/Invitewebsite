@@ -57,7 +57,6 @@ export function ExtraCardAddon({ offer, lang, photosOn, error }: { offer: Offer;
   }, [on]);
 
   const readyIndex = /^ready:(\d+)$/.exec(choice)?.[1];
-  const paragraph = readyIndex !== undefined ? (ready[Number(readyIndex)] ?? '') : own;
   const showInvitationQr = offer.online && qi;
   const showPhotoQr = photosOn && qp;
   const preview = useMemo(() => {
