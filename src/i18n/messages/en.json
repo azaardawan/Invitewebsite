@@ -144,7 +144,8 @@
       "translations": "Translations",
       "customers": "Customers",
       "tours": "Tours",
-      "referrals": "Referrals"
+      "referrals": "Referrals",
+      "cards": "Cards"
     },
     "login": {
       "heading": "Sign in",
@@ -579,7 +580,8 @@
         "noModel": "Upload the 3D model before turning the tour on.",
         "notGlb": "This file is not a .glb (binary glTF) model.",
         "invalidTour": "Check the tour's details: the name, the link name (lowercase letters, numbers, dashes), links starting with https:// and the date.",
-        "notImage": "The logo must be an image."
+        "notImage": "The logo must be an image.",
+        "cardNeedsArtwork": "Upload the card's front artwork first: a card goes on sale only with it."
       },
       "preview": {
         "contents": "Preview contents",
@@ -1428,6 +1430,43 @@
       "areaLegend": "Amber frame: the most room each text takes when the customer writes up to the limit. A text never grows past its frame; if it would, its letters get smaller.",
       "areaMeasure": "Frames are measured in «Longest texts»: arrange there and press Save to keep them.",
       "areaMissing": "Open «Longest texts» and Save to see every text’s frame."
+    },
+    "cards": {
+      "heading": "Cards",
+      "intro": "Separate printable cards: your own artwork, not any design's. Customers add one to an order of any design (an extra card besides the design's own), or buy one on its own from Add ons. The platform writes the names, date, venue, the chosen paragraph and the QR codes on it.",
+      "none": "No cards yet. Add one below, then upload its artwork.",
+      "noArtwork": "no artwork yet",
+      "onSale": "On sale",
+      "hidden": "Hidden",
+      "add": "Add a card",
+      "name": "Card name",
+      "price": "Price (IQD)",
+      "sortOrder": "Order (smaller first)",
+      "save": "Save",
+      "back": "← All cards",
+      "details": "Name and price",
+      "backWithPhotos": "Back (with the guests' photo QR)",
+      "moveTexts": "Move texts",
+      "putOnSale": "Put on sale",
+      "hide": "Hide (stop selling)",
+      "perCustomer": "For one customer only: Admin → the invitation → «Move pieces on this invitation only». Hidden cards stay on the orders that have them.",
+      "artworkHeading": "Artwork",
+      "plainBack": "a plain back in the card's colours",
+      "sizeBack": "Artwork for the back: landscape, 216 × 154 mm including 3 mm bleed (at least 2520 × 1800 px). The paragraph is written on it. Optional: without it the back is plain paper in the card's colours.",
+      "removeArtwork": "Remove this artwork",
+      "generalHeading": "Ready paragraphs for every card",
+      "generalIntro": "The paragraphs customers choose from for the back of a card, per language (a blank line between paragraphs). A card can add its own or use only its own. Customers can also write their own.",
+      "enabled": "Sell separate cards",
+      "saveParagraphs": "Save the paragraphs",
+      "ownParagraphs": "This card's own paragraphs",
+      "ownParagraphsIntro": "Added after the ready paragraphs of every card, per language (a blank line between paragraphs).",
+      "replaceGeneral": "Offer only this card's own paragraphs (not the general ones)",
+      "lang": {
+        "ar": "Arabic",
+        "en": "English",
+        "ckb": "Kurdish (Sorani)",
+        "bdn": "Kurdish (Badini)"
+      }
     }
   },
   "invitation": {

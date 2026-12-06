@@ -2,6 +2,7 @@ import type { PosterChoices } from '../../../lib/poster-choices';
 import type { SignatureStrokes } from '../../../lib/signature-strokes';
 import type { BoardArrangement } from '../../../catalog/signature-board';
 import { PACKAGE_LIFETIMES } from '../../../catalog/lifetime';
+import type { ExtraCardChoice } from './extra-cards';
 import { sql } from 'drizzle-orm';
 import {
   bigint,
@@ -202,6 +203,8 @@ export const invitations = pgTable(
      * messages on it (null = laid out automatically). The price paid is in the order's snapshot.
      */
     signatureBoard: boolean('signature_board').notNull().default(false),
+    /** A separate printable card (add-on, src/server/extra-cards/*): which card, its paragraph and QR codes; null = none. */
+    extraCard: jsonb('extra_card').$type<ExtraCardChoice>(),
     boardArrangement: jsonb('board_arrangement').$type<BoardArrangement>(),
     /**
      * A wedding or engagement held as another event (src/catalog/occasion-wording.ts): `nishani`, `henna` or `custom`

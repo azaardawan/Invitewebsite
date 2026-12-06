@@ -96,6 +96,16 @@ export const referralSettings = z
   })
   .refine((s) => s.rewardPercent <= s.maxPercent, { path: ['rewardPercent'] });
 
+/**
+ * Separate printable cards (src/catalog/extra-cards.ts): `enabled` offers them (with designs and in Add ons); the general
+ * ready paragraphs per language (null = the platform's own, `DEFAULT_READY_PARAGRAPHS`).
+ */
+const paragraphList = z.array(z.string().min(1).max(400)).max(30);
+export const extraCardSettings = z.object({
+  enabled: z.boolean(),
+  paragraphs: z.object({ ar: paragraphList.nullish(), en: paragraphList.nullish(), ckb: paragraphList.nullish(), bdn: paragraphList.nullish() }),
+});
+
 export const settingsData = z.object({
   currency: currencySettings.default({ usdRateIqd: null }),
   payment: paymentSettings.default({ whatsapp: null, manualInstructions: null }),
@@ -103,6 +113,7 @@ export const settingsData = z.object({
   featured: featuredSettings.default({ themeIds: [] }),
   guestPhotos: guestPhotoSettings.default({ enabled: true, basePriceIqd: 15_000, stepPriceIqd: 5_000, maxCap: 3_000, daysBefore: 2, daysAfter: 2, aloneDays: 7, alonePriceIqd: 10_000, withCardPriceIqd: 10_000 }),
   signatureBoard: signatureBoardSettings.default({ enabled: true, priceIqd: 25_000, perBoard: 30 }),
+  extraCards: extraCardSettings.default({ enabled: true, paragraphs: {} }),
   referrals: referralSettings.default({ enabled: true, guestPercent: 20, rewardPercent: 20, maxPercent: 100 }),
 });
 
@@ -113,4 +124,5 @@ export type ContactSettings = z.infer<typeof contactSettings>;
 export type FeaturedSettings = z.infer<typeof featuredSettings>;
 export type GuestPhotoSettings = z.infer<typeof guestPhotoSettings>;
 export type SignatureBoardSettings = z.infer<typeof signatureBoardSettings>;
+export type ExtraCardSettings = z.infer<typeof extraCardSettings>;
 export type ReferralSettings = z.infer<typeof referralSettings>;
