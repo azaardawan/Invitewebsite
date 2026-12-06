@@ -326,3 +326,31 @@ export async function renderBoard(invitationId: string, format: 'png' | 'pdf', b
     return { file: Buffer.from(await merged.save()), boards };
   });
 }
+
+/**
+ * A separate printable card (add-on, src/server/extra-cards/*): `pdf` both sides (front, then back), `png` one side at
+ * 300 dpi. The print page draws the watermark until the invitation is paid.
+ */
+export async function renderExtraCard(invitationId: string, format: 'png' | 'pdf', side: 'front' | 'back' = 'front'): Promise<Buffer> {
+  return rendering(async (browser) => {
+    const url = `/print/${printToken('xcard', invitationId)}`;
+    if (format === 'pdf') {
+      const merged = await PDFDocument.create();
+      for (const s of ['front', 'back']) {
+        const part = await PDFDocument.load(await pdfOf(browser, `${url}?view=${s}`));
+        for (const p of await merged.copyPages(part, part.getPageIndices())) merged.addPage(p);
+      }
+      return Buffer.from(await merged.save());
+    }
+    const page = await browser.newPage({ viewport: { width: mmPx(210), height: mmPx(210) }, deviceScaleFactor: 3.125, reducedMotion: 'reduce' });
+    await page.emulateMedia({ media: 'print' });
+    const res = await page.goto(`${printOrigin()}${url}?view=${side}`, { waitUntil: 'networkidle', timeout: 60_000 });
+    if (!res?.ok()) throw new Error(`Print page answered ${res?.status() ?? 'nothing'}`);
+    await page.evaluate(() => document.fonts.ready);
+    await textsFitted(page);
+    const shot = side === 'back' ? page.locator('[data-card-side]').first() : page.locator('[data-asset-surface="card:front"]').first();
+    const file = await shot.screenshot({ type: 'png' });
+    await page.close();
+    return file;
+  });
+}

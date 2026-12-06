@@ -6,6 +6,7 @@ import { locales, localeMeta, type Locale } from '@/i18n/config';
 import { SignaturePad } from './SignaturePad';
 import { GuestPhotosAddon } from './GuestPhotosAddon';
 import { SignatureBoardAddon } from './SignatureBoardAddon';
+import { ExtraCardAddon } from './ExtraCardAddon';
 import { EventChoice } from './EventChoice';
 import { fieldOptions, INITIALS_MAX, isOptionalField, PLACE_FIELDS, PLACE_TOGGLE, placeChosen, splitInitials } from '@/catalog/fields';
 
@@ -58,9 +59,18 @@ export type OrderFormExtras = {
    */
   event?: { own: string | null; current: string; name: string; max: number };
   /** Guest photo sharing (add-on, while the owner offers it): the owner's prices and what is chosen so far. */
-  guestPhotos?: { pricing: { basePriceIqd: number; stepPriceIqd: number; maxCap: number }; current: { cap: number; perGuest: number } | null };
+  guestPhotos?: { pricing: { basePriceIqd: number; stepPriceIqd: number; maxCap: number; baseCap: number }; current: { cap: number; perGuest: number } | null };
   /** The signature board add-on (designs with board artwork, weddings and newborns). */
   signatureBoard?: { priceIqd: number; perBoard: number; current: boolean };
+  /** An order from Add ons: the separate card (`card`) or the guests' photo QR (`qr`) is the order itself, never unticked. */
+  addon?: 'card' | 'qr';
+  /** Separate printable cards on sale (add-on): the cards, what is chosen, whether the invitation's QR can be on it. */
+  extraCard?: {
+    cards: { id: string; number: number; name: { ar: string; en: string; ckb?: string | null; bdn?: string | null }; priceIqd: number; src: string; paragraphs: Partial<Record<Locale, string[]>> }[];
+    current: { cardId: string; choice: string; paragraph: string; qr: { invitation: boolean; photos: boolean } } | null;
+    online: boolean;
+    max: number;
+  };
 };
 type State = { error?: string; fieldErrors?: Record<string, string>; values?: Record<string, string> };
 
@@ -104,7 +114,9 @@ export function OrderForm({
   const firstPlace = fields.find((f) => isPlace(f.key))?.key;
   // The form's parts (owner, 2026-11-21): the online invitation, then the printable card, then the add-ons; headed
   // when there is more than the invitation.
-  const sections = Boolean(extras.cardShape || extras.cardBack || extras.guestPhotos || extras.signatureBoard);
+  const sections = Boolean(extras.cardShape || extras.cardBack || extras.guestPhotos || extras.signatureBoard || extras.extraCard);
+  // Guest photo sharing ticked: the separate card may show its QR code too.
+  const [photosOn, setPhotosOn] = useState(Boolean(extras.guestPhotos?.current) || extras.addon === 'qr');
 
   return (
     <form action={formAction} className="flex flex-col gap-6" noValidate>
@@ -118,7 +130,7 @@ export function OrderForm({
       ) : null}
 
       {sections ? (
-        <h2 className="mt-2 border-b border-line pb-2 font-display text-[26px] font-bold text-heading">{t('formSections.invitation')}</h2>
+        <h2 className="mt-2 border-b border-line pb-2 font-display text-[26px] font-bold text-heading">{extras.addon ? t('addonOrder.details') : t('formSections.invitation')}</h2>
       ) : null}
       {occasions?.length ? (
         <fieldset className="flex flex-col gap-3" aria-describedby={errors.occasion ? 'occasion-err' : undefined}>
@@ -353,7 +365,7 @@ export function OrderForm({
 
       <div className="flex flex-col gap-2">
         <label htmlFor="invitationLocale" className="text-[15px] font-medium text-heading">
-          {t('languageLabel')}
+          {extras.addon ? t(`addonOrder.language.${extras.addon}`) : t('languageLabel')}
         </label>
         <select id="invitationLocale" name="invitationLocale" defaultValue={invitationLocale} onChange={(e) => setLang(e.target.value as Locale)} className={inputCls}>
           {locales.map((l) => (
@@ -450,9 +462,12 @@ export function OrderForm({
         </fieldset>
       ) : null}
 
-      {extras.guestPhotos ? <GuestPhotosAddon pricing={extras.guestPhotos.pricing} current={extras.guestPhotos.current} error={errors.guestPhotos} /> : null}
+      {extras.guestPhotos ? <GuestPhotosAddon pricing={extras.guestPhotos.pricing} current={extras.guestPhotos.current} error={errors.guestPhotos} onToggle={setPhotosOn} required={extras.addon === 'qr'} /> : null}
       {extras.signatureBoard ? (
         <SignatureBoardAddon priceIqd={extras.signatureBoard.priceIqd} perBoard={extras.signatureBoard.perBoard} current={extras.signatureBoard.current} error={errors.signatureBoard} />
+      ) : null}
+      {extras.extraCard ? (
+        <ExtraCardAddon offer={extras.extraCard} lang={lang} photosOn={photosOn} required={extras.addon === 'card'} error={errors.extraCard || errors.extraCardParagraph ? { card: errors.extraCard, paragraph: errors.extraCardParagraph } : undefined} />
       ) : null}
 
       <button

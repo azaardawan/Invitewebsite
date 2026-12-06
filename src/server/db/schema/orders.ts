@@ -2,6 +2,7 @@ import type { PosterChoices } from '../../../lib/poster-choices';
 import type { SignatureStrokes } from '../../../lib/signature-strokes';
 import type { BoardArrangement } from '../../../catalog/signature-board';
 import { PACKAGE_LIFETIMES } from '../../../catalog/lifetime';
+import type { ExtraCardChoice } from './extra-cards';
 import { sql } from 'drizzle-orm';
 import {
   bigint,
@@ -192,10 +193,18 @@ export const invitations = pgTable(
     guestPhotosPerGuest: integer('guest_photos_per_guest'),
     guestPhotosToken: text('guest_photos_token').unique(),
     /**
+     * One customer's own upload times (owner, 2026-12-06: Admin → the invitation), both set or both null; null = the
+     * general times in Settings (src/server/guest-photos/service.ts `uploadWindow`).
+     */
+    guestPhotosOpensAt: timestamp('guest_photos_opens_at', { withTimezone: true }),
+    guestPhotosClosesAt: timestamp('guest_photos_closes_at', { withTimezone: true }),
+    /**
      * The signature board (add-on, src/catalog/signature-board.ts): bought or not, and how the couple arranged the
      * messages on it (null = laid out automatically). The price paid is in the order's snapshot.
      */
     signatureBoard: boolean('signature_board').notNull().default(false),
+    /** A separate printable card (add-on, src/server/extra-cards/*): which card, its paragraph and QR codes; null = none. */
+    extraCard: jsonb('extra_card').$type<ExtraCardChoice>(),
     boardArrangement: jsonb('board_arrangement').$type<BoardArrangement>(),
     /**
      * A wedding or engagement held as another event (src/catalog/occasion-wording.ts): `nishani`, `henna` or `custom`

@@ -14,6 +14,7 @@ import { addKurdishNames } from '../src/server/catalog/kurdish-names';
 import { applyOwnerSetups } from '../src/server/catalog/owner-setup';
 import { applyOwnerTours } from '../src/server/tours/owner-tours';
 import { applyOwnerBoards } from '../src/server/board/owner-boards';
+import { ensureAddons } from '../src/server/catalog/addons';
 
 try {
   await seedRbac(db());
@@ -29,6 +30,7 @@ try {
   console.log('Theme sync:', JSON.stringify(report));
   console.log(`Kurdish added to ${await addKurdishNames(db())} design/package name(s).`);
   for (const line of await applyOwnerSetups(db(), { adminId: null, ipHash: null })) console.log(`Owner setup: ${line}`);
+  for (const line of await ensureAddons(db(), { adminId: null, ipHash: null })) console.log(`Add ons: ${line}`);
   for (const line of await applyOwnerTours(db())) console.log(`Owner tour: ${line}`);
   for (const line of await applyOwnerBoards(db())) console.log(`Owner board: ${line}`);
   if (report.conflicts.length) {

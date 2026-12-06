@@ -18,12 +18,13 @@ import {
   photoKind,
   photosByGuest,
   removeGuestPhoto,
+  setUploadWindow,
   uploadGuestPhoto,
   uploadWindow,
 } from '@/server/guest-photos/service';
 import { BASE_CAP, guestPhotoPrice, validCap } from '@/catalog/guest-photos';
 import { activeTheme, weddingValues } from '../fixtures';
-import { ctx } from '../helpers';
+import { ctx, makeAdmin } from '../helpers';
 
 let shop: Awaited<ReturnType<typeof activeTheme>>;
 beforeAll(async () => {
@@ -71,6 +72,23 @@ describe('guest photo sharing: uploads', () => {
     expect((await uploadWindow(db(), inv, day(-2))).open).toBe(true);
     expect((await uploadWindow(db(), inv, day(2))).open).toBe(true);
     expect((await uploadWindow(db(), inv, day(3))).open).toBe(false);
+  });
+
+  it('takes one customer’s own times over the general ones, and goes back to them (owner, 2026-12-06)', async () => {
+    const { inv } = await bought();
+    const actor = { adminId: (await makeAdmin()).id, ipHash: null };
+    await setUploadWindow(db(), inv.id, { opensAt: day(5), closesAt: day(9) }, actor);
+    const [own] = await db().select().from(invitations).where(eq(invitations.id, inv.id));
+    expect((await uploadWindow(db(), own!, day(0))).open).toBe(false);
+    const w = await uploadWindow(db(), own!, day(6));
+    expect(w.open).toBe(true);
+    expect(w.own).toBe(true);
+    expect(w.general.closesAt!.getTime()).toBeLessThan(day(3).getTime());
+    await expect(setUploadWindow(db(), inv.id, { opensAt: day(9), closesAt: day(5) }, actor)).rejects.toBeInstanceOf(GuestPhotoError);
+    await setUploadWindow(db(), inv.id, null, actor);
+    const [back] = await db().select().from(invitations).where(eq(invitations.id, inv.id));
+    expect((await uploadWindow(db(), back!, day(0))).open).toBe(true);
+    expect((await uploadWindow(db(), back!, day(6))).open).toBe(false);
   });
 
   it('finds the invitation only by its own upload link', async () => {

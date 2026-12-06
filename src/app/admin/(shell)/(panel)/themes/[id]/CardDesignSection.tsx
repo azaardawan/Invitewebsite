@@ -138,7 +138,10 @@ export async function SideForm({
   sizeHint,
   restoreLabel,
   extra,
+  action = themeCardSideAction,
 }: {
+  /** Another owner of card artwork (a separate card, Admin → Cards); `id` is then that card's. */
+  action?: typeof themeCardSideAction;
   /** Newborn extras: their layouts, the details to show, and own colours or the shared look. */
   extra?: { layouts: { value: string; label: string }[]; look: { paper: string; ink: string; accent: string; headingFont: string; bodyFont: string } };
   side: ArtworkSlot;
@@ -165,7 +168,7 @@ export async function SideForm({
         {title} <span className="text-sm font-normal text-muted">· {using}</span>
       </summary>
       <p className="mt-2 text-sm text-muted">{sizeHint}</p>
-      <ActionForm action={themeCardSideAction} className="mt-3 grid gap-3 sm:grid-cols-2">
+      <ActionForm action={action} className="mt-3 grid gap-3 sm:grid-cols-2">
         <input type="hidden" name="id" value={themeId} />
         <input type="hidden" name="side" value={side} />
         <div className="sm:col-span-2">
@@ -249,7 +252,7 @@ export async function SideForm({
         </div>
       </ActionForm>
       {current ? (
-        <ActionForm action={themeCardSideAction} className="mt-3">
+        <ActionForm action={action} className="mt-3">
           <input type="hidden" name="id" value={themeId} />
           <input type="hidden" name="side" value={side} />
           <input type="hidden" name="restore" value="1" />

@@ -26,3 +26,9 @@ export async function resetInvitationAssetEditsAction(id: string): Promise<void>
   await resetInvitationAssetEdits(db(), id, { adminId: user.id, ipHash: (await requestContext()).ipHash });
   revalidatePath(`/admin/invitations/${id}`);
 }
+
+/** The same for the customer's separate card: its sides are kept as `xcard:front` / `xcard:back`. Audited. */
+export async function saveInvitationExtraCardEditsAction(id: string, surface: string, edits: Record<string, AssetEdit>): Promise<boolean> {
+  if (typeof surface !== 'string' || !/^card:(front|back)(?:~photos)?$/.test(surface)) return false;
+  return saveInvitationAssetEditsAction(id, `x${surface}`, edits);
+}

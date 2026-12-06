@@ -121,6 +121,19 @@ const STARTER_SECTIONS: StarterSection[] = [
       { key: 'invitation_message', label: { ar: 'قصتكم', en: 'Your story', ckb: 'چیرۆکەکەتان', bdn: 'چیرۆکا هەوە' } },
     ],
   },
+  // Add ons (owner, 2026-12-06): never listed; it holds the platform's Add ons design (src/catalog/addons.ts).
+  {
+    key: 'addons',
+    name: { ar: 'الإضافات', en: 'Add ons', ckb: 'زیادکراوەکان', bdn: 'زێدەکری' },
+    requiredFeatures: [],
+    fields: [
+      { key: 'person_1_name' },
+      { key: 'person_2_name' },
+      { key: 'event_date' },
+      { key: 'event_time' },
+      { key: 'venue_name' },
+    ],
+  },
 ];
 
 export async function seedCatalog(db: DbOrTx) {

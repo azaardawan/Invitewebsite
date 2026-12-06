@@ -2,7 +2,8 @@ import { mayStayEmpty } from '@/catalog/fields';
 import { themeTextLimit } from '@/catalog/text-limits';
 import 'server-only';
 import { connection } from 'next/server';
-import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, ne, or, sql } from 'drizzle-orm';
+import { ADDONS_KEY } from '@/catalog/addons';
 import { db } from '@/server/db/client';
 import { assets, fieldDefinitions, packages, sectionDefaultFields, sections, subsections, themeExtraSections, themeFields, themeVersions, themes, type I18nContent } from '@/server/db/schema';
 import { packagesWithShape } from '@/server/catalog/themes';
@@ -27,7 +28,8 @@ export async function storefrontSections() {
     })
     .from(sections)
     .leftJoin(assets, eq(assets.id, sections.imageAssetId))
-    .where(eq(sections.status, 'ACTIVE'))
+    // The Add ons section is never an occasion (src/catalog/addons.ts).
+    .where(and(eq(sections.status, 'ACTIVE'), ne(sections.key, ADDONS_KEY)))
     .orderBy(asc(sections.sortOrder), asc(sections.createdAt));
   return rows.map((r) => ({
     key: r.section.key,
@@ -96,6 +98,8 @@ export async function storefrontThemes(opts: { sectionKey?: string; subsectionKe
       and(
         eq(themes.status, 'ACTIVE'),
         eq(sections.status, 'ACTIVE'),
+        // The Add ons design is never listed (it is sold from Add ons).
+        ne(themes.key, ADDONS_KEY),
         opts.sectionKey
           ? or(
               eq(sections.key, opts.sectionKey),
@@ -133,8 +137,10 @@ export async function storefrontThemes(opts: { sectionKey?: string; subsectionKe
 export type StorefrontThemeDetail = NonNullable<Awaited<ReturnType<typeof storefrontTheme>>>;
 
 /** A theme on sale with its packages and the order-form fields (labels resolved theme → section → library). */
-export async function storefrontTheme(key: string) {
+export async function storefrontTheme(key: string, opts: { addons?: boolean } = {}) {
   await connection();
+  // The Add ons design has no design page: only the Add ons pages load it.
+  if ((key === ADDONS_KEY) !== Boolean(opts.addons)) return null;
   const [row] = await db()
     .select({ theme: themes, section: sections, version: themeVersions, coverKey: assets.storageKey, subKey: subsections.key })
     .from(themes)

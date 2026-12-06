@@ -151,6 +151,7 @@ export default async function ReceiptPage({ params, searchParams }: PageProps<'/
         r.invitation.hasMessages ? ['guestbook', t('navGuestbook')] : null,
         guestPhotos ? ['guest-photos', t('navGuestPhotos')] : null,
         board ? ['board', t('navBoard')] : null,
+        r.invitation.extraCard ? ['extra-card', t('navExtraCard')] : null,
         files.length ? ['files', t('navFiles')] : null,
         hasExtras ? ['extras', t('navExtras')] : null,
         ['details', t('navDetails')],
@@ -412,6 +413,31 @@ export default async function ReceiptPage({ params, searchParams }: PageProps<'/
             ) : (
               <p className="rounded-2xl border border-dashed border-line px-4 py-5 text-center text-sm text-muted">{t('guestPhotos.none')}</p>
             )}
+          </section>
+        ) : null}
+
+        {paid && r.invitation.extraCard ? (
+          <section id="extra-card" className={`${card} space-y-4 print:hidden`} data-extra-card="">
+            <div className="space-y-1">
+              <h2 className="font-semibold">{t('extraCard.title')}</h2>
+              <p className="text-sm text-muted">{t('extraCard.help')}</p>
+            </div>
+            <div className="flex flex-wrap items-start gap-3">
+              {(['front', 'back'] as const).map((side) => (
+                // eslint-disable-next-line @next/next/no-img-element -- drawn on request, private
+                <img key={side} src={`/r/${token}/xcard?format=png&side=${side}&inline=1`} alt={t(`extraCard.${side}`)} loading="lazy" className={`rounded-xl border border-line bg-white ${side === 'front' ? 'w-40' : 'w-56'}`} />
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <a href={`/r/${token}/xcard?format=pdf`} className="inline-flex h-11 items-center rounded-full bg-accent px-5 text-sm font-semibold text-accent-ink">
+                {t('extraCard.pdf')}
+              </a>
+              {(['front', 'back'] as const).map((side) => (
+                <a key={side} href={`/r/${token}/xcard?format=png&side=${side}`} className="inline-flex h-11 items-center rounded-full border border-line px-5 text-sm font-medium">
+                  {t(`extraCard.png.${side}`)}
+                </a>
+              ))}
+            </div>
           </section>
         ) : null}
 

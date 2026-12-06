@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Price } from '../currency';
-import { BASE_CAP, DEFAULT_PER_GUEST, PER_GUEST_OPTIONS, STEP, guestPhotoPrice } from '@/catalog/guest-photos';
+import { DEFAULT_PER_GUEST, PER_GUEST_OPTIONS, STEP, guestPhotoPrice } from '@/catalog/guest-photos';
 
 /**
  * Guest photo sharing, the add-on at the end of the order form (owner, 2026-11-21): ticked or not, photos per guest
@@ -13,15 +13,22 @@ export function GuestPhotosAddon({
   pricing,
   current,
   error,
+  onToggle,
+  required = false,
 }: {
-  pricing: { basePriceIqd: number; stepPriceIqd: number; maxCap: number };
+  /** The order itself (Add ons → Photo QR): always on, no tick box. */
+  required?: boolean;
+  /** Told when ticked or unticked (the separate card offers the photo QR only then). */
+  onToggle?: (on: boolean) => void;
+  pricing: { basePriceIqd: number; stepPriceIqd: number; maxCap: number; baseCap: number };
   current: { cap: number; perGuest: number } | null;
   error?: string;
 }) {
   const t = useTranslations('store.guestPhotos');
-  const [on, setOn] = useState(Boolean(current));
+  const [on, setOn] = useState(Boolean(current) || required);
   const [perGuest, setPerGuest] = useState(current?.perGuest ?? DEFAULT_PER_GUEST);
-  const [cap, setCap] = useState(current?.cap ?? BASE_CAP);
+  const BASE_CAP = pricing.baseCap;
+  const [cap, setCap] = useState(Math.max(current?.cap ?? BASE_CAP, BASE_CAP));
   const max = Math.max(BASE_CAP, pricing.maxCap);
   const step = (d: number) => setCap((c) => Math.min(max, Math.max(BASE_CAP, c + d * STEP)));
   const pill = 'h-10 min-w-12 rounded-full border border-line bg-surface px-4 text-sm transition aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-accent-ink';
@@ -37,7 +44,17 @@ export function GuestPhotosAddon({
           <span className="text-lg font-semibold text-heading">{t('title')}</span>
           <span className="text-sm leading-relaxed text-muted">{t('help')}</span>
         </span>
-        <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} className="mt-1 size-6 shrink-0 accent-accent" />
+        {required ? null : (
+          <input
+            type="checkbox"
+            checked={on}
+            onChange={(e) => {
+              setOn(e.target.checked);
+              onToggle?.(e.target.checked);
+            }}
+            className="mt-1 size-6 shrink-0 accent-accent"
+          />
+        )}
       </label>
       {on ? (
         <>

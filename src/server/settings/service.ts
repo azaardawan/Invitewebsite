@@ -1,4 +1,5 @@
 import 'server-only';
+import type { z } from 'zod';
 import { and, eq, inArray } from 'drizzle-orm';
 import type { DbOrTx } from '@/server/db/client';
 import { themes, websiteSettings } from '@/server/db/schema';
@@ -12,6 +13,7 @@ import {
   paymentSettings,
   guestPhotoSettings,
   signatureBoardSettings,
+  extraCardSettings,
   referralSettings,
   type ReferralSettings,
   settingsData,
@@ -19,7 +21,6 @@ import {
   type FeaturedSettings,
   type CurrencySettings,
   type PaymentSettings,
-  type GuestPhotoSettings,
   type SignatureBoardSettings,
   type SettingsData,
 } from './schema';
@@ -122,7 +123,7 @@ export async function updateFeaturedThemes(db: DbOrTx, input: FeaturedSettings, 
 }
 
 /** Guest photo sharing prices (Admin → Settings): the basic price, the rate per 50 photos more, the highest total. */
-export async function updateGuestPhotoSettings(db: DbOrTx, input: GuestPhotoSettings, actor: Actor) {
+export async function updateGuestPhotoSettings(db: DbOrTx, input: z.input<typeof guestPhotoSettings>, actor: Actor) {
   const next = guestPhotoSettings.parse(input);
   return db.transaction(async (tx) => {
     await tx.insert(websiteSettings).values({ id: 1 }).onConflictDoNothing();
@@ -159,6 +160,19 @@ export async function updateReferralSettings(db: DbOrTx, input: ReferralSettings
     const data: SettingsData = { ...before, referrals: next };
     await tx.update(websiteSettings).set({ data, updatedAt: new Date(), updatedBy: actor.adminId }).where(eq(websiteSettings.id, 1));
     await recordAudit(tx, { ...auditActor(actor), action: 'settings.referrals_updated', objectType: 'website_settings', objectId: '1', before: before.referrals, after: next });
+    return data;
+  });
+}
+
+export async function updateExtraCardSettings(db: DbOrTx, input: z.input<typeof extraCardSettings>, actor: Actor) {
+  const next = extraCardSettings.parse(input);
+  return db.transaction(async (tx) => {
+    await tx.insert(websiteSettings).values({ id: 1 }).onConflictDoNothing();
+    const [row] = await tx.select().from(websiteSettings).where(eq(websiteSettings.id, 1)).for('update');
+    const before = settingsData.parse(row?.data ?? {});
+    const data: SettingsData = { ...before, extraCards: next };
+    await tx.update(websiteSettings).set({ data, updatedAt: new Date(), updatedBy: actor.adminId }).where(eq(websiteSettings.id, 1));
+    await recordAudit(tx, { ...auditActor(actor), action: 'settings.extra_cards_updated', objectType: 'website_settings', objectId: '1', before: before.extraCards, after: next });
     return data;
   });
 }

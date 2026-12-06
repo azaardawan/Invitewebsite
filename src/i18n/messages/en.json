@@ -97,7 +97,16 @@
     "topSubtitle": "The designs our customers love most.",
     "bestSeller": "Best seller",
     "topPick": "Top pick",
-    "swipeHint": "Swipe to browse the designs"
+    "swipeHint": "Swipe to browse the designs",
+    "addons": {
+      "title": "Add ons",
+      "subtitle": "You only want separate features? Choose below.",
+      "cardTitle": "Printable cards",
+      "cardBody": "Choose a card design and a paragraph; we write your names and details on it.",
+      "qrTitle": "Photo QR code",
+      "qrBody": "Guests scan it and send you their photos of the day.",
+      "from": "From"
+    }
   },
   "footer": {
     "rights": "© {year} Bahja. All rights reserved.",
@@ -144,7 +153,8 @@
       "translations": "Translations",
       "customers": "Customers",
       "tours": "Tours",
-      "referrals": "Referrals"
+      "referrals": "Referrals",
+      "cards": "Cards"
     },
     "login": {
       "heading": "Sign in",
@@ -579,7 +589,8 @@
         "noModel": "Upload the 3D model before turning the tour on.",
         "notGlb": "This file is not a .glb (binary glTF) model.",
         "invalidTour": "Check the tour's details: the name, the link name (lowercase letters, numbers, dashes), links starting with https:// and the date.",
-        "notImage": "The logo must be an image."
+        "notImage": "The logo must be an image.",
+        "cardNeedsArtwork": "Upload the card's front artwork first: a card goes on sale only with it."
       },
       "preview": {
         "contents": "Preview contents",
@@ -826,13 +837,22 @@
       "guestPhotosStep": "Price for every {step} photos more (IQD)",
       "guestPhotosMax": "Most photos a customer can buy",
       "guestPhotosExample": "Example: {cap} photos cost {price}.",
-      "guestPhotosInvalid": "Please check the prices (whole numbers) and the highest total (750 to 20,000).",
+      "guestPhotosInvalid": "Please check the prices (whole numbers), the photos in the basic price (50 to 20,000, in steps of 50) and the highest total.",
       "boardHeading": "Signature board",
       "boardIntro": "An add-on at the end of the order form for weddings and newborns, on designs with board artwork.",
       "boardEnabled": "Offer it to customers",
       "boardPrice": "Price (IQD)",
       "boardPerBoard": "People per board",
-      "signatureBoardInvalid": "Check the price and the people per board (6 to 120)."
+      "signatureBoardInvalid": "Check the price and the people per board (6 to 120).",
+      "guestPhotosWindowHeading": "How long guests can upload",
+      "guestPhotosWindowIntro": "For every customer. One customer's own times: Admin → the invitation → Guest photo sharing.",
+      "guestPhotosDaysBefore": "With an event date: open this many days before it",
+      "guestPhotosDaysAfter": "… and close this many days after it",
+      "guestPhotosAloneHeading": "Photo QR code on its own (Add ons)",
+      "guestPhotosAloneDays": "Open for this many days from payment",
+      "guestPhotosAlonePrice": "Price on its own (IQD)",
+      "guestPhotosWithCardPrice": "Price when added to a separate card bought on its own (IQD)",
+      "guestPhotosBaseCap": "Photos in the basic price (the least a customer buys, in steps of {step})"
     },
     "orders": {
       "heading": "Orders & invoices",
@@ -1032,7 +1052,7 @@
       "guestPhotosPerGuest": "Photos per guest",
       "guestPhotosSave": "Save",
       "guestPhotosOff": "Take it off",
-      "guestPhotosInvalid": "The total must be 750 or more in steps of 50, up to the highest in Settings.",
+      "guestPhotosInvalid": "The total must be at least the photos in the basic price (Settings), in steps of 50, up to the highest in Settings.",
       "textsTitle": "Change any text",
       "textsHelp": "Type the text exactly as it shows on the invitation, and the new text to show instead (leave it empty to hide it). Changes this invitation only: the link and the printed files.",
       "textsFrom": "Current text",
@@ -1047,7 +1067,19 @@
       "moveCard": "Card: {card}",
       "moveCount": "Pieces placed differently from the design: {count}",
       "moveNone": "Nothing moved: everything is where the design puts it.",
-      "moveReset": "Put everything back as the design"
+      "moveReset": "Put everything back as the design",
+      "guestPhotosWindow": "Guests can upload: {opens} → {closes}",
+      "guestPhotosWindowGeneral": "General times (Settings): {opens} → {closes}",
+      "guestPhotosWindowOwn": "Own times",
+      "guestPhotosOpens": "Opens (Baghdad time)",
+      "guestPhotosCloses": "Closes (Baghdad time)",
+      "guestPhotosWindowSave": "Save for this customer",
+      "guestPhotosWindowReset": "Back to the general times",
+      "guestPhotosWindowInvalid": "Choose an opening and a closing time, the closing after the opening.",
+      "guestPhotosWindowNever": "not set yet (the invitation isn't paid)",
+      "moveExtraCard": "Separate card",
+      "extraCardChosen": "Separate card (add-on), QR codes: {qr}. Its paragraph:",
+      "extraCardPhotoQr": "guest photos QR"
     },
     "legal": {
       "heading": "Legal policies",
@@ -1411,6 +1443,43 @@
       "areaLegend": "Amber frame: the most room each text takes when the customer writes up to the limit. A text never grows past its frame; if it would, its letters get smaller.",
       "areaMeasure": "Frames are measured in «Longest texts»: arrange there and press Save to keep them.",
       "areaMissing": "Open «Longest texts» and Save to see every text’s frame."
+    },
+    "cards": {
+      "heading": "Cards",
+      "intro": "Separate printable cards: your own artwork, not any design's. Customers add one to an order of any design (an extra card besides the design's own), or buy one on its own from Add ons. The platform writes the names, date, venue, the chosen paragraph and the QR codes on it.",
+      "none": "No cards yet. Add one below, then upload its artwork.",
+      "noArtwork": "no artwork yet",
+      "onSale": "On sale",
+      "hidden": "Hidden",
+      "add": "Add a card",
+      "name": "Card name",
+      "price": "Price (IQD)",
+      "sortOrder": "Order (smaller first)",
+      "save": "Save",
+      "back": "← All cards",
+      "details": "Name and price",
+      "backWithPhotos": "Back (with the guests' photo QR)",
+      "moveTexts": "Move texts",
+      "putOnSale": "Put on sale",
+      "hide": "Hide (stop selling)",
+      "perCustomer": "For one customer only: Admin → the invitation → «Move pieces on this invitation only». Hidden cards stay on the orders that have them.",
+      "artworkHeading": "Artwork",
+      "plainBack": "a plain back in the card's colours",
+      "sizeBack": "Artwork for the back: landscape, 216 × 154 mm including 3 mm bleed (at least 2520 × 1800 px). The paragraph is written on it. Optional: without it the back is plain paper in the card's colours.",
+      "removeArtwork": "Remove this artwork",
+      "generalHeading": "Ready paragraphs for every card",
+      "generalIntro": "The paragraphs customers choose from for the back of a card, per language (a blank line between paragraphs). A card can add its own or use only its own. Customers can also write their own.",
+      "enabled": "Sell separate cards",
+      "saveParagraphs": "Save the paragraphs",
+      "ownParagraphs": "This card's own paragraphs",
+      "ownParagraphsIntro": "Added after the ready paragraphs of every card, per language (a blank line between paragraphs).",
+      "replaceGeneral": "Offer only this card's own paragraphs (not the general ones)",
+      "lang": {
+        "ar": "Arabic",
+        "en": "English",
+        "ckb": "Kurdish (Sorani)",
+        "bdn": "Kurdish (Badini)"
+      }
     }
   },
   "invitation": {
@@ -1723,7 +1792,19 @@
       "filesNote": "The files are made from the boards as you arranged them, at print quality. They change as new messages arrive."
     },
     "discountRewards": "Your rewards ({percent}%)",
-    "discountReferral": "Friend’s code {code} ({percent}%)"
+    "discountReferral": "Friend’s code {code} ({percent}%)",
+    "navExtraCard": "Card",
+    "extraCard": {
+      "title": "Your separate card",
+      "help": "Ready to print: the PDF has both sides; each side is also a picture.",
+      "front": "Front of the card",
+      "back": "Back of the card",
+      "pdf": "Download PDF",
+      "png": {
+        "front": "Front (PNG)",
+        "back": "Back (PNG)"
+      }
+    }
   },
   "nav": {
     "home": "Home",
@@ -2137,7 +2218,52 @@
     },
     "discountLabel": "Discount",
     "discountUseCode": "A discount or friend’s code",
-    "discountUseRewards": "My rewards"
+    "discountUseRewards": "My rewards",
+    "extraCard": {
+      "addOn": "Add-on",
+      "title": "Separate printable card",
+      "help": "An extra card besides your design’s own: choose one of our card designs, the paragraph on its back and the QR codes on it. You get it as a PDF and PNG to print.",
+      "from": "From",
+      "step1": "1. Choose a card",
+      "step2": "2. The paragraph on the back",
+      "step3": "3. QR codes on the card",
+      "writeOwn": "Write my own",
+      "ownPlaceholder": "Your words for the back of the card",
+      "qrInvitation": "The online invitation’s QR code",
+      "qrPhotos": "The guests’ photos QR code",
+      "preview": "Preview",
+      "previewNote": "With your names as you type them. The watermark is removed after payment.",
+      "front": "Front",
+      "back": "Back",
+      "cardError": "This card isn’t available any more. Please choose another.",
+      "paragraphError": {
+        "required": "Choose a paragraph or write your own.",
+        "tooLong": "The paragraph is too long for the card."
+      },
+      "helpAlone": "Choose one of our card designs, the paragraph on its back and whether the guests’ photo QR code is on it. You get it as a PDF and PNG to print."
+    },
+    "addonOrder": {
+      "continue": "Continue",
+      "qrName": "Name for the photos (e.g. your names)",
+      "name1": "Name",
+      "name2": "Second name (optional)",
+      "card": {
+        "title": "A printable card",
+        "subtitle": "Your names and details, a card of your choice and the paragraph on its back. Ready to print as PDF and PNG."
+      },
+      "qr": {
+        "title": "Guest photos QR code",
+        "subtitle": "A QR code to print or share: guests scan it, write their name and send you their photos, which you download from your receipt."
+      },
+      "qrReview": "Your QR code and the page to download your guests’ photos are on your receipt as soon as you pay.",
+      "details": "Your details",
+      "language": {
+        "card": "Card language",
+        "qr": "Language of the guests’ page"
+      },
+      "reviewTitle": "Review your order",
+      "reviewSubtitle": "Check your details before paying. The preview link works for 24 hours after your last edit."
+    }
   },
   "contact": {
     "title": "Contact us",

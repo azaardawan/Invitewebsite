@@ -7,7 +7,7 @@ import { db } from '@/server/db/client';
 import { requireAdmin } from '@/server/auth/guard';
 import { getSettings } from '@/server/settings/service';
 import { validCap, validPerGuest } from '@/catalog/guest-photos';
-import { removeGuestPhoto, setGuestPhotosByAdmin } from '@/server/guest-photos/service';
+import { removeGuestPhoto, setGuestPhotosByAdmin, setUploadWindow } from '@/server/guest-photos/service';
 import { requestContext } from '@/server/auth/request-context';
 import {
   changeInvitationMusic,
@@ -203,6 +203,32 @@ export async function guestPhotosAction(_: ActionState, form: FormData): Promise
   const { guestPhotos: pricing } = await getSettings(db());
   if (!off && (!validCap(cap, pricing) || !validPerGuest(perGuest))) return { error: 'invitations.guestPhotosInvalid' };
   await setGuestPhotosByAdmin(db(), id.data, off ? null : { cap, perGuest }, { adminId: user.id, ipHash: (await requestContext()).ipHash }, reasonOf(form));
+  revalidatePath(`/admin/invitations/${id.data}`);
+  return { ok: true, message: 'invitations.saved', nonce: Date.now() };
+}
+
+/** A `datetime-local` value read as Baghdad time (UTC+3 all year), or null. */
+function baghdadTime(v: FormDataEntryValue | null): Date | null {
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(String(v ?? ''));
+  if (!m) return null;
+  const t = Date.parse(`${m[1]}T${m[2]}:00Z`) - 3 * 3600_000;
+  return Number.isFinite(t) ? new Date(t) : null;
+}
+
+/** One customer's own guest-photo upload times (owner, 2026-12-06), or back to the general ones. Audited. */
+export async function guestPhotosWindowAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const { user } = await requireAdmin({ permission: 'invitations.edit' });
+  const id = uuid.safeParse(form.get('id'));
+  if (!id.success) return { error: 'invitations.errors.notFound' };
+  const reset = form.get('reset') === '1';
+  const opensAt = baghdadTime(form.get('opensAt'));
+  const closesAt = baghdadTime(form.get('closesAt'));
+  if (!reset && (!opensAt || !closesAt || opensAt >= closesAt)) return { error: 'invitations.guestPhotosWindowInvalid' };
+  try {
+    await setUploadWindow(db(), id.data, reset ? null : { opensAt: opensAt!, closesAt: closesAt! }, { adminId: user.id, ipHash: (await requestContext()).ipHash });
+  } catch {
+    return { error: 'invitations.errors.notFound' };
+  }
   revalidatePath(`/admin/invitations/${id.data}`);
   return { ok: true, message: 'invitations.saved', nonce: Date.now() };
 }

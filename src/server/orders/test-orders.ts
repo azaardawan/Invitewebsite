@@ -17,7 +17,8 @@ import { setVideo, videoPlacesOf } from '@/server/video/video';
 import { customMusicIncluded, setCustomSong } from '@/server/music/custom';
 import { newDeviceToken, deviceHashOf, newUploadToken, uploadGuestPhoto } from '@/server/guest-photos/service';
 import { invitationPath } from '@/lib/ids';
-import { BASE_CAP, DEFAULT_PER_GUEST } from '@/catalog/guest-photos';
+import { DEFAULT_PER_GUEST } from '@/catalog/guest-photos';
+import { getSettings } from '@/server/settings/service';
 import { BOTTLE_SIZE_KEYS, DEFAULT_BOTTLE_SIZE } from '@/catalog/products';
 import { EVENT_KIND_SECTIONS, EVENT_NAME_MAX } from '@/catalog/occasion-wording';
 import { MAIN_CARD, shapeFeature } from '@/catalog/features';
@@ -208,7 +209,7 @@ export async function makeTestOrder(db: DbOrTx, input: { themeId: string; level:
 
   // The add-ons the owner switches on in Settings, on for a test whatever Settings say (their prices are Settings').
   const addOns: Partial<typeof invitations.$inferInsert> = {};
-  if (level !== 'small') Object.assign(addOns, { guestPhotosCap: BASE_CAP, guestPhotosPerGuest: DEFAULT_PER_GUEST, guestPhotosToken: newUploadToken() });
+  if (level !== 'small') Object.assign(addOns, { guestPhotosCap: (await getSettings(db)).guestPhotos.baseCap, guestPhotosPerGuest: DEFAULT_PER_GUEST, guestPhotosToken: newUploadToken() });
   if (level !== 'small' && pkg.featureKeys.includes('congratulations') && (await boardOffered(db, row.theme.id, occasion ?? row.sectionKey))) addOns.signatureBoard = true;
   if (Object.keys(addOns).length) await db.update(invitations).set(addOns).where(eq(invitations.id, draft.invitationId));
 

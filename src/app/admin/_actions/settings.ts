@@ -81,14 +81,25 @@ export async function contactSettingsAction(_: ActionState, form: FormData): Pro
 }
 
 
-/** Guest photo sharing: offered or not, the basic price (750 photos), the price per 50 more, and the highest total. */
+/** Guest photo sharing: offered or not, its prices and highest total, how long guests can upload, the QR code on its own. */
 export async function guestPhotoSettingsAction(_: ActionState, form: FormData): Promise<ActionState> {
   const { user } = await requireAdmin({ permission: 'settings.manage' });
   const num = (k: string) => Number(String(form.get(k) ?? '').replace(/[,\s٬]/g, ''));
   try {
     await updateGuestPhotoSettings(
       db(),
-      { enabled: form.get('enabled') === 'on', basePriceIqd: num('basePriceIqd'), stepPriceIqd: num('stepPriceIqd'), maxCap: num('maxCap') },
+      {
+        enabled: form.get('enabled') === 'on',
+        basePriceIqd: num('basePriceIqd'),
+        stepPriceIqd: num('stepPriceIqd'),
+        maxCap: num('maxCap'),
+        baseCap: num('baseCap'),
+        daysBefore: num('daysBefore'),
+        daysAfter: num('daysAfter'),
+        aloneDays: num('aloneDays'),
+        alonePriceIqd: num('alonePriceIqd'),
+        withCardPriceIqd: num('withCardPriceIqd'),
+      },
       { adminId: user.id, ipHash: (await requestContext()).ipHash },
     );
   } catch (e) {

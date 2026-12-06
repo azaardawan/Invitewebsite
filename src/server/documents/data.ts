@@ -76,11 +76,8 @@ export async function invitationCards(db: DbOrTx, inv: Pick<InvitationRow, 'them
   return (await invitationCardDetails(db, inv)).map((c) => c.key);
 }
 
-/**
- * Everything a theme's print component and the PDF page need for one invitation. `card`: which of the customer's
- * printed cards (`a5` or a shape key); left out or not one of theirs, their first.
- */
-export async function printData(db: DbOrTx, inv: InvitationRow, kind: RenderKind, pick: { card?: string | null } = {}) {
+/** An invitation's theme props as printed (full-size photos, the cards' date language), with its design version. */
+export async function printTheme(db: DbOrTx, inv: InvitationRow) {
   const [version] = await db.select({ codeRef: themeVersions.codeRef, manifest: themeVersions.manifest }).from(themeVersions).where(eq(themeVersions.id, inv.themeVersionId));
   const codeRef = version!.codeRef;
   const manifest = manifestByCodeRef(codeRef);
@@ -109,6 +106,15 @@ export async function printData(db: DbOrTx, inv: InvitationRow, kind: RenderKind
     photos: inv.featureKeys.includes('photos') ? (await listPhotos(db, inv.id)).map((p) => ({ ...p, src: p.fullSrc })) : [],
     photoSpec: (version!.manifest as ThemeManifest | null)?.photos ?? manifest?.photos ?? null,
   });
+  return { codeRef, manifest, version: version!, theme };
+}
+
+/**
+ * Everything a theme's print component and the PDF page need for one invitation. `card`: which of the customer's
+ * printed cards (`a5` or a shape key); left out or not one of theirs, their first.
+ */
+export async function printData(db: DbOrTx, inv: InvitationRow, kind: RenderKind, pick: { card?: string | null } = {}) {
+  const { codeRef, manifest, version, theme } = await printTheme(db, inv);
 
   if (kind === 'card' || kind === 'cardBleed') {
     const opts = inv.cardOptions ?? {};

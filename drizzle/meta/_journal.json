@@ -519,6 +519,27 @@
       "when": 1796313822667,
       "tag": "0073_same_puff_adder",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1796551283565,
+      "tag": "0074_breezy_makkari",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1796551601024,
+      "tag": "0075_fresh_grim_reaper",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1796553387859,
+      "tag": "0076_fancy_ogun",
+      "breakpoints": true
     }
   ]
 }
