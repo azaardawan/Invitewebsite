@@ -80,6 +80,22 @@ const RADIUS = 0.3;
 const STEP_UP = 0.45;
 const STEP_DOWN = 0.7;
 const MAX_PIXEL_RATIO = 1.5;
+
+/** Whether WebGL is drawn by the processor (SwiftShader, llvmpipe, Microsoft's basic renderer) instead of a graphics card. */
+function softwareDrawing() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2') ?? document.createElement('canvas').getContext('webgl');
+    if (!gl) return false;
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+  } catch {
+    return false;
+  }
+}
+/** The least sharp the picture is drawn on a slow machine. */
+const MIN_PIXEL_RATIO = 0.5;
 /** The most pixels drawn per frame (a large laptop screen is drawn a little softer, and stays smooth). */
 const PIXEL_BUDGET = 2_000_000;
 /** Blender's exported lamp strengths, to a room's light (as the museum's lamps). */
@@ -127,6 +143,7 @@ export class TourEngine {
   private dirty = true;
   private alive = true;
   private frameAvg = 16;
+  private software = false;
   private framesSince = 0;
   private observer: ResizeObserver;
   private drag: { id: number; x: number; y: number } | null = null;
@@ -156,8 +173,11 @@ export class TourEngine {
 
   constructor(options: TourOptions) {
     this.o = options;
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(this.bestRatio());
+    // A browser drawing without the graphics card (switched off in its settings, or an old driver) draws every pixel
+    // on the processor: there the picture is drawn without smoothing, and less sharp from the start.
+    this.software = softwareDrawing();
+    this.renderer = new THREE.WebGLRenderer({ antialias: !this.software, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(this.software ? MIN_PIXEL_RATIO : this.bestRatio());
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1;
@@ -210,10 +230,33 @@ export class TourEngine {
     const gltf = await loader.parseAsync(data, '');
     if (!this.alive) return;
     this.build(gltf.scene);
+    await this.warmUp();
+    if (!this.alive) return;
     this.o.onProgress(1);
     // The first look at the place (before anything moves).
     this.dirty = true;
     this.kick();
+  }
+
+  /**
+   * Readies everything for drawing before the first look: every texture sent to the graphics card and every material's
+   * shader built, whether in view or not. Otherwise each new thing that comes into view while walking or turning
+   * (another room, the counter, a cup) stops the picture for a moment (on a laptop, often a second or more).
+   */
+  private async warmUp() {
+    const textures = new Set<THREE.Texture>();
+    this.scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      for (const mat of Array.isArray(m.material) ? m.material : [m.material])
+        for (const v of Object.values(mat)) if ((v as THREE.Texture | null)?.isTexture) textures.add(v as THREE.Texture);
+    });
+    for (const t of textures) this.renderer.initTexture(t);
+    try {
+      await this.renderer.compileAsync(this.scene, this.camera);
+    } catch {
+      // (a browser without parallel compiling: the shaders are built as they come into view, as before)
+    }
   }
 
   private build(root: THREE.Object3D) {
@@ -512,7 +555,11 @@ export class TourEngine {
       const len = Math.max(1, Math.hypot(f, s));
       const fx = -Math.sin(this.yaw);
       const fz = -Math.cos(this.yaw);
-      this.step(((fx * f - fz * s) / len) * SPEED * dt, ((fz * f + fx * s) / len) * SPEED * dt);
+      // Walking keeps its pace when frames come slowly (a laptop drawing slowly): the time since the last frame, up to a
+      // quarter of a second, walked in short steps so that no wall is stepped through.
+      const walk = Math.min(frameMs / 1000, 0.25);
+      const n = Math.max(1, Math.ceil(walk / 0.05));
+      for (let i = 0; i < n; i++) this.step(((fx * f - fz * s) / len) * SPEED * (walk / n), ((fz * f + fx * s) / len) * SPEED * (walk / n));
     }
     // Sitting down or standing up: the eye glides there.
     const g = this.glide;
@@ -736,13 +783,16 @@ export class TourEngine {
 
   /** Keeps walking smooth on a slow device: draws a little less sharp while frames come slowly. */
   private adapt(frameMs: number) {
-    if (frameMs <= 0 || frameMs > 250) return;
-    this.frameAvg = this.frameAvg * 0.92 + frameMs * 0.08;
-    if (++this.framesSince < 45) return;
+    if (frameMs <= 0) return;
+    // (a very slow frame counts as a quarter of a second: a slow machine is helped at once, a single pause doesn't count much)
+    this.frameAvg = this.frameAvg * 0.92 + Math.min(frameMs, 250) * 0.08;
+    // very slow: sooner, and a bigger step down
+    const slow = this.frameAvg > 45;
+    if (++this.framesSince < (slow ? 12 : 45)) return;
     const ratio = this.renderer.getPixelRatio();
     const best = this.bestRatio();
     let next = ratio;
-    if (this.frameAvg > 24 && ratio > 0.6) next = Math.max(0.6, ratio - 0.2);
+    if (this.frameAvg > 24 && ratio > MIN_PIXEL_RATIO) next = Math.max(MIN_PIXEL_RATIO, ratio - (slow ? 0.3 : 0.2));
     else if (this.frameAvg < 13 && ratio < best) next = Math.min(best, ratio + 0.1);
     if (next !== ratio) {
       this.renderer.setPixelRatio(next);
@@ -755,6 +805,7 @@ export class TourEngine {
   private bestRatio() {
     const el = this.o.container;
     const area = Math.max(1, (el.clientWidth || 1) * (el.clientHeight || 1));
+    if (this.software) return MIN_PIXEL_RATIO;
     return Math.max(0.6, Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO, Math.sqrt(PIXEL_BUDGET / area)));
   }
 
