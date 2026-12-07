@@ -145,3 +145,15 @@ When a café sends a 3D scan, the owner may want it redrawn in the site's animat
 measuring tape: its floor plan, wall elevations and eye-level views give every wall, opening, level and piece of
 furniture, and the café is rebuilt from code at those positions. Each rebuilt café lives in `tours/<café>/` (the first:
 `tours/koupup/`, see its README); `node tours/<café>/export.cjs` builds the `.glb` to upload in Admin → Tours.
+
+## Smooth walking on slow computers (owner, 2026-12-07)
+
+The engine (`src/components/tour/tour-engine.ts`) keeps walking usable on any computer:
+
+- Before the first look, every texture is sent to the graphics card and every shader is built (`warmUp`). Nothing stops
+  the picture when a new part of the café comes into view.
+- Walking keeps its pace when frames come slowly. Up to a quarter of a second is walked per frame, in short steps, so
+  no wall is stepped through.
+- A slow machine is drawn less sharp, down to half sharpness (`adapt`). A very slow machine is helped within a few frames.
+- When the browser draws without the graphics card (hardware acceleration turned off, or an old driver), the picture is
+  drawn without smoothing and at half sharpness from the start (`softwareDrawing`).
