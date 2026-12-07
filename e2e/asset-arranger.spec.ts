@@ -180,3 +180,50 @@ test('the owner changes the size of a QR code’s words only', async ({ page }, 
   expect(Math.abs(after.width - before.width)).toBeLessThan(0.5);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/qr-letters.png` });
 });
+
+// Owner, 2026-12-07: two QR codes aligned with every text at its longest came apart on a real card: the design's QR sits
+// below the texts and moved up with shorter ones while the platform's second QR stayed, and the platform's QR is drawn on
+// the right in Arabic but on the left in English. A card's QR codes are now held where the owner placed them.
+test('a card’s two QR codes stay where the owner placed them, whatever the texts’ length and the language', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop');
+  test.setTimeout(240_000);
+  await signInAsNewOwner(page);
+  await page.setViewportSize({ width: 1000, height: 1300 });
+  // Blush Floral (#22) prints both QR codes on the back.
+  const base = (lang: string) => `/admin/preview/${lang}/card/blush-floral?side=back&photos=1`;
+  const places = () =>
+    page.evaluate(() => {
+      const back = Array.from(document.querySelectorAll<HTMLElement>('[data-asset-surface="card:back"]')).find((s) => !s.closest('[data-asset-offpage]'))!;
+      const s = back.getBoundingClientRect();
+      const at = (i: Element | null) => {
+        const r = i!.getBoundingClientRect();
+        return [(r.left + r.width / 2 - s.left) / s.width, (r.top + r.height / 2 - s.top) / s.width];
+      };
+      const own = Array.from(back.querySelectorAll('img')).find((i) => i.src.startsWith('data:image/png') && !i.closest('[data-bahja-extra-qr]'))!;
+      return { own: at(own), photos: at(back.querySelector('[data-bahja-extra-qr]:not([hidden]) img')) };
+    });
+  const short = (lang: string) =>
+    encodeURIComponent(JSON.stringify(lang === 'ar' ? { title: 'بكل حب', message: 'أهلاً بكم' } : { title: 'With love', message: 'Welcome' }));
+
+  // Placed with every text at its longest, in Arabic: the places are recorded with the arrangement, saved.
+  await page.goto(`${base('ar')}&arrange=1`, { waitUntil: 'networkidle' });
+  await expect(page.locator('[data-asset-arranger] [data-piece="qr:1"]')).toBeAttached({ timeout: 20_000 });
+  const save = page.locator('[data-arranger-save]');
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(page.getByRole('status')).toContainText(/Saved|حُفظ|تم/);
+  const placed = await places();
+
+  // A customer's short texts, in Arabic and in English: both QR codes exactly where they were placed.
+  for (const lang of ['ar', 'en']) {
+    await page.goto(`${base(lang)}&try=${short(lang)}`, { waitUntil: 'networkidle' });
+    await expect(page.locator('[data-bahja-extra-qr]:not([hidden]) img')).toBeVisible();
+    await expect
+      .poll(async () => {
+        const now = await places();
+        return Math.max(...(['own', 'photos'] as const).flatMap((k) => [0, 1].map((i) => Math.abs(now[k][i]! - placed[k][i]!))));
+      })
+      .toBeLessThan(0.004);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/qr-held-${lang}.png` });
+  }
+});

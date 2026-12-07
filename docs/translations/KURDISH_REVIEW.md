@@ -2662,3 +2662,13 @@ Added the same day, on the card-alone and photo-QR-alone order pages:
 | store.extraCard.helpAlone | یەکێک لە دیزاینی کارتەکانمان هەڵبژێرە، پەرەگرافی پشتەوەی و ئایا کۆدی QRی وێنەکانی میوانان لەسەری بێت. وەک PDF و PNG بۆ چاپکردن وەریدەگریت. | ئێک ژ دیزاینێن کارتێن مە هەلبژێرە، پەرەگرافا پشتێ وێ و ئەرێ کۆدێ QR یێ وێنەیێن میڤانان ل سەر بیت. وەکی PDF و PNG بۆ چاپکرنێ وەردگری. |
 | store.addonOrder.reviewTitle | داواکارییەکەتان پێدا بچنەوە | داخوازیا خۆ پێدا بچنەڤە |
 | store.addonOrder.reviewSubtitle | پێش پارەدان دڵنیا بن لە زانیارییەکانتان. بەستەری پێشبینین ٢٤ کاتژمێر دوای دوایین دەستکاری کار دەکات. | بەری پارەدانێ پشتراست بن ژ زانیاریێن خۆ. لینکا پێشدیتنێ ٢٤ دەمژمێران پشتی دوماهیک گوهۆڕینێ کار دکەت. |
+
+## Batch 94 — Test orders: a design's «son of» line at its longest — ✅ AUTO-APPROVED (2026-12-07, owner checks in Admin → Translations)
+
+Sample data only, never shown to customers: what a `max` test order writes in a design's own «son of» / «daughter of»
+line before the father's name (`TEST_LINES` in `src/catalog/test-orders.ts`; the longest that fits the line is used).
+
+| Where | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| Son of (longest first) | کوڕە ئازیزەکەی · کوڕی ئازیزی · کوڕی | کوڕێ ئازیزێ · کوڕێ |
+| Daughter of (longest first) | کچە ئازیزەکەی · کچی ئازیزی · کچی | کچا ئازیزا · کچا |

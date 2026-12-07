@@ -35,9 +35,8 @@ test('the owner sends the QR code to the back of the card, and arranges the two-
   await expect(page.locator('[data-bahja-extra-qr] figure')).toBeVisible();
   await expect(page.locator('[data-asset-arranger] [data-piece="qr:1"]')).toBeAttached();
   await expect(page.locator('[data-asset-surface="card:back"] [data-asset-clone="card:front|qr:0"]')).toBeAttached();
-  // Scrolled clear of the toolbar.
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await page.locator('[data-asset-arranger] [data-piece="qr:0"]').click();
+  // Picked as the editor picks it (the sticky toolbar can sit over the copy on the back).
+  await page.locator('[data-asset-arranger] [data-piece="qr:0"]').dispatchEvent('pointerdown', { button: 0, pointerId: 1, clientX: 0, clientY: 0 });
   await page.locator('[data-arranger-flip]').click();
   await expect(page.locator('[data-asset-clone="card:front|qr:0"]')).toHaveCount(0);
   await page.locator('[data-arranger-save]').click();

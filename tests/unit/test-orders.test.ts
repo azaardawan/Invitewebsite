@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TEST_WORDS, testWishes, textOfLength, textUpTo } from '@/catalog/test-orders';
+import { TEST_WORDS, testLine, testWishes, textOfLength, textUpTo } from '@/catalog/test-orders';
 import { locales } from '@/i18n/config';
 
 describe('test orders’ sample texts (owner, 2026-12-03)', () => {
@@ -14,7 +14,24 @@ describe('test orders’ sample texts (owner, 2026-12-03)', () => {
       }
     }
     expect(textOfLength(['abcdef'], 3)).toBe('abc');
+    // Owner, 2026-12-07: «يسرنا أن أن» — never the same word twice in a row, at any cap.
+    for (const locale of locales) {
+      const words = TEST_WORDS[locale].text.split(' ');
+      for (let cap = 1; cap <= 60; cap++) {
+        const t = textOfLength(words, cap).split(' ');
+        for (let i = 1; i < t.length; i++) expect(t[i]).not.toBe(t[i - 1]);
+      }
+    }
+    expect(textOfLength(TEST_WORDS.ar.text.split(' '), 11)).not.toContain('أن أن');
     expect(textUpTo(['ab', 'cd'], 7)).toBe('ab cd');
+  });
+
+  it('writes a design’s «son of» line as a customer would, within its limit', () => {
+    expect(testLine('sonOf', 'ar', false, 11)).toBe('المبارك نجل');
+    expect(testLine('sonOf', 'ar', true, 11)).toBe('ابنة السيد');
+    expect(testLine('sonOf', 'en', false, 12)).toBe('dear son of');
+    for (const locale of locales) for (const girl of [false, true]) for (const cap of [4, 8, 11, 30]) expect(testLine('sonOf', locale, girl, cap)!.length).toBeLessThanOrEqual(cap);
+    expect(testLine('order', 'ar', false, 30)).toBeNull();
   });
 
   it('gives each level its guests’ messages, within what a guest may write', () => {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { applyAll, areaFor, areaLang, areaLimit, blockAround, findPieces, isNeutral, measureArea, otherSide, resolvePiece, upgradeNames, type Area, type AssetEdit, type AssetEdits, type Piece } from '@/lib/asset-edits';
+import { applyAll, areaFor, areaLang, areaLimit, blockAround, findPieces, isNeutral, measureArea, otherSide, pinned, resolvePiece, upgradeNames, type Area, type AssetEdit, type AssetEdits, type Piece } from '@/lib/asset-edits';
 
 export type ArrangerLabels = {
   title: string;
@@ -164,15 +164,17 @@ export function AssetArranger({
       const sr = surface.getBoundingClientRect();
       for (const p of pieces) {
         const e = mine[p.key];
-        if (texts && p.kind === 'text' && !e?.to) {
+        // Texts' areas, and where a card's QR codes are (held there on every card, `pinInPlace`).
+        if (texts && (p.kind === 'text' || pinned(name, p.kind)) && !e?.to) {
           let area = areaFor(e, areaKey);
-          if (texts === 'longest' && areaKey) {
+          // A QR code's place is recorded once (it is then held there in every language).
+          if (texts === 'longest' && areaKey && (p.kind === 'text' || !e?.a)) {
             const now = measureArea(p.el, surface, e);
             const kept = e?.a?.[areaKey];
             if (now && (!kept || now.some((n, i) => Math.abs(n - kept[i]!) > (i === 4 ? 1e-3 : 0.002)))) (measured[slot(name)] ??= {})[p.key] = now;
             area = now ?? area;
           }
-          if (area) {
+          if (area && p.kind === 'text') {
             const lim = areaLimit(area, e);
             const s = e?.s ?? 1;
             nextFrames.push({

@@ -157,6 +157,9 @@ product spec's §74 business rules override assumptions.
   open from payment for Settings' days, and takes more photos at the usual rate like the design add-on. Guest-photo upload
   times: Settings, or one customer's exact start/end in Admin. The photos in the basic price (750 until changed) are
   Settings' `guestPhotos.baseCap` (`baseCapOf`); never use `BASE_CAP` for a price or a check.
+- A card's QR codes are held where the owner placed them (owner, 2026-12-07): «Longest texts» records each QR's place once
+  (`AssetEdit.a`, `heldArea`), and every card/shape draws it there whatever the texts' length and the language
+  (`pinInPlace`; a design's QR under its texts would otherwise move, and the platform's photo QR flips sides in RTL).
 - A theme version that has been activated is **frozen**. Never edit its folder; copy it to `v<N+1>`.
 - `pnpm db:seed` is idempotent and runs on every deploy: permissions/roles, field library, starter
   sections, theme registration. It never overwrites owner edits.

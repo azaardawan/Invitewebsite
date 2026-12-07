@@ -55,26 +55,54 @@ export const SHORT_NAMES: Record<Locale, { man: string; woman: string; boy: stri
 };
 
 /**
- * Whole words (in turn) filling `length` characters: then the longest words that still fit the room left, so the text
- * ends at its cap (or a letter short of it) without cutting a word, as a customer who used every letter would write.
+ * Whole words filling up to `length` characters, as a customer who used every letter would write: the longest run of
+ * the words in their own order (the sentence going round again for a long text) that fits, never cutting a word and
+ * never saying a word twice in a row (owner, 2026-12-07: «يسرنا أن أن» read as nonsense). The earliest run wins a tie.
  */
 export function textOfLength(words: readonly string[], length: number): string {
   if (length <= 0 || !words.length) return '';
-  let s = '';
-  for (let i = 0; i < 10_000; i++) {
-    const next = (s ? `${s} ` : '') + words[i % words.length];
-    if (next.length > length) break;
-    s = next;
-  }
-  const byLength = [...new Set(words)].sort((a, b) => b.length - a.length);
-  for (;;) {
-    const room = length - s.length - (s ? 1 : 0);
-    const fit = byLength.find((w) => w.length <= room);
-    if (!fit) break;
-    s = (s ? `${s} ` : '') + fit;
+  let best = '';
+  for (let start = 0; start < words.length; start++) {
+    let s = '';
+    for (let i = start; i < start + 10_000; i++) {
+      const next = (s ? `${s} ` : '') + words[i % words.length];
+      if (next.length > length) break;
+      s = next;
+    }
+    if (s.length > best.length) best = s;
+    if (best.length === length) break;
   }
   // A cap shorter than every word: the start of one.
-  return s || words[0]!.slice(0, length);
+  return best || words[0]!.slice(0, length);
+}
+
+/**
+ * A design's own short line written by the customer at its longest (`max`), where the line sits by a name and a cut
+ * sentence would read as nonsense (owner, 2026-12-07): the longest of these that fits, else whole words of the shortest.
+ * `sonOf` is «son of» / «daughter of» before the father's name.
+ */
+export const TEST_LINES: Record<string, { boy: Record<Locale, string[]>; girl: Record<Locale, string[]> }> = {
+  sonOf: {
+    boy: {
+      ar: ['المولود المبارك نجل', 'المبارك نجل', 'نجل السيد', 'نجل', 'بن'],
+      en: ['the beloved son of', 'beloved son of', 'dear son of', 'son of'],
+      ckb: ['کوڕە ئازیزەکەی', 'کوڕی ئازیزی', 'کوڕی'],
+      bdn: ['کوڕێ ئازیزێ', 'کوڕێ'],
+    },
+    girl: {
+      ar: ['المولودة المباركة ابنة', 'المباركة ابنة', 'ابنة السيد', 'ابنة', 'بنت'],
+      en: ['the beloved daughter of', 'beloved daughter of', 'dear daughter of', 'daughter of'],
+      ckb: ['کچە ئازیزەکەی', 'کچی ئازیزی', 'کچی'],
+      bdn: ['کچا ئازیزا', 'کچا'],
+    },
+  },
+};
+
+/** A design line's longest sample (`TEST_LINES`), or null for a line without its own (filled from the sentence). */
+export function testLine(key: string, locale: Locale, girl: boolean, length: number): string | null {
+  const list = TEST_LINES[key]?.[girl ? 'girl' : 'boy'][locale];
+  if (!list?.length) return null;
+  return list.find((t) => t.length <= length) ?? textOfLength(list[list.length - 1]!.split(' '), length);
 }
 
 /** Up to `length` characters of whole words (a medium text). */
