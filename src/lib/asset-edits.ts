@@ -390,6 +390,7 @@ export function applyEdit(el: HTMLElement, edit: AssetEdit | undefined, width: n
       setLetters(el, 1);
       delete el.dataset.assetMoved;
     }
+    delete el.dataset.assetPinned;
     if (edit?.to) {
       el.style.visibility = 'hidden';
       el.dataset.assetSent = edit.to;
@@ -403,6 +404,7 @@ export function applyEdit(el: HTMLElement, edit: AssetEdit | undefined, width: n
     el.style.visibility = '';
     delete el.dataset.assetSent;
   }
+  delete el.dataset.assetPinned;
   // A zoomed piece's own shift is enlarged by its zoom: divided by it (not when only its words are zoomed).
   const f = setLetters(el, edit.f ?? 1) ? (edit.f ?? 1) : 1;
   el.style.translate = `${((edit.x * width) / f).toFixed(2)}px ${((edit.y * width) / f).toFixed(2)}px`;
@@ -553,6 +555,40 @@ export function fitInto(el: HTMLElement, surface: HTMLElement, edit: AssetEdit, 
 }
 
 /**
+ * A card's QR code stays where the owner put it, however long the texts are (owner, 2026-12-07: two QR codes aligned
+ * with every text at its longest came apart on a real card, because the design's QR sits below the texts and moved up
+ * with shorter ones, while the platform's second QR is placed on its own and stayed). Its centre in «Longest texts»
+ * (`heldArea`) is where it is drawn from then on, in every language, the owner's shift on top.
+ */
+export function pinInPlace(el: HTMLElement, surface: HTMLElement, edit: AssetEdit, area: Area, width: number) {
+  const sr = surface.getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  if (!sr.width || r.width < 1) return;
+  const shift = el.dataset.assetMoved ? edit : { x: 0, y: 0 };
+  const dx = area[0] - ((r.left + r.width / 2 - sr.left) / sr.width - shift.x);
+  const dy = area[1] - ((r.top + r.height / 2 - sr.top) / sr.width - shift.y);
+  if (Math.abs(dx) < 2e-4 && Math.abs(dy) < 2e-4) return;
+  // How far the design would have drawn it from its place (shares of the width), for checks.
+  el.dataset.assetPinned = `${dx.toFixed(4)} ${dy.toFixed(4)}`;
+  el.style.translate = `${((edit.x + dx) * width).toFixed(2)}px ${((edit.y + dy) * width).toFixed(2)}px`;
+  if (!el.dataset.assetMoved) {
+    el.style.scale = String(edit.s);
+    el.style.rotate = `${edit.r}deg`;
+    el.dataset.assetMoved = '1';
+  }
+}
+
+/** Whether a piece's place is held (`pinInPlace`): QR codes on a printed card or shape, not the scrolling invitation. */
+export const pinned = (surface: string, kind: Piece['kind'] | undefined) => kind === 'qr' && surface !== 'invitation';
+
+/**
+ * Where a held QR code is drawn from: the place recorded the first time «Longest texts» showed it, whatever the page's
+ * language (owner, 2026-12-07: the platform's photo QR is drawn on the right in Arabic and on the left in English, so
+ * a place kept per language put an Arabic arrangement elsewhere in English).
+ */
+export const heldArea = (edit: AssetEdit | undefined): Area | undefined => (edit?.a ? Object.values(edit.a)[0] : undefined);
+
+/**
  * Context for placing pieces: the card's QR fingerprints, its state (two QR codes), the page's language (which text
  * areas), and `fit: false` where texts may outgrow their areas (the editor's «Longest texts» view, which measures them).
  */
@@ -583,7 +619,11 @@ export function applyAll(edits: AssetEdits, ctx: PlaceContext, root: ParentNode 
       applyEdit(el, edit, width);
       // A text stays inside its area (its letters smaller when it would outgrow it).
       const area = ctx.fit === false || edit.to ? undefined : areaFor(edit, lang);
-      if (area && pieces.find((p) => p.el === el)?.kind === 'text') fitInto(el, surface, edit, area, width);
+      const kind = pieces.find((p) => p.el === el)?.kind;
+      if (area && kind === 'text') fitInto(el, surface, edit, area, width);
+      // A card's QR code: where «Longest texts» first drew it, whatever the texts' length and the language (every view).
+      const held = edit.to || !pinned(name, kind) ? undefined : heldArea(edit);
+      if (held) pinInPlace(el, surface, edit, held, width);
       if (edit.to) {
         const target = byName.get(edit.to);
         // Drawn only on the visible side (the off-page copy is just where it comes from).

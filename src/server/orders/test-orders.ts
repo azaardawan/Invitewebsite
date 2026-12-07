@@ -23,7 +23,7 @@ import { BOTTLE_SIZE_KEYS, DEFAULT_BOTTLE_SIZE } from '@/catalog/products';
 import { EVENT_KIND_SECTIONS, EVENT_NAME_MAX } from '@/catalog/occasion-wording';
 import { MAIN_CARD, shapeFeature } from '@/catalog/features';
 import { cardBackLimits, themeTextLimit } from '@/catalog/text-limits';
-import { TEST_WORDS, testWishes, textOfLength, textUpTo, type TestLevel } from '@/catalog/test-orders';
+import { TEST_WORDS, testLine, testWishes, textOfLength, textUpTo, type TestLevel } from '@/catalog/test-orders';
 import { sampleSignature } from '@/components/board/samples';
 import { themeNumber } from '@/theme-registry';
 import { ATTACHED_PHOTO_PLACE } from '@/theme-sdk/places';
@@ -86,7 +86,7 @@ async function signaturePng(seed: number) {
 }
 
 /** Every add-on choice of the order form, at a level. */
-async function testExtras(db: DbOrTx, level: TestLevel, locale: Locale, ctx: { themeId: string; themeKey: string; featureKeys: readonly string[]; manifest: ThemeManifest; sectionKey: string | null; paletteIds: string[] | null }) {
+async function testExtras(db: DbOrTx, level: TestLevel, locale: Locale, ctx: { themeId: string; themeKey: string; featureKeys: readonly string[]; manifest: ThemeManifest; sectionKey: string | null; paletteIds: string[] | null; girl: boolean }) {
   const has = (f: string) => ctx.featureKeys.includes(f);
   const words = TEST_WORDS[locale];
   const sentence = words.text.split(' ');
@@ -118,7 +118,9 @@ async function testExtras(db: DbOrTx, level: TestLevel, locale: Locale, ctx: { t
         continue;
       }
       const cap = themeTextLimit(ctx.themeKey, `wording.${l.key}`, l.maxLength);
-      extras.wording[l.key] = { choice: 'custom', text: level === 'max' ? textOfLength(sentence, cap) : words.tiny.slice(0, cap) };
+      // Smallest: the design's own words (a customer who changes nothing). Longest: a line that still reads as one.
+      if (level === 'small') continue;
+      extras.wording[l.key] = { choice: 'custom', text: testLine(l.key, locale, ctx.girl, cap) ?? textOfLength(sentence, cap) };
     }
   }
   if (ctx.manifest.switches?.length && level !== 'medium') extras.switches = Object.fromEntries(ctx.manifest.switches.map((s) => [s.key, level === 'max']));
@@ -203,7 +205,7 @@ export async function makeTestOrder(db: DbOrTx, input: { themeId: string; level:
   const occasion = occasions.length > 1 ? (occasions.includes(row.sectionKey ?? '') ? row.sectionKey! : occasions[0]) : undefined;
   const defs = await fieldDefs(db, pkg.fieldKeys, row.version.id);
   const values = testValues(level, locale, pkg.fieldKeys, defs, { seed: themeNumber(row.theme.key) ?? 0, girl: row.groupKey === 'girl' });
-  const extras = await testExtras(db, level, locale, { themeId: row.theme.id, themeKey: row.theme.key, featureKeys: pkg.featureKeys, manifest, sectionKey: occasion ?? row.sectionKey, paletteIds: pkg.paletteIds });
+  const extras = await testExtras(db, level, locale, { themeId: row.theme.id, themeKey: row.theme.key, featureKeys: pkg.featureKeys, manifest, sectionKey: occasion ?? row.sectionKey, paletteIds: pkg.paletteIds, girl: row.groupKey === 'girl' });
   const ctx = { ipHash: null, userAgent: 'bahja-test-order' };
   const draft = await createDraft(db, { themeKey: row.theme.key, packageId: pkg.id, locale, values, extras, occasion }, ctx, now, { test: true });
 
