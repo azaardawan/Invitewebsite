@@ -30,3 +30,7 @@ editor; the codes are kept in `items.json` (never reuse a number; a moved item i
 Build: `node tours/koupup/export.cjs` → `tours/koupup/out/koupup.glb` (about 6.5 MB), then upload it in Admin → Tours.
 Measured levels (scan coordinates): inside floor −1.24, terrace −1.45, inside ceiling 1.90 (LED cove at 1.62),
 terrace roof 1.65, bar 1.55, toilets 1.20; the street falls from −2.5 (north) to −3.15 (south).
+
+Blender (owner, 2026-12-07): `blender/koupup_in_blender.py` opens the café in Blender from `koupup.glb`. It sorts the
+parts into collections, adds glass, ceiling lamps, sun and sky, and a camera where visitors start. It can export a
+`.glb` back for a test tour.
