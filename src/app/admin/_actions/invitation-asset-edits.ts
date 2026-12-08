@@ -29,6 +29,6 @@ export async function resetInvitationAssetEditsAction(id: string): Promise<void>
 
 /** The same for the customer's separate card: its sides are kept as `xcard:front` / `xcard:back`. Audited. */
 export async function saveInvitationExtraCardEditsAction(id: string, surface: string, edits: Record<string, AssetEdit>): Promise<boolean> {
-  if (typeof surface !== 'string' || !/^card:(front|back)(?:~photos)?$/.test(surface)) return false;
+  if (typeof surface !== 'string' || !/^card:(front|back)(?:@(?:en|ckb|bdn))?(?:~photos)?$/.test(surface)) return false;
   return saveInvitationAssetEditsAction(id, `x${surface}`, edits);
 }

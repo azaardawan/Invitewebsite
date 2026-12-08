@@ -165,13 +165,13 @@ export async function updateExtraCardParagraphs(db: DbOrTx, id: string, input: z
 
 /** Saves the owner's placement of one side's texts (Move texts), for every customer of the card. Audited. */
 export async function saveExtraCardEdits(db: DbOrTx, id: string, surface: string, edits: unknown, actor: Actor) {
-  if (!/^card:(front|back)(?:~photos)?$/.test(surface)) throw new CatalogError('notFound');
+  if (!/^card:(front|back)(?:@(?:en|ckb|bdn))?(?:~photos)?$/.test(surface)) throw new CatalogError('notFound');
   const clean = parseAssetEdits({ [surface]: edits })[surface] ?? {};
   await db.transaction(async (tx) => {
     const row = await lock(tx, id);
     const before = parseAssetEdits(row.assetEdits);
     const next: AssetEdits = { ...before };
-    if (Object.keys(clean).length || surface.endsWith('~photos')) next[surface] = clean;
+    if (Object.keys(clean).length || /[~@]/.test(surface)) next[surface] = clean;
     else delete next[surface];
     await tx.update(extraCards).set({ assetEdits: next }).where(eq(extraCards.id, id));
     await recordAudit(tx, { ...auditActor(actor), action: 'extra_card.asset_edits_updated', objectType: 'extra_card', objectId: id, before: { surface, pieces: before[surface] ?? {} }, after: { surface, pieces: clean } });

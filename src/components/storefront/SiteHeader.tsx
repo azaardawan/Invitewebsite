@@ -18,9 +18,9 @@ export async function SiteHeader() {
     <header className="relative z-30">
       <div className="mx-auto grid max-w-[1440px] grid-cols-3 items-center px-4 py-3 lg:px-[110px] lg:py-6">
         <div className="flex items-center gap-1">
-          <nav aria-label={n('menu')} className="hidden gap-8 text-[15px] font-medium lg:flex">
+          <nav aria-label={n('menu')} className="hidden gap-6 text-[15px] font-medium lg:flex">
             {links.map((l) => (
-              <Link key={l.href} href={l.href} className="hover:text-accent">
+              <Link key={l.href} href={l.href} className="whitespace-nowrap hover:text-accent">
                 {l.label}
               </Link>
             ))}

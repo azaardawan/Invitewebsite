@@ -41,8 +41,55 @@ export type Area = [number, number, number, number, number];
 /** The card's other state: the customer bought guest photo sharing (a second QR code). */
 export const PHOTOS_VARIANT = 'photos';
 
+/**
+ * The online invitation arranged for phones (owner, 2026-12-08): kept as `invitation~phone`, used on screens narrower
+ * than `PHONE_MAX`; until the owner arranges it, phones show the computer arrangement.
+ */
+export const PHONE_VARIANT = 'phone';
+export const PHONE_MAX = 768;
+export type Screen = 'phone' | 'computer';
+
+/** Which arrangement of the invitation a page shows: by its window's width. */
+export function screenOf(el: Element): Screen {
+  const w = el.ownerDocument.defaultView?.innerWidth ?? PHONE_MAX;
+  return w < PHONE_MAX ? 'phone' : 'computer';
+}
+
 const LIMIT = { x: 1, y: 3, s: [0.2, 4], r: 180, f: [0.4, 3] } as const;
-const SURFACE = /^[a-z0-9:-]{1,60}(?:~photos)?$/;
+/**
+ * Where an arrangement is kept: the surface, its language when not Arabic (`@en`, `@ckb`, `@bdn`; owner, 2026-12-08),
+ * and its state (`~photos`: the card with two QR codes; `~phone`: the invitation on phones).
+ */
+const SLOT = /^([a-z0-9:-]{1,60})(?:@(en|ckb|bdn))?(?:~(photos|phone))?$/;
+
+/**
+ * Arabic is the main arrangement: Sorani and Badini follow it until the owner changes something in them. English is
+ * separate (owner, 2026-12-08: "english is separate from the other 3 languages"): it never follows Arabic.
+ */
+export const MAIN_LANG = 'ar';
+export const ARRANGE_LANGS = ['ar', 'en', 'ckb', 'bdn'] as const;
+export const SEPARATE_LANGS: readonly string[] = ['en'];
+
+export function parseSlot(key: string): { surface: string; lang: string | null; variant: string | null } | null {
+  const m = SLOT.exec(key);
+  return m ? { surface: m[1]!, lang: m[2] ?? null, variant: m[3] ?? null } : null;
+}
+
+/** The key an arrangement is kept under (Arabic, the main one, has no language part). */
+export function slotKey(surface: string, lang: string | null | undefined, variant: string | null | undefined): string {
+  const l = areaLang(lang);
+  return `${surface}${l && l !== MAIN_LANG && (ARRANGE_LANGS as readonly string[]).includes(l) ? `@${l}` : ''}${variant ? `~${variant}` : ''}`;
+}
+
+/**
+ * The keys tried for a surface, in order: this language's own arrangement (its state's, then its plain one), then the
+ * main (Arabic) one's. Sorani and Badini follow Arabic until the owner changes something in them; English never does.
+ */
+export function slotChain(surface: string, lang: string | null | undefined, variant: string | null | undefined): string[] {
+  const own = [slotKey(surface, lang, variant), slotKey(surface, lang, null)];
+  const keys = SEPARATE_LANGS.includes(areaLang(lang) ?? '') ? own : [...own, slotKey(surface, null, variant), slotKey(surface, null, null)];
+  return keys.filter((k, i) => keys.indexOf(k) === i);
+}
 const LANG = /^[a-z]{2,3}$/;
 // `~xxxx`: the place on the invitation a piece is in (see `findPieces`).
 const KEY = /^(?:[\w.-]{1,80}(?:~[a-z0-9]{1,8})?#\d{1,3}|[tb]:[\w.>-]{1,80}(?:~[a-z0-9]{1,8})?#\d{1,3}|qr:[01])$/;
@@ -51,7 +98,7 @@ const num = (v: unknown, lo: number, hi: number, fallback: number) => (typeof v 
 
 /** The card side a piece may be sent to from this one (front ↔ back), or null (the invitation). */
 export function otherSide(surface: string): string | null {
-  const base = surface.split('~')[0]!;
+  const base = surface.split(/[~@]/)[0]!;
   const m = /^(card|shape:[a-z0-9-]+):(front|back)$/.exec(base);
   return m ? `${m[1]}:${m[2] === 'front' ? 'back' : 'front'}` : null;
 }
@@ -64,9 +111,9 @@ export function parseAssetEdits(raw: unknown, { keepNeutral = false }: { keepNeu
   const out: AssetEdits = {};
   if (!raw || typeof raw !== 'object') return out;
   for (const [surface, pieces] of Object.entries(raw as Record<string, unknown>)) {
-    if (!SURFACE.test(surface) || !pieces || typeof pieces !== 'object') continue;
-    // A two-QR arrangement is kept even when empty: "nothing moved" there, not "as the one-QR card".
-    if (surface.includes('~')) out[surface] ??= {};
+    if (!SLOT.test(surface) || !pieces || typeof pieces !== 'object') continue;
+    // A two-QR, phone or language's own arrangement is kept even when empty: "nothing moved" there, not "as the other".
+    if (/[~@]/.test(surface)) out[surface] ??= {};
     for (const [key, e] of Object.entries(pieces as Record<string, unknown>)) {
       if (!KEY.test(key) || !e || typeof e !== 'object') continue;
       const v = e as Record<string, unknown>;
@@ -107,10 +154,13 @@ function parseAreas(raw: unknown): Record<string, Area> | undefined {
 export const isNeutral = (e: AssetEdit) =>
   !e.to && Math.abs(e.x) < 1e-4 && Math.abs(e.y) < 1e-4 && Math.abs(e.s - 1) < 1e-3 && Math.abs(e.r) < 0.05 && Math.abs((e.f ?? 1) - 1) < 1e-3;
 
-/** A surface's edits for this card: its two-QR arrangement when the card has two QR codes and one was made. */
-export function editsFor(all: AssetEdits, surface: string, variant: string | null | undefined): Record<string, AssetEdit> | undefined {
-  if (variant && all[`${surface}~${variant}`]) return all[`${surface}~${variant}`];
-  return all[surface];
+/**
+ * A surface's edits for this page: its language's own (else Arabic's), its state's own (two QR codes, phone) when one
+ * was made, else the plain one (`slotChain`).
+ */
+export function editsFor(all: AssetEdits, surface: string, variant: string | null | undefined, lang: string | null = null): Record<string, AssetEdit> | undefined {
+  for (const key of slotChain(surface, lang, variant)) if (all[key]) return all[key];
+  return undefined;
 }
 
 /** A text's area in a language: that language's, else any measured (the owner arranged in another language). */
@@ -133,12 +183,21 @@ export function areaLang(lang: string | null | undefined): string | null {
  */
 export function layerEdits(design: AssetEdits, own: AssetEdits): AssetEdits {
   const out: AssetEdits = { ...design };
-  for (const [surface, pieces] of Object.entries(own)) {
-    const [base, variant] = surface.split('~');
-    const under = editsFor(design, base!, variant) ?? {};
+  const over = (key: string, under: Record<string, AssetEdit>, pieces: Record<string, AssetEdit>) => {
     // The design's text areas stay with the pieces this invitation moved.
     const mine = Object.fromEntries(Object.entries(pieces).map(([k, e]) => [k, e.a || !under[k]?.a ? e : { ...e, a: under[k]!.a }]));
-    out[surface] = { ...under, ...mine };
+    out[key] = { ...under, ...mine };
+  };
+  for (const [key, pieces] of Object.entries(own)) {
+    const at = parseSlot(key);
+    if (!at) continue;
+    over(key, editsFor(design, at.surface, at.variant, at.lang) ?? {}, pieces);
+    // Saved before arrangements had languages: they lie over every language's too (an invitation has one).
+    if (!at.lang)
+      for (const l of ARRANGE_LANGS) {
+        const k = slotKey(at.surface, l, at.variant);
+        if (l !== MAIN_LANG && !own[k]) over(k, editsFor(design, at.surface, at.variant, l) ?? {}, pieces);
+      }
   }
   return out;
 }
@@ -151,8 +210,8 @@ const same = (a: AssetEdit, b: AssetEdit) =>
  * where the design drew it, though the design moved it, is kept as a neutral change).
  */
 export function ownChanges(design: AssetEdits, surface: string, edits: Record<string, AssetEdit>): Record<string, AssetEdit> {
-  const [base, variant] = surface.split('~');
-  const theirs = editsFor(design, base!, variant) ?? {};
+  const at = parseSlot(surface);
+  const theirs = (at && editsFor(design, at.surface, at.variant, at.lang)) || {};
   const NEUTRAL: AssetEdit = { x: 0, y: 0, s: 1, r: 0 };
   const out: Record<string, AssetEdit> = {};
   for (const [key, e] of Object.entries(edits)) if (!same(e, theirs[key] ?? NEUTRAL)) out[key] = e;
@@ -592,7 +651,8 @@ export const heldArea = (edit: AssetEdit | undefined): Area | undefined => (edit
  * Context for placing pieces: the card's QR fingerprints, its state (two QR codes), the page's language (which text
  * areas), and `fit: false` where texts may outgrow their areas (the editor's «Longest texts» view, which measures them).
  */
-export type PlaceContext = { qr?: readonly (string | null)[]; variant?: string | null; lang?: string | null; fit?: boolean };
+/** `screen`: which arrangement of the invitation (by the window's width when not given). */
+export type PlaceContext = { qr?: readonly (string | null)[]; variant?: string | null; lang?: string | null; fit?: boolean; screen?: Screen | null };
 
 /**
  * Applies every surface's changes on the page: pieces moved in place, and pieces sent to the other side drawn there
@@ -607,8 +667,9 @@ export function applyAll(edits: AssetEdits, ctx: PlaceContext, root: ParentNode 
   const copies: HTMLElement[] = [];
   for (const surface of surfaces) {
     const name = surface.dataset.assetSurface!;
-    const mine = editsFor(edits, name, ctx.variant) ?? {};
+    const variant = name === 'invitation' ? ((ctx.screen ?? screenOf(surface)) === 'phone' ? PHONE_VARIANT : null) : ctx.variant;
     const lang = areaLang(ctx.lang ?? surface.closest('[lang]')?.getAttribute('lang'));
+    const mine = editsFor(edits, name, variant, lang) ?? {};
     const width = surface.getBoundingClientRect().width || surface.offsetWidth;
     const pieces = findPieces(surface, ctx.qr);
     const touched = new Set<HTMLElement>();

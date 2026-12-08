@@ -158,6 +158,16 @@ product spec's §74 business rules override assumptions.
   open from payment for Settings' days, and takes more photos at the usual rate like the design add-on. Guest-photo upload
   times: Settings, or one customer's exact start/end in Admin. The photos in the basic price (750 until changed) are
   Settings' `guestPhotos.baseCap` (`baseCapOf`); never use `BASE_CAP` for a price or a check.
+- The online invitation is arranged for computers and, separately, for phones (owner, 2026-12-08): the editor's
+  Computer / Phone switch (`?screen=phone`) shows the invitation in a 390px phone frame (`PhoneStage`, the editor runs in
+  it with `framed=1` and draws its toolbar on the page around it). Kept as `invitation~phone` (design and one invitation),
+  starting as a copy of the computer one; `applyAll` uses it on windows narrower than `PHONE_MAX` (768px).
+- Arrangements by language (owner, 2026-12-08): Arabic is the main one (plain keys); Sorani and Badini follow it until the
+  owner changes something in them, then they have their own (`card:front@ckb~photos`, …; `slotKey`, `slotChain`:
+  language's state → language → Arabic's state → Arabic). English is separate (`SEPARATE_LANGS`: never follows Arabic;
+  migration 0077 gave it a copy of the arrangements made before). The editor's language switch
+  (`langStates`, ✎ = own) links the same page in each language; measuring areas alone never makes a language its own.
+  One invitation's changes are kept under its own language (legacy plain keys still lie over every language, `layerEdits`).
 - A card's QR codes are held where the owner placed them (owner, 2026-12-07): «Longest texts» records each QR's place once
   (`AssetEdit.a`, `heldArea`), and every card/shape draws it there whatever the texts' length and the language
   (`pinInPlace`; a design's QR under its texts would otherwise move, and the platform's photo QR flips sides in RTL).

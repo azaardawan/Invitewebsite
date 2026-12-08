@@ -5,7 +5,7 @@ import { db } from '@/server/db/client';
 import { requireAdmin } from '@/server/auth/guard';
 import { isLocale } from '@/i18n/config';
 import { AssetArranger } from '@/components/admin/AssetArranger';
-import { arrangerLabels, textsStates } from '@/app/admin/preview/arranger-labels';
+import { arrangerLabels, langStates, ownLangs, textsStates } from '@/app/admin/preview/arranger-labels';
 import { saveExtraCardEditsAction } from '@/app/admin/_actions/extra-cards';
 import { CardPages } from '@/app/print/CardPages';
 import { TEST_WORDS, textOfLength } from '@/catalog/test-orders';
@@ -50,6 +50,8 @@ export default async function ExtraCardPreview({ params, searchParams }: PagePro
   const edits = extraCardEdits(card);
   if (!arrange) return <CardPages codeRef="extra-card" data={data} view={q.data.side} edits={edits} />;
   const labels = await arrangerLabels();
+  // The arrangement's languages (owner, 2026-12-08): this page in each language.
+  const langs = langStates((l) => `/admin/preview/${l}/xcard/${id}`, search, lang, ownLangs(edits, () => true), labels);
   const link = (n: '0' | '1' | '2') => `?${new URLSearchParams({ ...Object.fromEntries(Object.entries(search).flatMap(([k, v]) => (typeof v === 'string' ? [[k, v]] : []))), qr: n })}`;
   return (
     <>
@@ -64,7 +66,9 @@ export default async function ExtraCardPreview({ params, searchParams }: PagePro
         variant={qr.photos ? PHOTOS_VARIANT : null}
         lang={lang}
         texts={longest ? 'longest' : 'usual'}
+        note={langs.note}
         states={[
+          langs.states,
           textsStates(search, longest, labels),
           [
             { label: labels.stateOne, href: link('1'), active: q.data.qr === '1' },

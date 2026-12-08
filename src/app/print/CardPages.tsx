@@ -62,7 +62,7 @@ export async function CardPages({
   const edits = given ?? (own ? await invitationAssetEdits(codeRef, own) : await assetEditsFor(codeRef));
   const variant = data.props.photoQrDataUrl ? PHOTOS_VARIANT : null;
   // A side that only one side is printed from still needs the other side's pieces sent to it (kept off the page).
-  const sends = (from: string) => Object.values(editsFor(edits, from, variant) ?? {}).some((e) => e.to);
+  const sends = (from: string) => Object.values(editsFor(edits, from, variant, data.props.lang) ?? {}).some((e) => e.to);
   // The design's long texts written smaller, and the owner's placement.
   const fit = (
     <>

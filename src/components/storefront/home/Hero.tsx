@@ -1,4 +1,4 @@
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { InviteArt, type InviteText, type InviteVariant } from '../art/InviteArt';
 
@@ -48,8 +48,20 @@ const PETALS = [
   'left-[4%] top-[300px] [animation-delay:-16s] [animation-duration:23s]',
 ];
 
+/**
+ * The headline's size per language (owner, 2026-12-07): English and Kurdish words are longer than Arabic, so at the
+ * Arabic size the headline ran to 4–5 lines and pushed «Browse designs» off the bottom of the screen.
+ */
+const HEADLINE: Record<string, string> = {
+  ar: 'text-[46px] leading-[1.3] lg:text-[76px]',
+  en: 'text-[38px] leading-[1.2] lg:w-[640px] lg:text-[54px] lg:leading-[1.15]',
+  ckb: 'text-[38px] leading-[1.2] lg:w-[640px] lg:text-[58px]',
+  bdn: 'text-[38px] leading-[1.2] lg:w-[640px] lg:text-[58px]',
+};
+
 export async function Hero() {
   const t = await getTranslations('home');
+  const locale = await getLocale();
   const card = (k: CardKey): InviteText => ({
     name1: t(`cards.${k}.name1`),
     name2: t(`cards.${k}.name2`),
@@ -71,7 +83,7 @@ export async function Hero() {
           <path d="M30 1l1.8 4.3 4.6.5-3.5 3.1 1 4.5-3.9-2.4-3.9 2.4 1-4.5-3.5-3.1 4.6-.5z" />
           <path d="M2 8h18M40 8h18" />
         </svg>
-        <h1 className="bh-rise font-display text-[46px] leading-[1.3] font-bold text-heading lg:text-[76px]">
+        <h1 className={`bh-rise font-display font-bold text-heading ${HEADLINE[locale] ?? HEADLINE.ar}`}>
           {t('heroLine1')}
           <br />
           {t('heroLine2')}
