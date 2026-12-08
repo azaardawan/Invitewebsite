@@ -279,12 +279,12 @@ export class Character {
       this.turn(b.chest, Math.sin(this.time * 1.7) * 0.008, 0, 0);
       this.turn(b.torso, this.leanNow * 0.7, 0, 0);
       this.turn(b.chest, this.leanNow * 0.3, 0, 0);
-    } else this.madeUp(dt);
+    } else this.madeUp();
     this.afterBody(dt);
   }
 
   /** The walk, bending and crouching as worked out (for models without recorded movements). */
-  private madeUp(_dt: number) {
+  private madeUp() {
     const b = this.b;
     const g = gaitPose(this.phase, this.walkW, this.amp);
     for (const s of SIDES) {
