@@ -11,6 +11,13 @@
  * feet keep pace with the floor) → bending and crouching → looking (head, then the eyes) → reaching (each arm's
  * two-bone IK, its weight eased in and out) → the fingers' grip → blinking and the face. Then the matrices, and only
  * then whatever is held (it follows its socket).
+ *
+ * Recorded movements (owner, 2026-12-08: Parts 3 and 4, the owner's Mixamo clips on the owner's MakeHuman bodies,
+ * tours/koupup/real.js): a model may carry animations named `<P>:idle`, `<P>:walk:<metres a loop walks>`, `<P>:work`
+ * and `<P>:take`. Then the first layers are recorded, not made up: standing (`idle`) blended into walking (`walk`,
+ * played by the distance walked, so the feet still keep pace), working at the bar while nobody is near (`work`,
+ * `activity`), and bending down to something low (`take`'s lowest moment, by `crouch`). Looking, reaching, the fingers
+ * and blinking go on top as before. A model without them moves as before.
  */
 import * as THREE from 'three';
 import { advanceGait, ampFor, approach, elbowFor, gaitPose } from './ik';
@@ -44,6 +51,11 @@ type Arm = {
   lower: number;
 };
 type Leg = { thigh: THREE.Object3D; shin: THREE.Object3D; foot: THREE.Object3D };
+/** A recorded movement, ready to be read at any moment: each bone's turn (and the hips' place) by time. */
+type Clip = { dur: number; stride: number; read: { bone: THREE.Object3D; turn: boolean; at: THREE.Interpolant }[] };
+type ClipName = 'idle' | 'walk' | 'work' | 'take';
+/** `take`'s moment bent lowest (seconds into the clip): what crouching looks like. */
+const TAKE_LOW = 2.4;
 /** A reach: where the hand's socket must be (world), how the hand turns there (world, optional), how much (0…1). */
 export type Reach = { at: THREE.Vector3; quat?: THREE.Quaternion; socket?: 'grip' | 'pinch'; weight: number };
 
@@ -90,6 +102,14 @@ export class Character {
   brows = 0;
   private smileNow = 0.4;
   private browsNow = 0;
+  /** The recorded movements (none: the walk and the rest are made up, as before). */
+  private clips: Partial<Record<ClipName, Clip>> = {};
+  private walked = 0;
+  private workW = 0;
+  /** What he does while standing (recorded movements only): `work`, busy at the bar; null, standing easy. */
+  activity: 'work' | null = null;
+  /** How far the eyelids turn to close (a model's own, `blink` in its extras: 1 = the cartoon people's lids). */
+  private blinkTurn = 1;
   private v1 = new THREE.Vector3();
   private v2 = new THREE.Vector3();
   private q1 = new THREE.Quaternion();
@@ -100,7 +120,54 @@ export class Character {
   static find(scene: THREE.Object3D, P: string): Character | null {
     const root = scene.getObjectByName(P);
     if (!root || !root.getObjectByName(`${P}_hips`) || !root.getObjectByName(`${P}_wristR`)) return null;
-    return new Character(root, P);
+    const ch = new Character(root, P);
+    // the model's recorded movements for this person (the loader keeps them on the model's scene)
+    const all: THREE.AnimationClip[] = [];
+    scene.traverse((o) => all.push(...o.animations));
+    ch.useClips(all.filter((c) => c.name.startsWith(`${P}:`)));
+    return ch;
+  }
+
+  private useClips(clips: THREE.AnimationClip[]) {
+    for (const c of clips) {
+      const [, name, stride] = c.name.split(':');
+      if (name !== 'idle' && name !== 'walk' && name !== 'work' && name !== 'take') continue;
+      const read: Clip['read'] = [];
+      for (const t of c.tracks) {
+        const dot = t.name.lastIndexOf('.');
+        const bone = this.root.getObjectByName(t.name.slice(0, dot));
+        const prop = t.name.slice(dot + 1);
+        if (!bone || (prop !== 'quaternion' && prop !== 'position')) continue;
+        read.push({ bone, turn: prop === 'quaternion', at: t.createInterpolant() });
+      }
+      this.clips[name] = { dur: c.duration, stride: Number(stride) || 0, read };
+    }
+    // recorded standing and walking are both needed to replace the made-up walk
+    if (!this.clips.idle || !this.clips.walk) this.clips = {};
+    const blink = Number((this.root.userData as { blink?: number }).blink);
+    if (blink > 0) this.blinkTurn = blink;
+  }
+
+  /** Whether this person moves by recorded movements. */
+  get recorded() {
+    return !!this.clips.idle;
+  }
+
+  /** Blends `w` of a clip's pose at time `t` into the bones (w = 1: the clip's pose as it is). */
+  private blendClip(c: Clip | undefined, t: number, w: number) {
+    if (!c || w <= 0.001) return;
+    for (const r of c.read) {
+      const v = r.at.evaluate(t) as unknown as number[];
+      if (r.turn) {
+        this.q1.set(v[0]!, v[1]!, v[2]!, v[3]!);
+        if (w >= 0.999) r.bone.quaternion.copy(this.q1);
+        else r.bone.quaternion.slerp(this.q1, w);
+      } else {
+        this.v1.set(v[0]!, v[1]!, v[2]!);
+        if (w >= 0.999) r.bone.position.copy(this.v1);
+        else r.bone.position.lerp(this.v1, w);
+      }
+    }
   }
 
   private constructor(root: THREE.Object3D, P: string) {
@@ -159,6 +226,7 @@ export class Character {
   /** Walking at `speed` m/s for `dt` s (0 = standing): the legs keep pace with the ground (no sliding feet). */
   walk(speed: number, dt: number) {
     this.walkTarget = speed > 0.02 ? 1 : 0;
+    this.walked += speed * dt;
     if (speed > 0.02) this.amp = approach(this.amp, ampFor(speed), dt, 0.25);
     this.phase = advanceGait(this.phase, speed * dt, this.amp);
   }
@@ -166,6 +234,7 @@ export class Character {
   turnSteps(radians: number) {
     if (Math.abs(radians) < 1e-4) return;
     this.walkTarget = Math.max(this.walkTarget, 0.55);
+    this.walked += Math.abs(radians) * 0.22;
     this.phase = advanceGait(this.phase, Math.abs(radians) * 0.22, this.amp);
   }
   look(target: THREE.Vector3 | null) {
@@ -190,6 +259,29 @@ export class Character {
     this.walkW = approach(this.walkW, this.walkTarget, dt, 0.12);
     if (this.walkTarget === 0 && this.walkW < 0.02) this.walkW = 0;
     this.walkTarget = 0;
+    this.leanNow = approach(this.leanNow, this.lean, dt, 0.18);
+    this.crouchNow = approach(this.crouchNow, this.crouch, dt, 0.2);
+    if (this.recorded) {
+      // ---- recorded: standing (looping), walking (by the distance walked), working, bending down ----
+      const c = this.clips;
+      this.blendClip(c.idle, this.time % c.idle!.dur, 1);
+      const walk = c.walk!;
+      const loop = walk.stride > 0.05 ? (this.walked / walk.stride) % 1 : (this.time / walk.dur) % 1;
+      this.blendClip(walk, loop * walk.dur, this.walkW);
+      this.workW = approach(this.workW, this.activity === 'work' ? 1 : 0, dt, 0.35);
+      // (softened: his hands stay above the counter, his head clear of the shelves)
+      this.blendClip(c.work, this.time % (c.work?.dur ?? 1), this.workW * (1 - this.walkW) * 0.55);
+      this.blendClip(c.take, TAKE_LOW, this.crouchNow);
+      this.turn(b.chest, Math.sin(this.time * 1.7) * 0.008, 0, 0);
+      this.turn(b.torso, this.leanNow * 0.7, 0, 0);
+      this.turn(b.chest, this.leanNow * 0.3, 0, 0);
+    } else this.madeUp(dt);
+    this.afterBody(dt);
+  }
+
+  /** The walk, bending and crouching as worked out (for models without recorded movements). */
+  private madeUp(_dt: number) {
+    const b = this.b;
     const g = gaitPose(this.phase, this.walkW, this.amp);
     for (const s of SIDES) {
       const leg = this.legs[s];
@@ -203,8 +295,6 @@ export class Character {
     // ---- breathing ----
     this.turn(b.chest, Math.sin(this.time * 1.7) * 0.012, 0, 0);
     // ---- bending at the waist, crouching (the hips lower, the knees bend, the feet stay put) ----
-    this.leanNow = approach(this.leanNow, this.lean, dt, 0.18);
-    this.crouchNow = approach(this.crouchNow, this.crouch, dt, 0.2);
     if (this.crouchNow > 0.001) {
       const k = this.crouchNow;
       const thighLen = this.legs.L.shin.position.length();
@@ -227,6 +317,11 @@ export class Character {
       this.turn(a.arm, -(s === 'L' ? g.armL : g.armR), 0, 0);
       this.turn(a.fore, -0.15 * this.walkW, 0, 0);
     }
+  }
+
+  /** The layers over the body's movement: looking, reaching, the fingers, the face. */
+  private afterBody(dt: number) {
+    const b = this.b;
     // ---- looking: the head turns (the neck a little, the head the rest), the eyes the last bit ----
     this.root.updateMatrixWorld(true);
     let yaw = 0,
@@ -290,7 +385,7 @@ export class Character {
         this.nextBlink = this.time + 2.2 + Math.random() * 3.5;
       }
     }
-    for (const l of this.face.lids) this.turn(l, shut * 0.95 + this.headPitch * 0.15, 0, 0);
+    for (const l of this.face.lids) this.turn(l, (shut * 0.95 + this.headPitch * 0.15) * this.blinkTurn, 0, 0);
     this.smileNow = approach(this.smileNow, this.smile, dt, 0.25);
     this.browsNow = approach(this.browsNow, this.brows, dt, 0.15);
     if (this.face.mouth) this.face.mouth.scale.multiply(this.v1.set(1 + 0.12 * this.smileNow, 1 + 0.35 * (this.smileNow - 0.4), 1));

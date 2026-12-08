@@ -120,6 +120,25 @@ It works the same for the staff and for the visitor's own hands. A held thing mo
 itself for what it is about to take, and closes only once its wrist has fully turned. `?debug=1` measures each
 finger's distance to what is held, every frame, in `window.tourFingers` (by who, what and when; negative means inside).
 
+### Realistic staff and recorded movement (owner, 2026-12-08)
+
+KOUP's barista and cleaner are the owner's own MakeHuman model (`tours/koupup/models/barista1.fbx`), moved onto the
+same tour skeleton by `tours/koupup/real.js` (`realPerson(P, x, z, turn, look)`): MakeHuman's bones are mapped to the
+tour's (the face's small bones go with the head, the forearm's twist shared with the wrist), skin hidden under the
+clothes is left out, the clothes split into shirt and jeans, shoes on the feet, the shirt's prints laid on the shirt.
+`look` changes the person: skin, shirt, jeans, shoes, eye colour, hair (the model's own, or a buzz cut), beard (a shell
+over the jaw and cheeks, fading at its edge), a mole, height and build. The barista: the model's hair, a dark beard, the
+navy KOUP shirt; the cleaner: darker skin, buzz cut, no beard, olive shirt, a little shorter and broader.
+
+The movement is recorded (Mixamo, `models/clips/`: Standing_Idle, Walking, Bartending, Taking_Item), retargeted onto
+the tour's skeleton at build time (each bone's turn from the clip's T-pose, the hips' height scaled to the body) and
+saved in the model as `<P>:idle`, `<P>:walk:<stride>`, `<P>:work`, `<P>:take`. `Character` plays them when a person has
+them (`ch.recorded`): idle, blended with the walk by speed (the walk cycle follows the distance walked, so the feet don't
+slide), the bartending movement while the barista waits for a visitor (softened), and the lowest moment of taking an
+item for bending down. Looking, reaching (IK), the fingers and blinking stay on top, so hands still meet what they hold.
+A person without clips (other cafés) keeps the made-up gait. Carrying and wiping have no clip of their own yet; the IK
+does them over the idle and walk.
+
 ## Items and the editor (owner, 2026-11-23)
 
 Every piece of furniture and decor of a tour's model is an **item**: a node `ITEM_<code>` (its extras' `label` says what

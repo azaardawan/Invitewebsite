@@ -229,6 +229,8 @@ export class TourEngine {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const gltf = await loader.parseAsync(data, '');
     if (!this.alive) return;
+    // the people's recorded movements (character.ts reads them from the scene)
+    gltf.scene.animations = gltf.animations;
     this.build(gltf.scene);
     await this.warmUp();
     if (!this.alive) return;
