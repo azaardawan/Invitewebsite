@@ -25,6 +25,13 @@ Y up). The scan itself is the café's and is not kept in the repository.
   rack along the window (labelled KOUP bottles and jars), the cold station (clear cups, garnish tray, milk, soda, water,
   ice, blender), the pitcher and cups at the espresso machine (turned to face the barista), the till, and the café's
   paper menu on every table.
+- The Christmas tree with its gifts (owner, 2026-12-08, item #156): the owner's photo scan of a tree, beside the walnut
+  cabinet with the gramophone (`christmasTree()`, `TREE` in `rooms.js`). The scan was a whole corner of a room at
+  100,000 triangles; `models/make-tree.mjs` keeps only the tree and the gifts round its foot (a cone up to the tip, the
+  scanned floor, the cabinet beside it and the dark scraps left out), brings it down to 25,000 triangles and 1024 px
+  pictures, and writes `models/tree_gifts.glb` (1.4 MB): `node tours/koupup/models/make-tree.mjs <scan.glb>`. It stands
+  at 0.8 of the scan's size (1.55 m) so the way from the middle room into the lounge stays open; the walkway goes round
+  its front (`NAV` 31 in `nav.js`). A larger tree there would close that way.
 - `lib.js`: shapes, textures and materials. Every piece of furniture gets an invisible block (`COLLIDER_…`) so visitors
   walk round it; leaves, rugs and shadows are `NOCOLLIDE_…`; visitors start at `START` (the foot of the north stairs).
 

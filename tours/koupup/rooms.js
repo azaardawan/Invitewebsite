@@ -909,3 +909,26 @@ export async function mirrors() {
   place('Mirror_03_Gray_Pink_Rock_Horseshoe', 1.8, -7.95, -Math.PI / 2, 0.8 / 1.89);
   place('Mirror_02_Burgundy_Organic_Arch', 0.2, -6.2, Math.PI / 2, 0.8 / 1.76);
 }
+
+/**
+ * The Christmas tree with its gifts (owner, 2026-12-08: "add this tree and gifts next to the megaphone in the middle of
+ * the cafe"): the owner's model (made light by models/make-tree.mjs), on the floor beside the walnut cabinet with the
+ * gramophone, at the opening between the middle room and the lounge; at 0.8 of the scan's size (1.55 m tall, 0.9 m
+ * across) so the way into the lounge stays open (nav.js goes round its front).
+ */
+export const TREE = { x: -0.24, z: -3.2, ry: 0, scale: 0.8 };
+export async function christmasTree() {
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+  const gltf = await new GLTFLoader().loadAsync('models/tree_gifts.glb');
+  const g = group(TREE.x, FI, TREE.z, TREE.ry, 'christmas_tree');
+  gltf.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const m = new THREE.Mesh(o.geometry, o.material);
+    m.scale.setScalar(TREE.scale);
+    g.add(m);
+  });
+  // its footprint: the soft shadow under it, and a block so visitors walk round it
+  // (the gifts reach 0.5 m from the trunk, the lowest branches 0.55 m)
+  const w = 1.1 * TREE.scale;
+  contactShadow(w, w, TREE.x, FI, TREE.z, TREE.ry);
+}
