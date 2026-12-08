@@ -11,7 +11,8 @@ Y up). The scan itself is the café's and is not kept in the repository.
 - `people.js`: the staff's skinned bodies on one skeleton (hands with fingers, knees, ankles; eyes, lids, brows), see
   docs/TOURS.md "People".
 - `real.js` (owner, 2026-12-08): the staff are the owner's MakeHuman model (`models/barista1.fbx`) on the tour's
-  skeleton, with recorded Mixamo movement (`models/clips/*.fbx`), see docs/TOURS.md "Realistic staff".
+  skeleton, with recorded Mixamo movement (`models/clips/*.fbx`), see docs/TOURS.md "Realistic staff". Their hands'
+  measurements ride in the model (`measureHand`) so grips fit their own fingers (docs/TOURS.md "Hands that fit").
 - `barista.js`: the barista (`realPerson('BARISTA', …)`: the model's hair, a beard, a mole, the navy KOUP T-shirt whose
   prints are the owner's photos `models/shirt_front.jpg`, `shirt_back.jpg`), his places (the machine, the cookie pile on
   the back counter). Every chair is a seat and every table a place to put a coffee down (`seat()`, `tableTop()` in

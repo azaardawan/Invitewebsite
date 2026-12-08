@@ -617,6 +617,92 @@ function print(shirt, tex, at, w, h, back) {
 }
 
 /** A material of this person's own (never shared with the café's, so changing it changes only them). */
+/**
+ * The left hand's measurements for fitting grips (src/components/tour/grip.ts `HandShape`; the right hand is its
+ * mirror), in the wrist bone's space, from the bones as built and the skin on them: each finger's and the thumb's
+ * knuckle, turns at rest, lengths (the second to the fingertip's flesh) and thickness; the palm and the ball of the
+ * thumb as the skin on them; the pinch point and a cup's height in the palm in proportion to the palm's length.
+ */
+function measureHand(P, bones, J, body, skel) {
+  const g = body.geometry;
+  const pos = g.attributes.position,
+    si = g.attributes.skinIndex.array,
+    sw = g.attributes.skinWeight.array;
+  const idx = (n) => skel.bones.indexOf(bones[n]);
+  const v = new THREE.Vector3();
+  const q = (o) => o.quaternion.toArray().map((x) => +x.toFixed(5));
+  const r5 = (x) => +x.toFixed(5);
+  // the skin mostly on bone `n`, in the space of bone `space`
+  const on = (n, space = n, min = 0.5) => {
+    const i = idx(n);
+    const M = skel.boneInverses[idx(space)].clone().multiply(body.bindMatrix);
+    const out = [];
+    for (let j = 0; j < pos.count; j++)
+      for (let c = 0; c < 4; c++)
+        if (si[j * 4 + c] === i && sw[j * 4 + c] >= min) {
+          out.push(v.fromBufferAttribute(pos, j).applyMatrix4(M).clone());
+          break;
+        }
+    return out;
+  };
+  const pct = (xs, p) => {
+    const a = [...xs].sort((x, y) => x - y);
+    return a[Math.min(a.length - 1, Math.max(0, Math.round((a.length - 1) * p)))];
+  };
+  // a bone's thickness (the median distance of its skin from its line, along its middle) and how far its flesh reaches
+  const chain = (n, len) => {
+    const pts = on(n);
+    const mid = pts.filter((p) => -p.y > 0.15 * len && -p.y < 0.85 * len);
+    // (the line can lie off the finger's middle: the distances' spread across it, halved, is its thickness)
+    const ms = mid.length ? mid : pts;
+    const across = (ax) => (pct(ms.map((p) => p[ax]), 0.95) - pct(ms.map((p) => p[ax]), 0.05)) / 2;
+    return { r: THREE.MathUtils.clamp((across('x') + across('z')) / 2, 0.0065, 0.0125), reach: pct(pts.map((p) => -p.y), 0.98) };
+  };
+  const fingers = [1, 2, 3, 4].map((n) => {
+    const a = bones[`f${n}aL`],
+      b = bones[`f${n}bL`];
+    const la = b.position.length();
+    const ca = chain(`f${n}aL`, la);
+    const cb = chain(`f${n}bL`, la);
+    const r = (ca.r + cb.r) / 2;
+    return { at: a.position.toArray().map(r5), rest: q(a), restB: q(b), len: [r5(la), r5(cb.reach - r * 0.92 * 0.4)], r: r5(r) };
+  });
+  const ta = bones.thumbaL,
+    tb = bones.thumbbL;
+  const tla = tb.position.length();
+  const t0 = chain('thumbaL', tla),
+    t1 = chain('thumbbL', tla);
+  const thumb = { at: ta.position.toArray().map(r5), rest: q(ta), restB: q(tb), len: [r5(tla), r5(t1.reach - t1.r * 0.4)], r: [r5(t0.r), r5(t1.r)] };
+  // an ellipsoid round some skin: its middle and half sizes (the outermost few left out)
+  const ellipsoid = (pts) => {
+    const at = [],
+      half = [];
+    for (const ax of ['x', 'y', 'z']) {
+      const lo = pct(pts.map((p) => p[ax]), 0.05),
+        hi = pct(pts.map((p) => p[ax]), 0.95);
+      at.push(r5((lo + hi) / 2));
+      half.push(r5((hi - lo) / 2));
+    }
+    return { at, half };
+  };
+  const palmLen = J['finger3-1L'].distanceTo(J.wristL);
+  const knuckleY = Math.max(...fingers.map((f) => f.at[1]));
+  const zLo = fingers[3].at[2] - fingers[3].r,
+    zHi = fingers[0].at[2] + fingers[0].r;
+  const palm = ellipsoid(on('wristL').filter((p) => p.y < -0.25 * palmLen && p.y > knuckleY && p.z > zLo && p.z < zHi));
+  const thenar = ellipsoid(on('thumbaL', 'wristL'));
+  const kk = palmLen / 0.095;
+  return {
+    id: `${P}-hand`,
+    fingers,
+    thumb,
+    palm,
+    thenar,
+    pinch: [r5(-0.022 * kk), r5(-0.115 * kk), r5(0.03 * kk)],
+    holdY: r5(palm.at[1] - 0.27 * palm.half[1]),
+  };
+}
+
 function std(color, rough, map = null) {
   return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, map });
 }
@@ -822,6 +908,8 @@ export async function realPerson(P, x, z, ry, look) {
   const skel = new THREE.Skeleton(list);
   holder.updateMatrixWorld(true);
   for (const m of meshes) m.bind(skel, m.matrixWorld);
+  // the hands' measurements, for grips fitted to what they hold (grip.ts)
+  root.userData.hand = measureHand(P, bones, J, meshes.find((m) => m.name === `${P}_body`), skel);
   // the KOUP shirt's prints
   if (look.prints && geos.shirt) {
     const [front, backTex] = await Promise.all(look.prints.map(loadTex));

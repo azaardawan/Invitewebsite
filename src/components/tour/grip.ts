@@ -10,8 +10,9 @@
  * from its rest turn (−0.5, 0, −sx·0.25) the same way. A held thing's own space: its origin at its base (a cup) or
  * middle (a cookie), +Y up its axis, +Z the face of a flat thing; its axis lies along the hand's Z (thumb up).
  *
- * Switched on only for a model that asks for it (a node `TOUR_FEATURES` with extras `fitGrip: true`): the demo of
- * 2026-11-25 (tours/koupup-v2/); every other tour keeps its hands as they were.
+ * On for every tour since the owner approved it (2026-12-08). Each hand has its own measurements (`HandShape`): the
+ * visitor's hands and people.js's staff have `CARTOON_HAND`; a person from a real model (tours/koupup/real.js) carries its
+ * own, measured from the model, in its root's `userData.hand`.
  */
 import * as THREE from 'three';
 
@@ -44,13 +45,47 @@ export type GripShape =
 /** `ts`: the thumb swung sideways (radians about its own X: along a cup's side, across to a flat thing's other face). */
 export type GripFit = { f: [number, number][]; t: [number, number]; ts: number; socket: THREE.Vector3; socketKind: 'grip' | 'pinch' };
 
-let enabled = false;
-/** On for a model that asks for it (see the header). */
-export function setFitGrip(on: boolean) {
-  enabled = on;
+type V3 = [number, number, number];
+type Q4 = [number, number, number, number];
+/**
+ * A hand's measurements, for the left hand (the right is its mirror), in the hand's space (the wrist bone's): each
+ * finger's knuckle (`at`), its bone's turn at rest (`rest`) and its middle bone's on it (`restB`), its two lengths (the
+ * second to the fingertip) and thickness; the thumb the same; the palm and the ball of the thumb (ellipsoids: centre,
+ * half sizes); the pinch point; and how low a cup's middle sits in the palm (`holdY`).
+ */
+export type HandShape = {
+  id: string;
+  fingers: { at: V3; rest: Q4; restB: Q4; len: [number, number]; r: number }[];
+  thumb: { at: V3; rest: Q4; restB: Q4; len: [number, number]; r: [number, number] };
+  palm: { at: V3; half: V3 };
+  thenar: { at: V3; half: V3 };
+  pinch: V3;
+  holdY: number;
+};
+const NO_TURN: Q4 = [0, 0, 0, 1];
+/** The people.js hands and the visitor's own (`HAND` above). */
+export const CARTOON_HAND: HandShape = {
+  id: 'cartoon',
+  fingers: HAND.fingers.map((f) => ({ at: [0, HAND.knuckleY, f.z] as V3, rest: NO_TURN, restB: NO_TURN, len: f.len as [number, number], r: f.r })),
+  thumb: {
+    at: [...HAND.thumb.base] as V3,
+    rest: new THREE.Quaternion().setFromEuler(new THREE.Euler(...HAND.thumb.rest)).toArray() as Q4,
+    restB: NO_TURN,
+    len: HAND.thumb.len as [number, number],
+    r: HAND.thumb.r as [number, number],
+  },
+  palm: { at: [...HAND.palm.at] as V3, half: [...HAND.palm.half] as V3 },
+  thenar: { at: [...HAND.thenar.at] as V3, half: [...HAND.thenar.half] as V3 },
+  pinch: [...HAND.pinch] as V3,
+  holdY: -0.066,
+};
+/** A point of the left hand's measurements for hand `sx` (the right hand: mirrored across its X). */
+function mirrorV(v: V3, sx: number) {
+  return new THREE.Vector3(sx * v[0], v[1], v[2]);
 }
-export function fitGripOn() {
-  return enabled;
+/** A turn of the left hand's for hand `sx` (mirrored across X: its Y and Z parts change sign). */
+function mirrorQ(q: Q4, sx: number) {
+  return new THREE.Quaternion(q[0], sx * q[1], sx * q[2], q[3]);
 }
 
 /**
@@ -88,21 +123,21 @@ const tmpQ = new THREE.Quaternion();
 const tmpE = new THREE.Euler();
 
 /** Points along a finger (hand space), with the finger's radius there, for knuckle and middle bends `a`, `b`. */
-export function fingerPoints(sx: number, i: number, a: number, b: number) {
-  const f = HAND.fingers[i]!;
-  const base = new THREE.Vector3(0, HAND.knuckleY, f.z);
-  const qa = new THREE.Quaternion().setFromAxisAngle(Z, -sx * a);
-  const qb = qa.clone().multiply(tmpQ.setFromAxisAngle(Z, -sx * b));
+export function fingerPoints(sx: number, i: number, a: number, b: number, hand: HandShape = CARTOON_HAND) {
+  const f = hand.fingers[i]!;
+  const base = mirrorV(f.at, sx);
+  const qa = mirrorQ(f.rest, sx).multiply(tmpQ.setFromAxisAngle(Z, -sx * a));
+  const qb = qa.clone().multiply(mirrorQ(f.restB, sx)).multiply(tmpQ.setFromAxisAngle(Z, -sx * b));
   return segPoints(base, qa, f.len[0]!, f.r, qb, f.len[1]!, f.r * 0.92);
 }
 /** Points along the thumb (hand space) for its base and tip bends. */
-export function thumbPoints(sx: number, t0: number, t1: number, ts = 0) {
-  const T = HAND.thumb;
-  const base = new THREE.Vector3(sx * T.base[0], T.base[1], T.base[2]);
-  const rest = new THREE.Quaternion().setFromEuler(tmpE.set(T.rest[0], T.rest[1], sx * T.rest[2]));
+export function thumbPoints(sx: number, t0: number, t1: number, ts = 0, hand: HandShape = CARTOON_HAND) {
+  const T = hand.thumb;
+  const base = mirrorV(T.at, sx);
+  const rest = mirrorQ(T.rest, sx);
   // its own turn: sideways (X) then bending (Z), as the bone is turned (Euler XYZ)
   const qa = rest.multiply(new THREE.Quaternion().setFromEuler(tmpE.set(ts, 0, -sx * t0)));
-  const qb = qa.clone().multiply(new THREE.Quaternion().setFromEuler(tmpE.set(-t1 * 0.4, 0, -sx * t1)));
+  const qb = qa.clone().multiply(mirrorQ(T.restB, sx)).multiply(new THREE.Quaternion().setFromEuler(tmpE.set(-t1 * 0.4, 0, -sx * t1)));
   return segPoints(base, qa, T.len[0]!, T.r[0]!, qb, T.len[1]!, T.r[1]!);
 }
 function segPoints(base: THREE.Vector3, qa: THREE.Quaternion, la: number, ra: number, qb: THREE.Quaternion, lb: number, rb: number) {
@@ -135,9 +170,9 @@ export function surfaceDistance(shape: GripShape, socket: THREE.Vector3, p: THRE
 }
 
 /** The palm's and thenar's surface points (hand space) facing what is held. */
-function palmPoints(sx: number) {
+function palmPoints(sx: number, hand: HandShape) {
   const out: THREE.Vector3[] = [];
-  for (const e of [HAND.palm, HAND.thenar])
+  for (const e of [hand.palm, hand.thenar])
     for (let i = 0; i < 9; i++) {
       // on the face side of the ellipsoid (toward −sx·X)
       const u = ((i % 3) - 1) * 0.7,
@@ -156,33 +191,44 @@ const cache = new Map<string, GripFit>();
  * then the thumb. A slab: at the pinch point; the index and middle finger close on one face, the thumb on the other,
  * the last two fingers tuck in.
  */
-export function fitGrip(sx: number, shape: GripShape, how?: Hold): GripFit {
+export function fitGrip(sx: number, shape: GripShape, how?: Hold, hand: HandShape = CARTOON_HAND): GripFit {
   const h = how ?? (shape.type === 'cyl' ? uprightHold(shape) : { q: new THREE.Quaternion(), hold: new THREE.Vector3() });
-  const key = `${sx}|${JSON.stringify(shape)}|${[...h.q.toArray(), ...h.hold.toArray()].map((x) => x.toFixed(3)).join(',')}`;
+  const fingerPts = (i: number, a: number, b: number) => fingerPoints(sx, i, a, b, hand);
+  const thumbPts = (t0: number, t1: number, ts = 0) => thumbPoints(sx, t0, t1, ts, hand);
+  const key = `${hand.id}|${sx}|${JSON.stringify(shape)}|${[...h.q.toArray(), ...h.hold.toArray()].map((x) => x.toFixed(3)).join(',')}`;
   const hit = cache.get(key);
   if (hit) return hit;
   let socket: THREE.Vector3;
   if (shape.type === 'cyl') {
     // out from the palm until nothing of the palm is inside it
-    const palm = palmPoints(sx);
+    const palm = palmPoints(sx, hand);
+    // its middle level with the palm's lower half, out from the palm's middle
+    const x0 = hand.palm.at[0];
     let d = 0.0;
-    socket = new THREE.Vector3(-sx * d, -0.066, 0);
+    socket = new THREE.Vector3(sx * x0 - sx * d, hand.holdY, 0);
     for (d = 0; d < 0.2; d += 0.0005) {
-      socket.set(-sx * d, -0.066, 0);
+      socket.set(sx * x0 - sx * d, hand.holdY, 0);
       if (palm.every((p) => surfaceDistance(shape, socket, p, h) >= GAP)) break;
     }
   } else {
     // at the pinch point, or as little away from it as needed for the palm and the fingers' roots to be clear of it
-    const pinch = new THREE.Vector3(sx * HAND.pinch[0], HAND.pinch[1], HAND.pinch[2]);
-    const palm = palmPoints(sx);
-    const roots = [...HAND.fingers.map((_, i) => fingerPoints(sx, i, 0, 0)[0]!), thumbPoints(sx, 0, 0)[0]!, thumbPoints(sx, 0, 0)[1]!];
+    const pinch = mirrorV(hand.pinch, sx);
+    const palm = palmPoints(sx, hand);
+    const roots = [...hand.fingers.map((_, i) => fingerPts(i, 0, 0)[0]!), thumbPts(0, 0)[0]!, thumbPts(0, 0)[1]!];
     const offsets: THREE.Vector3[] = [];
     for (let x = -0.04; x <= 0.04001; x += 0.004) for (let y = -0.04; y <= 0.04001; y += 0.004) for (let z = -0.02; z <= 0.02001; z += 0.004) offsets.push(new THREE.Vector3(x, y, z));
     offsets.sort((a, b) => a.lengthSq() - b.lengthSq());
     socket = pinch.clone();
+    // every finger must have some bend that keeps it off the thing (a hand whose knuckles sit low, like a real model's,
+    // could otherwise have the thing's face across a finger however it bends)
+    // (the index and middle finger, which hold it, without curling right under: at most a natural pinch's bend)
+    const bends: [number, number][] = [];
+    for (let a = -0.1; a <= 1.7; a += 0.2) for (let b = -0.05; b <= 1.8; b += 0.2) bends.push([a, b]);
+    const fingersFree = (at: THREE.Vector3) =>
+      hand.fingers.every((_, i) => bends.some(([a, b]) => (i > 1 || a <= 1.0) && fingerPts(i, a, b).every((x) => surfaceDistance(shape, at, x.p, h) - x.r >= GAP)));
     for (const o of offsets) {
       const at = pinch.clone().add(o);
-      if (palm.every((p) => surfaceDistance(shape, at, p, h) >= GAP) && roots.every((r) => surfaceDistance(shape, at, r.p, h) - r.r >= GAP)) {
+      if (palm.every((p) => surfaceDistance(shape, at, p, h) >= GAP) && roots.every((r) => surfaceDistance(shape, at, r.p, h) - r.r >= GAP) && fingersFree(at)) {
         socket = at;
         break;
       }
@@ -194,9 +240,9 @@ export function fitGrip(sx: number, shape: GripShape, how?: Hold): GripFit {
   let t: [number, number, number];
   if (shape.type === 'cyl') {
     // round its side: each finger closes until it touches (one that never does, above a short thing, curls as a grip)
-    f = HAND.fingers.map((_, i) => closeChain((a, b) => fingerPoints(sx, i, a, b), clear, 1.6, 1.8, 0, 0, [1.0, 1.05]));
+    f = hand.fingers.map((_, i) => closeChain((a, b) => fingerPts(i, a, b), clear, 1.6, 1.8, 0, 0, [1.0, 1.05]));
     // the thumb lies along its side: of the poses clear of it, the one hugging it closest along its length
-    t = searchThumb(sx, (pts) => {
+    t = searchThumb(thumbPts, (pts) => {
       const ds = pts.map((x) => surfaceDistance(shape, socket, x.p, h) - x.r);
       if (Math.min(...ds) < GAP) return Infinity;
       const along = ds.slice(3);
@@ -206,10 +252,10 @@ export function fitGrip(sx: number, shape: GripShape, how?: Hold): GripFit {
     // a pinch: the index and middle fingertips on one face, the thumb's tip on the other, each GAP off it
     const P = { f: [[0.75, 0.55], [0.7, 0.5], [1.35, 1.3], [1.45, 1.35]], t: [0.75, 0.35] };
     const tipD = (pts: { p: THREE.Vector3; r: number }[]) => surfaceDistance(shape, socket, pts[pts.length - 1]!.p, h) - pts[pts.length - 1]!.r;
-    f = HAND.fingers.map((_, i) => nearest((a, b) => fingerPoints(sx, i, a, b), dist, P.f[i] as [number, number], i < 2, tipD));
+    f = hand.fingers.map((_, i) => nearest((a, b) => fingerPts(i, a, b), dist, P.f[i] as [number, number], i < 2, tipD));
     const side = (p: THREE.Vector3) => Math.sign(faceSide(shape, socket, p, h));
-    const fingersOn = side(fingerPoints(sx, 0, f[0]![0], f[0]![1]).at(-1)!.p);
-    t = searchThumb(sx, (pts) => {
+    const fingersOn = side(fingerPts(0, f[0]![0], f[0]![1]).at(-1)!.p);
+    t = searchThumb(thumbPts, (pts) => {
       if (dist(pts) < GAP) return Infinity;
       const tip = pts[pts.length - 1]!;
       return Math.abs(tipD(pts) - GAP) * 10 + (side(tip.p) === fingersOn ? 1 : 0);
@@ -287,16 +333,16 @@ function nearest(
  * the hand as it is posed now: `wrist` the hand's wrist (its world matrix), the fingers' and thumb's bones, `prop` the
  * held thing and its shape. For the debug view (`?debug=1`).
  */
-export function fingerClearance(bones: { f: [THREE.Object3D, THREE.Object3D][]; t: [THREE.Object3D, THREE.Object3D] }, prop: THREE.Object3D, shape: GripShape) {
-  return Math.min(...fingerClearances(bones, prop, shape));
+export function fingerClearance(bones: { f: [THREE.Object3D, THREE.Object3D][]; t: [THREE.Object3D, THREE.Object3D] }, prop: THREE.Object3D, shape: GripShape, hand: HandShape = CARTOON_HAND) {
+  return Math.min(...fingerClearances(bones, prop, shape, hand));
 }
 /** The same, finger by finger (index, middle, ring, little, thumb). */
-export function fingerClearances(bones: { f: [THREE.Object3D, THREE.Object3D][]; t: [THREE.Object3D, THREE.Object3D] }, prop: THREE.Object3D, shape: GripShape) {
+export function fingerClearances(bones: { f: [THREE.Object3D, THREE.Object3D][]; t: [THREE.Object3D, THREE.Object3D] }, prop: THREE.Object3D, shape: GripShape, hand: HandShape = CARTOON_HAND) {
   prop.updateMatrixWorld(true);
   const inv = prop.matrixWorld.clone().invert();
   const chains: { bones: [THREE.Object3D, THREE.Object3D]; len: [number, number]; r: [number, number] }[] = [
-    ...bones.f.map((c, i) => ({ bones: c, len: HAND.fingers[i]!.len as [number, number], r: [HAND.fingers[i]!.r, HAND.fingers[i]!.r * 0.92] as [number, number] })),
-    { bones: bones.t, len: HAND.thumb.len as [number, number], r: HAND.thumb.r as [number, number] },
+    ...bones.f.map((c, i) => ({ bones: c, len: hand.fingers[i]!.len, r: [hand.fingers[i]!.r, hand.fingers[i]!.r * 0.92] as [number, number] })),
+    { bones: bones.t, len: hand.thumb.len, r: hand.thumb.r },
   ];
   const v = new THREE.Vector3();
   const out: number[] = [];
@@ -374,11 +420,14 @@ function faceSide(shape: GripShape, socket: THREE.Vector3, p: THREE.Vector3, h: 
 }
 
 /** The thumb's pose (bend at its base and tip, sideways swing) scoring least: coarse over its range, then finer. */
-function searchThumb(sx: number, score: (pts: { p: THREE.Vector3; r: number; seg: 0 | 1 }[]) => number): [number, number, number] {
+function searchThumb(
+  thumbPts: (t0: number, t1: number, ts: number) => { p: THREE.Vector3; r: number; seg: 0 | 1 }[],
+  score: (pts: { p: THREE.Vector3; r: number; seg: 0 | 1 }[]) => number,
+): [number, number, number] {
   let best: [number, number, number] = [0.55, 0.45, 0];
   let bestS = Infinity;
   const look = (t0: number, t1: number, ts: number) => {
-    const sc = score(thumbPoints(sx, t0, t1, ts)) + 0.002 * ts * ts;
+    const sc = score(thumbPts(t0, t1, ts)) + 0.002 * ts * ts;
     if (sc < bestS) {
       bestS = sc;
       best = [t0, t1, ts];
