@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { GAP, fingerPoints, fitGrip, holdIn, surfaceDistance, thumbPoints, type GripShape, type Hold } from '@/components/tour/grip';
+import { CARTOON_HAND, GAP, fingerPoints, fitGrip, holdIn, surfaceDistance, thumbPoints, type GripShape, type HandShape, type Hold } from '@/components/tour/grip';
+import realHand from './fixtures/koupup-real-hand.json';
 import { holdingQuat } from '@/components/tour/character';
 
 /** Hands that fit what they hold (owner, 2026-11-25): each finger stops at the surface, a few millimetres off it. */
@@ -13,9 +14,9 @@ const CUPS: Record<string, GripShape> = {
   jar: { type: 'cyl', r0: 0.045, r1: 0.045, h: 0.1, hold: 0.065 },
 };
 
-const least = (shape: GripShape, fit: ReturnType<typeof fitGrip>, sx: number, n?: Hold) => {
+const least = (shape: GripShape, fit: ReturnType<typeof fitGrip>, sx: number, n?: Hold, hand: HandShape = CARTOON_HAND) => {
   let worst = Infinity;
-  const all = [...fit.f.map((f, i) => fingerPoints(sx, i, f[0], f[1])), thumbPoints(sx, fit.t[0], fit.t[1], fit.ts)];
+  const all = [...fit.f.map((f, i) => fingerPoints(sx, i, f[0], f[1], hand)), thumbPoints(sx, fit.t[0], fit.t[1], fit.ts, hand)];
   for (const chain of all) for (const x of chain) worst = Math.min(worst, surfaceDistance(shape, fit.socket, x.p, n) - x.r);
   return worst;
 };
@@ -51,6 +52,32 @@ describe('fitted grips', () => {
         expect(least(shape, fit, sx, how)).toBeGreaterThanOrEqual(GAP - 1e-6);
         if (process.env.GRIP_PRINT) process.stderr.write(`slab ${t} ${sx} ${fit.f.map((f) => f.map((x) => x.toFixed(2)).join('/')).join(' ')} thumb ${fit.t.map((x) => x.toFixed(2)).join('/')} least ${least(shape, fit, sx, how).toFixed(4)}\n`);
       }
+  });
+});
+
+/** KOUP's barista's own hand (owner's MakeHuman model, measured by tours/koupup/real.js `measureHand`). */
+const REAL = realHand as unknown as HandShape;
+describe('fitted grips on a real model\'s hand', () => {
+  for (const [name, shape] of Object.entries(CUPS))
+    for (const sx of [1, -1])
+      it(`${name} (${sx === 1 ? 'left' : 'right'} hand): no finger inside, the fingers close on it`, () => {
+        const fit = fitGrip(sx, shape, undefined, REAL);
+        expect(least(shape, fit, sx, undefined, REAL)).toBeGreaterThanOrEqual(GAP - 1e-6);
+        for (const f of fit.f) expect(f[0] + f[1]).toBeGreaterThan(0.5);
+      });
+  it('holds a cookie taken from the pile (the turn it was taken in) and one held upright, no finger in it', () => {
+    const cookie: GripShape = { type: 'slab', t: 0.011, R: 0.045 };
+    const hold = new THREE.Vector3(0, -0.03, 0);
+    // as the barista took one from the pile (measured in the tour, 2026-12-08)
+    const taken = holdIn(new THREE.Quaternion(), new THREE.Quaternion(0.08325, 0.07603, -0.58599, 0.80243), hold);
+    for (const [sx, how] of [
+      [-1, taken],
+      [1, holdIn(holdingQuat(1, 'cookie'), new THREE.Quaternion(), hold)],
+      [-1, holdIn(holdingQuat(-1, 'cookie'), new THREE.Quaternion(), hold)],
+    ] as const) {
+      const fit = fitGrip(sx, cookie, how, REAL);
+      expect(least(cookie, fit, sx, how, REAL)).toBeGreaterThanOrEqual(GAP - 1e-6);
+    }
   });
 });
 

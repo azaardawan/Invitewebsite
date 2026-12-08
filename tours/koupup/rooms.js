@@ -909,3 +909,25 @@ export async function mirrors() {
   place('Mirror_03_Gray_Pink_Rock_Horseshoe', 1.8, -7.95, -Math.PI / 2, 0.8 / 1.89);
   place('Mirror_02_Burgundy_Organic_Arch', 0.2, -6.2, Math.PI / 2, 0.8 / 1.76);
 }
+
+/**
+ * The Christmas tree with its gifts (owner, 2026-12-08: "add this tree and gifts next to the megaphone in the middle of
+ * the cafe"; then "make something exactly like this in blender", "1.5x the size and the same spot"): the tree modelled
+ * in Blender after the owner's scan (models/tree/make_tree.py -> models/tree_gifts.glb, 1.97 m with its year sign),
+ * 2.13 m tall ("1.5x the size", then "20 cm smaller"; under the 2.74 m beam between the rooms), against the walnut
+ * cabinet with the gramophone (its branches tucked against the cabinet's end, "closer to the right") and drawn a little
+ * towards the lounge so the way round it stays open (nav.js goes round its west side).
+ */
+export const TREE = { x: -0.45, z: -3.7, ry: 0, scale: 1.08 };
+export async function christmasTree() {
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+  const gltf = await new GLTFLoader().loadAsync('models/tree_gifts.glb');
+  const g = group(TREE.x, FI, TREE.z, TREE.ry, 'christmas_tree');
+  // the whole model as Blender made it (each gift, bauble and sign keeps its own place)
+  gltf.scene.scale.setScalar(TREE.scale);
+  g.add(gltf.scene);
+  // its footprint: the soft shadow under it, and a block so visitors walk round it (the gifts reach 0.65 m from the
+  // trunk, the lowest branches 0.75 m)
+  const w = 1.4 * TREE.scale;
+  contactShadow(w, w, TREE.x, FI, TREE.z, TREE.ry);
+}

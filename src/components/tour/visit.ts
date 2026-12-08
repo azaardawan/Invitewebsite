@@ -18,7 +18,7 @@ import { BITES, SIPS, disposeProp, makeCookie, makeFPHand, type Cookie, type FPH
 import { makeCash, makeDrink, type Cash, type Drink } from './drink';
 import { holdingQuat } from './character';
 import { Actor, CONTACTS, HOLD, holdAt, logContact, type Pay } from './interaction';
-import { FINGER_LOG, fingerClearance, fingerClearances, fitGrip, fitGripOn, holdIn, logFingers, setFitGrip, shapeOf, uprightHold, type GripFit } from './grip';
+import { FINGER_LOG, fingerClearance, fingerClearances, fitGrip, holdIn, logFingers, shapeOf, uprightHold, type GripFit } from './grip';
 import { approach } from './ik';
 import { notesFor, readMenu, slotOf, type Menu, type MenuItem } from './menu';
 
@@ -133,8 +133,6 @@ export class Visit {
     this.camera = camera;
     this.barista = Barista.find(scene);
     this.cleaner = Cleaner.find(scene, surface);
-    // the demo's switch (owner, 2026-11-25): hands fitted to what they hold, only for a model that asks for it
-    setFitGrip(!!(scene.getObjectByName('TOUR_FEATURES')?.userData as { fitGrip?: boolean } | undefined)?.fitGrip);
     const m = readMenu(scene);
     this.menu = m?.menu ?? PLAIN;
     this.photos = m?.photos ?? null;
@@ -156,16 +154,15 @@ export class Visit {
       });
       (window as unknown as { tourContacts: typeof CONTACTS }).tourContacts = CONTACTS;
       // the fingers' least distance to what each hand holds, by who, what and when (negative: a finger inside it)
-      const w = window as unknown as { tourFingers: typeof FINGER_LOG; tourFitGrip: (on: boolean) => void };
+      const w = window as unknown as { tourFingers: typeof FINGER_LOG };
       w.tourFingers = FINGER_LOG;
-      w.tourFitGrip = (on) => setFitGrip(on);
       // finger by finger, a member of staff's hand on what it holds (and what he is doing)
       (window as unknown as { tourFingerDetail: (who: string, side: 'L' | 'R') => unknown }).tourFingerDetail = (who, side) => {
         const a = who === 'CLEANER' ? this.cleaner?.actor : this.barista?.actor;
         const h = a?.held[side];
         const shape = h && shapeOf(h.prop, h.kind);
         if (!a || !h || !shape) return null;
-        return { phase: a.phase, kind: h.kind, settle: h.settle, rel: !!h.rel, pose: a.ch.hand[side], fingers: fingerClearances(a.ch.handBones(side), h.prop, shape) };
+        return { phase: a.phase, kind: h.kind, settle: h.settle, rel: !!h.rel, pose: a.ch.hand[side], fingers: fingerClearances(a.ch.handBones(side), h.prop, shape, a.ch.handShape) };
       };
     }
   }
@@ -569,7 +566,7 @@ export class Visit {
           const shape = held && shapeOf(held.prop, held.kind);
           if (!held || !shape) continue;
           const what = held.kind === 'coffee' ? ((held.prop.userData as { kind?: string }).kind ?? 'cup') : held.kind === 'bottle' ? ((held.prop.userData as { shape?: string }).shape ?? 'bottle') : held.kind;
-          logFingers(who, what, a.phase, fingerClearance(a.ch.handBones(side), held.prop, shape));
+          logFingers(who, what, a.phase, fingerClearance(a.ch.handBones(side), held.prop, shape, a.ch.handShape));
         }
       }
       const pts = [...(this.barista?.character.debugPoints() ?? []), ...(this.cleaner?.character.debugPoints() ?? [])];
@@ -612,9 +609,8 @@ export class Visit {
     return m;
   }
 
-  /** A visitor's hand's grip fitted to what it holds (null: the fixed poses; the demo's switch is off). */
+  /** A visitor's hand's grip fitted to what it holds (null: a thing without a grip shape, held in the fixed poses). */
   private fpFit(h: Held, sx: number): GripFit | null {
-    if (!fitGripOn()) return null;
     const shape = shapeOf(h.prop, h.kind);
     if (!shape) return null;
     if (shape.type === 'cyl') return fitGrip(sx, shape, uprightHold(shape));

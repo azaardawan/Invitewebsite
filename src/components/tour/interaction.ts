@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { Character, holdingQuat, type Side } from './character';
 import { approach } from './ik';
-import { fitGrip, fitGripOn, holdIn, preShape, shapeOf, uprightHold, type GripFit } from './grip';
+import { fitGrip, holdIn, preShape, shapeOf, uprightHold, type GripFit, type HandShape } from './grip';
 
 /**
  * What a hand holds: a drink in its cup (`coffee`, any drink), a cookie, the barista's tools (a syrup `bottle` or a jar,
@@ -125,17 +125,20 @@ export class Actor {
       }
     }
     this.ch.root.rotation.set(0, this.yaw, 0);
-    // each hand's grip fitted to what it holds or reaches for (grip.ts; the demo's switch)
+    // each hand's grip fitted to what it holds or reaches for (grip.ts), by this person's own hand
     for (const side of ['L', 'R'] as Side[]) {
       const held = this.held[side];
       const aim = this.aim[side];
       let fit: GripFit | null = null;
-      if (fitGripOn() && held) fit = fitFor(side === 'L' ? 1 : -1, held.prop, held.kind, held.rel);
-      else if (fitGripOn() && aim) {
+      if (held) fit = fitFor(side === 'L' ? 1 : -1, held.prop, held.kind, held.rel, this.ch.handShape);
+      else if (aim) {
         // reaching for it: shaped for how it will sit in the hand (a flat thing as it lies, the hand as it will be turned)
         const thingQ = aim.facing ? aim.facing() : aim.prop.getWorldQuaternion(new THREE.Quaternion());
         const flat = shapeOf(aim.prop, aim.kind)?.type === 'slab';
-        fit = fitFor(side === 'L' ? 1 : -1, aim.prop, aim.kind, flat && thingQ ? this.holdQuat(side, aim.kind).invert().multiply(thingQ) : undefined);
+        // (rounded coarsely: the hand only opens ready for it, and a new turn each frame would work the grip out anew
+        // each frame, a pause on a slow laptop)
+        const rel = flat && thingQ ? roughly(this.holdQuat(side, aim.kind).invert().multiply(thingQ)) : undefined;
+        fit = fitFor(side === 'L' ? 1 : -1, aim.prop, aim.kind, rel, this.ch.handShape);
       }
       this.ch.fit[side] = fit;
     }
@@ -157,7 +160,7 @@ export class Actor {
       const hold = HOLD[h.kind];
       const at = this.ch.socket(side, hold.socket).getWorldPosition(this.v);
       // held fast in the hand as the hand is turned (the fitted grips), or upright as he faces
-      const q = fitGripOn() && this.ch.fit[side] ? (h.rel ? this.wristQ(side).multiply(h.rel) : this.inHand(side, h.kind)) : this.tipped(h.tilt ?? 0);
+      const q = this.ch.fit[side] ? (h.rel ? this.wristQ(side).multiply(h.rel) : this.inHand(side, h.kind)) : this.tipped(h.tilt ?? 0);
       // just taken: it turns into the hand's hold over a moment (no snap)
       if (h.fromQ && (h.settle ?? 1) < 1) {
         h.settle = Math.min(1, (h.settle ?? 0) + this.lastDt / 0.25);
@@ -182,12 +185,12 @@ export class Actor {
    * fingers fitted to it so; a cup or bottle upright in the hand.
    */
   heldAs(side: Side, prop: THREE.Object3D, kind: Kind) {
-    const fitted = fitGripOn() && !!this.ch.fit[side];
+    const fitted = !!this.ch.fit[side];
     const flat = shapeOf(prop, kind)?.type === 'slab';
     const propQ = prop.getWorldQuaternion(new THREE.Quaternion());
     const rel = fitted && flat ? this.wristQ(side).invert().multiply(propQ) : undefined;
     // the fingers open round it as it actually lies in the hand, then close on it
-    const fit = rel && fitFor(side === 'L' ? 1 : -1, prop, kind, rel);
+    const fit = rel && fitFor(side === 'L' ? 1 : -1, prop, kind, rel, this.ch.handShape);
     if (fit) this.ch.snapHand(side, preShape(fit));
     return { prop, kind, settle: fitted ? 1 : 0, fromQ: propQ, rel };
   }
@@ -673,7 +676,7 @@ export class Actor {
     const local = new THREE.Vector3(sx * 0.14, 1.03, 0.3);
     const at = this.ch.root.localToWorld(local);
     // (the fitted grips: the hand fully turned to it, so what it holds stays upright)
-    this.ch.reach[side] = { at, quat: this.holdQuat(side, h.kind), socket: HOLD[h.kind].socket, weight: fitGripOn() ? 1 : 0.85 };
+    this.ch.reach[side] = { at, quat: this.holdQuat(side, h.kind), socket: HOLD[h.kind].socket, weight: 1 };
   }
 }
 
@@ -684,16 +687,21 @@ function angleBetween(a: number, b: number) {
   return d;
 }
 
+/** A turn rounded to a few steps (so the same reach gives the same, remembered, grip). */
+function roughly(q: THREE.Quaternion) {
+  return q.set(...(q.toArray().map((x) => Math.round(x * 12) / 12) as [number, number, number, number])).normalize();
+}
+
 /** A hand's grip fitted to a thing it holds (`sx` +1 the left hand), or null when the thing has no grip shape. */
-export function fitFor(sx: number, prop: THREE.Object3D, kind: Kind, rel?: THREE.Quaternion): GripFit | null {
+export function fitFor(sx: number, prop: THREE.Object3D, kind: Kind, rel?: THREE.Quaternion, hand?: HandShape): GripFit | null {
   const shape = shapeOf(prop, kind);
   if (!shape) return null;
-  if (shape.type === 'cyl') return fitGrip(sx, shape, uprightHold(shape));
+  if (shape.type === 'cyl') return fitGrip(sx, shape, uprightHold(shape), hand);
   // a flat thing held as it was taken
-  if (rel) return fitGrip(sx, shape, holdIn(new THREE.Quaternion(), rel, holdAt(prop, kind)));
+  if (rel) return fitGrip(sx, shape, holdIn(new THREE.Quaternion(), rel, holdAt(prop, kind)), hand);
   // a flat thing: as it is turned in the hand (upright, facing ahead: the hand turned as `holdingQuat`)
   const handQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(...holdAxes(sx)));
-  return fitGrip(sx, shape, holdIn(handQ, new THREE.Quaternion(), holdAt(prop, kind)));
+  return fitGrip(sx, shape, holdIn(handQ, new THREE.Quaternion(), holdAt(prop, kind)), hand);
 }
 /** The axes of `holdingQuat(sx, 'cookie')` (kept here to avoid importing the character into the grip's maths). */
 function holdAxes(sx: number): [THREE.Vector3, THREE.Vector3, THREE.Vector3] {

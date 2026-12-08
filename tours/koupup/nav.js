@@ -15,7 +15,7 @@ export const NAV = [
   [0.3, 1.15, FI], // 3
   [0.3, -0.25, FI], // 4
   [0.3, -2.4, FI], // 5
-  [-1.0, -3.2, FI], // 6 into the lounge
+  [-1.75, -3.5, FI], // 6 into the lounge, west of the Christmas tree
   [-1.0, -5.5, FI], // 7
   [-1.0, -7.3, FI], // 8
   [-1.3, 1.15, FI], // 9 by the first round table
@@ -40,9 +40,12 @@ export const NAV = [
   [3.3, 8.45, FT], // 28 between the window pair and the corner
   [4.6, 11.2, FT], // 29 the terrace's south end
   [3.3, 11.25, FT], // 30 behind the corner table
+  [-0.9, -2.62, FI], // 31 in front of the Christmas tree
+  [-1.75, -2.7, FI], // 32 past its west side, behind the long table's end chair
+  [-1.75, -4.75, FI], // 33 past the tree, into the lounge
 ];
 const LINKS = [
-  [0, 1], [0, 13], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [3, 9], [2, 10], [4, 11], [4, 12], [12, 5],
+  [0, 1], [0, 13], [1, 2], [2, 3], [3, 4], [4, 5], [5, 31], [31, 32], [32, 6], [6, 33], [33, 7], [7, 8], [3, 9], [2, 10], [4, 11], [4, 12], [12, 5],
   [1, 13], [13, 14], [14, 15], [15, 16], [16, 17], [17, 18], [18, 19], [15, 20], [20, 21], [21, 22], [1, 23], [6, 24],
   [8, 25], [7, 26], [8, 27], [21, 28], [22, 29], [29, 30],
 ];

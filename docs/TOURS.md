@@ -106,19 +106,23 @@ The staff walk at a person's pace (the waiter 1.1 m/s going round, 1.3 m/s servi
 faster they go (`ampFor` in `ik.ts`), and along a whole way at once (`walkPath`): turning as they walk and rounding the
 corners, slowing only for a sharp turn and at the end.
 
-### Hands that fit what they hold (owner, 2026-11-25: demo, `tours/koupup-v2/`)
+### Hands that fit what they hold (owner, 2026-11-25; approved for every tour 2026-12-08)
 
-Behind a switch only a demo model turns on (a node `TOUR_FEATURES` with extras `fitGrip: true`), a hand holds each thing
-by that thing's own grip shape (`src/components/tour/grip.ts`, the shapes in `shapeOf`):
+A hand holds each thing by that thing's own grip shape (`src/components/tour/grip.ts`, the shapes in `shapeOf`):
 
 - **Round things** (a cup by its size at the holding height and its taper; bottles, jars, the milk carton, the pitcher,
   the jug) sit against the palm by their size. Each finger and the thumb close until 3 mm (`GAP`) from the side; for
   wide things the thumb opens out first.
 - **Flat things** (a cookie, the notes) are pinched as they were taken, every finger 3 mm off them.
 
-It works the same for the staff and for the visitor's own hands. A held thing moves rigidly with the hand. A hand shapes
-itself for what it is about to take, and closes only once its wrist has fully turned. `?debug=1` measures each
-finger's distance to what is held, every frame, in `window.tourFingers` (by who, what and when; negative means inside).
+The fit is worked out for each person's own hand (`HandShape`): the visitor's hands and people.js's staff use the cartoon
+hand (`CARTOON_HAND`); a person from a real model carries its own measurements in the model (its root's extras `hand`:
+knuckles, the fingers' and thumb's turns at rest, lengths and thickness, the palm and the ball of the thumb, measured from
+the skin by `measureHand` in `tours/koupup/real.js`). It works the same for the staff and for the visitor's own hands. A
+held thing moves rigidly with the hand. A hand shapes itself for what it is about to take, and closes only once its wrist
+has fully turned. `?debug=1` measures each finger's distance to what is held, every frame, in `window.tourFingers` (by who,
+what and when; negative means inside). `tests/unit/tour-grip.test.ts` checks both hands (the real one from
+`tests/unit/fixtures/koupup-real-hand.json`).
 
 ### Realistic staff and recorded movement (owner, 2026-12-08)
 
@@ -165,14 +169,27 @@ measuring tape: its floor plan, wall elevations and eye-level views give every w
 furniture, and the café is rebuilt from code at those positions. Each rebuilt café lives in `tours/<café>/` (the first:
 `tours/koupup/`, see its README); `node tours/<café>/export.cjs` builds the `.glb` to upload in Admin → Tours.
 
+A scanned object the owner sends to stand in a café (owner, 2026-12-08: KOUP's Christmas tree) comes as a scan of its
+corner of a room, too messy to use as it is: model it clean in Blender after the scan (owner: "make something exactly
+like this in blender first"), from a script kept with the café so it can be made again (`blender -b --factory-startup -P
+…`; `apt-get install blender python3-numpy libegl1 libegl-mesa0 libgl1-mesa-dri` where Blender is missing), keep its
+`.blend`, export a light `.glb` (tens of thousands of triangles, small pictures), and place it as an item with its own code
+and block. Check the room's height there (beams, the ceiling's lower band) and the build's `walkway … blocked` lines: a
+new object must not close a way the waiter walks (`nav.js`); route the walkway round it. KOUP's: `tours/koupup/models/tree/`.
+
 ## Smooth walking on slow computers (owner, 2026-12-07)
 
 The engine (`src/components/tour/tour-engine.ts`) keeps walking usable on any computer:
 
 - Before the first look, every texture is sent to the graphics card and every shader is built (`warmUp`). Nothing stops
   the picture when a new part of the café comes into view.
-- Walking keeps its pace when frames come slowly. Up to a quarter of a second is walked per frame, in short steps, so
-  no wall is stepped through.
+- Walking keeps its pace when frames come slowly. Up to 0.4 s is walked per frame (2026-12-08), in short steps, so no
+  wall is stepped through. A frame's time runs from the previous frame's start, so the time spent drawing counts too
+  (before 2026-12-08 it didn't, and a laptop walked and served in slow motion).
+- The loop never falls asleep while the staff have work: the first frame after rest counts as 1/60 s (a frame of no time
+  left the staff unmoved and stopped the waiter in the middle of an order).
+- Grips worked out mid-frame stay cheap (about 10 ms for a flat thing, `grip.ts`), and a hand reaching for something
+  flat reuses its grip while the reach turns a little.
 - A slow machine is drawn less sharp, down to half sharpness (`adapt`). A very slow machine is helped within a few frames.
 - When the browser draws without the graphics card (hardware acceleration turned off, or an old driver), the picture is
   drawn without smoothing and at half sharpness from the start (`softwareDrawing`).

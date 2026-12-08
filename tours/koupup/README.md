@@ -11,7 +11,8 @@ Y up). The scan itself is the café's and is not kept in the repository.
 - `people.js`: the staff's skinned bodies on one skeleton (hands with fingers, knees, ankles; eyes, lids, brows), see
   docs/TOURS.md "People".
 - `real.js` (owner, 2026-12-08): the staff are the owner's MakeHuman model (`models/barista1.fbx`) on the tour's
-  skeleton, with recorded Mixamo movement (`models/clips/*.fbx`), see docs/TOURS.md "Realistic staff".
+  skeleton, with recorded Mixamo movement (`models/clips/*.fbx`), see docs/TOURS.md "Realistic staff". Their hands'
+  measurements ride in the model (`measureHand`) so grips fit their own fingers (docs/TOURS.md "Hands that fit").
 - `barista.js`: the barista (`realPerson('BARISTA', …)`: the model's hair, a beard, a mole, the navy KOUP T-shirt whose
   prints are the owner's photos `models/shirt_front.jpg`, `shirt_back.jpg`), his places (the machine, the cookie pile on
   the back counter). Every chair is a seat and every table a place to put a coffee down (`seat()`, `tableTop()` in
@@ -24,6 +25,16 @@ Y up). The scan itself is the café's and is not kept in the repository.
   rack along the window (labelled KOUP bottles and jars), the cold station (clear cups, garnish tray, milk, soda, water,
   ice, blender), the pitcher and cups at the espresso machine (turned to face the barista), the till, and the café's
   paper menu on every table.
+- The Christmas tree with its gifts (owner, 2026-12-08, item #156): modelled in Blender after the owner's photo scan
+  (the scan itself was too messy to use: a corner of a room with the floor, the cabinet and loose scraps in it). In
+  `models/tree/`: `make_textures.py` draws the gifts' five wrapping papers and the flocked fir sprigs, `make_tree.py`
+  (`blender -b --factory-startup -P tours/koupup/models/tree/make_tree.py`) builds the tree (sprigs on cards along about
+  a thousand drooping branches, a warm glow inside, fairy lights, red and gold baubles, the red and gold «2027» signs and
+  a bow, the red skirt with its white trim, ten gifts) and writes `christmas_tree.blend` (to open in Blender) and
+  `models/tree_gifts.glb` (55,000 triangles, 3.5 MB). The year is `YEAR` at the top of `make_tree.py`. In the café it
+  stands 2.13 m tall (under the 2.74 m beam between the rooms; `TREE` in `rooms.js`) against the walnut cabinet with the
+  gramophone, drawn a little towards the lounge; the waiter's walkway goes round its west side
+  (`NAV` 31–33 in `nav.js`).
 - `lib.js`: shapes, textures and materials. Every piece of furniture gets an invisible block (`COLLIDER_…`) so visitors
   walk round it; leaves, rugs and shadows are `NOCOLLIDE_…`; visitors start at `START` (the foot of the north stairs).
 

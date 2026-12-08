@@ -21,7 +21,7 @@
  */
 import * as THREE from 'three';
 import { advanceGait, ampFor, approach, elbowFor, gaitPose } from './ik';
-import { preShape, type GripFit } from './grip';
+import { CARTOON_HAND, preShape, type GripFit, type HandShape } from './grip';
 
 export type Side = 'L' | 'R';
 export type HandPose = 'relaxed' | 'grip' | 'pinch' | 'flat';
@@ -95,6 +95,8 @@ export class Character {
    * the hand, and how far each finger closes on it.
    */
   fit: Record<Side, GripFit | null> = { L: null, R: null };
+  /** The hands' measurements (a real model's own, `userData.hand`; else the cartoon hand's), for fitting grips. */
+  handShape: HandShape = CARTOON_HAND;
   /** Each hand's fingers now (`ts`: the thumb swung sideways, fitted grips only). */
   private handNow: Record<Side, { f: [number, number][]; t: [number, number]; ts?: number }>;
   /** A smile (0…1) and the brows lifted (0…1), eased. */
@@ -212,6 +214,8 @@ export class Character {
       this.rest.set(o, { q: o.quaternion.clone(), p: o.position.clone(), s: o.scale.clone() });
     });
     this.handNow = { L: structuredClone(POSES.relaxed), R: structuredClone(POSES.relaxed) };
+    const hand = (root.userData as { hand?: HandShape }).hand;
+    if (hand?.fingers?.length === 4) this.handShape = { ...hand, id: hand.id || P };
   }
 
   /** A joint by its name (without the person's prefix). */
@@ -275,12 +279,12 @@ export class Character {
       this.turn(b.chest, Math.sin(this.time * 1.7) * 0.008, 0, 0);
       this.turn(b.torso, this.leanNow * 0.7, 0, 0);
       this.turn(b.chest, this.leanNow * 0.3, 0, 0);
-    } else this.madeUp(dt);
+    } else this.madeUp();
     this.afterBody(dt);
   }
 
   /** The walk, bending and crouching as worked out (for models without recorded movements). */
-  private madeUp(_dt: number) {
+  private madeUp() {
     const b = this.b;
     const g = gaitPose(this.phase, this.walkW, this.amp);
     for (const s of SIDES) {

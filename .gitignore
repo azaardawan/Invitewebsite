@@ -20,3 +20,4 @@ src/theme-registry/print.generated.ts
 
 # Built tour models (uploaded in Admin, not kept here)
 tours/*/out/
+*.blend1

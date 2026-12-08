@@ -8,13 +8,14 @@ import { barista, cleaner } from './barista.js';
 import { bar } from './bar.js';
 import { walkways } from './nav.js';
 import { signs } from './build.js';
-import { terraceChairs, loungeChairs, koupCorner, mirrors } from './rooms.js';
+import { terraceChairs, loungeChairs, koupCorner, mirrors, christmasTree } from './rooms.js';
 try {
   await signs();
   await terraceChairs();
   await loungeChairs();
   await koupCorner();
   await mirrors();
+  await christmasTree();
   await barista();
   await cleaner();
   // the bar's tools, KOUP's menu (and its paper on every table)
