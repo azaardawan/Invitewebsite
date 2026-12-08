@@ -62,9 +62,13 @@ const LIMIT = { x: 1, y: 3, s: [0.2, 4], r: 180, f: [0.4, 3] } as const;
  */
 const SLOT = /^([a-z0-9:-]{1,60})(?:@(en|ckb|bdn))?(?:~(photos|phone))?$/;
 
-/** Arabic is the main arrangement: a language the owner hasn't changed follows it. */
+/**
+ * Arabic is the main arrangement: Sorani and Badini follow it until the owner changes something in them. English is
+ * separate (owner, 2026-12-08: "english is separate from the other 3 languages"): it never follows Arabic.
+ */
 export const MAIN_LANG = 'ar';
 export const ARRANGE_LANGS = ['ar', 'en', 'ckb', 'bdn'] as const;
+export const SEPARATE_LANGS: readonly string[] = ['en'];
 
 export function parseSlot(key: string): { surface: string; lang: string | null; variant: string | null } | null {
   const m = SLOT.exec(key);
@@ -79,10 +83,11 @@ export function slotKey(surface: string, lang: string | null | undefined, varian
 
 /**
  * The keys tried for a surface, in order: this language's own arrangement (its state's, then its plain one), then the
- * main (Arabic) one's. A language follows Arabic until the owner changes something in it.
+ * main (Arabic) one's. Sorani and Badini follow Arabic until the owner changes something in them; English never does.
  */
 export function slotChain(surface: string, lang: string | null | undefined, variant: string | null | undefined): string[] {
-  const keys = [slotKey(surface, lang, variant), slotKey(surface, lang, null), slotKey(surface, null, variant), slotKey(surface, null, null)];
+  const own = [slotKey(surface, lang, variant), slotKey(surface, lang, null)];
+  const keys = SEPARATE_LANGS.includes(areaLang(lang) ?? '') ? own : [...own, slotKey(surface, null, variant), slotKey(surface, null, null)];
   return keys.filter((k, i) => keys.indexOf(k) === i);
 }
 const LANG = /^[a-z]{2,3}$/;
@@ -187,11 +192,11 @@ export function layerEdits(design: AssetEdits, own: AssetEdits): AssetEdits {
     const at = parseSlot(key);
     if (!at) continue;
     over(key, editsFor(design, at.surface, at.variant, at.lang) ?? {}, pieces);
-    // Saved before arrangements had languages: they lie over the design's languages too (an invitation has one).
+    // Saved before arrangements had languages: they lie over every language's too (an invitation has one).
     if (!at.lang)
-      for (const k of Object.keys(design)) {
-        const d = parseSlot(k);
-        if (d?.lang && d.surface === at.surface && d.variant === at.variant && !own[k]) over(k, design[k]!, pieces);
+      for (const l of ARRANGE_LANGS) {
+        const k = slotKey(at.surface, l, at.variant);
+        if (l !== MAIN_LANG && !own[k]) over(k, editsFor(design, at.surface, at.variant, l) ?? {}, pieces);
       }
   }
   return out;

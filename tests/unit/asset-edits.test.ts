@@ -179,7 +179,9 @@ describe('the invitation arranged for phones (owner, 2026-12-08)', () => {
 
 describe('arrangements by language (owner, 2026-12-08)', () => {
   const m = (x: number) => ({ x, y: 0, s: 1, r: 0 });
-  it('a language follows the Arabic arrangement until it has its own', () => {
+  it('Sorani and Badini follow the Arabic arrangement until they have their own; English never does', () => {
+    expect(editsFor(parseAssetEdits({ invitation: { 'deco-a#0': m(0.1) } }), 'invitation', null, 'en')).toBeUndefined();
+    expect(editsFor(parseAssetEdits({ invitation: { 'deco-a#0': m(0.1) } }), 'invitation', 'phone', 'bdn')!['deco-a#0']!.x).toBe(0.1);
     const all = parseAssetEdits({ invitation: { 'deco-a#0': m(0.1) }, 'invitation~phone': { 'deco-a#0': m(0.2) }, 'invitation@en': { 'deco-a#0': m(0.3) }, 'card:front@ckb~photos': {} });
     expect(editsFor(all, 'invitation', null, 'ckb')!['deco-a#0']!.x).toBe(0.1);
     expect(editsFor(all, 'invitation', 'phone', 'kmr-IQ')!['deco-a#0']!.x).toBe(0.2);

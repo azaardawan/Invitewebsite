@@ -1,11 +1,11 @@
 import { getTranslations } from 'next-intl/server';
 import type { ArrangerLabels } from '@/components/admin/AssetArranger';
-import { ARRANGE_LANGS, MAIN_LANG, parseSlot, type AssetEdits } from '@/lib/asset-edits';
+import { ARRANGE_LANGS, MAIN_LANG, SEPARATE_LANGS, parseSlot, type AssetEdits } from '@/lib/asset-edits';
 
 /** The decoration editor's words (Admin language). */
 export async function arrangerLabels(): Promise<ArrangerLabels> {
   const t = await getTranslations('admin.arranger');
-  const keys = ['title', 'hint', 'none', 'selected', 'left', 'right', 'up', 'down', 'smaller', 'bigger', 'turnLeft', 'turnRight', 'reset', 'resetAll', 'save', 'saving', 'saved', 'failed', 'unsaved', 'otherSide', 'group', 'stateOne', 'stateTwo', 'legend', 'use', 'arrange', 'useHint', 'letters', 'lettersSmaller', 'lettersBigger', 'snapHint', 'textsLongest', 'textsUsual', 'areaLegend', 'areaMeasure', 'areaMissing', 'screenComputer', 'screenPhone', 'phoneFrame', 'langMain', 'langFollows', 'langOwn'] as const;
+  const keys = ['title', 'hint', 'none', 'selected', 'left', 'right', 'up', 'down', 'smaller', 'bigger', 'turnLeft', 'turnRight', 'reset', 'resetAll', 'save', 'saving', 'saved', 'failed', 'unsaved', 'otherSide', 'group', 'stateOne', 'stateTwo', 'legend', 'use', 'arrange', 'useHint', 'letters', 'lettersSmaller', 'lettersBigger', 'snapHint', 'textsLongest', 'textsUsual', 'areaLegend', 'areaMeasure', 'areaMissing', 'screenComputer', 'screenPhone', 'phoneFrame', 'langMain', 'langFollows', 'langOwn', 'langSeparate'] as const;
   return Object.fromEntries(keys.map((k) => [k, k === 'selected' ? (t.raw(k) as string) : t(k)])) as ArrangerLabels;
 }
 
@@ -40,8 +40,8 @@ export function screenStates(search: Record<string, string | string[] | undefine
 const LANG_NAMES: Record<string, string> = { ar: 'العربية', en: 'English', ckb: 'سۆرانی', bdn: 'بادینی' };
 
 /**
- * The arrangement's languages (owner, 2026-12-08): Arabic is the main one; English, Sorani and Badini follow it until the
- * owner changes something in them (then they have their own). `own`: the languages with their own arrangement here
+ * The arrangement's languages (owner, 2026-12-08): Arabic is the main one; Sorani and Badini follow it until the owner
+ * changes something in them (then they have their own); English is separate. `own`: the languages with their own arrangement here
  * (marked ✎). `path(l)`: this page in language `l`. Also the line saying which this one is.
  */
 export function langStates(
@@ -52,8 +52,9 @@ export function langStates(
   labels: ArrangerLabels,
 ) {
   const q = params(search).toString();
-  const states = ARRANGE_LANGS.map((l) => ({ label: `${LANG_NAMES[l]}${l !== MAIN_LANG && own.includes(l) ? ' ✎' : ''}`, href: `${path(l)}${q ? `?${q}` : ''}`, active: l === current }));
-  const note = current === MAIN_LANG ? labels.langMain : own.includes(current) ? labels.langOwn : labels.langFollows;
+  const follows = (l: string) => l !== MAIN_LANG && !SEPARATE_LANGS.includes(l);
+  const states = ARRANGE_LANGS.map((l) => ({ label: `${LANG_NAMES[l]}${follows(l) && own.includes(l) ? ' ✎' : ''}`, href: `${path(l)}${q ? `?${q}` : ''}`, active: l === current }));
+  const note = current === MAIN_LANG ? labels.langMain : SEPARATE_LANGS.includes(current) ? labels.langSeparate : own.includes(current) ? labels.langOwn : labels.langFollows;
   return { states, note };
 }
 

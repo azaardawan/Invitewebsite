@@ -1446,9 +1446,10 @@
       "screenComputer": "Computer",
       "screenPhone": "Phone",
       "phoneFrame": "How guests see it on a phone",
-      "langMain": "Arabic is the main arrangement: every language you haven't changed (✎) follows it.",
+      "langMain": "Arabic is the main arrangement: Sorani and Badini follow it until you change something in them (✎). English is separate.",
       "langFollows": "This language follows the Arabic arrangement until you change something here; then it has its own.",
-      "langOwn": "This language has its own arrangement (changes in Arabic no longer reach it)."
+      "langOwn": "This language has its own arrangement (changes in Arabic no longer reach it).",
+      "langSeparate": "English has its own arrangement, separate from Arabic, Sorani and Badini."
     },
     "cards": {
       "heading": "Cards",

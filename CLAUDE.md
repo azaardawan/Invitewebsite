@@ -161,9 +161,10 @@ product spec's §74 business rules override assumptions.
   Computer / Phone switch (`?screen=phone`) shows the invitation in a 390px phone frame (`PhoneStage`, the editor runs in
   it with `framed=1` and draws its toolbar on the page around it). Kept as `invitation~phone` (design and one invitation),
   starting as a copy of the computer one; `applyAll` uses it on windows narrower than `PHONE_MAX` (768px).
-- Arrangements by language (owner, 2026-12-08): Arabic is the main one (plain keys); English, Sorani and Badini follow it
-  until the owner changes something in them, then they have their own (`invitation@en`, `card:front@ckb~photos`, …;
-  `slotKey`, `slotChain`: language's state → language → Arabic's state → Arabic). The editor's language switch
+- Arrangements by language (owner, 2026-12-08): Arabic is the main one (plain keys); Sorani and Badini follow it until the
+  owner changes something in them, then they have their own (`card:front@ckb~photos`, …; `slotKey`, `slotChain`:
+  language's state → language → Arabic's state → Arabic). English is separate (`SEPARATE_LANGS`: never follows Arabic;
+  migration 0077 gave it a copy of the arrangements made before). The editor's language switch
   (`langStates`, ✎ = own) links the same page in each language; measuring areas alone never makes a language its own.
   One invitation's changes are kept under its own language (legacy plain keys still lie over every language, `layerEdits`).
 - A card's QR codes are held where the owner placed them (owner, 2026-12-07): «Longest texts» records each QR's place once

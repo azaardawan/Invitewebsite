@@ -47,6 +47,7 @@ export type ArrangerLabels = {
   langMain: string;
   langFollows: string;
   langOwn: string;
+  langSeparate: string;
 };
 
 /** A text's area drawn over the page (screen px, its centre, size and turn). */
@@ -121,7 +122,11 @@ export function AssetArranger({
   const view = useCallback((all: AssetEdits, surface: string) => editsFor(all, surface, stateOf(surface), areaKey) ?? {}, [areaKey, stateOf]);
   // Where a text's measured area is kept: the arrangement shown (so measuring alone makes no language its own).
   const source = useCallback(
-    (all: AssetEdits, surface: string) => slotChain(surface, areaKey, stateOf(surface)).find((k) => all[k]) ?? slotKey(surface, null, null),
+    (all: AssetEdits, surface: string) => {
+      const chain = slotChain(surface, areaKey, stateOf(surface));
+      // Nothing yet: the plainest key this language reads (Arabic's for Sorani and Badini, English's own for English).
+      return chain.find((k) => all[k]) ?? chain[chain.length - 1]!;
+    },
     [areaKey, stateOf],
   );
   // In the phone view the toolbar is drawn on the page around the phone frame (same site, so it can).
