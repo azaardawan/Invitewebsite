@@ -379,6 +379,7 @@ for i in range(len(foot)):
             print(f'gifts overlap: {GIFTS[i][0]} and {GIFTS[j][0]} ({(p - q).length:.3f} < {r1 + r2:.3f})')
 
 # ---- save the Blender file and the model for the café ----
+bpy.context.preferences.filepaths.save_version = 0  # no .blend1 backup next to it
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, 'christmas_tree.blend'), compress=True)
 for o in coll.objects:
     o.select_set(True)
