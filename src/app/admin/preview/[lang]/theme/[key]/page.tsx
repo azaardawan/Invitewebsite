@@ -1,7 +1,7 @@
 import { assetEditsFor } from '@/server/catalog/asset-edits';
 import { AssetArranger } from '@/components/admin/AssetArranger';
 import { saveAssetEditsAction } from '@/app/admin/_actions/asset-edits';
-import { arrangerLabels, screenStates, textsStates } from '@/app/admin/preview/arranger-labels';
+import { arrangerLabels, langStates, ownLangs, screenStates, textsStates } from '@/app/admin/preview/arranger-labels';
 import { PhoneStage, framedSrc } from '@/components/admin/PhoneStage';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
@@ -79,6 +79,8 @@ export default async function ThemeSamplePreview({ params, searchParams }: PageP
 
   const edits = await assetEditsFor(sample.version.codeRef);
   const labels = arrange ? await arrangerLabels() : null;
+  // The arrangement's languages (owner, 2026-12-08): this page in each language.
+  const langs = labels ? langStates((l) => `/admin/preview/${l}/theme/${key}`, await searchParams, lang, ownLangs(edits, (s) => s === 'invitation'), labels) : null;
   return (
     <>
       <InvitationView
@@ -97,7 +99,8 @@ export default async function ThemeSamplePreview({ params, searchParams }: PageP
           lang={lang}
           texts={longest ? 'longest' : 'usual'}
           screen={phone ? 'phone' : 'computer'}
-          states={[screenStates(await searchParams, phone, labels), textsStates(await searchParams, longest, labels)]}
+          states={[langs!.states, screenStates(await searchParams, phone, labels), textsStates(await searchParams, longest, labels)]}
+          note={langs!.note}
         />
       ) : null}
     </>

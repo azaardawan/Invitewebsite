@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { PHONE_VARIANT, applyAll, areaFor, areaLang, areaLimit, blockAround, findPieces, isNeutral, measureArea, otherSide, pinned, resolvePiece, upgradeNames, type Area, type AssetEdit, type AssetEdits, type Piece, type Screen } from '@/lib/asset-edits';
+import { PHONE_VARIANT, applyAll, editsFor, slotChain, slotKey, areaFor, areaLang, areaLimit, blockAround, findPieces, isNeutral, measureArea, otherSide, pinned, resolvePiece, upgradeNames, type Area, type AssetEdit, type AssetEdits, type Piece, type Screen } from '@/lib/asset-edits';
 
 export type ArrangerLabels = {
   title: string;
@@ -44,6 +44,9 @@ export type ArrangerLabels = {
   screenComputer: string;
   screenPhone: string;
   phoneFrame: string;
+  langMain: string;
+  langFollows: string;
+  langOwn: string;
 };
 
 /** A text's area drawn over the page (screen px, its centre, size and turn). */
@@ -81,6 +84,7 @@ export function AssetArranger({
   lang = null,
   texts = null,
   screen = null,
+  note = null,
 }: {
   initial: AssetEdits;
   save: (surface: string, edits: Record<string, AssetEdit>) => Promise<boolean>;
@@ -104,11 +108,21 @@ export function AssetArranger({
    * toolbar on the page around it.
    */
   screen?: Screen | null;
+  /** A line about this view (which language's arrangement this is). */
+  note?: string | null;
 }) {
-  // Where a surface's edits are kept in this state: the two-QR card starts as a copy of the one-QR arrangement.
-  const slot = useCallback(
-    (surface: string) => (surface === 'invitation' ? (screen === 'phone' ? `invitation~${PHONE_VARIANT}` : surface) : variant ? `${surface}~${variant}` : surface),
-    [variant, screen],
+  const areaKey = areaLang(lang);
+  // A surface's state here: the invitation on a phone, or the card with two QR codes.
+  const stateOf = useCallback((surface: string) => (surface === 'invitation' ? (screen === 'phone' ? PHONE_VARIANT : null) : variant), [variant, screen]);
+  // Where a surface's changes are kept: its own arrangement for this language and state (owner, 2026-12-08).
+  const slot = useCallback((surface: string) => slotKey(surface, areaKey, stateOf(surface)), [areaKey, stateOf]);
+  // What a surface shows until it is changed here: its own arrangement, else the one it follows (the one-QR card, the
+  // computer's, the Arabic one: `slotChain`). The first change makes this language's (and state's) own, from it.
+  const view = useCallback((all: AssetEdits, surface: string) => editsFor(all, surface, stateOf(surface), areaKey) ?? {}, [areaKey, stateOf]);
+  // Where a text's measured area is kept: the arrangement shown (so measuring alone makes no language its own).
+  const source = useCallback(
+    (all: AssetEdits, surface: string) => slotChain(surface, areaKey, stateOf(surface)).find((k) => all[k]) ?? slotKey(surface, null, null),
+    [areaKey, stateOf],
   );
   // In the phone view the toolbar is drawn on the page around the phone frame (same site, so it can).
   const host = useSyncExternalStore(
@@ -116,15 +130,7 @@ export function AssetArranger({
     () => (screen === 'phone' && window.parent !== window ? window.parent : window),
     () => null,
   );
-  const areaKey = areaLang(lang);
-  const [edits, setEdits] = useState<AssetEdits>(() => {
-    const phone = `invitation~${PHONE_VARIANT}`;
-    if (screen === 'phone' && !initial[phone] && initial.invitation) return { ...initial, [phone]: { ...initial.invitation } };
-    if (!variant) return initial;
-    const out: AssetEdits = { ...initial };
-    for (const s of Object.keys(initial)) if (!s.includes('~') && s !== 'invitation' && !out[`${s}~${variant}`]) out[`${s}~${variant}`] = { ...initial[s] };
-    return out;
-  });
+  const [edits, setEdits] = useState<AssetEdits>(initial);
   const [frames, setFrames] = useState<Frame[]>([]);
   const [guide, setGuide] = useState<Guide | null>(null);
   const [dirty, setDirty] = useState<Set<string>>(new Set());
@@ -153,7 +159,7 @@ export function AssetArranger({
     let all = editsRef.current;
     // Invitation pieces saved under their older names (before names carried their place) take today's names, once,
     // as the page first shows (the cover, as when they were saved); saving keeps them.
-    const inv = !upgraded.current && !variant && screen !== 'phone' ? document.querySelector('[data-asset-surface="invitation"]') : null;
+    const inv = !upgraded.current && slot('invitation') === 'invitation' ? document.querySelector('[data-asset-surface="invitation"]') : null;
     if (inv && all.invitation) {
       upgraded.current = true;
       const { edits: now, changed } = upgradeNames(inv, all.invitation, qrKey.split('|').map((x) => x || null));
@@ -174,7 +180,7 @@ export function AssetArranger({
     for (const surface of Array.from(document.querySelectorAll<HTMLElement>('[data-asset-surface]'))) {
       if (surface.closest('[data-asset-offpage]')) continue;
       const name = surface.dataset.assetSurface!;
-      const mine = all[slot(name)] ?? {};
+      const mine = view(all, name);
       const pieces = findPieces(surface, qrKey.split('|').map((x) => x || null));
       const add = (key: string, kind: Kind, el: Element | null) => {
         if (!el) return;
@@ -192,7 +198,7 @@ export function AssetArranger({
           if (texts === 'longest' && areaKey && (p.kind === 'text' || !e?.a)) {
             const now = measureArea(p.el, surface, e);
             const kept = e?.a?.[areaKey];
-            if (now && (!kept || now.some((n, i) => Math.abs(n - kept[i]!) > (i === 4 ? 1e-3 : 0.002)))) (measured[slot(name)] ??= {})[p.key] = now;
+            if (now && (!kept || now.some((n, i) => Math.abs(n - kept[i]!) > (i === 4 ? 1e-3 : 0.002)))) (measured[source(all, name)] ??= {})[p.key] = now;
             area = now ?? area;
           }
           if (area && p.kind === 'text') {
@@ -239,7 +245,7 @@ export function AssetArranger({
       setEdits(merged);
       setDirty((d) => new Set([...d, ...at]));
     }
-  }, [qrKey, slot, variant, areaKey, texts, screen]);
+  }, [qrKey, slot, view, source, variant, areaKey, texts, screen]);
 
   useEffect(() => {
     editsRef.current = edits;
@@ -278,15 +284,17 @@ export function AssetArranger({
     };
   }, [measure]);
 
-  const current = selected ? (edits[slot(selected.surface)]?.[selected.key] ?? NEUTRAL) : null;
+  const current = selected ? (view(edits, selected.surface)[selected.key] ?? NEUTRAL) : null;
 
   const change = useCallback(
     (surface: string, key: string, f: (e: AssetEdit) => AssetEdit) => {
       const at = slot(surface);
       setEdits((all) => {
-        const was = all[at]?.[key] ?? NEUTRAL;
+        // The first change here starts this language's (and state's) own arrangement from what is showing.
+        const shown = all[at] ?? view(all, surface);
+        const was = shown[key] ?? NEUTRAL;
         const now = f(was);
-        const pieces = { ...(all[at] ?? {}) };
+        const pieces = { ...shown };
         const size = Math.round((now.f ?? 1) * 1000) / 1000;
         // A text's area stays with it (placement changes don't measure it again; «Longest texts» does).
         const a = now.a ?? was.a;
@@ -297,7 +305,7 @@ export function AssetArranger({
       setDirty((d) => new Set(d).add(at));
       setStatus('idle');
     },
-    [slot],
+    [slot, view],
   );
 
   /** Sends a piece to the card's other side (at the same spot there), or brings it back where the design put it. */
@@ -306,7 +314,7 @@ export function AssetArranger({
     const home = surfaceEl(surface);
     if (!other || !home) return;
     const target = surfaceEl(other);
-    const e = editsRef.current[slot(surface)]?.[key] ?? NEUTRAL;
+    const e = view(editsRef.current, surface)[key] ?? NEUTRAL;
     const pieces = findPieces(home, qr);
     const el = resolvePiece(home, key, pieces);
     if (!target || !el) return;
@@ -365,7 +373,7 @@ export function AssetArranger({
     measure();
     const box = boxesRef.current.find((b) => b.surface === picked.surface && b.key === picked.key) ?? picked;
     setSelected({ surface: box.surface, key: box.key });
-    const start = { x: e.clientX, y: e.clientY, edit: editsRef.current[slot(box.surface)]?.[box.key] ?? NEUTRAL };
+    const start = { x: e.clientX, y: e.clientY, edit: view(editsRef.current, box.surface)[box.key] ?? NEUTRAL };
     // Shifts are shares of the width of the side the piece is on now.
     const on = start.edit.to ?? box.surface;
     const w = surfaceEl(on)?.getBoundingClientRect().width || 1;
@@ -449,7 +457,7 @@ export function AssetArranger({
   const wordy = Boolean(current) && (selKind === 'text' || selKind === 'block' || selKind === 'qr' || Boolean(selected?.key.match(/^([tb]:|qr:)/)));
   const letters = (to: number) => nudge((x) => ({ ...x, f: Math.min(3, Math.max(0.4, Math.round(to * 100) / 100)) }));
   const btn = 'h-9 min-w-9 rounded-md border border-[#d9cfc6] bg-white px-2 text-sm text-[#3b2a22] disabled:opacity-40';
-  const mineHere = (s: string) => Object.keys(edits[slot(s)] ?? {}).filter((k) => !isNeutral(edits[slot(s)]![k]!));
+  const mineHere = (s: string) => Object.entries(view(edits, s)).filter(([, e]) => !isNeutral(e));
 
   if (!hydrated || !host) return null;
   const framed = host !== window;
@@ -528,10 +536,11 @@ export function AssetArranger({
         className={btn}
         disabled={!Array.from(document.querySelectorAll<HTMLElement>('[data-asset-surface]')).some((s) => mineHere(s.dataset.assetSurface!).length)}
         onClick={() => {
-          const names = new Set(Array.from(document.querySelectorAll<HTMLElement>('[data-asset-surface]')).map((s) => slot(s.dataset.assetSurface!)));
+          const surfaces = new Set(Array.from(document.querySelectorAll<HTMLElement>('[data-asset-surface]')).map((s) => s.dataset.assetSurface!));
+          const names = new Set([...surfaces].map(slot));
           // Every piece back where the design draws it; the texts keep their areas.
           const keep = (pieces: Record<string, AssetEdit> = {}) => Object.fromEntries(Object.entries(pieces).flatMap(([k, e]) => (e.a ? [[k, { ...NEUTRAL, a: e.a }]] : [])));
-          setEdits((all) => ({ ...all, ...Object.fromEntries([...names].map((s) => [s, keep(all[s])])) }));
+          setEdits((all) => ({ ...all, ...Object.fromEntries([...surfaces].map((s) => [slot(s), keep(view(all, s))])) }));
           setDirty((d) => new Set([...d, ...names]));
           setStatus('idle');
         }}
@@ -545,6 +554,11 @@ export function AssetArranger({
         {status === 'saved' ? labels.saved : status === 'failed' ? labels.failed : dirty.size ? labels.unsaved : ''}
       </span>
       <span style={{ flexBasis: '100%', color: '#8a7a70', fontSize: 12 }}>
+        {note ? (
+          <span data-arranger-note="" style={{ display: 'block', color: '#6e1f33', fontWeight: 600 }}>
+            {note}
+          </span>
+        ) : null}
         {labels.legend} {labels.snapHint}
         {texts ? (
           <span data-arranger-area-note="" style={{ display: 'block', color: '#9a6400' }}>
