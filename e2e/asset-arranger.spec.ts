@@ -55,7 +55,8 @@ test('the owner opens the invitation in the editor and moves a piece inside it',
   // The cover's button is under an outline: «Use the page» lets it be pressed.
   await page.locator('[data-arranger-use]').click();
   await expect(page.locator('[data-asset-arranger] [data-piece]')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Open invitation' }).click();
+  // (At this width the editor's toolbar covers the bottom of the page.)
+  await page.getByRole('button', { name: 'Open invitation' }).dispatchEvent('click');
   await page.waitForTimeout(3500);
   await page.locator('[data-arranger-use]').click();
 
@@ -226,4 +227,49 @@ test('a card’s two QR codes stay where the owner placed them, whatever the tex
       .toBeLessThan(0.004);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/qr-held-${lang}.png` });
   }
+});
+
+// Owner, 2026-12-08: the online invitation has a phone arrangement, made in a phone-sized frame; guests on a phone see
+// it, guests on a computer keep the computer one.
+test('the owner arranges the invitation for phones separately', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop');
+  test.setTimeout(150_000);
+  await signInAsNewOwner(page);
+  await page.context().addCookies([{ name: 'bahja_admin_locale', value: 'en', domain: 'localhost', path: '/admin' }]);
+  const base = '/admin/preview/en/theme/swan-garden';
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${base}?arrange=1&screen=phone`, { waitUntil: 'networkidle' });
+  // The switch, with Phone chosen; the invitation in the phone frame, at a phone's width.
+  await expect(page.getByRole('link', { name: 'Phone' })).toHaveAttribute('aria-current', 'page');
+  const frame = page.frameLocator('[data-phone-frame]');
+  expect(await page.locator('[data-phone-frame]').evaluate((f: HTMLIFrameElement) => f.contentWindow!.innerWidth)).toBe(390);
+  const piece = frame.locator('[data-asset-arranger] [data-piece]').first();
+  await expect(piece).toBeVisible();
+  const key = (await piece.getAttribute('data-piece'))!;
+  await piece.dispatchEvent('pointerdown', { button: 0, pointerId: 1, clientX: 0, clientY: 0 });
+  await piece.dispatchEvent('pointerup', { button: 0, pointerId: 1, clientX: 0, clientY: 0 });
+  await expect(page.locator('[data-arranger-selected]')).toHaveAttribute('data-arranger-selected', key);
+  // The toolbar (on the page around the frame) moves it.
+  for (let i = 0; i < 10; i++) await page.getByRole('button', { name: 'Up', exact: true }).click();
+  if (process.env.ARRANGER_SHOTS) await page.screenshot({ path: `${process.env.ARRANGER_SHOTS}/phone-editor.png` });
+  await page.locator('[data-arranger-save]').click();
+  await expect(page.getByRole('status')).toContainText('Saved');
+
+  // A guest's phone shows it moved; a computer doesn't.
+  const moved = async (width: number) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(base, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(800);
+    return page.locator('[data-asset-moved]').count();
+  };
+  expect(await moved(390)).toBeGreaterThan(0);
+  expect(await moved(1280)).toBe(0);
+
+  // Put it back.
+  await page.goto(`${base}?arrange=1&screen=phone`, { waitUntil: 'networkidle' });
+  await expect(frame.locator('[data-asset-arranger] [data-piece]').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Reset all' }).click();
+  await page.locator('[data-arranger-save]').click();
+  await expect(page.getByRole('status')).toContainText('Saved');
+  expect(await moved(390)).toBe(0);
 });

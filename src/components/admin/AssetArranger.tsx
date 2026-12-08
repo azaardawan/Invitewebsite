@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { applyAll, areaFor, areaLang, areaLimit, blockAround, findPieces, isNeutral, measureArea, otherSide, pinned, resolvePiece, upgradeNames, type Area, type AssetEdit, type AssetEdits, type Piece } from '@/lib/asset-edits';
+import { PHONE_VARIANT, applyAll, areaFor, areaLang, areaLimit, blockAround, findPieces, isNeutral, measureArea, otherSide, pinned, resolvePiece, upgradeNames, type Area, type AssetEdit, type AssetEdits, type Piece, type Screen } from '@/lib/asset-edits';
 
 export type ArrangerLabels = {
   title: string;
@@ -41,6 +41,9 @@ export type ArrangerLabels = {
   areaLegend: string;
   areaMeasure: string;
   areaMissing: string;
+  screenComputer: string;
+  screenPhone: string;
+  phoneFrame: string;
 };
 
 /** A text's area drawn over the page (screen px, its centre, size and turn). */
@@ -77,6 +80,7 @@ export function AssetArranger({
   states = [],
   lang = null,
   texts = null,
+  screen = null,
 }: {
   initial: AssetEdits;
   save: (surface: string, edits: Record<string, AssetEdit>) => Promise<boolean>;
@@ -94,11 +98,28 @@ export function AssetArranger({
    * placement; `usual` shows the areas measured and keeps each text inside its own, as customers' pages do.
    */
   texts?: 'longest' | 'usual' | null;
+  /**
+   * The invitation's arrangement being edited (owner, 2026-12-08): `phone` is kept as `invitation~phone` and starts as a
+   * copy of the computer one. In the phone view this editor runs inside a phone-sized frame (`PhoneStage`) and draws its
+   * toolbar on the page around it.
+   */
+  screen?: Screen | null;
 }) {
   // Where a surface's edits are kept in this state: the two-QR card starts as a copy of the one-QR arrangement.
-  const slot = useCallback((surface: string) => (variant && surface !== 'invitation' ? `${surface}~${variant}` : surface), [variant]);
+  const slot = useCallback(
+    (surface: string) => (surface === 'invitation' ? (screen === 'phone' ? `invitation~${PHONE_VARIANT}` : surface) : variant ? `${surface}~${variant}` : surface),
+    [variant, screen],
+  );
+  // In the phone view the toolbar is drawn on the page around the phone frame (same site, so it can).
+  const host = useSyncExternalStore(
+    noop,
+    () => (screen === 'phone' && window.parent !== window ? window.parent : window),
+    () => null,
+  );
   const areaKey = areaLang(lang);
   const [edits, setEdits] = useState<AssetEdits>(() => {
+    const phone = `invitation~${PHONE_VARIANT}`;
+    if (screen === 'phone' && !initial[phone] && initial.invitation) return { ...initial, [phone]: { ...initial.invitation } };
     if (!variant) return initial;
     const out: AssetEdits = { ...initial };
     for (const s of Object.keys(initial)) if (!s.includes('~') && s !== 'invitation' && !out[`${s}~${variant}`]) out[`${s}~${variant}`] = { ...initial[s] };
@@ -132,7 +153,7 @@ export function AssetArranger({
     let all = editsRef.current;
     // Invitation pieces saved under their older names (before names carried their place) take today's names, once,
     // as the page first shows (the cover, as when they were saved); saving keeps them.
-    const inv = !upgraded.current && !variant ? document.querySelector('[data-asset-surface="invitation"]') : null;
+    const inv = !upgraded.current && !variant && screen !== 'phone' ? document.querySelector('[data-asset-surface="invitation"]') : null;
     if (inv && all.invitation) {
       upgraded.current = true;
       const { edits: now, changed } = upgradeNames(inv, all.invitation, qrKey.split('|').map((x) => x || null));
@@ -144,7 +165,7 @@ export function AssetArranger({
       }
     }
     // The applier reads `surface~variant` itself. In «Longest texts» the texts take the room they need (measured here).
-    applyAll(all, { qr: qrKey.split('|').map((x) => x || null), variant, lang: areaKey, fit: texts !== 'longest' });
+    applyAll(all, { qr: qrKey.split('|').map((x) => x || null), variant, lang: areaKey, fit: texts !== 'longest', screen: screen === 'phone' ? 'phone' : 'computer' });
     const next: Box[] = [];
     const nextFrames: Frame[] = [];
     // Areas measured now that differ from those kept (`longest` only), by slot.
@@ -218,7 +239,7 @@ export function AssetArranger({
       setEdits(merged);
       setDirty((d) => new Set([...d, ...at]));
     }
-  }, [qrKey, slot, variant, areaKey, texts]);
+  }, [qrKey, slot, variant, areaKey, texts, screen]);
 
   useEffect(() => {
     editsRef.current = edits;
@@ -329,9 +350,13 @@ export function AssetArranger({
       e.preventDefault();
       change(selected.surface, selected.key, f);
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [selected, change, using]);
+    // The keys work wherever the owner last clicked: the phone frame or the toolbar around it.
+    const wins = host && host !== window ? [window, host] : [window];
+    for (const w of wins) w.addEventListener('keydown', onKey);
+    return () => {
+      for (const w of wins) w.removeEventListener('keydown', onKey);
+    };
+  }, [selected, change, using, host]);
 
   const startDrag = (e: React.PointerEvent<HTMLButtonElement>, picked: Box) => {
     e.preventDefault();
@@ -426,165 +451,181 @@ export function AssetArranger({
   const btn = 'h-9 min-w-9 rounded-md border border-[#d9cfc6] bg-white px-2 text-sm text-[#3b2a22] disabled:opacity-40';
   const mineHere = (s: string) => Object.keys(edits[slot(s)] ?? {}).filter((k) => !isNeutral(edits[slot(s)]![k]!));
 
-  if (!hydrated) return null;
-  return createPortal(
-    <div ref={overlay} dir="ltr" data-asset-arranger="" style={{ fontFamily: 'system-ui, sans-serif' }}>
-      {(using ? [] : frames).map((f) => (
-        <div
-          key={f.id}
-          data-text-area={f.id}
-          aria-hidden
-          style={{
-            position: 'fixed',
-            left: f.cx - f.width / 2,
-            top: f.cy - f.height / 2,
-            width: f.width,
-            height: f.height,
-            rotate: `${f.r}deg`,
-            zIndex: 2147482900,
-            border: '1.5px dashed #d08a00',
-            background: 'rgba(240,170,20,0.08)',
-            borderRadius: 3,
-            pointerEvents: 'none',
-          }}
-        />
-      ))}
-      {(using ? [] : boxes).map((b) => {
-        const on = selected?.surface === b.surface && selected.key === b.key;
-        const c = COLORS[b.kind];
-        return (
-          <button
-            key={`${b.surface}|${b.key}`}
-            type="button"
-            title={b.key}
-            aria-label={b.key}
-            aria-pressed={on}
-            data-piece={b.key}
-            data-piece-kind={b.kind}
-            onPointerDown={(e) => startDrag(e, b)}
-            style={{
-              position: 'fixed',
-              left: b.left,
-              top: b.top,
-              width: b.width,
-              height: b.height,
-              zIndex: 2147483000,
-              background: on ? `rgba(${c},0.12)` : 'transparent',
-              border: on ? `2px solid rgb(${c})` : `1px dashed rgba(${c},0.6)`,
-              borderRadius: 4,
-              cursor: 'move',
-              touchAction: 'none',
-            }}
-          />
-        );
-      })}
-      {guide ? (
-        <>
-          {guide.x !== null ? <div data-arranger-guide="x" style={{ position: 'fixed', left: guide.x - 0.5, top: guide.area.top, width: 1, height: guide.area.height, background: '#e0287a', zIndex: 2147483100, pointerEvents: 'none' }} /> : null}
-          {guide.y !== null ? <div data-arranger-guide="y" style={{ position: 'fixed', top: guide.y - 0.5, left: guide.area.left, height: 1, width: guide.area.width, background: '#e0287a', zIndex: 2147483100, pointerEvents: 'none' }} /> : null}
-        </>
-      ) : null}
-      <div
-        role="toolbar"
-        aria-label={labels.title}
-        style={{ position: 'fixed', insetInline: 12, bottom: 12, zIndex: 2147483600, background: '#fffdf9', border: '1px solid #d9cfc6', borderRadius: 14, boxShadow: '0 10px 30px rgba(0,0,0,.18)', padding: 10, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', color: '#3b2a22', fontSize: 13 }}
+  if (!hydrated || !host) return null;
+  const framed = host !== window;
+  const toolbar = (
+    <div
+      role="toolbar"
+      aria-label={labels.title}
+      style={{ position: 'fixed', insetInline: 12, bottom: 12, zIndex: 2147483600, background: '#fffdf9', border: '1px solid #d9cfc6', borderRadius: 14, boxShadow: '0 10px 30px rgba(0,0,0,.18)', padding: 10, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', color: '#3b2a22', fontSize: 13 }}
+    >
+      <strong style={{ marginInlineEnd: 6 }}>{labels.title}</strong>
+      <button
+        type="button"
+        onClick={() => setUsing((u) => !u)}
+        aria-pressed={using}
+        data-arranger-use=""
+        style={{ height: 36, padding: '0 12px', borderRadius: 8, border: '1.5px solid #6e1f33', fontSize: 14, fontWeight: 600, background: using ? '#6e1f33' : '#fff', color: using ? '#fff' : '#6e1f33', cursor: 'pointer' }}
       >
-        <strong style={{ marginInlineEnd: 6 }}>{labels.title}</strong>
-        <button
-          type="button"
-          onClick={() => setUsing((u) => !u)}
-          aria-pressed={using}
-          data-arranger-use=""
-          style={{ height: 36, padding: '0 12px', borderRadius: 8, border: '1.5px solid #6e1f33', fontSize: 14, fontWeight: 600, background: using ? '#6e1f33' : '#fff', color: using ? '#fff' : '#6e1f33', cursor: 'pointer' }}
-        >
-          {using ? labels.arrange : labels.use}
+        {using ? labels.arrange : labels.use}
+      </button>
+      {states.map((group, i) => (
+        <span key={i} style={{ display: 'inline-flex', border: '1px solid #d9cfc6', borderRadius: 999, overflow: 'hidden' }} data-arranger-states="">
+          {group.map((s) => (
+            <a
+              key={s.href}
+              href={s.href}
+              aria-current={s.active ? 'page' : undefined}
+              style={{ padding: '6px 12px', background: s.active ? '#6e1f33' : '#fff', color: s.active ? '#fff' : '#3b2a22', textDecoration: 'none' }}
+            >
+              {s.label}
+            </a>
+          ))}
+        </span>
+      ))}
+      <span style={{ flex: '1 1 160px', color: '#6b5a4f' }} data-arranger-selected={selected?.key ?? ''}>
+        {using ? labels.useHint : selected ? labels.selected.replace('{name}', `${selected.key} (${selected.surface})`) : boxes.length ? labels.hint : labels.none}
+      </span>
+      <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, x: x.x - 0.002 }))} aria-label={labels.left}>←</button>
+      <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, y: x.y - 0.002 }))} aria-label={labels.up}>↑</button>
+      <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, y: x.y + 0.002 }))} aria-label={labels.down}>↓</button>
+      <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, x: x.x + 0.002 }))} aria-label={labels.right}>→</button>
+      <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, s: Math.max(0.2, x.s - 0.02) }))} aria-label={labels.smaller}>−</button>
+      <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, s: Math.min(4, x.s + 0.02) }))} aria-label={labels.bigger}>+</button>
+      <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, r: x.r - 1 }))} aria-label={labels.turnLeft}>⟲</button>
+      <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, r: x.r + 1 }))} aria-label={labels.turnRight}>⟳</button>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }} data-arranger-letters="">
+        <span style={{ color: '#6b5a4f' }}>{labels.letters}</span>
+        <button type="button" className={btn} disabled={!wordy} onClick={() => letters((current?.f ?? 1) - 0.05)} aria-label={labels.lettersSmaller} data-arranger-letters-down="">
+          A−
         </button>
-        {states.map((group, i) => (
-          <span key={i} style={{ display: 'inline-flex', border: '1px solid #d9cfc6', borderRadius: 999, overflow: 'hidden' }} data-arranger-states="">
-            {group.map((s) => (
-              <a
-                key={s.href}
-                href={s.href}
-                aria-current={s.active ? 'page' : undefined}
-                style={{ padding: '6px 12px', background: s.active ? '#6e1f33' : '#fff', color: s.active ? '#fff' : '#3b2a22', textDecoration: 'none' }}
-              >
-                {s.label}
-              </a>
-            ))}
+        <input
+          type="number"
+          min={40}
+          max={300}
+          step={5}
+          disabled={!wordy}
+          value={Math.round((current?.f ?? 1) * 100)}
+          onChange={(e) => Number.isFinite(e.target.valueAsNumber) && letters(e.target.valueAsNumber / 100)}
+          aria-label={labels.letters}
+          data-arranger-letters-value=""
+          style={{ width: 58, height: 36, border: '1px solid #d9cfc6', borderRadius: 6, padding: '0 4px', textAlign: 'center' }}
+        />
+        <span style={{ color: '#6b5a4f' }}>%</span>
+        <button type="button" className={btn} disabled={!wordy} onClick={() => letters((current?.f ?? 1) + 0.05)} aria-label={labels.lettersBigger} data-arranger-letters-up="">
+          A+
+        </button>
+      </span>
+      <button type="button" className={btn} disabled={!selected} onClick={pickGroup} data-arranger-group="">
+        {labels.group}
+      </button>
+      <button type="button" className={btn} disabled={!selected || !otherSide(selected.surface)} onClick={() => selected && flip(selected.surface, selected.key)} data-arranger-flip="">
+        {labels.otherSide}
+      </button>
+      <button type="button" className={btn} disabled={!current} onClick={() => nudge(() => NEUTRAL)}>{labels.reset}</button>
+      <button
+        type="button"
+        className={btn}
+        disabled={!Array.from(document.querySelectorAll<HTMLElement>('[data-asset-surface]')).some((s) => mineHere(s.dataset.assetSurface!).length)}
+        onClick={() => {
+          const names = new Set(Array.from(document.querySelectorAll<HTMLElement>('[data-asset-surface]')).map((s) => slot(s.dataset.assetSurface!)));
+          // Every piece back where the design draws it; the texts keep their areas.
+          const keep = (pieces: Record<string, AssetEdit> = {}) => Object.fromEntries(Object.entries(pieces).flatMap(([k, e]) => (e.a ? [[k, { ...NEUTRAL, a: e.a }]] : [])));
+          setEdits((all) => ({ ...all, ...Object.fromEntries([...names].map((s) => [s, keep(all[s])])) }));
+          setDirty((d) => new Set([...d, ...names]));
+          setStatus('idle');
+        }}
+      >
+        {labels.resetAll}
+      </button>
+      <button type="button" onClick={saveAll} disabled={!dirty.size || status === 'saving'} className="h-9 rounded-md bg-[#6e1f33] px-4 text-sm font-semibold text-white disabled:opacity-50" data-arranger-save="">
+        {status === 'saving' ? labels.saving : labels.save}
+      </button>
+      <span role="status" style={{ minWidth: 70, color: status === 'failed' ? '#a3242a' : '#2f7a55' }}>
+        {status === 'saved' ? labels.saved : status === 'failed' ? labels.failed : dirty.size ? labels.unsaved : ''}
+      </span>
+      <span style={{ flexBasis: '100%', color: '#8a7a70', fontSize: 12 }}>
+        {labels.legend} {labels.snapHint}
+        {texts ? (
+          <span data-arranger-area-note="" style={{ display: 'block', color: '#9a6400' }}>
+            {labels.areaLegend} {texts === 'longest' ? labels.areaMeasure : frames.length ? '' : labels.areaMissing}
           </span>
-        ))}
-        <span style={{ flex: '1 1 160px', color: '#6b5a4f' }} data-arranger-selected={selected?.key ?? ''}>
-          {using ? labels.useHint : selected ? labels.selected.replace('{name}', `${selected.key} (${selected.surface})`) : boxes.length ? labels.hint : labels.none}
-        </span>
-        <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, x: x.x - 0.002 }))} aria-label={labels.left}>←</button>
-        <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, y: x.y - 0.002 }))} aria-label={labels.up}>↑</button>
-        <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, y: x.y + 0.002 }))} aria-label={labels.down}>↓</button>
-        <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, x: x.x + 0.002 }))} aria-label={labels.right}>→</button>
-        <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, s: Math.max(0.2, x.s - 0.02) }))} aria-label={labels.smaller}>−</button>
-        <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, s: Math.min(4, x.s + 0.02) }))} aria-label={labels.bigger}>+</button>
-        <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, r: x.r - 1 }))} aria-label={labels.turnLeft}>⟲</button>
-        <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, r: x.r + 1 }))} aria-label={labels.turnRight}>⟳</button>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }} data-arranger-letters="">
-          <span style={{ color: '#6b5a4f' }}>{labels.letters}</span>
-          <button type="button" className={btn} disabled={!wordy} onClick={() => letters((current?.f ?? 1) - 0.05)} aria-label={labels.lettersSmaller} data-arranger-letters-down="">
-            A−
-          </button>
-          <input
-            type="number"
-            min={40}
-            max={300}
-            step={5}
-            disabled={!wordy}
-            value={Math.round((current?.f ?? 1) * 100)}
-            onChange={(e) => Number.isFinite(e.target.valueAsNumber) && letters(e.target.valueAsNumber / 100)}
-            aria-label={labels.letters}
-            data-arranger-letters-value=""
-            style={{ width: 58, height: 36, border: '1px solid #d9cfc6', borderRadius: 6, padding: '0 4px', textAlign: 'center' }}
-          />
-          <span style={{ color: '#6b5a4f' }}>%</span>
-          <button type="button" className={btn} disabled={!wordy} onClick={() => letters((current?.f ?? 1) + 0.05)} aria-label={labels.lettersBigger} data-arranger-letters-up="">
-            A+
-          </button>
-        </span>
-        <button type="button" className={btn} disabled={!selected} onClick={pickGroup} data-arranger-group="">
-          {labels.group}
-        </button>
-        <button type="button" className={btn} disabled={!selected || !otherSide(selected.surface)} onClick={() => selected && flip(selected.surface, selected.key)} data-arranger-flip="">
-          {labels.otherSide}
-        </button>
-        <button type="button" className={btn} disabled={!current} onClick={() => nudge(() => NEUTRAL)}>{labels.reset}</button>
-        <button
-          type="button"
-          className={btn}
-          disabled={!Array.from(document.querySelectorAll<HTMLElement>('[data-asset-surface]')).some((s) => mineHere(s.dataset.assetSurface!).length)}
-          onClick={() => {
-            const names = new Set(Array.from(document.querySelectorAll<HTMLElement>('[data-asset-surface]')).map((s) => slot(s.dataset.assetSurface!)));
-            // Every piece back where the design draws it; the texts keep their areas.
-            const keep = (pieces: Record<string, AssetEdit> = {}) => Object.fromEntries(Object.entries(pieces).flatMap(([k, e]) => (e.a ? [[k, { ...NEUTRAL, a: e.a }]] : [])));
-            setEdits((all) => ({ ...all, ...Object.fromEntries([...names].map((s) => [s, keep(all[s])])) }));
-            setDirty((d) => new Set([...d, ...names]));
-            setStatus('idle');
-          }}
-        >
-          {labels.resetAll}
-        </button>
-        <button type="button" onClick={saveAll} disabled={!dirty.size || status === 'saving'} className="h-9 rounded-md bg-[#6e1f33] px-4 text-sm font-semibold text-white disabled:opacity-50" data-arranger-save="">
-          {status === 'saving' ? labels.saving : labels.save}
-        </button>
-        <span role="status" style={{ minWidth: 70, color: status === 'failed' ? '#a3242a' : '#2f7a55' }}>
-          {status === 'saved' ? labels.saved : status === 'failed' ? labels.failed : dirty.size ? labels.unsaved : ''}
-        </span>
-        <span style={{ flexBasis: '100%', color: '#8a7a70', fontSize: 12 }}>
-          {labels.legend} {labels.snapHint}
-          {texts ? (
-            <span data-arranger-area-note="" style={{ display: 'block', color: '#9a6400' }}>
-              {labels.areaLegend} {texts === 'longest' ? labels.areaMeasure : frames.length ? '' : labels.areaMissing}
-            </span>
+        ) : null}
+      </span>
+    </div>
+  );
+  return (
+    <>
+      {createPortal(
+        <div ref={overlay} dir="ltr" data-asset-arranger="" style={{ fontFamily: 'system-ui, sans-serif' }}>
+          {(using ? [] : frames).map((f) => (
+            <div
+              key={f.id}
+              data-text-area={f.id}
+              aria-hidden
+              style={{
+                position: 'fixed',
+                left: f.cx - f.width / 2,
+                top: f.cy - f.height / 2,
+                width: f.width,
+                height: f.height,
+                rotate: `${f.r}deg`,
+                zIndex: 2147482900,
+                border: '1.5px dashed #d08a00',
+                background: 'rgba(240,170,20,0.08)',
+                borderRadius: 3,
+                pointerEvents: 'none',
+              }}
+            />
+          ))}
+          {(using ? [] : boxes).map((b) => {
+            const on = selected?.surface === b.surface && selected.key === b.key;
+            const c = COLORS[b.kind];
+            return (
+              <button
+                key={`${b.surface}|${b.key}`}
+                type="button"
+                title={b.key}
+                aria-label={b.key}
+                aria-pressed={on}
+                data-piece={b.key}
+                data-piece-kind={b.kind}
+                onPointerDown={(e) => startDrag(e, b)}
+                style={{
+                  position: 'fixed',
+                  left: b.left,
+                  top: b.top,
+                  width: b.width,
+                  height: b.height,
+                  zIndex: 2147483000,
+                  background: on ? `rgba(${c},0.12)` : 'transparent',
+                  border: on ? `2px solid rgb(${c})` : `1px dashed rgba(${c},0.6)`,
+                  borderRadius: 4,
+                  cursor: 'move',
+                  touchAction: 'none',
+                }}
+              />
+            );
+          })}
+          {guide ? (
+            <>
+              {guide.x !== null ? <div data-arranger-guide="x" style={{ position: 'fixed', left: guide.x - 0.5, top: guide.area.top, width: 1, height: guide.area.height, background: '#e0287a', zIndex: 2147483100, pointerEvents: 'none' }} /> : null}
+              {guide.y !== null ? <div data-arranger-guide="y" style={{ position: 'fixed', top: guide.y - 0.5, left: guide.area.left, height: 1, width: guide.area.width, background: '#e0287a', zIndex: 2147483100, pointerEvents: 'none' }} /> : null}
+            </>
           ) : null}
-        </span>
-      </div>
-    </div>,
-    document.body,
+          {framed ? null : toolbar}
+        </div>,
+        document.body,
+      )}
+      {framed
+        ? createPortal(
+            <div dir="ltr" data-asset-arranger-toolbar="" style={{ fontFamily: 'system-ui, sans-serif' }}>
+              {toolbar}
+            </div>,
+            host.document.body,
+          )
+        : null}
+    </>
   );
 }
 

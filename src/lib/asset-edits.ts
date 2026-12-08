@@ -41,8 +41,22 @@ export type Area = [number, number, number, number, number];
 /** The card's other state: the customer bought guest photo sharing (a second QR code). */
 export const PHOTOS_VARIANT = 'photos';
 
+/**
+ * The online invitation arranged for phones (owner, 2026-12-08): kept as `invitation~phone`, used on screens narrower
+ * than `PHONE_MAX`; until the owner arranges it, phones show the computer arrangement.
+ */
+export const PHONE_VARIANT = 'phone';
+export const PHONE_MAX = 768;
+export type Screen = 'phone' | 'computer';
+
+/** Which arrangement of the invitation a page shows: by its window's width. */
+export function screenOf(el: Element): Screen {
+  const w = el.ownerDocument.defaultView?.innerWidth ?? PHONE_MAX;
+  return w < PHONE_MAX ? 'phone' : 'computer';
+}
+
 const LIMIT = { x: 1, y: 3, s: [0.2, 4], r: 180, f: [0.4, 3] } as const;
-const SURFACE = /^[a-z0-9:-]{1,60}(?:~photos)?$/;
+const SURFACE = /^[a-z0-9:-]{1,60}(?:~(?:photos|phone))?$/;
 const LANG = /^[a-z]{2,3}$/;
 // `~xxxx`: the place on the invitation a piece is in (see `findPieces`).
 const KEY = /^(?:[\w.-]{1,80}(?:~[a-z0-9]{1,8})?#\d{1,3}|[tb]:[\w.>-]{1,80}(?:~[a-z0-9]{1,8})?#\d{1,3}|qr:[01])$/;
@@ -592,7 +606,8 @@ export const heldArea = (edit: AssetEdit | undefined): Area | undefined => (edit
  * Context for placing pieces: the card's QR fingerprints, its state (two QR codes), the page's language (which text
  * areas), and `fit: false` where texts may outgrow their areas (the editor's «Longest texts» view, which measures them).
  */
-export type PlaceContext = { qr?: readonly (string | null)[]; variant?: string | null; lang?: string | null; fit?: boolean };
+/** `screen`: which arrangement of the invitation (by the window's width when not given). */
+export type PlaceContext = { qr?: readonly (string | null)[]; variant?: string | null; lang?: string | null; fit?: boolean; screen?: Screen | null };
 
 /**
  * Applies every surface's changes on the page: pieces moved in place, and pieces sent to the other side drawn there
@@ -607,7 +622,8 @@ export function applyAll(edits: AssetEdits, ctx: PlaceContext, root: ParentNode 
   const copies: HTMLElement[] = [];
   for (const surface of surfaces) {
     const name = surface.dataset.assetSurface!;
-    const mine = editsFor(edits, name, ctx.variant) ?? {};
+    const variant = name === 'invitation' ? ((ctx.screen ?? screenOf(surface)) === 'phone' ? PHONE_VARIANT : null) : ctx.variant;
+    const mine = editsFor(edits, name, variant) ?? {};
     const lang = areaLang(ctx.lang ?? surface.closest('[lang]')?.getAttribute('lang'));
     const width = surface.getBoundingClientRect().width || surface.offsetWidth;
     const pieces = findPieces(surface, ctx.qr);
