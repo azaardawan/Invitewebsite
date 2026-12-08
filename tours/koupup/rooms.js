@@ -912,23 +912,21 @@ export async function mirrors() {
 
 /**
  * The Christmas tree with its gifts (owner, 2026-12-08: "add this tree and gifts next to the megaphone in the middle of
- * the cafe"): the owner's model (made light by models/make-tree.mjs), on the floor beside the walnut cabinet with the
- * gramophone, at the opening between the middle room and the lounge; at 0.8 of the scan's size (1.55 m tall, 0.9 m
- * across) so the way into the lounge stays open (nav.js goes round its front).
+ * the cafe"; then "make something exactly like this in blender", "1.5x the size and the same spot"): the tree modelled
+ * in Blender after the owner's scan (models/tree/make_tree.py -> models/tree_gifts.glb, 1.97 m with its year sign),
+ * at 1.5 times the first one (2.33 m, under the 2.74 m beam between the rooms), beside the walnut cabinet with the
+ * gramophone and drawn a little towards the lounge so the way round it stays open (nav.js goes round its west side).
  */
-export const TREE = { x: -0.24, z: -3.2, ry: 0, scale: 0.8 };
+export const TREE = { x: -0.66, z: -3.7, ry: 0, scale: 1.18 };
 export async function christmasTree() {
   const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
   const gltf = await new GLTFLoader().loadAsync('models/tree_gifts.glb');
   const g = group(TREE.x, FI, TREE.z, TREE.ry, 'christmas_tree');
-  gltf.scene.traverse((o) => {
-    if (!o.isMesh) return;
-    const m = new THREE.Mesh(o.geometry, o.material);
-    m.scale.setScalar(TREE.scale);
-    g.add(m);
-  });
-  // its footprint: the soft shadow under it, and a block so visitors walk round it
-  // (the gifts reach 0.5 m from the trunk, the lowest branches 0.55 m)
-  const w = 1.1 * TREE.scale;
+  // the whole model as Blender made it (each gift, bauble and sign keeps its own place)
+  gltf.scene.scale.setScalar(TREE.scale);
+  g.add(gltf.scene);
+  // its footprint: the soft shadow under it, and a block so visitors walk round it (the gifts reach 0.65 m from the
+  // trunk, the lowest branches 0.75 m)
+  const w = 1.4 * TREE.scale;
   contactShadow(w, w, TREE.x, FI, TREE.z, TREE.ry);
 }

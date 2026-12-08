@@ -170,10 +170,12 @@ furniture, and the café is rebuilt from code at those positions. Each rebuilt c
 `tours/koupup/`, see its README); `node tours/<café>/export.cjs` builds the `.glb` to upload in Admin → Tours.
 
 A scanned object the owner sends to stand in a café (owner, 2026-12-08: KOUP's Christmas tree) comes as a scan of its
-corner of a room: keep only the object (crop it, drop the scanned floor and neighbours and the pieces left loose), bring it
-down to tens of thousands of triangles and 1024 px pictures, and place it as an item with its own code and block. Check
-the build's `walkway … blocked` lines: a new object must not close a way the waiter walks (`nav.js`); make it smaller or
-route the walkway round it. KOUP's: `tours/koupup/models/make-tree.mjs`.
+corner of a room, too messy to use as it is: model it clean in Blender after the scan (owner: "make something exactly
+like this in blender first"), from a script kept with the café so it can be made again (`blender -b --factory-startup -P
+…`; `apt-get install blender python3-numpy libegl1 libegl-mesa0 libgl1-mesa-dri` where Blender is missing), keep its
+`.blend`, export a light `.glb` (tens of thousands of triangles, small pictures), and place it as an item with its own code
+and block. Check the room's height there (beams, the ceiling's lower band) and the build's `walkway … blocked` lines: a
+new object must not close a way the waiter walks (`nav.js`); route the walkway round it. KOUP's: `tours/koupup/models/tree/`.
 
 ## Smooth walking on slow computers (owner, 2026-12-07)
 

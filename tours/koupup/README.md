@@ -25,13 +25,16 @@ Y up). The scan itself is the café's and is not kept in the repository.
   rack along the window (labelled KOUP bottles and jars), the cold station (clear cups, garnish tray, milk, soda, water,
   ice, blender), the pitcher and cups at the espresso machine (turned to face the barista), the till, and the café's
   paper menu on every table.
-- The Christmas tree with its gifts (owner, 2026-12-08, item #156): the owner's photo scan of a tree, beside the walnut
-  cabinet with the gramophone (`christmasTree()`, `TREE` in `rooms.js`). The scan was a whole corner of a room at
-  100,000 triangles; `models/make-tree.mjs` keeps only the tree and the gifts round its foot (a cone up to the tip, the
-  scanned floor, the cabinet beside it and the dark scraps left out), brings it down to 25,000 triangles and 1024 px
-  pictures, and writes `models/tree_gifts.glb` (1.4 MB): `node tours/koupup/models/make-tree.mjs <scan.glb>`. It stands
-  at 0.8 of the scan's size (1.55 m) so the way from the middle room into the lounge stays open; the walkway goes round
-  its front (`NAV` 31 in `nav.js`). A larger tree there would close that way.
+- The Christmas tree with its gifts (owner, 2026-12-08, item #156): modelled in Blender after the owner's photo scan
+  (the scan itself was too messy to use: a corner of a room with the floor, the cabinet and loose scraps in it). In
+  `models/tree/`: `make_textures.py` draws the gifts' five wrapping papers and the flocked fir sprigs, `make_tree.py`
+  (`blender -b --factory-startup -P tours/koupup/models/tree/make_tree.py`) builds the tree (sprigs on cards along about
+  a thousand drooping branches, a warm glow inside, fairy lights, red and gold baubles, the red and gold «2027» signs and
+  a bow, the red skirt with its white trim, ten gifts) and writes `christmas_tree.blend` (to open in Blender) and
+  `models/tree_gifts.glb` (55,000 triangles, 3.5 MB). The year is `YEAR` at the top of `make_tree.py`. In the café it
+  stands at 1.5 times its first size (2.33 m, under the 2.74 m beam between the rooms; `TREE` in `rooms.js`) beside the
+  walnut cabinet with the gramophone, drawn a little towards the lounge; the waiter's walkway goes round its west side
+  (`NAV` 31–33 in `nav.js`).
 - `lib.js`: shapes, textures and materials. Every piece of furniture gets an invisible block (`COLLIDER_…`) so visitors
   walk round it; leaves, rugs and shadows are `NOCOLLIDE_…`; visitors start at `START` (the foot of the north stairs).
 
