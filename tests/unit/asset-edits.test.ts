@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areaFor, areaLang, areaLimit, artworkName, editsFor, isNeutral, layerEdits, otherSide, ownChanges, parseAssetEdits, styleName, type Area } from '@/lib/asset-edits';
+import { areaFor, areaLang, areaLimit, artworkName, editsFor, slotKey, isNeutral, layerEdits, otherSide, ownChanges, parseAssetEdits, styleName, type Area } from '@/lib/asset-edits';
 
 describe('decoration placement (owner, 2026-12-02)', () => {
   it('names a piece by its artwork file, without the build hash', () => {
@@ -174,5 +174,35 @@ describe('the invitation arranged for phones (owner, 2026-12-08)', () => {
     expect(out['invitation~phone']).toEqual({ 'deco-a#0': move, 'deco-b#0': move });
     expect(out.invitation).toEqual({ 'deco-a#0': move });
     expect(ownChanges(design, 'invitation~phone', { 'deco-a#0': move })).toEqual({});
+  });
+});
+
+describe('arrangements by language (owner, 2026-12-08)', () => {
+  const m = (x: number) => ({ x, y: 0, s: 1, r: 0 });
+  it('Sorani and Badini follow the Arabic arrangement until they have their own; English never does', () => {
+    expect(editsFor(parseAssetEdits({ invitation: { 'deco-a#0': m(0.1) } }), 'invitation', null, 'en')).toBeUndefined();
+    expect(editsFor(parseAssetEdits({ invitation: { 'deco-a#0': m(0.1) } }), 'invitation', 'phone', 'bdn')!['deco-a#0']!.x).toBe(0.1);
+    const all = parseAssetEdits({ invitation: { 'deco-a#0': m(0.1) }, 'invitation~phone': { 'deco-a#0': m(0.2) }, 'invitation@en': { 'deco-a#0': m(0.3) }, 'card:front@ckb~photos': {} });
+    expect(editsFor(all, 'invitation', null, 'ckb')!['deco-a#0']!.x).toBe(0.1);
+    expect(editsFor(all, 'invitation', 'phone', 'kmr-IQ')!['deco-a#0']!.x).toBe(0.2);
+    // English has its own: its phone view follows English, not Arabic's phone.
+    expect(editsFor(all, 'invitation', null, 'en')!['deco-a#0']!.x).toBe(0.3);
+    expect(editsFor(all, 'invitation', 'phone', 'en')!['deco-a#0']!.x).toBe(0.3);
+    expect(editsFor(all, 'invitation', null, 'ar-IQ')!['deco-a#0']!.x).toBe(0.1);
+    expect(all['card:front@ckb~photos']).toEqual({});
+    expect(parseAssetEdits({ 'invitation@fr': { 'deco-a#0': m(1) }, 'invitation@ar': { 'deco-a#0': m(1) } })).toEqual({});
+    expect(slotKey('invitation', 'ar', null)).toBe('invitation');
+    expect(slotKey('card:back', 'en', 'photos')).toBe('card:back@en~photos');
+    expect(otherSide('card:front@en~photos')).toBe('card:back');
+  });
+
+  it('one invitation’s changes lie over its language’s design arrangement', () => {
+    const design = parseAssetEdits({ invitation: { 'deco-a#0': m(0.1) }, 'invitation@en': { 'deco-b#0': m(0.3) } });
+    const own = parseAssetEdits({ 'invitation@en': { 'deco-c#0': m(0.5) } }, { keepNeutral: true });
+    expect(layerEdits(design, own)['invitation@en']).toEqual({ 'deco-b#0': m(0.3), 'deco-c#0': m(0.5) });
+    // Saved before languages: it still shows over the English design arrangement.
+    const legacy = layerEdits(design, parseAssetEdits({ invitation: { 'deco-c#0': m(0.5) } }, { keepNeutral: true }));
+    expect(legacy['invitation@en']).toEqual({ 'deco-b#0': m(0.3), 'deco-c#0': m(0.5) });
+    expect(ownChanges(design, 'invitation@en', { 'deco-b#0': m(0.3) })).toEqual({});
   });
 });

@@ -1,6 +1,6 @@
 import { AssetArranger } from '@/components/admin/AssetArranger';
 import { saveAssetEditsAction } from '@/app/admin/_actions/asset-edits';
-import { arrangerLabels, textsStates } from '@/app/admin/preview/arranger-labels';
+import { arrangerLabels, langStates, ownLangs, textsStates } from '@/app/admin/preview/arranger-labels';
 import { TEST_WORDS, textOfLength } from '@/catalog/test-orders';
 import { cardBackLimits } from '@/catalog/text-limits';
 import { CARD_BACK_LIMITS } from '@/server/orders/extras';
@@ -89,20 +89,25 @@ export default async function CardSamplePreview({ params, searchParams }: PagePr
     return `?${u}`;
   };
   const labels = await arrangerLabels();
+  const edits = await assetEditsFor(sample.version.codeRef);
+  // The arrangement's languages (owner, 2026-12-08): this page in each language.
+  const langs = langStates((l) => `/admin/preview/${l}/card/${key}`, await searchParams, lang, ownLangs(edits, (s) => s !== 'invitation'), labels);
   return (
     <>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 24, alignItems: 'flex-start', paddingBottom: 160 }}>
         <CardPages codeRef={sample.version.codeRef} data={data} placeAssets={false} />
       </div>
       <AssetArranger
-        initial={await assetEditsFor(sample.version.codeRef)}
+        initial={edits}
         save={saveAssetEditsAction.bind(null, sample.version.codeRef)}
+        note={langs.note}
         labels={labels}
         qr={[qrPrint(data.props.qrDataUrl), qrPrint(data.props.photoQrDataUrl)]}
         variant={q.data.photos ? PHOTOS_VARIANT : null}
         lang={lang}
         texts={longest ? 'longest' : 'usual'}
         states={[
+          langs.states,
           textsStates(await searchParams, longest, labels),
           ...(data.props.qrDataUrl
             ? [

@@ -204,7 +204,7 @@ test('a card’s two QR codes stay where the owner placed them, whatever the tex
       return { own: at(own), photos: at(back.querySelector('[data-bahja-extra-qr]:not([hidden]) img')) };
     });
   const short = (lang: string) =>
-    encodeURIComponent(JSON.stringify(lang === 'ar' ? { title: 'بكل حب', message: 'أهلاً بكم' } : { title: 'With love', message: 'Welcome' }));
+    encodeURIComponent(JSON.stringify(lang === 'en' ? { title: 'With love', message: 'Welcome' } : { title: 'بكل حب', message: 'أهلاً بكم' }));
 
   // Placed with every text at its longest, in Arabic: the places are recorded with the arrangement, saved.
   await page.goto(`${base('ar')}&arrange=1`, { waitUntil: 'networkidle' });
@@ -215,8 +215,9 @@ test('a card’s two QR codes stay where the owner placed them, whatever the tex
   await expect(page.getByRole('status')).toContainText(/Saved|حُفظ|تم/);
   const placed = await places();
 
-  // A customer's short texts, in Arabic and in English: both QR codes exactly where they were placed.
-  for (const lang of ['ar', 'en']) {
+  // A customer's short texts, in Arabic and in Sorani (which follows the Arabic arrangement; English is arranged on its
+  // own): both QR codes exactly where they were placed.
+  for (const lang of ['ar', 'ckb']) {
     await page.goto(`${base(lang)}&try=${short(lang)}`, { waitUntil: 'networkidle' });
     await expect(page.locator('[data-bahja-extra-qr]:not([hidden]) img')).toBeVisible();
     await expect
@@ -272,4 +273,69 @@ test('the owner arranges the invitation for phones separately', async ({ page },
   await page.locator('[data-arranger-save]').click();
   await expect(page.getByRole('status')).toContainText('Saved');
   expect(await moved(390)).toBe(0);
+});
+
+// Owner, 2026-12-08: arrangements by language. Arabic is the main one; Sorani and Badini follow it until the owner
+// changes something in them, then they have their own. English is separate from the start.
+test('Sorani and Badini follow the Arabic arrangement until changed; English is separate', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop');
+  test.setTimeout(180_000);
+  await signInAsNewOwner(page);
+  await page.context().addCookies([{ name: 'bahja_admin_locale', value: 'en', domain: 'localhost', path: '/admin' }]);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const at = (l: string) => `/admin/preview/${l}/theme/rosebird-garden`;
+  const moveFirst = async (button: 'Up' | 'Down') => {
+    const piece = page.locator('[data-asset-arranger] [data-piece]').first();
+    await expect(piece).toBeVisible();
+    await piece.dispatchEvent('pointerdown', { button: 0, pointerId: 1, clientX: 0, clientY: 0 });
+    await piece.dispatchEvent('pointerup', { button: 0, pointerId: 1, clientX: 0, clientY: 0 });
+    for (let i = 0; i < 8; i++) await page.getByRole('button', { name: button, exact: true }).click();
+  };
+  const save = async () => {
+    await page.locator('[data-arranger-save]').click();
+    await expect(page.getByRole('status')).toContainText('Saved');
+  };
+  const moved = async (l: string) => {
+    await page.goto(at(l), { waitUntil: 'networkidle' });
+    await page.waitForTimeout(800);
+    return page.locator('[data-asset-moved]').count();
+  };
+  const reset = async (l: string) => {
+    await page.goto(`${at(l)}?arrange=1`, { waitUntil: 'networkidle' });
+    await expect(page.locator('[data-asset-arranger] [data-piece]').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Reset all' }).click();
+    await save();
+  };
+
+  // Arabic, the main arrangement: Sorani follows it, English doesn't.
+  await page.goto(`${at('ar')}?arrange=1`, { waitUntil: 'networkidle' });
+  await expect(page.locator('[data-arranger-note]')).toContainText('Arabic is the main arrangement');
+  await moveFirst('Up');
+  await save();
+  expect(await moved('ckb')).toBeGreaterThan(0);
+  expect(await moved('en')).toBe(0);
+
+  // English: its own.
+  await page.goto(`${at('en')}?arrange=1`, { waitUntil: 'networkidle' });
+  await expect(page.locator('[data-arranger-note]')).toContainText('English has its own arrangement');
+  await moveFirst('Down');
+  await save();
+  expect(await moved('en')).toBeGreaterThan(0);
+
+  // Sorani changed: now its own (✎), and Arabic put back no longer reaches it; Badini still follows Arabic.
+  await page.goto(`${at('ckb')}?arrange=1`, { waitUntil: 'networkidle' });
+  await expect(page.locator('[data-arranger-note]')).toContainText('follows the Arabic arrangement');
+  await moveFirst('Up');
+  await save();
+  await page.goto(`${at('ckb')}?arrange=1`, { waitUntil: 'networkidle' });
+  await expect(page.getByRole('link', { name: 'سۆرانی ✎' })).toBeVisible();
+  await reset('ar');
+  expect(await moved('bdn')).toBe(0);
+  expect(await moved('ckb')).toBeGreaterThan(0);
+  expect(await moved('en')).toBeGreaterThan(0);
+
+  await reset('ckb');
+  await reset('en');
+  expect(await moved('ckb')).toBe(0);
+  expect(await moved('en')).toBe(0);
 });
