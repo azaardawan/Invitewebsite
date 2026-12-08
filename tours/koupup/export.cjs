@@ -21,6 +21,10 @@ const FILES = {
     const u = r.request().url().replace('http://cafe.test/', '').split('?')[0];
     const f = u.startsWith('three/') ? path.join(ROOT, 'node_modules', u) : FILES[u] ? path.join(ROOT, FILES[u]) : path.join(__dirname, u);
     if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
+    // three's FBX loader stops at a texture whose file name the file doesn't give (the owner's MakeHuman export): it
+    // is read as a missing picture instead (real.js colours the person itself)
+    if (u.endsWith('loaders/FBXLoader.js'))
+      return r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(f, 'utf8').replace('textureNode.FileName.split', "(textureNode.FileName || textureNode.RelativeFilename || 'x.png').split") });
     const type = f.endsWith('.js') ? 'text/javascript' : f.endsWith('.html') ? 'text/html' : f.endsWith('.json') ? 'application/json' : 'application/octet-stream';
     r.fulfill({ status: 200, body: fs.readFileSync(f), contentType: type });
   });

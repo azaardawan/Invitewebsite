@@ -10,12 +10,15 @@ Y up). The scan itself is the café's and is not kept in the repository.
 - `furniture.js`: the furniture kit (lounge chairs, armchairs, sofas, live-edge table, round chairs, plants, shelves…).
 - `people.js`: the staff's skinned bodies on one skeleton (hands with fingers, knees, ankles; eyes, lids, brows), see
   docs/TOURS.md "People".
-- `barista.js`: the barista (owner, 2026-11-23) behind the counter in the KOUP T-shirt, a cartoon person in the
-  café's style (not a photographed face); the shirt's prints are the owner's photos (`models/shirt_front.jpg`, `shirt_back.jpg`); his
-  places (the machine, the cookie pile on the back counter). Every chair is a seat and every table a place to put a
-  coffee down (`seat()`, `tableTop()` in `lib.js`; `SEAT_<n>` nodes in the model).
-- The second member of staff (`cleaner()` in `barista.js`): the same shirt in olive green (`models/shirt_*_olive.jpg`),
-  going round the main floor with a cloth and wiping the tables (his round: `CLEANER_stop_<n>`).
+- `real.js` (owner, 2026-12-08): the staff are the owner's MakeHuman model (`models/barista1.fbx`) on the tour's
+  skeleton, with recorded Mixamo movement (`models/clips/*.fbx`), see docs/TOURS.md "Realistic staff".
+- `barista.js`: the barista (`realPerson('BARISTA', …)`: the model's hair, a beard, a mole, the navy KOUP T-shirt whose
+  prints are the owner's photos `models/shirt_front.jpg`, `shirt_back.jpg`), his places (the machine, the cookie pile on
+  the back counter). Every chair is a seat and every table a place to put a coffee down (`seat()`, `tableTop()` in
+  `lib.js`; `SEAT_<n>` nodes in the model).
+- The second member of staff (`cleaner()` in `barista.js`): the same model changed (darker skin, buzz cut, no beard,
+  shorter and broader), the shirt in olive green (`models/shirt_*_olive.jpg`), going round the main floor with a cloth
+  and wiping the tables (his round: `CLEANER_stop_<n>`).
 - `bar.js` and `menu.json` (owner, 2026-11-24): KOUP's menu (`menu/make.py` reads the café's online menu,
   https://koupofficial.com/azadi, and writes `menu.json` with how each drink is made, and `menu/photos.jpg`), the syrup
   rack along the window (labelled KOUP bottles and jars), the cold station (clear cups, garnish tray, milk, soda, water,

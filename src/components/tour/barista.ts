@@ -484,6 +484,8 @@ export class Barista {
     const far = Math.hypot(viewer.x - here.x, viewer.z - here.z);
     // he looks at a visitor near him while not at work
     if (!this.busyWith) a.ch.look(far < 4.5 ? viewer : null);
+    // with recorded movements: busy at the bar while nobody is near, standing easy (looking at them) when someone is
+    a.ch.activity = !a.busy && far > 2.6 ? 'work' : null;
     a.ch.brows = far < 2.5 ? 0.6 : 0;
     a.update(dt);
     this.steam(dt);

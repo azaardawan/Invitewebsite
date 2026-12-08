@@ -95,7 +95,8 @@ product spec's §74 business rules override assumptions.
   knees, ankles; eyes, lids, brows); `src/components/tour/character.ts` poses them by layers (walk driven by the
   distance walked, two-bone arm IK from `ik.ts`, finger poses, gaze, blinking); `interaction.ts` has the steps (walk,
   approach within reach, take, place on a surface, carry, hand over on contact). Nothing changes hands without a hand
-  on it, and nothing flies; held things follow their hand's socket in the world. `?debug=1` on a tour shows sockets and
+  on it, and nothing flies; held things follow their hand's socket in the world. KOUP's staff (2026-12-08) are the owner's MakeHuman model
+  on that skeleton with recorded Mixamo movement (`tours/koupup/real.js`, clips `<P>:idle|walk|work|take` in the model). `?debug=1` on a tour shows sockets and
   reach targets and logs each contact's error (`window.tourContacts`); `tests/unit/tour-ik.test.ts` tests the arithmetic.
 - Guest signatures and the signature board (owner, 2026-11-27): guests may sign under their message (a pad the
   platform adds under every design's `textarea[name=message]`, `src/theme-sdk/runtime.tsx`; strokes on

@@ -195,7 +195,9 @@ try {
   scene.updateMatrixWorld(true);
   let meshes = 0, tris = 0;
   scene.traverse(o => { if (o.isMesh) { meshes++; const g=o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count)/3; } });
-  const glb = await new GLTFExporter().parseAsync(scene, { binary: true, maxTextureSize: 1024 });
+  // the people's recorded movements (real.js: the owner's Mixamo clips on each person's bones)
+  const animations = people.flatMap((p) => p.animations ?? []);
+  const glb = await new GLTFExporter().parseAsync(scene, { binary: true, maxTextureSize: 1024, animations });
   const bytes = new Uint8Array(glb);
   let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   window.result = { b64: btoa(s), meshes, tris: Math.round(tris), registry };
