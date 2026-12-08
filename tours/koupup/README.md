@@ -32,8 +32,8 @@ Y up). The scan itself is the café's and is not kept in the repository.
   a thousand drooping branches, a warm glow inside, fairy lights, red and gold baubles, the red and gold «2027» signs and
   a bow, the red skirt with its white trim, ten gifts) and writes `christmas_tree.blend` (to open in Blender) and
   `models/tree_gifts.glb` (55,000 triangles, 3.5 MB). The year is `YEAR` at the top of `make_tree.py`. In the café it
-  stands at 1.5 times its first size (2.33 m, under the 2.74 m beam between the rooms; `TREE` in `rooms.js`) beside the
-  walnut cabinet with the gramophone, drawn a little towards the lounge; the waiter's walkway goes round its west side
+  stands 2.13 m tall (under the 2.74 m beam between the rooms; `TREE` in `rooms.js`) against the walnut cabinet with the
+  gramophone, drawn a little towards the lounge; the waiter's walkway goes round its west side
   (`NAV` 31–33 in `nav.js`).
 - `lib.js`: shapes, textures and materials. Every piece of furniture gets an invisible block (`COLLIDER_…`) so visitors
   walk round it; leaves, rugs and shadows are `NOCOLLIDE_…`; visitors start at `START` (the foot of the north stairs).
