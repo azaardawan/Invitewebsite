@@ -175,8 +175,13 @@ The engine (`src/components/tour/tour-engine.ts`) keeps walking usable on any co
 
 - Before the first look, every texture is sent to the graphics card and every shader is built (`warmUp`). Nothing stops
   the picture when a new part of the café comes into view.
-- Walking keeps its pace when frames come slowly. Up to a quarter of a second is walked per frame, in short steps, so
-  no wall is stepped through.
+- Walking keeps its pace when frames come slowly. Up to 0.4 s is walked per frame (2026-12-08), in short steps, so no
+  wall is stepped through. A frame's time runs from the previous frame's start, so the time spent drawing counts too
+  (before 2026-12-08 it didn't, and a laptop walked and served in slow motion).
+- The loop never falls asleep while the staff have work: the first frame after rest counts as 1/60 s (a frame of no time
+  left the staff unmoved and stopped the waiter in the middle of an order).
+- Grips worked out mid-frame stay cheap (about 10 ms for a flat thing, `grip.ts`), and a hand reaching for something
+  flat reuses its grip while the reach turns a little.
 - A slow machine is drawn less sharp, down to half sharpness (`adapt`). A very slow machine is helped within a few frames.
 - When the browser draws without the graphics card (hardware acceleration turned off, or an old driver), the picture is
   drawn without smoothing and at half sharpness from the start (`softwareDrawing`).

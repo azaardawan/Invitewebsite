@@ -139,7 +139,9 @@ export class TourEngine {
   private keys = new Set<string>();
   private stick = { x: 0, y: 0 };
   private frame = 0;
-  private last = 0;
+  /** The last frame's time (rAF's clock); −1: the loop is starting again after resting (its first frame counts as 1/60 s). */
+  private last = -1;
+  private inTick = false;
   private dirty = true;
   private alive = true;
   private frameAvg = 16;
@@ -527,7 +529,9 @@ export class TourEngine {
 
   private kick() {
     if (!this.frame && this.alive) {
-      this.last = performance.now();
+      // (from rest only: inside a frame the clock runs on, so the time spent drawing is counted too; a laptop drawing
+      // slowly then walks and serves at full pace instead of in slow motion)
+      if (!this.inTick) this.last = -1;
       this.frame = requestAnimationFrame(this.tick);
     }
   }
@@ -535,7 +539,18 @@ export class TourEngine {
   private tick = (now: number) => {
     this.frame = 0;
     if (!this.alive) return;
-    const frameMs = now - this.last;
+    this.inTick = true;
+    try {
+      this.frameStep(now);
+    } finally {
+      this.inTick = false;
+    }
+  };
+
+  private frameStep(now: number) {
+    // (the first frame after rest counts as one at 60 a second: rAF's time can be from before the wake-up, and a frame
+    // of no time would leave the staff unmoved and the loop asleep in the middle of an order)
+    const frameMs = this.last < 0 ? 1000 / 60 : Math.max(1, now - this.last);
     const dt = Math.min(frameMs / 1000, 0.1);
     this.last = now;
     let moving = false;
@@ -557,9 +572,9 @@ export class TourEngine {
       const len = Math.max(1, Math.hypot(f, s));
       const fx = -Math.sin(this.yaw);
       const fz = -Math.cos(this.yaw);
-      // Walking keeps its pace when frames come slowly (a laptop drawing slowly): the time since the last frame, up to a
-      // quarter of a second, walked in short steps so that no wall is stepped through.
-      const walk = Math.min(frameMs / 1000, 0.25);
+      // Walking keeps its pace when frames come slowly (a laptop drawing slowly): the time since the last frame, up to
+      // 0.4 s (owner 2026-12-08: too slow on a laptop at a quarter), walked in short steps so no wall is stepped through.
+      const walk = Math.min(frameMs / 1000, 0.4);
       const n = Math.max(1, Math.ceil(walk / 0.05));
       for (let i = 0; i < n; i++) this.step(((fx * f - fz * s) / len) * SPEED * (walk / n), ((fz * f + fx * s) / len) * SPEED * (walk / n));
     }
@@ -613,7 +628,7 @@ export class TourEngine {
       this.dirty = false;
     }
     if (moving || alive) this.kick();
-  };
+  }
 
   // ---------- sitting, ordering, eating ----------
 

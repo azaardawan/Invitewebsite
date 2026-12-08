@@ -195,6 +195,10 @@ export function fitGrip(sx: number, shape: GripShape, how?: Hold, hand: HandShap
   const h = how ?? (shape.type === 'cyl' ? uprightHold(shape) : { q: new THREE.Quaternion(), hold: new THREE.Vector3() });
   const fingerPts = (i: number, a: number, b: number) => fingerPoints(sx, i, a, b, hand);
   const thumbPts = (t0: number, t1: number, ts = 0) => thumbPoints(sx, t0, t1, ts, hand);
+  // (the thing's turn undone once, not at every point: thousands of points are measured)
+  const qInv = h.q.clone().invert();
+  const tmpV = new THREE.Vector3();
+  const sd = (sock: THREE.Vector3, p: THREE.Vector3) => propDistance(shape, tmpV.copy(p).sub(sock).applyQuaternion(qInv).add(h.hold));
   const key = `${hand.id}|${sx}|${JSON.stringify(shape)}|${[...h.q.toArray(), ...h.hold.toArray()].map((x) => x.toFixed(3)).join(',')}`;
   const hit = cache.get(key);
   if (hit) return hit;
@@ -208,7 +212,7 @@ export function fitGrip(sx: number, shape: GripShape, how?: Hold, hand: HandShap
     socket = new THREE.Vector3(sx * x0 - sx * d, hand.holdY, 0);
     for (d = 0; d < 0.2; d += 0.0005) {
       socket.set(sx * x0 - sx * d, hand.holdY, 0);
-      if (palm.every((p) => surfaceDistance(shape, socket, p, h) >= GAP)) break;
+      if (palm.every((p) => sd(socket, p) >= GAP)) break;
     }
   } else {
     // at the pinch point, or as little away from it as needed for the palm and the fingers' roots to be clear of it
@@ -225,16 +229,16 @@ export function fitGrip(sx: number, shape: GripShape, how?: Hold, hand: HandShap
     const bends: [number, number][] = [];
     for (let a = -0.1; a <= 1.7; a += 0.2) for (let b = -0.05; b <= 1.8; b += 0.2) bends.push([a, b]);
     const fingersFree = (at: THREE.Vector3) =>
-      hand.fingers.every((_, i) => bends.some(([a, b]) => (i > 1 || a <= 1.0) && fingerPts(i, a, b).every((x) => surfaceDistance(shape, at, x.p, h) - x.r >= GAP)));
+      hand.fingers.every((_, i) => bends.some(([a, b]) => (i > 1 || a <= 1.0) && fingerPts(i, a, b).every((x) => sd(at, x.p) - x.r >= GAP)));
     for (const o of offsets) {
       const at = pinch.clone().add(o);
-      if (palm.every((p) => surfaceDistance(shape, at, p, h) >= GAP) && roots.every((r) => surfaceDistance(shape, at, r.p, h) - r.r >= GAP) && fingersFree(at)) {
+      if (palm.every((p) => sd(at, p) >= GAP) && roots.every((r) => sd(at, r.p) - r.r >= GAP) && fingersFree(at)) {
         socket = at;
         break;
       }
     }
   }
-  const dist = (pts: { p: THREE.Vector3; r: number }[]) => Math.min(...pts.map((x) => surfaceDistance(shape, socket, x.p, h) - x.r));
+  const dist = (pts: { p: THREE.Vector3; r: number }[]) => Math.min(...pts.map((x) => sd(socket, x.p) - x.r));
   const clear = (pts: { p: THREE.Vector3; r: number }[]) => dist(pts) >= GAP;
   let f: [number, number][];
   let t: [number, number, number];
@@ -243,7 +247,7 @@ export function fitGrip(sx: number, shape: GripShape, how?: Hold, hand: HandShap
     f = hand.fingers.map((_, i) => closeChain((a, b) => fingerPts(i, a, b), clear, 1.6, 1.8, 0, 0, [1.0, 1.05]));
     // the thumb lies along its side: of the poses clear of it, the one hugging it closest along its length
     t = searchThumb(thumbPts, (pts) => {
-      const ds = pts.map((x) => surfaceDistance(shape, socket, x.p, h) - x.r);
+      const ds = pts.map((x) => sd(socket, x.p) - x.r);
       if (Math.min(...ds) < GAP) return Infinity;
       const along = ds.slice(3);
       return along.reduce((a, d) => a + (d - GAP), 0) / along.length;
@@ -251,7 +255,7 @@ export function fitGrip(sx: number, shape: GripShape, how?: Hold, hand: HandShap
   } else {
     // a pinch: the index and middle fingertips on one face, the thumb's tip on the other, each GAP off it
     const P = { f: [[0.75, 0.55], [0.7, 0.5], [1.35, 1.3], [1.45, 1.35]], t: [0.75, 0.35] };
-    const tipD = (pts: { p: THREE.Vector3; r: number }[]) => surfaceDistance(shape, socket, pts[pts.length - 1]!.p, h) - pts[pts.length - 1]!.r;
+    const tipD = (pts: { p: THREE.Vector3; r: number }[]) => sd(socket, pts[pts.length - 1]!.p) - pts[pts.length - 1]!.r;
     f = hand.fingers.map((_, i) => nearest((a, b) => fingerPts(i, a, b), dist, P.f[i] as [number, number], i < 2, tipD));
     const side = (p: THREE.Vector3) => Math.sign(faceSide(shape, socket, p, h));
     const fingersOn = side(fingerPts(0, f[0]![0], f[0]![1]).at(-1)!.p);
@@ -311,20 +315,23 @@ function nearest(
 ): [number, number] {
   let best: [number, number] | null = null,
     bestScore = Infinity;
-  for (let a = -0.1; a <= 1.7; a += 0.03)
-    for (let b = -0.05; b <= 1.8; b += 0.03) {
-      const pts = points(a, b);
-      const d = dist(pts);
-      if (d < GAP) continue;
-      const off = (a - want[0]) ** 2 + (b - want[1]) ** 2;
-      // touching: the fingertip's pad on it (or else the nearest part of the finger)
-      const near = tip ? tip(pts) : d;
-      const score = off * 0.05 + (touch ? Math.abs(near - GAP) * 400 : 0);
-      if (score < bestScore) {
-        bestScore = score;
-        best = [a, b];
-      }
+  const look = (a: number, b: number) => {
+    const pts = points(a, b);
+    const d = dist(pts);
+    if (d < GAP) return;
+    const off = (a - want[0]) ** 2 + (b - want[1]) ** 2;
+    // touching: the fingertip's pad on it (or else the nearest part of the finger)
+    const near = tip ? tip(pts) : d;
+    const score = off * 0.05 + (touch ? Math.abs(near - GAP) * 400 : 0);
+    if (score < bestScore) {
+      bestScore = score;
+      best = [a, b];
     }
+  };
+  // coarse over the joints' range, then finer round the best (a dense search is too slow for a laptop, mid-frame)
+  for (let a = -0.1; a <= 1.7; a += 0.09) for (let b = -0.05; b <= 1.8; b += 0.09) look(a, b);
+  const coarse = best as [number, number] | null;
+  if (coarse) for (let a = coarse[0] - 0.09; a <= coarse[0] + 0.0901; a += 0.015) for (let b = coarse[1] - 0.09; b <= coarse[1] + 0.0901; b += 0.015) if (a >= -0.1 && a <= 1.7 && b >= -0.05 && b <= 1.8) look(a, b);
   return best ?? want;
 }
 
@@ -433,8 +440,14 @@ function searchThumb(
       best = [t0, t1, ts];
     }
   };
-  for (let ts = -1.0; ts <= 1.0001; ts += 0.1) for (let t0 = -1.2; t0 <= 1.0001; t0 += 0.1) for (let t1 = -0.2; t1 <= 1.0001; t1 += 0.15) look(t0, t1, ts);
-  const [a, b, c] = best;
-  for (let ts = c - 0.1; ts <= c + 0.1001; ts += 0.025) for (let t0 = a - 0.1; t0 <= a + 0.1001; t0 += 0.025) for (let t1 = b - 0.15; t1 <= b + 0.1501; t1 += 0.0375) look(t0, t1, ts);
+  // coarse over its range, then twice finer round the best so far (fast enough to work out mid-frame on a laptop)
+  for (let ts = -1.0; ts <= 1.0001; ts += 0.2) for (let t0 = -1.2; t0 <= 1.0001; t0 += 0.2) for (let t1 = -0.2; t1 <= 1.0001; t1 += 0.2) look(t0, t1, ts);
+  for (const [span, step] of [
+    [0.15, 0.05],
+    [0.04, 0.02],
+  ] as const) {
+    const [a, b, c] = best;
+    for (let ts = c - span; ts <= c + span + 1e-4; ts += step) for (let t0 = a - span; t0 <= a + span + 1e-4; t0 += step) for (let t1 = b - span; t1 <= b + span + 1e-4; t1 += step) look(t0, t1, ts);
+  }
   return best;
 }

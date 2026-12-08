@@ -135,7 +135,10 @@ export class Actor {
         // reaching for it: shaped for how it will sit in the hand (a flat thing as it lies, the hand as it will be turned)
         const thingQ = aim.facing ? aim.facing() : aim.prop.getWorldQuaternion(new THREE.Quaternion());
         const flat = shapeOf(aim.prop, aim.kind)?.type === 'slab';
-        fit = fitFor(side === 'L' ? 1 : -1, aim.prop, aim.kind, flat && thingQ ? this.holdQuat(side, aim.kind).invert().multiply(thingQ) : undefined, this.ch.handShape);
+        // (rounded coarsely: the hand only opens ready for it, and a new turn each frame would work the grip out anew
+        // each frame, a pause on a slow laptop)
+        const rel = flat && thingQ ? roughly(this.holdQuat(side, aim.kind).invert().multiply(thingQ)) : undefined;
+        fit = fitFor(side === 'L' ? 1 : -1, aim.prop, aim.kind, rel, this.ch.handShape);
       }
       this.ch.fit[side] = fit;
     }
@@ -682,6 +685,11 @@ function angleBetween(a: number, b: number) {
   if (d > Math.PI) d -= Math.PI * 2;
   if (d < -Math.PI) d += Math.PI * 2;
   return d;
+}
+
+/** A turn rounded to a few steps (so the same reach gives the same, remembered, grip). */
+function roughly(q: THREE.Quaternion) {
+  return q.set(...(q.toArray().map((x) => Math.round(x * 12) / 12) as [number, number, number, number])).normalize();
 }
 
 /** A hand's grip fitted to a thing it holds (`sx` +1 the left hand), or null when the thing has no grip shape. */
