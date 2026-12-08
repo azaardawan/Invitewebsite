@@ -157,3 +157,22 @@ describe('texts’ areas (owner, 2026-12-05)', () => {
     expect(ownChanges(design, 'invitation', { 't:names#0': { x: 0, y: 0, s: 1, r: 0 } })).toEqual({});
   });
 });
+
+describe('the invitation arranged for phones (owner, 2026-12-08)', () => {
+  const move = { x: 0.1, y: 0, s: 1, r: 0 };
+  it('keeps the phone arrangement, and phones use the computer one until it exists', () => {
+    const parsed = parseAssetEdits({ invitation: { 'deco-a#0': move }, 'invitation~phone': { 'deco-a#0': { ...move, y: 0.2 } }, 'invitation~tablet': { 'deco-a#0': move } });
+    expect(Object.keys(parsed).sort()).toEqual(['invitation', 'invitation~phone']);
+    expect(editsFor(parsed, 'invitation', 'phone')!['deco-a#0']!.y).toBe(0.2);
+    expect(editsFor({ invitation: { 'deco-a#0': move } }, 'invitation', 'phone')!['deco-a#0']).toEqual(move);
+  });
+
+  it('one invitation’s phone changes lie over its design’s phone arrangement, or its computer one', () => {
+    const design = parseAssetEdits({ invitation: { 'deco-a#0': move } });
+    const own = parseAssetEdits({ 'invitation~phone': { 'deco-b#0': move } }, { keepNeutral: true });
+    const out = layerEdits(design, own);
+    expect(out['invitation~phone']).toEqual({ 'deco-a#0': move, 'deco-b#0': move });
+    expect(out.invitation).toEqual({ 'deco-a#0': move });
+    expect(ownChanges(design, 'invitation~phone', { 'deco-a#0': move })).toEqual({});
+  });
+});

@@ -1,7 +1,8 @@
 import { assetEditsFor } from '@/server/catalog/asset-edits';
 import { AssetArranger } from '@/components/admin/AssetArranger';
 import { saveAssetEditsAction } from '@/app/admin/_actions/asset-edits';
-import { arrangerLabels, textsStates } from '@/app/admin/preview/arranger-labels';
+import { arrangerLabels, screenStates, textsStates } from '@/app/admin/preview/arranger-labels';
+import { PhoneStage, framedSrc } from '@/components/admin/PhoneStage';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { eq } from 'drizzle-orm';
@@ -33,6 +34,10 @@ const query = z.object({
   arrange: z.literal('1').optional(),
   /** While arranging: `usual` shows the sample's texts instead of every text at its limit. */
   texts: z.literal('usual').optional(),
+  /** While arranging: the invitation's phone arrangement (in a phone-sized frame, `PhoneStage`). */
+  screen: z.literal('phone').optional(),
+  /** The page inside that frame. */
+  framed: z.literal('1').optional(),
 });
 
 const list = (v: string | undefined) => (v === undefined ? undefined : v.split(',').filter(Boolean));
@@ -48,6 +53,9 @@ export default async function ThemeSamplePreview({ params, searchParams }: PageP
   if (!isLocale(lang)) notFound();
   const q = query.safeParse(await searchParams);
   const probe = parseTextProbe(q.data?.try);
+  const phone = arrange && q.data?.screen === 'phone';
+  // The phone view: this page again, in a phone-sized frame (the editor's toolbar is drawn under it).
+  if (phone && !q.data?.framed) return <PhoneStage src={framedSrc(`/admin/preview/${lang}/theme/${key}`, await searchParams)} caption={(await arrangerLabels()).phoneFrame} />;
   // Arranging: every text at its limit first (each text's area is measured there), the sample's texts on request.
   const longest = arrange && q.data?.texts !== 'usual';
   const sample = await resolveSample(db(), {
@@ -88,7 +96,8 @@ export default async function ThemeSamplePreview({ params, searchParams }: PageP
           labels={labels}
           lang={lang}
           texts={longest ? 'longest' : 'usual'}
-          states={[textsStates(await searchParams, longest, labels)]}
+          screen={phone ? 'phone' : 'computer'}
+          states={[screenStates(await searchParams, phone, labels), textsStates(await searchParams, longest, labels)]}
         />
       ) : null}
     </>
