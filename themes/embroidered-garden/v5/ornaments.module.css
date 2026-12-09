@@ -377,3 +377,44 @@
   scale: 1;
   transition: none;
 }
+
+/* The drawn flowers open and close their petals, slowly, as if blooming (owner, 2026-12-09). */
+.petals,
+.petalsOut,
+.petalsIn {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: petals 5s ease-in-out calc(var(--i, 0) * -0.7s) infinite;
+}
+
+.petalsIn {
+  animation-name: petalsIn;
+}
+
+@keyframes petals {
+  0%,
+  100% {
+    scale: 0.92;
+    rotate: -6deg;
+  }
+  50% {
+    scale: 1.07;
+    rotate: 6deg;
+  }
+}
+
+@keyframes petalsIn {
+  0%,
+  100% {
+    scale: 1.06;
+    rotate: 8deg;
+  }
+  50% {
+    scale: 0.94;
+    rotate: -8deg;
+  }
+}
+
+.still :is(.petals, .petalsOut, .petalsIn) {
+  animation: none;
+}

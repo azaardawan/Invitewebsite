@@ -50,12 +50,16 @@ function Rose({ r = 12, leaves = true }: { r?: number; leaves?: boolean }) {
           <path d="M-8 6 C-16 4, -22 8, -24 14 C-17 16, -11 12, -8 6 Z" />
         </g>
       ) : null}
-      {[0, 72, 144, 216, 288].map((a) => (
-        <path key={a} d="M0 0 C-8 -4, -9 -12, 0 -13 C9 -12, 8 -4, 0 0 Z" fill={ROSE_LIGHT} stroke={ROSE} strokeWidth="0.8" transform={`rotate(${a})`} />
-      ))}
-      {[36, 108, 180, 252, 324].map((a) => (
-        <path key={a} d="M0 0 C-5 -3, -6 -8, 0 -9 C6 -8, 5 -3, 0 0 Z" fill={ROSE} stroke={ROSE_DEEP} strokeWidth="0.6" transform={`rotate(${a})`} />
-      ))}
+      <g className={o.petalsOut}>
+        {[0, 72, 144, 216, 288].map((a) => (
+          <path key={a} d="M0 0 C-8 -4, -9 -12, 0 -13 C9 -12, 8 -4, 0 0 Z" fill={ROSE_LIGHT} stroke={ROSE} strokeWidth="0.8" transform={`rotate(${a})`} />
+        ))}
+      </g>
+      <g className={o.petalsIn}>
+        {[36, 108, 180, 252, 324].map((a) => (
+          <path key={a} d="M0 0 C-5 -3, -6 -8, 0 -9 C6 -8, 5 -3, 0 0 Z" fill={ROSE} stroke={ROSE_DEEP} strokeWidth="0.6" transform={`rotate(${a})`} />
+        ))}
+      </g>
       <path d="M-3 0 C-3 -4, 3 -4, 3 0 C3 3, -2 3, -2 0 C-2 -2, 1 -2, 1 0" fill="none" stroke={ROSE_DEEP} strokeWidth="1.2" strokeLinecap="round" />
     </g>
   );

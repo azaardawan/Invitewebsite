@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 
 /**
  * v5 (owner, 2026-12-09: "animate them like #7 and #8"): the open invitation comes alive as the guest scrolls.
@@ -60,4 +60,26 @@ export function useDrift(root: RefObject<HTMLElement | null>, active: boolean) {
 export function seeded(i: number, n: number) {
   const v = Math.sin((i + 1) * 91.7 + n * 13.1) * 43758.5453;
   return v - Math.floor(v);
+}
+
+/**
+ * True once every picture inside `root` can be drawn (or after `timeout` ms, whatever happens): the cover waits for
+ * it, so its artwork grows in together instead of each picture popping up as it arrives (owner, 2026-12-09).
+ */
+export function useImagesReady(root: RefObject<HTMLElement | null>, timeout = 2500) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    let live = true;
+    const go = () => live && setReady(true);
+    const timer = window.setTimeout(go, timeout);
+    const images = Array.from(el.querySelectorAll('img'));
+    void Promise.allSettled(images.map((img) => (img.complete && img.naturalWidth ? Promise.resolve() : img.decode()))).then(go);
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+  }, [root, timeout]);
+  return ready;
 }

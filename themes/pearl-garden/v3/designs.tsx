@@ -77,8 +77,9 @@ function Linen() {
 }
 
 /** One piece of the owner's embroidery, placed by its class. */
-function Piece({ src, className }: { src: StaticImageData; className?: string }) {
-  return <Image src={src} alt="" aria-hidden unoptimized priority className={`${styles.piece} ${className ?? ''}`} />;
+/** `bloom`: which edge the piece grows from on the online invitation (the opened page breathes; print is still). */
+function Piece({ src, className, bloom }: { src: StaticImageData; className?: string; bloom?: 'top' | 'bottom' | 'left' | 'right' | 'bl' | 'br' }) {
+  return <Image src={src} alt="" aria-hidden unoptimized priority className={`${styles.piece} ${className ?? ''}`} data-bloom={bloom} />;
 }
 
 function Lines({ lines, className }: { lines: readonly string[]; className?: string }) {
@@ -143,10 +144,10 @@ function BirthDate({ lines, className }: { lines: string[] | null; className?: s
 function Frame() {
   return (
     <>
-      <Piece src={branchLeft} className={styles.brL} />
-      <Piece src={branchRight} className={styles.brR} />
-      <Piece src={garlandArch} className={styles.top} />
-      <Piece src={garlandFlat} className={styles.bottom} />
+      <Piece src={branchLeft} className={styles.brL} bloom="left" />
+      <Piece src={branchRight} className={styles.brR} bloom="right" />
+      <Piece src={garlandArch} className={styles.top} bloom="top" />
+      <Piece src={garlandFlat} className={styles.bottom} bloom="bottom" />
     </>
   );
 }

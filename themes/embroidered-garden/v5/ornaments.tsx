@@ -14,12 +14,12 @@ const vars = (v: Record<string, string | number>) => v as CSSProperties;
 export function Daisy({ size = 28, className }: { size?: number; className?: string }) {
   return (
     <svg className={className} width={size} height={size} viewBox="-16 -16 32 32" aria-hidden="true">
-      <g fill="#fffdf6" stroke="var(--gold)" strokeWidth="0.8">
+      <g className={o.petals} fill="#fffdf6" stroke="var(--gold)" strokeWidth="0.8">
         {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
           <path key={a} d="M0 -2 C-3.6 -6, -3.4 -12.5, 0 -14 C3.4 -12.5, 3.6 -6, 0 -2 Z" transform={`rotate(${a})`} />
         ))}
       </g>
-      <g stroke="rgb(196 161 94 / 0.55)" strokeWidth="0.5" fill="none">
+      <g className={o.petals} stroke="rgb(196 161 94 / 0.55)" strokeWidth="0.5" fill="none">
         {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
           <path key={a} d="M0 -4 V-11" transform={`rotate(${a})`} />
         ))}
@@ -167,9 +167,11 @@ export function Hoop({ children }: { children: ReactNode }) {
               </g>
             ) : (
               <g transform={`rotate(${-a})`}>
-                {[0, 60, 120, 180, 240, 300].map((p) => (
-                  <ellipse key={p} cy="-5.5" rx="3.2" ry="5.4" fill="#fffdf6" stroke="var(--gold)" strokeWidth="0.7" transform={`rotate(${p})`} />
-                ))}
+                <g className={o.petals}>
+                  {[0, 60, 120, 180, 240, 300].map((p) => (
+                    <ellipse key={p} cy="-5.5" rx="3.2" ry="5.4" fill="#fffdf6" stroke="var(--gold)" strokeWidth="0.7" transform={`rotate(${p})`} />
+                  ))}
+                </g>
                 <circle r="2.6" fill="var(--gold)" />
               </g>
             )}
@@ -255,15 +257,19 @@ export function Spray({ flip = false }: { flip?: boolean }) {
       <ellipse cx="50" cy="26" rx="7" ry="3" fill="#94a06c" transform="rotate(20 50 26)" />
       <ellipse cx="84" cy="6" rx="6" ry="2.6" fill="var(--sage)" transform="rotate(-10 84 6)" />
       <g transform="translate(66 14) scale(0.6)">
-        {[0, 60, 120, 180, 240, 300].map((p) => (
-          <ellipse key={p} cy="-7" rx="4" ry="7" fill="#fffdf6" stroke="var(--gold)" strokeWidth="1.2" transform={`rotate(${p})`} />
-        ))}
+        <g className={o.petals}>
+          {[0, 60, 120, 180, 240, 300].map((p) => (
+            <ellipse key={p} cy="-7" rx="4" ry="7" fill="#fffdf6" stroke="var(--gold)" strokeWidth="1.2" transform={`rotate(${p})`} />
+          ))}
+        </g>
         <circle r="4" fill="var(--gold)" />
       </g>
       <g transform="translate(108 12) scale(0.42)">
-        {[0, 60, 120, 180, 240, 300].map((p) => (
-          <ellipse key={p} cy="-7" rx="4" ry="7" fill="#fffdf6" stroke="var(--gold)" strokeWidth="1.4" transform={`rotate(${p})`} />
-        ))}
+        <g className={o.petals}>
+          {[0, 60, 120, 180, 240, 300].map((p) => (
+            <ellipse key={p} cy="-7" rx="4" ry="7" fill="#fffdf6" stroke="var(--gold)" strokeWidth="1.4" transform={`rotate(${p})`} />
+          ))}
+        </g>
         <circle r="4" fill="var(--gold)" />
       </g>
     </svg>

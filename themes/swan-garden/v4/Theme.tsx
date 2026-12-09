@@ -6,7 +6,7 @@ import { BORDER } from './border';
 import { FORM_COPY } from './copy';
 import { CoverArt } from './cover';
 import { Lettering, StoryDesign, designData, fitLettering } from './designs';
-import { useDrift, useReveal } from './motion';
+import { useDrift, useImagesReady, useReveal } from './motion';
 import { FallingPetals, Mirror, OpeningBurst, Pond, Spray, SwanHeart } from './ornaments';
 import s from './invitation.module.css';
 import o from './ornaments.module.css';
@@ -34,6 +34,9 @@ export default function SwanGardenTheme(props: ThemeProps) {
   const d = designData(props);
   const copy = FORM_COPY[props.locale] ?? FORM_COPY.ar;
   const pageRef = useRef<HTMLDivElement>(null);
+  const coverRef = useRef<HTMLElement>(null);
+  // The cover's artwork grows in once all its pictures are ready (never one by one as they arrive).
+  const ready = useImagesReady(coverRef);
   // v4: the parts rise into view as the guest scrolls, the decorations drift at their own pace.
   useReveal(pageRef, phase !== 'closed' && !reduced);
   useDrift(pageRef, phase === 'open' && !reduced);
@@ -53,9 +56,9 @@ export default function SwanGardenTheme(props: ThemeProps) {
   const closed = phase === 'closed';
   const withMusic = hasFeature(props, 'music') && music.available;
   return (
-    <div ref={pageRef} className={`${s.page} ${reduced ? o.still : ''}`} data-phase={phase} data-reduced={reduced ? '' : undefined} dir={dir} lang={lang}>
+    <div ref={pageRef} className={`${s.page} ${reduced ? o.still : ''}`} data-phase={phase} data-ready={ready ? '' : undefined} data-reduced={reduced ? '' : undefined} dir={dir} lang={lang}>
       {phase !== 'open' ? (
-        <section className={s.cover} aria-label={d.name || labels.openInvitation}>
+        <section ref={coverRef} className={s.cover} aria-label={d.name || labels.openInvitation}>
           <CoverArt />
           <div className={s.coverText}>
             {d.name ? (

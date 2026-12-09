@@ -5,7 +5,7 @@ import { GuestFormSlot, ThemeBorder, hasFeature, useMusic, useReducedMotion, typ
 import { BORDER } from './border';
 import { CoverArt } from './cover';
 import { Lettering, StoryDesign, designData, fitLettering } from './designs';
-import { useDrift, useReveal } from './motion';
+import { useDrift, useImagesReady, useReveal } from './motion';
 import { DoveWithPearls, FallingPearls, OpeningBurst, PearlDefs, PearlRing, PearlSwag, Spray } from './ornaments';
 import s from './invitation.module.css';
 import o from './ornaments.module.css';
@@ -30,6 +30,9 @@ export default function PearlGardenTheme(props: ThemeProps) {
   const [phase, setPhase] = useState<Phase>('closed');
   const d = designData(props);
   const pageRef = useRef<HTMLDivElement>(null);
+  const coverRef = useRef<HTMLElement>(null);
+  // The cover's artwork grows in once all its pictures are ready (never one by one as they arrive).
+  const ready = useImagesReady(coverRef);
   // v3: the parts rise into view as the guest scrolls, the decorations drift at their own pace.
   useReveal(pageRef, phase !== 'closed' && !reduced);
   useDrift(pageRef, phase === 'open' && !reduced);
@@ -49,10 +52,10 @@ export default function PearlGardenTheme(props: ThemeProps) {
   const closed = phase === 'closed';
   const withMusic = hasFeature(props, 'music') && music.available;
   return (
-    <div ref={pageRef} className={`${s.page} ${reduced ? o.still : ''}`} data-phase={phase} data-reduced={reduced ? '' : undefined} dir={dir} lang={lang}>
+    <div ref={pageRef} className={`${s.page} ${reduced ? o.still : ''}`} data-phase={phase} data-ready={ready ? '' : undefined} data-reduced={reduced ? '' : undefined} dir={dir} lang={lang}>
       <PearlDefs />
       {phase !== 'open' ? (
-        <section className={s.cover} aria-label={d.name || labels.openInvitation}>
+        <section ref={coverRef} className={s.cover} aria-label={d.name || labels.openInvitation}>
           <CoverArt />
           <div className={s.coverText}>
             {d.name ? (

@@ -79,8 +79,9 @@ function Linen() {
 }
 
 /** One piece of the owner's artwork, placed by its class. */
-function Piece({ src, className }: { src: StaticImageData; className?: string }) {
-  return <Image src={src} alt="" aria-hidden unoptimized priority className={`${styles.piece} ${className ?? ''}`} />;
+/** `bloom`: which edge the piece grows from on the online invitation (the opened page breathes; print is still). */
+function Piece({ src, className, bloom }: { src: StaticImageData; className?: string; bloom?: 'top' | 'bottom' | 'left' | 'right' | 'bl' | 'br' }) {
+  return <Image src={src} alt="" aria-hidden unoptimized priority className={`${styles.piece} ${className ?? ''}`} data-bloom={bloom} />;
 }
 
 /** The pond: water along the bottom, the flowers and bell sprigs at both sides. */
@@ -88,10 +89,10 @@ function Garden() {
   return (
     <>
       <Piece src={water} className={styles.water} />
-      <Piece src={bellsA} className={styles.bellsL} />
-      <Piece src={bellsB} className={styles.bellsR} />
-      <Piece src={flowersLeft} className={styles.flL} />
-      <Piece src={flowersRight} className={styles.flR} />
+      <Piece src={bellsA} className={styles.bellsL} bloom="top" />
+      <Piece src={bellsB} className={styles.bellsR} bloom="top" />
+      <Piece src={flowersLeft} className={styles.flL} bloom="bl" />
+      <Piece src={flowersRight} className={styles.flR} bloom="br" />
     </>
   );
 }

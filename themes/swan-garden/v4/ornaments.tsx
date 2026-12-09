@@ -18,9 +18,11 @@ const LEAF = '#9aa576';
 export function Blossom({ size = 26, yellow = false, className }: { size?: number; yellow?: boolean; className?: string }) {
   return (
     <svg className={className} width={size} height={size} viewBox="-14 -14 28 28" aria-hidden="true">
-      {[0, 72, 144, 216, 288].map((a) => (
-        <ellipse key={a} cy="-6.4" rx="4.6" ry="6.8" transform={`rotate(${a})`} fill={yellow ? '#fbe3a0' : PINK} stroke={yellow ? YELLOW : PINK_EDGE} strokeWidth="0.7" />
-      ))}
+      <g className={o.petals}>
+        {[0, 72, 144, 216, 288].map((a) => (
+          <ellipse key={a} cy="-6.4" rx="4.6" ry="6.8" transform={`rotate(${a})`} fill={yellow ? '#fbe3a0' : PINK} stroke={yellow ? YELLOW : PINK_EDGE} strokeWidth="0.7" />
+        ))}
+      </g>
       <circle r="2.8" fill={yellow ? '#f0a3bb' : YELLOW} />
     </svg>
   );
@@ -146,7 +148,7 @@ export function Pond() {
     <g transform={`translate(${x} ${y})`}>
       <path d={`M0 0 L${r} -${r * 0.12} A${r} ${r * 0.42} 0 1 1 ${r} ${r * 0.12} Z`} fill="#a9b685" stroke="#8f9a6a" strokeWidth="0.8" />
       {flower ? (
-        <g transform={`translate(0 -${r * 0.12})`}>
+        <g className={o.petals} transform={`translate(0 -${r * 0.12})`}>
           {[-50, -25, 0, 25, 50].map((a) => (
             <path key={a} d="M0 0 C-4 -6, -3 -13, 0 -16 C3 -13, 4 -6, 0 0 Z" fill={a ? PINK : '#f0a3bb'} stroke={PINK_EDGE} strokeWidth="0.6" transform={`rotate(${a})`} />
           ))}
@@ -227,9 +229,11 @@ export function Mirror({ children }: { children: ReactNode }) {
         ].map(([x, y, r, yellow], i) => (
           <g key={i} className={o.footFlower} style={vars({ '--i': i })} transform={`translate(${x} ${y})`}>
             <g>
-              {[0, 72, 144, 216, 288].map((a) => (
-                <ellipse key={a} cy={-(r as number) * 0.9} rx={(r as number) * 0.6} ry={r as number} transform={`rotate(${a})`} fill={yellow ? '#fbe3a0' : PINK} stroke={yellow ? YELLOW : PINK_EDGE} strokeWidth="0.7" />
-              ))}
+              <g className={o.petals}>
+                {[0, 72, 144, 216, 288].map((a) => (
+                  <ellipse key={a} cy={-(r as number) * 0.9} rx={(r as number) * 0.6} ry={r as number} transform={`rotate(${a})`} fill={yellow ? '#fbe3a0' : PINK} stroke={yellow ? YELLOW : PINK_EDGE} strokeWidth="0.7" />
+                ))}
+              </g>
               <circle r={(r as number) * 0.35} fill={yellow ? '#f0a3bb' : YELLOW} />
             </g>
           </g>
@@ -257,9 +261,11 @@ export function Spray({ flip = false }: { flip?: boolean }) {
         <path key={x} d={`M${x - 3.4} ${y + 6} C${x - 3.6} ${y + 1}, ${x - 2} ${y}, ${x} ${y} C${x + 2} ${y}, ${x + 3.6} ${y + 1}, ${x + 3.4} ${y + 6} L${x + 4.2} ${y + 7.4} Q${x} ${y + 6} ${x - 4.2} ${y + 7.4} Z`} fill="#fff" stroke="#d7c9b8" strokeWidth="0.7" />
       ))}
       <g transform="translate(64 16) scale(0.6)">
-        {[0, 72, 144, 216, 288].map((a) => (
-          <ellipse key={a} cy="-6.4" rx="4.6" ry="6.8" transform={`rotate(${a})`} fill={PINK} stroke={PINK_EDGE} strokeWidth="1" />
-        ))}
+        <g className={o.petals}>
+          {[0, 72, 144, 216, 288].map((a) => (
+            <ellipse key={a} cy="-6.4" rx="4.6" ry="6.8" transform={`rotate(${a})`} fill={PINK} stroke={PINK_EDGE} strokeWidth="1" />
+          ))}
+        </g>
         <circle r="2.8" fill={YELLOW} />
       </g>
     </svg>

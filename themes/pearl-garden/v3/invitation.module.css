@@ -200,6 +200,10 @@
 }
 
 @keyframes partL {
+  14% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
   to {
     transform: translateX(-75%) rotate(-10deg);
     opacity: 0.2;
@@ -207,6 +211,10 @@
 }
 
 @keyframes partR {
+  14% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
   to {
     transform: translateX(75%) rotate(10deg);
     opacity: 0.2;
@@ -629,4 +637,138 @@
   font-size: 58px;
   line-height: 2;
   color: var(--heading);
+}
+
+/* ---- v3 (owner, 2026-12-09): the cover waits for its pictures, then its flowers grow in together and breathe ---- */
+.page[data-phase='closed']:not([data-ready]):not([data-reduced]) :is(.piece, .coverText) {
+  opacity: 0;
+}
+
+.page[data-phase='closed'][data-ready]:not([data-reduced]) .piece {
+  animation:
+    bloomIn 1.6s cubic-bezier(0.2, 0.75, 0.25, 1) var(--in, 0ms) both,
+    bloomBreathe 6.5s ease-in-out calc(var(--in, 0ms) + 1.6s) infinite;
+}
+
+.page[data-phase='closed'][data-ready]:not([data-reduced]) .piece.sway {
+  animation:
+    bloomIn 1.6s cubic-bezier(0.2, 0.75, 0.25, 1) var(--in, 0ms) both,
+    bloomBreathe 6.5s ease-in-out calc(var(--in, 0ms) + 1.6s) infinite,
+    sway 5s ease-in-out calc(var(--in, 0ms) + 1.6s) infinite;
+}
+
+.page[data-phase='closed'][data-ready]:not([data-reduced]) .piece.bob {
+  animation:
+    bloomIn 1.6s cubic-bezier(0.2, 0.75, 0.25, 1) var(--in, 0ms) both,
+    bob 3.6s ease-in-out calc(var(--in, 0ms) + 1.6s) infinite;
+}
+
+.page[data-phase='closed'][data-ready]:not([data-reduced]) .coverText {
+  animation: textIn 1.2s ease 0.75s both;
+}
+
+/* Petals open from small and a little turned, swell past their size, then settle. */
+@keyframes bloomIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.55) rotate(var(--turn, -6deg));
+    filter: blur(3px);
+  }
+  55% {
+    opacity: 1;
+    filter: none;
+    transform: scale(1.05) rotate(calc(var(--turn, -6deg) * -0.25));
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The flowers keep opening and closing a little, as if alive. */
+@keyframes bloomBreathe {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.035;
+  }
+}
+
+@keyframes textIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* The opened design's flowers and leaves grow in as the cover parts, then breathe the same way. */
+.storyBox [data-bloom] {
+  --turn: 0deg;
+}
+
+.page:is([data-phase='opening'], [data-phase='open']):not([data-reduced]) .storyBox [data-bloom] {
+  animation:
+    bloomIn 1.6s cubic-bezier(0.2, 0.75, 0.25, 1) calc(0.55s + var(--in, 0ms)) both,
+    bloomBreathe 6.5s ease-in-out calc(2.15s + var(--in, 0ms)) infinite;
+}
+
+.storyBox [data-bloom='top'] {
+  transform-origin: 50% 0;
+}
+
+.storyBox [data-bloom='bottom'] {
+  transform-origin: 50% 100%;
+  --in: 120ms;
+}
+
+.storyBox [data-bloom='left'] {
+  transform-origin: 0 50%;
+  --in: 240ms;
+}
+
+.storyBox [data-bloom='right'] {
+  transform-origin: 100% 50%;
+  --in: 300ms;
+}
+
+.storyBox [data-bloom='bl'] {
+  transform-origin: 0 100%;
+  --in: 160ms;
+}
+
+.storyBox [data-bloom='br'] {
+  transform-origin: 100% 100%;
+  --in: 260ms;
+}
+
+.flatTop {
+  --in: 0ms;
+  --turn: 0deg;
+}
+
+.flatBottom {
+  --in: 120ms;
+  --turn: 0deg;
+}
+
+.branchL {
+  --in: 260ms;
+}
+
+.branchR {
+  --in: 360ms;
+  --turn: 6deg;
+}
+
+.bird {
+  --in: 650ms;
+  --turn: 0deg;
 }
