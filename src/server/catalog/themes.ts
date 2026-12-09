@@ -88,9 +88,24 @@ export async function syncThemesFromRegistry(
         const hash = manifestHash(m);
         const [existing] = await tx.select().from(themeVersions).where(eq(themeVersions.codeRef, ref));
         if (!existing) {
-          await tx.insert(themeVersions).values({ themeId: t.id, version: m.version, codeRef: ref, manifest: m, manifestHash: hash });
+          // A new version starts from the owner's placements on the version before it (owner, 2026-12-09): the card's
+          // texts, QR codes and decorations stay where the owner put them. The version customers see (current) when it
+          // is older, else the newest older one.
+          const older = await tx
+            .select({ id: themeVersions.id, version: themeVersions.version, assetEdits: themeVersions.assetEdits })
+            .from(themeVersions)
+            .where(and(eq(themeVersions.themeId, t.id), sql`${themeVersions.version} < ${m.version}`));
+          const from = older.find((v) => v.id === t.currentVersionId) ?? older.sort((a, b) => b.version - a.version)[0];
+          const carried = from && Object.keys(from.assetEdits ?? {}).length ? from.assetEdits : {};
+          await tx.insert(themeVersions).values({ themeId: t.id, version: m.version, codeRef: ref, manifest: m, manifestHash: hash, assetEdits: carried });
           report.registeredVersions.push(ref);
-          await recordAudit(tx, { ...auditActor(actor), action: 'theme_version.registered', objectType: 'theme', objectId: t.id, after: { codeRef: ref } });
+          await recordAudit(tx, {
+            ...auditActor(actor),
+            action: 'theme_version.registered',
+            objectType: 'theme',
+            objectId: t.id,
+            after: { codeRef: ref, ...(Object.keys(carried).length ? { assetEditsFrom: from!.version } : {}) },
+          });
         } else if (existing.manifestHash !== hash) {
           if (existing.frozenAt) {
             report.conflicts.push(ref);
