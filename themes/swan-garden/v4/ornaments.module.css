@@ -1,0 +1,419 @@
+/* Swan Garden v4: the drawn pond, blossoms and bell-flowers and their motion (ornaments.tsx). */
+
+/* ---- Parts that rise into view the first time they are scrolled to (motion.ts) ---- */
+.reveal {
+  opacity: 0;
+  translate: 0 28px;
+  transition:
+    opacity 0.9s ease,
+    translate 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.reveal[data-seen] {
+  opacity: 1;
+  translate: 0 0;
+}
+
+/* ---- The opening: rings spread on the water, blossoms and petals thrown out from the name ---- */
+.ripples {
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  z-index: 4;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.ripples i {
+  position: absolute;
+  left: -60px;
+  top: -16px;
+  width: 120px;
+  height: 32px;
+  border: 2px solid rgb(255 255 255 / 0.95);
+  border-radius: 50%;
+  box-shadow: 0 0 8px rgb(194 118 133 / 0.25);
+  opacity: 0;
+  animation: ripple 1.8s ease-out forwards;
+}
+
+.ripples i:nth-child(2) {
+  animation-delay: 0.3s;
+}
+
+.ripples i:nth-child(3) {
+  animation-delay: 0.6s;
+}
+
+@keyframes ripple {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(4.2);
+  }
+}
+
+.burst {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  z-index: 4;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.burstPiece {
+  position: absolute;
+  left: -12px;
+  top: -12px;
+  display: block;
+  opacity: 0;
+  animation: burst 1.7s cubic-bezier(0.15, 0.75, 0.3, 1) var(--delay) forwards;
+}
+
+.burstPiece > svg {
+  display: block;
+}
+
+@keyframes burst {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.2) rotate(0);
+  }
+  12% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), calc(var(--y) + 60px)) scale(var(--size)) rotate(var(--spin));
+  }
+}
+
+.bubble {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border: 1px solid rgb(255 255 255 / 0.9);
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, #fff 0 18%, rgb(247 195 210 / 0.35) 60%, rgb(255 255 255 / 0.15));
+}
+
+/* ---- The open page: petals drifting down behind the sections ---- */
+.fall {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.faller {
+  position: absolute;
+  top: -40px;
+  display: block;
+  opacity: 0.8;
+  scale: var(--size);
+  animation:
+    fall var(--dur) linear var(--delay) infinite,
+    swing calc(var(--dur) / 4) ease-in-out var(--delay) infinite alternate;
+}
+
+.faller > svg {
+  display: block;
+}
+
+@keyframes fall {
+  from {
+    top: -40px;
+    rotate: 0deg;
+  }
+  to {
+    top: calc(100% + 40px);
+    rotate: 320deg;
+  }
+}
+
+@keyframes swing {
+  from {
+    translate: calc(var(--sway) * -1) 0;
+  }
+  to {
+    translate: var(--sway) 0;
+  }
+}
+
+/* ---- The pond ---- */
+.pond {
+  width: min(100%, 420px);
+  margin: 0 auto 10px;
+}
+
+.pond > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.glide {
+  animation: glide 18s ease-in-out infinite alternate;
+}
+
+@keyframes glide {
+  from {
+    translate: -70px 0;
+  }
+  to {
+    translate: 60px 0;
+  }
+}
+
+.floatSwan {
+  animation: bob 3.2s ease-in-out infinite;
+}
+
+.cygnet {
+  animation-duration: 2.6s;
+  animation-delay: -1s;
+}
+
+@keyframes bob {
+  50% {
+    translate: 0 -3px;
+  }
+}
+
+.ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ring 3.6s ease-out infinite;
+}
+
+.ringLate {
+  animation-delay: 1.8s;
+}
+
+@keyframes ring {
+  0% {
+    opacity: 0.9;
+    scale: 0.5;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.5;
+  }
+}
+
+.waves {
+  animation: waves 4s ease-in-out infinite alternate;
+}
+
+@keyframes waves {
+  to {
+    translate: 10px 0;
+  }
+}
+
+.swanWing {
+  transform-box: fill-box;
+  transform-origin: 0% 70%;
+  animation: preen 5s ease-in-out infinite;
+}
+
+@keyframes preen {
+  0%,
+  70%,
+  100% {
+    rotate: 0deg;
+  }
+  80% {
+    rotate: -8deg;
+  }
+}
+
+/* ---- The oval mirror with the date of birth ---- */
+.mirror {
+  position: relative;
+  width: min(290px, 80vw);
+  aspect-ratio: 300 / 340;
+  margin: 0 auto;
+}
+
+.mirrorArt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 10px 18px rgb(140 70 90 / 0.14));
+}
+
+.mirrorText {
+  position: absolute;
+  left: 50%;
+  top: 54.7%;
+  width: 60%;
+  translate: -50% -50%;
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  line-height: 1.35;
+}
+
+.shine {
+  animation: shine 5s ease-in-out infinite;
+}
+
+@keyframes shine {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.bellsL,
+.bellsR {
+  transform-box: view-box;
+  transform-origin: 2px 2px;
+  translate: 192px 56px;
+  animation: bells 3s ease-in-out infinite;
+}
+
+.bellsR {
+  animation-delay: -1.4s;
+}
+
+@keyframes bells {
+  0%,
+  100% {
+    rotate: -6deg;
+  }
+  50% {
+    rotate: 6deg;
+  }
+}
+
+.tailL,
+.tailR {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: tail 2.4s ease-in-out infinite;
+}
+
+.tailR {
+  animation-delay: -1.2s;
+}
+
+@keyframes tail {
+  50% {
+    rotate: 7deg;
+  }
+}
+
+/* The blossoms at the mirror's foot open one after another when it comes into view. */
+.footFlower > g {
+  transform-box: fill-box;
+  transform-origin: center;
+  scale: 0;
+  transition: scale 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) calc(0.35s + var(--i) * 110ms);
+}
+
+.reveal[data-seen] .footFlower > g {
+  scale: 1;
+}
+
+/* ---- A spray grown in beside a heading ---- */
+.spray {
+  display: block;
+  width: 120px;
+  height: 40px;
+  margin: 0 auto 4px;
+}
+
+.spray.reveal {
+  opacity: 1;
+  translate: 0 0;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 1.3s ease 0.15s;
+}
+
+.spray.reveal[data-seen] {
+  clip-path: inset(0 0 0 0);
+}
+
+.flip {
+  scale: -1 1;
+}
+
+/* ---- The closing: two swans and a heart ---- */
+.pair {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: min(100%, 300px);
+  margin: 0 auto -6px;
+}
+
+.pairSwan {
+  width: 110px;
+  flex: none;
+  animation: bob 3.4s ease-in-out infinite;
+}
+
+.pairSwan.flipX {
+  scale: -1 1;
+  animation-delay: -1.7s;
+}
+
+.pairHeart {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  margin: 0 -22px 46px;
+  animation: heart 2.8s ease-in-out infinite;
+}
+
+@keyframes heart {
+  0%,
+  100% {
+    translate: 0 4px;
+    scale: 0.9;
+  }
+  50% {
+    translate: 0 -6px;
+    scale: 1.1;
+  }
+}
+
+/* The design's two swans above the congratulations float on the water. */
+.drift {
+  animation: bob 3.6s ease-in-out infinite;
+}
+
+/* Reduced motion (the page gets .still): everything is simply there, nothing moves. */
+.still .reveal {
+  opacity: 1;
+  translate: none;
+  transition: none;
+  clip-path: none;
+}
+
+.still :is(.burst, .ripples, .fall) {
+  display: none;
+}
+
+.still :is(.glide, .floatSwan, .ring, .waves, .swanWing, .shine, .bellsL, .bellsR, .tailL, .tailR, .pairSwan, .pairHeart, .drift) {
+  animation: none;
+}
+
+.still .footFlower > g {
+  scale: 1;
+  transition: none;
+}

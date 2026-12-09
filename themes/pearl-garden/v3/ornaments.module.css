@@ -1,0 +1,346 @@
+/* Pearl Garden v3: the drawn pearls, roses and dove and their motion (ornaments.tsx). */
+
+/* ---- Parts that rise into view the first time they are scrolled to (motion.ts) ---- */
+.reveal {
+  opacity: 0;
+  translate: 0 28px;
+  transition:
+    opacity 0.9s ease,
+    translate 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.reveal[data-seen] {
+  opacity: 1;
+  translate: 0 0;
+}
+
+/* ---- The opening: strings of pearls drop and swing, pearls, petals and roses fly out from the name ---- */
+.curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.drop {
+  position: absolute;
+  top: 0;
+  width: 20px;
+  height: calc(46cqh * var(--len));
+  translate: -50% 0;
+  transform-origin: 50% 0;
+  opacity: 0;
+  overflow: visible;
+  animation: drop 2.3s cubic-bezier(0.3, 0.6, 0.3, 1) calc(var(--i) * 70ms) forwards;
+}
+
+@keyframes drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-100%) rotate(0deg);
+  }
+  15% {
+    opacity: 1;
+  }
+  40% {
+    transform: translateY(0) rotate(8deg);
+  }
+  58% {
+    transform: translateY(0) rotate(-6deg);
+  }
+  74% {
+    opacity: 1;
+    transform: translateY(0) rotate(3deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-30%) rotate(0deg);
+  }
+}
+
+.burst {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  z-index: 4;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.burstPiece {
+  position: absolute;
+  left: -12px;
+  top: -12px;
+  display: block;
+  opacity: 0;
+  animation: burst 1.7s cubic-bezier(0.15, 0.75, 0.3, 1) var(--delay) forwards;
+}
+
+.burstPiece > svg {
+  display: block;
+}
+
+@keyframes burst {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.2) rotate(0);
+  }
+  12% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), calc(var(--y) + 60px)) scale(var(--size)) rotate(var(--spin));
+  }
+}
+
+/* ---- The open page: petals drifting down behind the sections ---- */
+.fall {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.faller {
+  position: absolute;
+  top: -40px;
+  display: block;
+  opacity: 0.8;
+  scale: var(--size);
+  animation:
+    fall var(--dur) linear var(--delay) infinite,
+    swing calc(var(--dur) / 4) ease-in-out var(--delay) infinite alternate;
+}
+
+.faller > svg {
+  display: block;
+}
+
+@keyframes fall {
+  from {
+    top: -40px;
+    rotate: 0deg;
+  }
+  to {
+    top: calc(100% + 40px);
+    rotate: 320deg;
+  }
+}
+
+@keyframes swing {
+  from {
+    translate: calc(var(--sway) * -1) 0;
+  }
+  to {
+    translate: var(--sway) 0;
+  }
+}
+
+/* ---- The pearl swags under the design ---- */
+.swag {
+  width: min(100%, 420px);
+  margin: 0 auto 26px;
+}
+
+.swag > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.swayA,
+.swayB,
+.swayC {
+  transform-box: view-box;
+  transform-origin: 180px 14px;
+  animation: sway 4s ease-in-out infinite;
+}
+
+.swayA {
+  transform-origin: 20px 14px;
+}
+
+.swayB {
+  transform-origin: 340px 14px;
+  animation-delay: -2s;
+}
+
+.swayC {
+  animation-duration: 3.4s;
+  animation-delay: -1s;
+}
+
+@keyframes sway {
+  0%,
+  100% {
+    rotate: -1.6deg;
+  }
+  50% {
+    rotate: 1.6deg;
+  }
+}
+
+.charm {
+  transform-box: view-box;
+  transform-origin: 180px 26px;
+  animation: charm 2.6s ease-in-out infinite;
+}
+
+@keyframes charm {
+  0%,
+  100% {
+    rotate: -9deg;
+  }
+  50% {
+    rotate: 9deg;
+  }
+}
+
+/* ---- The ring of pearls with the date of birth ---- */
+.ring {
+  position: relative;
+  width: min(290px, 80vw);
+  aspect-ratio: 300 / 310;
+  margin: 0 auto;
+}
+
+.ringArt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 10px 18px rgb(90 80 50 / 0.14));
+}
+
+.ringText {
+  position: absolute;
+  left: 50%;
+  top: 52.9%;
+  width: 60%;
+  translate: -50% -50%;
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  line-height: 1.35;
+}
+
+/* The pearls are strung one after another round the ring when it comes into view. */
+.ringPearl {
+  transform-box: fill-box;
+  transform-origin: center;
+  scale: 0;
+  transition: scale 0.4s cubic-bezier(0.3, 1.7, 0.5, 1) calc(0.25s + var(--i) * 45ms);
+}
+
+.reveal[data-seen] .ringPearl {
+  scale: 1;
+}
+
+.tailL,
+.tailR {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: tail 2.4s ease-in-out infinite;
+}
+
+.tailR {
+  animation-delay: -1.2s;
+}
+
+@keyframes tail {
+  50% {
+    rotate: 7deg;
+  }
+}
+
+/* ---- A spray grown in beside a heading ---- */
+.spray {
+  display: block;
+  width: 120px;
+  height: 40px;
+  margin: 0 auto 4px;
+}
+
+.spray.reveal {
+  opacity: 1;
+  translate: 0 0;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 1.3s ease 0.15s;
+}
+
+.spray.reveal[data-seen] {
+  clip-path: inset(0 0 0 0);
+}
+
+.flip {
+  scale: -1 1;
+}
+
+/* ---- The closing: the dove with its string of pearls ---- */
+.dove {
+  width: min(100%, 230px);
+  margin: 0 auto -10px;
+}
+
+.dove > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.hover {
+  animation: hover 3s ease-in-out infinite;
+}
+
+@keyframes hover {
+  50% {
+    translate: 0 -6px;
+  }
+}
+
+.wing {
+  transform-box: view-box;
+  transform-origin: 90px 48px;
+  animation: flap 1.3s ease-in-out infinite;
+}
+
+@keyframes flap {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  50% {
+    rotate: 26deg;
+  }
+}
+
+/* Reduced motion (the page gets .still): everything is simply there, nothing moves. */
+.still .reveal {
+  opacity: 1;
+  translate: none;
+  transition: none;
+  clip-path: none;
+}
+
+.still :is(.burst, .curtain, .fall) {
+  display: none;
+}
+
+.still :is(.swayA, .swayB, .swayC, .charm, .tailL, .tailR, .hover, .wing) {
+  animation: none;
+}
+
+.still .ringPearl {
+  scale: 1;
+  transition: none;
+}
