@@ -7,7 +7,7 @@ import { FORM_COPY } from './copy';
 import { CoverArt } from './cover';
 import { Lettering, StoryDesign, designData, fitLettering } from './designs';
 import { useDrift, useImagesReady, useReveal } from './motion';
-import { Clothesline, DovePair, FallingFlowers, Hoop, OpeningBurst, OpeningDove, Spray } from './ornaments';
+import { Clothesline, DovePair, FallingFlowers, Hoop, OpeningBurst, PerchedDove, Seam, Spray } from './ornaments';
 import s from './invitation.module.css';
 import o from './ornaments.module.css';
 
@@ -73,13 +73,8 @@ export default function EmbroideredGardenTheme(props: ThemeProps) {
               {labels.openInvitation}
             </button>
           </div>
-          {/* v5: as the artwork parts, embroidery is thrown out from the name and a stitched dove flies off. */}
-          {phase === 'opening' && !reduced ? (
-            <>
-              <OpeningBurst />
-              <OpeningDove />
-            </>
-          ) : null}
+          {/* v5: as the artwork parts, embroidery is thrown out from the name while the stitched dove (PerchedDove) flies in. */}
+          {phase === 'opening' && !reduced ? <OpeningBurst /> : null}
         </section>
       ) : null}
 
@@ -88,6 +83,7 @@ export default function EmbroideredGardenTheme(props: ThemeProps) {
         <div className={s.storyBox}>
           <StoryDesign d={d} variant="story" />
         </div>
+        <Seam />
 
         <div className={s.sheet}>
           <ThemeBorder border={props.border} fallback={BORDER} medium="screen" />
@@ -169,6 +165,9 @@ export default function EmbroideredGardenTheme(props: ThemeProps) {
           </footer>
         </div>
       </div>
+
+      {/* v5: the dove of the opening lands on the seam's vine and stays there. */}
+      {closed ? null : <PerchedDove />}
 
       {withMusic && phase === 'open' ? (
         <button type="button" className={s.musicFab} onClick={music.toggle} aria-pressed={music.playing} aria-label={music.playing ? labels.musicPause : labels.musicPlay}>

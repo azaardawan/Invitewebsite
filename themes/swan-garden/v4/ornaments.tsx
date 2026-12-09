@@ -284,3 +284,54 @@ export function SwanHeart() {
     </div>
   );
 }
+
+/**
+ * Where the design's invitation meets the page (owner, 2026-12-09: no cut, no plain fade): the swans' water runs on
+ * over the foot of the design and fades into the page, with lily pads, a lotus or two and reeds at both sides.
+ */
+export function Seam() {
+  const wave = 'M0 46 C40 38, 80 54, 120 46 S200 38, 240 46 S320 54, 360 46 S440 38, 480 46';
+  const pad = (x: number, y: number, r: number) => (
+    <path d={`M${x} ${y} L${x + r} ${y - r * 0.12} A${r} ${r * 0.42} 0 1 1 ${x + r} ${y + r * 0.12} Z`} fill="#a9b685" stroke="#8f9a6a" strokeWidth="0.8" />
+  );
+  const reeds = (x: number, flip: boolean) => (
+    <g transform={flip ? `translate(${x * 2} 0) scale(-1 1)` : undefined} className={o.seamReeds}>
+      <path d={`M${x} 96 C${x - 2} 70, ${x + 4} 44, ${x + 2} 14`} stroke="#8f9a6a" strokeWidth="1.6" fill="none" />
+      <path d={`M${x + 12} 96 C${x + 12} 76, ${x + 16} 52, ${x + 20} 30`} stroke="#8f9a6a" strokeWidth="1.4" fill="none" />
+      <ellipse cx={x + 2} cy="22" rx="3.2" ry="9" fill="#b08866" />
+      <ellipse cx={x + 20} cy="37" rx="2.8" ry="7.5" fill="#b08866" />
+      <path d={`M${x - 6} 96 C${x - 12} 70, ${x - 20} 54, ${x - 30} 44 C${x - 18} 58, ${x - 8} 72, ${x - 2} 96 Z`} fill="#a9b685" />
+      <path d={`M${x + 6} 96 C${x + 14} 74, ${x + 26} 60, ${x + 36} 54 C${x + 26} 66, ${x + 16} 80, ${x + 12} 96 Z`} fill="#9aa576" />
+    </g>
+  );
+  return (
+    <div className={o.seam} aria-hidden="true">
+      <svg viewBox="0 0 480 120" preserveAspectRatio="xMidYMin meet">
+        <defs>
+          <linearGradient id="sg4-seam" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0.3" stopColor="#ebe6ee" />
+            <stop offset="0.62" stopColor="var(--page-bg)" />
+          </linearGradient>
+        </defs>
+        <path className={o.seamWater} d={`${wave} V120 H0 Z`} fill="url(#sg4-seam)" />
+        <path className={o.seamShine} d={wave} fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
+        <g className={o.waves} fill="none" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" opacity="0.9">
+          <path d="M150 62 q10 -4 20 0 t20 0" />
+          <path d="M290 58 q10 -4 20 0 t20 0" />
+          <path d="M228 74 q8 -3 16 0 t16 0" />
+        </g>
+        {pad(64, 62, 17)}
+        {pad(104, 72, 11)}
+        {pad(378, 66, 15)}
+        <g transform="translate(64 55)">
+          <Blossom size={22} className={o.seamFlower} />
+        </g>
+        <g transform="translate(378 59)">
+          <Blossom size={18} yellow className={o.seamFlower} />
+        </g>
+        {reeds(26, false)}
+        {reeds(454, true)}
+      </svg>
+    </div>
+  );
+}

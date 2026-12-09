@@ -458,3 +458,45 @@
 .still :is(.petals, .petalsOut, .petalsIn) {
   animation: none;
 }
+
+/* ---- The seam where the design's invitation meets the page (ornaments.tsx, Seam) ---- */
+.seam {
+  position: relative;
+  z-index: 6;
+  width: min(100%, 480px);
+  /* Overlaps the design by 70 of the drawing's 120 units (percentages of a margin are of the width). */
+  margin: calc(min(100%, 480px) * -70 / 480) auto 0;
+  pointer-events: none;
+}
+
+.seam > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.seamShine {
+  opacity: 0.9;
+}
+
+/* The water's flowers open and close like the pond's; the reeds lean in the breeze. */
+.seamFlower {
+  overflow: visible;
+}
+
+.seamReeds {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: reeds 6s ease-in-out infinite;
+}
+
+@keyframes reeds {
+  50% {
+    rotate: 2.5deg;
+  }
+}
+
+.still .seamReeds {
+  animation: none;
+}

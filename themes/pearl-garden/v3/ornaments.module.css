@@ -385,3 +385,30 @@
 .still :is(.petals, .petalsOut, .petalsIn) {
   animation: none;
 }
+
+/* ---- The seam where the design's invitation meets the page (ornaments.tsx, Seam) ---- */
+.seam {
+  position: relative;
+  z-index: 6;
+  width: min(100%, 480px);
+  /* Overlaps the design by 70 of the drawing's 120 units (percentages of a margin are of the width). */
+  margin: calc(min(100%, 480px) * -70 / 480) auto 0;
+  pointer-events: none;
+}
+
+.seam > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* A soft shadow along the scalloped edge only (a shadow of the whole cloth drew a line at its foot). */
+.seamShadow {
+  filter: blur(2px);
+}
+
+.seamRose {
+  transform-box: fill-box;
+  transform-origin: center;
+}

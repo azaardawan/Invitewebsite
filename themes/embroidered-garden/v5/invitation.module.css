@@ -851,22 +851,16 @@
   --in: 420ms;
 }
 
-/* ---- The design flows into the page (owner, 2026-12-09: no hard edge where the design ends) ---- */
-/* The artwork's foot fades into the page's colour… */
-.storyBox::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  z-index: 4;
-  height: 22%;
-  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--page-bg) 70%, transparent) 55%, var(--page-bg));
-  pointer-events: none;
+/* ---- The design flows into the page (owner, 2026-12-09): no cut and no plain fade; a drawn seam (ornaments.tsx,
+   Seam) lies over the foot of the design, and the page comes up under it, its frame growing in below the seam. ---- */
+.storyBox ~ .sheet {
+  z-index: 5;
+  margin-top: -40px;
 }
 
-/* …and the page comes up under it, so its embroidered corners grow out of the fading artwork. */
-.storyBox + .sheet {
-  z-index: 5;
-  margin-top: -56px;
+.storyBox ~ .sheet > [data-bahja-border] {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent 40px, #000 220px);
+  mask-image: linear-gradient(to bottom, transparent 0, transparent 40px, #000 220px);
 }
 
 @media (min-width: 520px) {
@@ -874,10 +868,4 @@
     border-radius: 14px 14px 0 0;
     box-shadow: none;
   }
-}
-
-/* The page's frame doesn't start at a line: it grows in out of the fade. */
-.storyBox + .sheet > [data-bahja-border] {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent 40px, #000 220px);
-  mask-image: linear-gradient(to bottom, transparent 0, transparent 40px, #000 220px);
 }

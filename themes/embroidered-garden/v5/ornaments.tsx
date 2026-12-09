@@ -98,10 +98,58 @@ export function OpeningBurst() {
 }
 
 /** A stitched dove flies up and away across the cover while it opens. */
-export function OpeningDove() {
+/**
+ * Where the design's invitation meets the page (owner, 2026-12-09: no cut, no plain fade): the page is a piece of
+ * linen laid over the bottom of the artwork, its edge scalloped and hemmed in gold running stitch with French knots,
+ * a stitched vine of leaves and daisies along it. The dove (PerchedDove) lands on the vine.
+ */
+export function Seam() {
+  const scallops = Array.from({ length: 12 }, (_, i) => i * 40);
+  const edge = `M0 44 ${scallops.map((x) => `Q${x + 20} 22 ${x + 40} 44`).join(' ')} V120 H0 Z`;
+  const hem = scallops.map((x) => `M${x + 6} 46 Q${x + 20} 30 ${x + 34} 46`).join(' ');
+  const vine = 'M-10 70 C40 58, 80 80, 130 68 S220 58, 270 70 S360 76, 400 64 S460 62, 490 70';
+  const leaves: [number, number, number][] = [
+    [26, 64, -30], [70, 72, 150], [112, 70, -20], [176, 64, 160], [214, 64, -40], [258, 70, 140],
+    [300, 72, -25], [372, 70, 150], [420, 62, -35], [462, 66, 160],
+  ];
+  const daisies: [number, number, number][] = [
+    [48, 66, 22], [150, 66, 18], [236, 64, 24], [398, 64, 20], [444, 64, 16],
+  ];
   return (
-    <div className={o.flight} aria-hidden="true">
-      <Dove className={o.flyingDove} ribbon />
+    <div className={o.seam} aria-hidden="true">
+      <svg viewBox="0 0 480 120" preserveAspectRatio="xMidYMin meet">
+        <path className={o.seamShadow} d={edge.replace(/ V120 H0 Z$/, '')} fill="none" stroke="rgb(90 75 55 / 0.28)" strokeWidth="3" transform="translate(0 -1.5)" />
+        <path d={edge} fill="var(--page-bg)" />
+        <path d={hem} fill="none" stroke="var(--gold)" strokeWidth="1.3" strokeDasharray="3.2 2.6" strokeLinecap="round" />
+        <g fill="var(--gold)">
+          {[...scallops, 480].map((x) => (
+            <circle key={x} cx={x} cy="44" r="2.2" />
+          ))}
+        </g>
+        <path className={o.seamVine} d={vine} fill="none" stroke="var(--sage)" strokeWidth="1.8" strokeLinecap="round" />
+        {leaves.map(([x, y, r], i) => (
+          <g key={i} transform={`translate(${x - 9} ${y - 9}) rotate(${r} 9 9)`}>
+            <Leaf size={18} className={o.seamBit} />
+          </g>
+        ))}
+        {daisies.map(([x, y, size], i) => (
+          <g key={i} transform={`translate(${x - size / 2} ${y - size / 2})`}>
+            <Daisy size={size} className={o.seamBit} />
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+/**
+ * The stitched dove of the opening: it flies in over the parting artwork and lands on the vine of the seam, where it
+ * stays (owner, 2026-12-09: it must not vanish when the opening ends). Drawn on the page itself, so it is never removed.
+ */
+export function PerchedDove() {
+  return (
+    <div className={o.perch} aria-hidden="true">
+      <Dove className={o.perchDove} ribbon />
     </div>
   );
 }

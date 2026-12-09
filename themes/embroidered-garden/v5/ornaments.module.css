@@ -77,45 +77,97 @@
 }
 
 /* ---- The opening: a dove flies up across the cover ---- */
-.flight {
+/* ---- The dove: flies in over the parting artwork and lands on the seam's vine, then stays ---- */
+.perch {
+  /* The seam sits at the foot of the design's invitation (min(100%, 480px) wide, 9:16), overlapping it by 70/480 of its
+     width; the vine passes y = 64 at x = 336 of the seam's 480 × 120 drawing (ornaments.tsx, Seam). */
+  --w: min(100vw, 480px);
   position: absolute;
-  inset: 0;
-  z-index: 4;
-  overflow: hidden;
+  z-index: 6;
+  left: calc(50% - var(--w) / 2 + var(--w) * 0.7 - 34px);
+  top: calc(var(--w) * 16 / 9 - var(--w) * 6 / 480 - 36px);
+  width: 68px;
+  pointer-events: none;
+  transform-origin: 50% 80%;
+  animation: flyToPerch 2.5s cubic-bezier(0.35, 0, 0.25, 1) 0.1s both;
+}
+
+.perchDove {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  transform-origin: 50% 90%;
+  /* Settled: now and then a little turn of the head and a ruffle. */
+  animation: perched 5s ease-in-out 2.8s infinite;
+}
+
+/* Quick beats while it flies, then the wing folds and stays still. */
+.perch .wing {
+  animation: flap 0.36s ease-in-out 0.1s 7;
+}
+
+@keyframes flyToPerch {
+  0% {
+    opacity: 0;
+    transform: translate(-92vw, -64vh) rotate(-6deg) scale(1.6);
+  }
+  10% {
+    opacity: 1;
+  }
+  42% {
+    transform: translate(-50vw, -50vh) rotate(-12deg) scale(1.75);
+  }
+  72% {
+    transform: translate(-16vw, -22vh) rotate(4deg) scale(1.35);
+  }
+  90% {
+    transform: translate(-2vw, -3vh) rotate(7deg) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes perched {
+  0%,
+  70%,
+  100% {
+    rotate: 0deg;
+  }
+  76% {
+    rotate: 4deg;
+  }
+  84% {
+    rotate: -2deg;
+  }
+}
+
+/* ---- The seam: the page's linen laid over the foot of the design ---- */
+.seam {
+  position: relative;
+  z-index: 6;
+  width: min(100%, 480px);
+  /* Overlaps the design by 70 of the drawing's 120 units (percentages of a margin are of the width). */
+  margin: calc(min(100%, 480px) * -70 / 480) auto 0;
   pointer-events: none;
 }
 
-.flyingDove {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: clamp(96px, 30cqw, 150px);
-  opacity: 0;
-  animation: flight 2.4s cubic-bezier(0.4, 0, 0.4, 1) 0.1s forwards;
+.seam > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
 }
 
-.flyingDove .wing {
-  animation-duration: 0.36s;
+/* A soft shadow along the scalloped edge only (a shadow of the whole cloth drew a line at its foot). */
+.seamShadow {
+  filter: blur(2px);
 }
 
-@keyframes flight {
-  0% {
-    opacity: 0;
-    transform: translate(-30cqw, 70cqh) rotate(-8deg) scale(0.8);
-  }
-  15% {
-    opacity: 1;
-  }
-  55% {
-    transform: translate(34cqw, 34cqh) rotate(-14deg) scale(1);
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(110cqw, -10cqh) rotate(-20deg) scale(0.7);
-  }
+.seamBit {
+  overflow: visible;
 }
 
 /* Every dove's wing beats about its shoulder. */
@@ -365,11 +417,11 @@
   clip-path: none;
 }
 
-.still :is(.burst, .flight, .fall) {
+.still :is(.burst, .fall) {
   display: none;
 }
 
-.still :is(.wing, .ribbonTail, .hoopStitch, .swingA > g, .swingB > g, .swingC > g, .pairDove, .rock) {
+.still :is(.perch, .perchDove, .wing, .ribbonTail, .hoopStitch, .swingA > g, .swingB > g, .swingC > g, .pairDove, .rock) {
   animation: none;
 }
 

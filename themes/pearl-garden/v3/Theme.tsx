@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { GuestFormSlot, ThemeBorder, hasFeature, useMusic, useReducedMotion, type GuestAttendance, type GuestFormApi, type ThemeLabels, type ThemeProps } from '@/theme-sdk';
 import { BORDER } from './border';
+import { HANDLE } from './copy';
 import { CoverArt } from './cover';
 import { Lettering, StoryDesign, designData, fitLettering } from './designs';
 import { useDrift, useImagesReady, useReveal } from './motion';
-import { DoveWithPearls, FallingPearls, OpeningBurst, PearlDefs, PearlRing, PearlSwag, Spray } from './ornaments';
+import { DoveWithPearls, FallingPearls, OpeningBurst, PearlDefs, PearlRing, PearlSwag, Seam, Spray } from './ornaments';
 import s from './invitation.module.css';
 import o from './ornaments.module.css';
 
@@ -80,8 +81,13 @@ export default function PearlGardenTheme(props: ThemeProps) {
       <div className={s.content} hidden={closed} inert={closed}>
         {phase === 'open' && !reduced ? <FallingPearls /> : null}
         <div className={s.storyBox}>
-          <StoryDesign d={d} variant="story" />
+          {/* The design's Instagram handle would sit under the seam: it is written just below it instead. */}
+          <StoryDesign d={d} variant="story" handle={false} />
         </div>
+        <Seam />
+        <p className={s.handle} dir="ltr" lang="en">
+          {HANDLE}
+        </p>
 
         <div className={s.sheet}>
           <ThemeBorder border={props.border} fallback={BORDER} medium="screen" />

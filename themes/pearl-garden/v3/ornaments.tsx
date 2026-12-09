@@ -273,3 +273,49 @@ export function DoveWithPearls() {
     </div>
   );
 }
+
+/**
+ * Where the design's invitation meets the page (owner, 2026-12-09: no cut, no plain fade): the page's edge is a lace
+ * hem laid over the foot of the design, eyelets in every scallop, with swags of pearls caught up by roses along it.
+ */
+export function Seam() {
+  const scallops = Array.from({ length: 12 }, (_, i) => i * 40);
+  const edge = `M0 44 ${scallops.map((x) => `Q${x + 20} 20 ${x + 40} 44`).join(' ')} V120 H0 Z`;
+  const hem = scallops.map((x) => `M${x + 6} 48 Q${x + 20} 31 ${x + 34} 48`).join(' ');
+  return (
+    <div className={o.seam} aria-hidden="true">
+      <svg viewBox="0 0 480 120" preserveAspectRatio="xMidYMin meet">
+        <path className={o.seamShadow} d={edge.replace(/ V120 H0 Z$/, '')} fill="none" stroke="rgb(90 75 55 / 0.28)" strokeWidth="3" transform="translate(0 -1.5)" />
+        <path d={edge} fill="var(--page-bg)" />
+        <path d={hem} fill="none" stroke={ROSE} strokeWidth="1.1" strokeDasharray="2.6 2.2" strokeLinecap="round" />
+        <g fill="none" stroke="#d9cbbf" strokeWidth="1">
+          {scallops.map((x) => (
+            <g key={x}>
+              <circle cx={x + 20} cy="40" r="3.2" />
+              <circle cx={x + 13} cy="43" r="1.6" />
+              <circle cx={x + 27} cy="43" r="1.6" />
+            </g>
+          ))}
+        </g>
+        {[0, 120, 240, 360].map((x) => (
+          <g key={x}>
+            <Strand x1={x} y1={60} x2={x + 120} y2={60} sag={18} n={13} r={3.3} />
+            <path d={`M${x + 60} 69 V80`} stroke="#d9cbbf" strokeWidth="0.8" />
+            <Pearl x={x + 60} y={84} r={4.4} />
+          </g>
+        ))}
+        {(
+          [
+            [120, 60, 9],
+            [240, 60, 12],
+            [360, 60, 9],
+          ] as const
+        ).map(([x, y, r]) => (
+          <g key={x} transform={`translate(${x} ${y})`} className={o.seamRose}>
+            <Rose r={r} />
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}

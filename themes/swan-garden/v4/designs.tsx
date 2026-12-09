@@ -152,7 +152,7 @@ function BirthDate({ lines, className }: { lines: string[] | null; className?: s
 }
 
 /** The Instagram story, or the A5 card front (the same composition, laid out for each shape). */
-export function StoryDesign({ d, variant }: { d: DesignData; variant: 'story' | 'card' }) {
+export function StoryDesign({ d, variant, handle = true }: { d: DesignData; variant: 'story' | 'card'; /** false: the online invitation draws it under its seam. */ handle?: boolean }) {
   return (
     <div className={`${styles.root} ${variant === 'story' ? styles.story : styles.card}`} dir={d.dir} lang={d.lang}>
       <Linen />
@@ -166,9 +166,11 @@ export function StoryDesign({ d, variant }: { d: DesignData; variant: 'story' | 
       <Father d={d} className={styles.fatherAt} />
       <BirthDate lines={d.birthLines} className={styles.dateAt} />
       <Lines lines={DUA} className={styles.dua} />
-      <p className={`${styles.at} ${styles.handle}`} dir="ltr" lang="en">
-        {HANDLE}
-      </p>
+      {handle ? (
+        <p className={`${styles.at} ${styles.handle}`} dir="ltr" lang="en">
+          {HANDLE}
+        </p>
+      ) : null}
     </div>
   );
 }
