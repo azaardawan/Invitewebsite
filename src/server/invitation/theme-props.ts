@@ -1,5 +1,5 @@
 import 'server-only';
-import { EVENT_KIND_SECTIONS, eventWords } from '@/catalog/occasion-wording';
+import { occasionEventWords } from '@/catalog/occasion-wording';
 import type { SignatureStrokes } from '@/lib/signature-strokes';
 import { sampleNames, type SampleNameLists } from '@/catalog/sample-names';
 import type { ThemeBorderSpec } from '@/theme-sdk/border';
@@ -59,6 +59,14 @@ export function eventDateTime(locale: Locale, dateLanguage: 'invitation' | 'en' 
  * Builds the exact data a theme receives. Only package-enabled fields and
  * features are passed, so a theme cannot show something that wasn't bought.
  */
+/**
+ * Whether this invitation's guests are never asked if they're coming: a newborn's guests who send congratulations
+ * (the designs' form then has no coming / not coming choice, InvitationView `attendanceRequired`).
+ */
+export function attendanceUnasked(occasion: string | null | undefined, features: readonly string[]): boolean {
+  return occasion === 'newborn' && features.includes('congratulations');
+}
+
 export function buildThemeProps(input: {
   mode: InvitationMode;
   locale: Locale;
@@ -140,12 +148,14 @@ export function buildThemeProps(input: {
       : input.mode === 'sample'
         ? sampleGuestbook(input.locale)
         : (input.guestbook ?? null),
-    attendance: features.includes('rsvp') ? (input.attendance ?? null) : null,
+    // A newborn's guests who send congratulations are never asked whether they're coming (owner, 2026-11-28), so
+    // there is nothing to count: no «0 coming · 0 not coming» under the form (owner, 2026-12-10).
+    attendance: features.includes('rsvp') && !attendanceUnasked(input.occasion, features) ? (input.attendance ?? null) : null,
     signatures: !features.includes('signature') ? [] : input.mode === 'sample' ? [{ src: SAMPLE_SIGNATURE }] : (input.signatureSrcs ?? []).map((src, i) => (input.signatureStrokes ? { src, strokes: input.signatureStrokes[i] ?? null } : { src })),
     colors: resolveColors(input.colorSlots ?? [], input.colors ?? null),
     border: input.border ?? null,
     occasion: input.occasion ?? null,
-    eventWording: (EVENT_KIND_SECTIONS as readonly string[]).includes(input.occasion ?? '') ? eventWords(input.eventKind, input.eventName, input.locale) : null,
+    eventWording: occasionEventWords(input.occasion, input.eventKind, input.eventName, input.locale),
     birthDate: birthDateParts(fields.birth_date, input.locale, cal, msgs, input.birthDateFormat ?? DEFAULT_BIRTH_DATE_FORMAT),
     wording: resolveWording(input.wordingLines ?? [], input.wording ?? null, input.locale),
     switches: resolveSwitches(input.switchDefs ?? [], input.switches ?? null),

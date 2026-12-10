@@ -121,6 +121,26 @@ const STARTER_SECTIONS: StarterSection[] = [
       { key: 'invitation_message', label: { ar: 'قصتكم', en: 'Your story', ckb: 'چیرۆکەکەتان', bdn: 'چیرۆکا هەوە' } },
     ],
   },
+  {
+    // Nishan (owner, 2026-12-10): the ring ceremony. The owner offers wedding designs here too ("Also sold in" in
+    // Admin); they name the Nishani (src/catalog/occasion-wording.ts) and still let the couple choose a henna night or
+    // their own words. Listed after the sections above; the owner moves it in Admin → Sections.
+    key: 'nishan',
+    name: { ar: 'نيشان', en: 'Nishan', ckb: 'نیشانی', bdn: 'نیشانی' },
+    requiredFeatures: [],
+    fields: [
+      { key: 'person_1_name', label: { ar: 'اسم العريس', en: "Groom's name", ckb: 'ناوی زاوا', bdn: 'ناڤێ زاڤای' } },
+      { key: 'person_2_name', label: { ar: 'اسم العروس', en: "Bride's name", ckb: 'ناوی بووک', bdn: 'ناڤێ بویکێ' } },
+      { key: 'family_names' },
+      { key: 'person_1_family' },
+      { key: 'person_2_family' },
+      { key: 'event_date' },
+      { key: 'event_time' },
+      { key: 'venue_name', label: { ar: 'اسم القاعة', en: 'Hall name', ckb: 'ناوی هۆڵ', bdn: 'ناڤێ هۆلێ' } },
+      { key: 'venue_map_url' },
+      { key: 'invitation_message' },
+    ],
+  },
   // Add ons (owner, 2026-12-06): never listed; it holds the platform's Add ons design (src/catalog/addons.ts).
   {
     key: 'addons',

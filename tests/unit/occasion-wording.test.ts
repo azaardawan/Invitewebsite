@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { themeManifests } from '@/theme-registry';
-import { cleanEventName, eventWords, isEventKind, showsEventWording, EVENT_KIND_SECTIONS, EVENT_NAME_MAX } from '@/catalog/occasion-wording';
+import { cleanEventName, eventWords, isEventKind, occasionEventWords, showsEventWording, EVENT_KIND_SECTIONS, EVENT_NAME_MAX } from '@/catalog/occasion-wording';
+import { attendanceUnasked } from '@/server/invitation/theme-props';
 
 describe('occasion wording (owner, 2026-11-26)', () => {
   it('names a Nishani and a henna night in each language, with the English name for lettered artwork', () => {
@@ -50,5 +51,22 @@ describe('occasion wording (owner, 2026-11-26)', () => {
       expect(showsEventWording(m.key, m.version), `${m.key} v${m.version}: add it to EVENT_WORDING_SINCE (src/catalog/occasion-wording.ts)`).toBe(true);
       expect(code(path.join(themesDir, m.key, `v${m.version}`)), `${m.key} v${m.version} never reads props.eventWording`).toContain('eventWording');
     }
+  });
+  it('names the Nishani on a Nishan section unless the couple chose otherwise (owner, 2026-12-10)', () => {
+    expect(occasionEventWords('nishan', null, null, 'ar')?.name).toBe('حفل النيشان');
+    expect(occasionEventWords('nishan', 'henna', null, 'en')?.name).toBe('Henna night');
+    expect(occasionEventWords('nishan', 'custom', 'Our Nikah', 'en')?.name).toBe('Our Nikah');
+    expect(occasionEventWords('wedding', null, null, 'ar')).toBeNull();
+    expect(occasionEventWords('wedding', 'nishani', null, 'ckb')?.latin).toBe('Nishani');
+    expect(occasionEventWords('birthday', 'henna', null, 'ar')).toBeNull();
+    expect(EVENT_KIND_SECTIONS).toContain('nishan');
+  });
+});
+
+describe('attendance counts (owner, 2026-12-10)', () => {
+  it('are not shown where a newborn’s guests are never asked whether they’re coming', () => {
+    expect(attendanceUnasked('newborn', ['rsvp', 'congratulations'])).toBe(true);
+    expect(attendanceUnasked('newborn', ['rsvp'])).toBe(false);
+    expect(attendanceUnasked('wedding', ['rsvp', 'congratulations'])).toBe(false);
   });
 });

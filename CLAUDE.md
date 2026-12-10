@@ -118,6 +118,12 @@ product spec's §74 business rules override assumptions.
   `props.eventWording` (invitation, card, shapes, keepsake; at least one quiet line naming the event when its own wording
   never names the wedding) and its first such version is in `EVENT_WORDING_SINCE` (`src/catalog/occasion-wording.ts`).
   `tests/unit/occasion-wording.test.ts` fails for a new design that doesn't.
+- The Nishan section (owner, 2026-12-10; `nishan`, seeded, picture `public/occasion-art/nishan.webp`): the owner sells wedding
+  designs there too («Also sold in»). It is in `EVENT_KIND_SECTIONS`: its invitations name the Nishani by default
+  (`occasionEventWords`) and the order form still offers a henna night or own words. The choice only appears on a design
+  version from `EVENT_WORDING_SINCE` on, so a design still on sale in an older version doesn't ask: activate the newer one.
+- A newborn's guests who send congratulations are never asked if they're coming, so no coming / not coming counts are
+  shown for them, on the invitation or the receipt (`attendanceUnasked`, owner 2026-12-10).
 - Moving decorations (owner, 2026-12-02; texts, QR codes and the card's sides 2026-12-03): the owner drags, resizes and
   turns a design's pieces (decorations, texts, groups, QR codes) on the invitation and on the card / each shape, both sides
   at once, and can drag a piece onto the other side (Admin → the design → Move decorations, `?arrange=1` on the admin

@@ -504,10 +504,12 @@ export default async function ReceiptPage({ params, searchParams }: PageProps<'/
         {replies ? (
           <section id="attendance" className={`${card} space-y-3 print:hidden`}>
             <h2 className="font-semibold">{t('attendanceTitle')}</h2>
-            <ul className="flex flex-wrap gap-x-6 gap-y-1 text-lg font-semibold">
-              <li>{t('attendanceComing', { count: num.format(replies.attending) })}</li>
-              <li className="text-muted">{t('attendanceNotComing', { count: num.format(replies.notAttending) })}</li>
-            </ul>
+            {r.invitation.attendanceUnasked ? null : (
+              <ul className="flex flex-wrap gap-x-6 gap-y-1 text-lg font-semibold">
+                <li>{t('attendanceComing', { count: num.format(replies.attending) })}</li>
+                <li className="text-muted">{t('attendanceNotComing', { count: num.format(replies.notAttending) })}</li>
+              </ul>
+            )}
             {replyList.length ? (
               <details open={replyList.length <= 30} className="rounded-xl border border-line bg-paper px-4 py-3" data-guest-replies>
                 <summary className="cursor-pointer text-sm font-medium">{t('repliesList', { count: num.format(replyList.length) })}</summary>
@@ -541,20 +543,24 @@ export default async function ReceiptPage({ params, searchParams }: PageProps<'/
                 </ul>
               </details>
             ) : null}
-            <p className="text-sm text-muted">{t('attendanceHelp')}</p>
-            <GuestbookChoice
-              name="attendanceVisibility"
-              initialPublic={r.invitation.publicAttendance}
-              save={attendanceAction.bind(null, token)}
-              labels={{
-                title: t('attendanceTitle'),
-                private: t('attendancePrivate'),
-                public: t('attendancePublic'),
-                saving: t('guestbookSaving'),
-                saved: t('guestbookSaved'),
-                error: t('guestbookError'),
-              }}
-            />
+            {r.invitation.attendanceUnasked ? null : (
+              <>
+                <p className="text-sm text-muted">{t('attendanceHelp')}</p>
+                <GuestbookChoice
+                  name="attendanceVisibility"
+                  initialPublic={r.invitation.publicAttendance}
+                  save={attendanceAction.bind(null, token)}
+                  labels={{
+                    title: t('attendanceTitle'),
+                    private: t('attendancePrivate'),
+                    public: t('attendancePublic'),
+                    saving: t('guestbookSaving'),
+                    saved: t('guestbookSaved'),
+                    error: t('guestbookError'),
+                  }}
+                />
+              </>
+            )}
           </section>
         ) : null}
 

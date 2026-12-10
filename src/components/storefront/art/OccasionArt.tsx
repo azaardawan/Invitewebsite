@@ -1,8 +1,9 @@
 /**
  * Owner-supplied artwork (transparent WebP, 320 px: sharp at 2× for the 140 px tile, in `public/occasion-art/`), keyed by
- * occasion. Couples (two hearts) and Friends (two friends laughing) drawn in the same style, chosen by the owner (2026-11-19).
+ * occasion. Couples (two hearts) and Friends (two friends laughing) drawn in the same style, chosen by the owner (2026-11-19);
+ * Nishan (a hand putting the ring on her finger, owner 2026-12-10) too.
  */
-const ART = ['wedding', 'engagement', 'graduation', 'birthday', 'newborn', 'couples', 'friends'] as const;
+const ART = ['wedding', 'engagement', 'nishan', 'graduation', 'birthday', 'newborn', 'couples', 'friends'] as const;
 type ArtKey = (typeof ART)[number];
 
 /** Built-in occasion for a section key. The newborn section is created in Admin, so its key may vary. */
@@ -31,6 +32,7 @@ export function occasionTone(sectionKey: string, index: number) {
   const tones: Record<ArtKey, string> = {
     wedding: 'bg-accent text-accent-ink',
     engagement: 'bg-blush text-accent-deep',
+    nishan: 'bg-sand text-heading',
     graduation: 'bg-plum text-accent-ink',
     birthday: 'bg-sand text-heading',
     newborn: 'bg-paper text-heading border border-line',
