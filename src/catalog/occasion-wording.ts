@@ -8,8 +8,13 @@
  */
 export const EVENT_KINDS = ['nishani', 'henna', 'custom'] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
-/** The sections whose designs offer the choice (owner: weddings and engagements only, for now). */
-export const EVENT_KIND_SECTIONS = ['wedding', 'engagement'] as const;
+/**
+ * The sections whose designs offer the choice: weddings, engagements and the Nishan section (owner, 2026-12-10: wedding
+ * designs are also sold for a Nishan, and keep the choice there, for a henna night or the couple's own words).
+ */
+export const EVENT_KIND_SECTIONS = ['wedding', 'engagement', 'nishan'] as const;
+/** The Nishan section (owner, 2026-12-10): its invitations name the Nishani unless the customer chooses otherwise. */
+export const NISHAN_SECTION = 'nishan';
 /**
  * The first version of each design that shows the event chosen (`props.eventWording`); later versions are copies of it.
  * The choice is only offered on these (owner, 2026-11-26: offered on an older version it changed nothing). Every wedding
@@ -195,6 +200,15 @@ export function cleanEventName(v: string | null | undefined): string | null {
     .replace(/[\u0000-\u001f<>]/g, '')
     .trim();
   return s ? s.slice(0, EVENT_NAME_MAX) : null;
+}
+
+/**
+ * The event an invitation of this occasion names: the customer's choice, else a Nishan section's own Nishani; null for
+ * a wedding's or an engagement's own event, and for every other occasion.
+ */
+export function occasionEventWords(occasion: string | null | undefined, kind: string | null | undefined, name: string | null | undefined, locale: string): EventWords | null {
+  if (!(EVENT_KIND_SECTIONS as readonly string[]).includes(occasion ?? '')) return null;
+  return eventWords(kind ?? (occasion === NISHAN_SECTION ? 'nishani' : null), name, locale);
 }
 
 /** The phrases for an invitation's event, or null for the section's own (a wedding or an engagement). */

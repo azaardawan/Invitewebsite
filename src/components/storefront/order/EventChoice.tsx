@@ -24,10 +24,11 @@ export function EventChoice({
 }) {
   const t = useTranslations('store.event');
   const [kind, setKind] = useState(values.eventKind ?? current);
-  const ownLabel = own === 'engagement' ? t('engagement') : own === 'wedding' ? t('wedding') : t('asChosen');
+  const ownLabel = own === 'engagement' ? t('engagement') : own === 'wedding' ? t('wedding') : own === 'nishan' ? t('nishan') : t('asChosen');
+  // A Nishan section's own event is the Nishani: no second chip for it (owner, 2026-12-10).
   const options: [string, string][] = [
     ['', ownLabel],
-    ['nishani', t('nishani')],
+    ...(own === 'nishan' ? [] : ([['nishani', t('nishani')]] as [string, string][])),
     ['henna', t('henna')],
     ['custom', t('custom')],
   ];

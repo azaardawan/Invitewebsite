@@ -2672,3 +2672,14 @@ line before the father's name (`TEST_LINES` in `src/catalog/test-orders.ts`; the
 | --- | --- | --- |
 | Son of (longest first) | کوڕە ئازیزەکەی · کوڕی ئازیزی · کوڕی | کوڕێ ئازیزێ · کوڕێ |
 | Daughter of (longest first) | کچە ئازیزەکەی · کچی ئازیزی · کچی | کچا ئازیزا · کچا |
+
+## Batch 95 — The Nishan section — ✅ AUTO-APPROVED (2026-12-10, owner checks in Admin → Translations)
+
+The owner's own words for the new section (owner wrote «نيشاني» for both; written here with the Kurdish «ی»). Its name,
+fields and order are the owner's in Admin → Sections once created.
+
+| Where | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| Section «Nishan» (`src/server/catalog/seed.ts`) | نیشانی | نیشانی |
+| store.event.nishan (the order form's «What is the occasion?», first choice on a Nishan design) | نیشانی | نیشانی |
+| Section fields (same as the wedding's): groom's name / bride's name / hall name | ناوی زاوا · ناوی بووک · ناوی هۆڵ | ناڤێ زاڤای · ناڤێ بویکێ · ناڤێ هۆلێ |

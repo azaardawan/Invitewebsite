@@ -12,6 +12,7 @@ import { assets, invitations, orders, themes } from '@/server/db/schema';
 import { invitationPath } from '@/lib/ids';
 import { receiptTokenHash , accessCodeFor, formatAccessCode } from './tokens';
 import { isLive } from './payment';
+import { attendanceUnasked } from '@/server/invitation/theme-props';
 import { publicMediaUrl } from '@/server/storage';
 
 export type OrderSnapshot = {
@@ -95,6 +96,8 @@ export async function getReceipt(db: DbOrTx, token: string, now = new Date()) {
       publicGuestbook: row.invitation.publicGuestbook,
       hasRsvp: row.invitation.featureKeys.includes('rsvp'),
       publicAttendance: row.invitation.publicAttendance,
+      /** A newborn's guests who send congratulations are never asked whether they're coming: no counts to show. */
+      attendanceUnasked: attendanceUnasked(snapshot.section?.key, row.invitation.featureKeys),
       selfEdit: selfEditState(row.invitation, now),
       status: row.invitation.status,
       live: isLive(row.invitation, now),
