@@ -16,7 +16,9 @@ import type { PrintShapeProps } from '@/theme-sdk/print';
 
 type CardData = Awaited<ReturnType<typeof cardData>>;
 
-const BASE = 'html,body{margin:0;padding:0;background:#fff}';
+/** A card's QR code always has its caption under it, whatever the design's stylesheet says (owner, 2026-12-11). */
+const QR_CAPTION = '[data-asset-surface] figure:has(>img[src^="data:image"])>figcaption{display:block!important;visibility:visible!important}';
+const BASE = `html,body{margin:0;padding:0;background:#fff}${QR_CAPTION}`;
 
 /**
  * Both sides of the printable card, as Chromium prints them: the front (portrait), then the back (landscape, or
@@ -270,7 +272,7 @@ function ShapePages({
     const sheet = shape.sides[s];
     return png ? `${sheet.widthMm}mm ${sheet.heightMm}mm` : `${sheet.page.width} ${sheet.page.height}`;
   };
-  const background = png ? 'html,body{margin:0;padding:0;background:transparent}' : BASE;
+  const background = png ? `html,body{margin:0;padding:0;background:transparent}${QR_CAPTION}` : BASE;
   // One side: its own page size. Both (checking by eye): the back on its own named page.
   const pages = view ? `@page{size:${size(view)};margin:0}` : `@page{size:${size('front')};margin:0}@page back{size:${size('back')};margin:0}`;
   return (
