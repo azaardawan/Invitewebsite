@@ -8,6 +8,7 @@ import { GuestPhotosAddon } from './GuestPhotosAddon';
 import { SignatureBoardAddon } from './SignatureBoardAddon';
 import { ExtraCardAddon } from './ExtraCardAddon';
 import { EventChoice } from './EventChoice';
+import { SuggestParagraph } from './SuggestParagraph';
 import { fieldOptions, INITIALS_MAX, isOptionalField, PLACE_FIELDS, PLACE_TOGGLE, placeChosen, splitInitials } from '@/catalog/fields';
 
 /** `optional`: the customer may leave it empty in this design (the Field Library's optional fields and the design's own). */
@@ -89,6 +90,7 @@ export function OrderForm({
   extras = {},
   occasions,
   optionalPlace = false,
+  occasion = null,
 }: {
   action: (prev: State, form: FormData) => Promise<State>;
   hidden: Record<string, string>;
@@ -102,6 +104,8 @@ export function OrderForm({
   occasions?: { key: string; label: string }[];
   /** A birthday: the place (venue, map link) is behind "add the place", off unless the customer ticks it. */
   optionalPlace?: boolean;
+  /** The section (or occasion) the invitation is for: which suggested paragraphs its boxes offer (a newborn's own). */
+  occasion?: string | null;
 }) {
   const t = useTranslations('store');
   const [state, formAction, pending] = useActionState(action, {});
@@ -218,7 +222,10 @@ export function OrderForm({
                 ))}
               </div>
             ) : f.type === 'longtext' ? (
-              <textarea {...common} dir="auto" rows={3} maxLength={f.maxLength ?? 500} />
+              <>
+                <textarea {...common} dir="auto" rows={3} maxLength={f.maxLength ?? 500} />
+                {f.key === 'invitation_message' ? <SuggestParagraph target={id} box="invitation" occasion={occasion} lang={lang} maxLength={f.maxLength ?? undefined} /> : null}
+              </>
             ) : f.type === 'birthdate' ? (
               <input {...common} type="date" />
             ) : f.type === 'date' ? (
@@ -457,6 +464,7 @@ export function OrderForm({
               aria-invalid={errors.cardBackMessage ? true : undefined}
               className={inputCls}
             />
+            <SuggestParagraph target="cb-message" box="card" occasion={occasion} lang={lang} maxLength={extras.cardBack.limits.message} />
             {errors.cardBackMessage ? <p className="text-sm text-danger">{t(`fieldErrors.${errors.cardBackMessage}` as 'fieldErrors.tooLong')}</p> : null}
           </div>
         </fieldset>

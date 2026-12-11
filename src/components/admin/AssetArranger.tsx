@@ -262,8 +262,10 @@ export function AssetArranger({
       }
     }
     // Groups first (under), then decorations, texts and QR codes (on top, easier to pick).
+    // Larger pieces under smaller ones (owner, 2026-12-11: pieces under a large text's box could not be picked), so
+    // every piece has a part to click; the same size: groups, decorations, texts, then QR codes on top.
     const order: Kind[] = ['block', 'deco', 'text', 'qr'];
-    next.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+    next.sort((a, b) => b.width * b.height - a.width * a.height || order.indexOf(a.kind) - order.indexOf(b.kind));
     boxesRef.current = next;
     setBoxes(next);
     setFrames(nextFrames);
@@ -410,6 +412,7 @@ export function AssetArranger({
     // old box puts the piece off the line its guide shows.
     measure();
     const box = boxesRef.current.find((b) => b.surface === picked.surface && b.key === picked.key) ?? picked;
+    const again = selectedRef.current?.surface === box.surface && selectedRef.current.key === box.key;
     setSelected({ surface: box.surface, key: box.key });
     const start = { x: e.clientX, y: e.clientY, edit: view(editsRef.current, box.surface)[box.key] ?? NEUTRAL };
     // Shifts are shares of the width of the side the piece is on now.
@@ -456,7 +459,16 @@ export function AssetArranger({
       target.removeEventListener('pointermove', move);
       target.removeEventListener('pointerup', up);
       target.removeEventListener('pointercancel', up);
-      if (!moved) return;
+      if (!moved) {
+        // Clicking the piece already picked picks the one under it (and round again): every piece can be reached.
+        if (again) {
+          const here = boxesRef.current.filter((b) => ev.clientX >= b.left && ev.clientX <= b.left + b.width && ev.clientY >= b.top && ev.clientY <= b.top + b.height).reverse();
+          const i = here.findIndex((b) => b.surface === box.surface && b.key === box.key);
+          const next = here.length > 1 ? here[(i + 1) % here.length] : undefined;
+          if (next) setSelected({ surface: next.surface, key: next.key });
+        }
+        return;
+      }
       // Dropped on the card's other side: the piece goes there (or comes back home).
       const under = document
         .elementsFromPoint(ev.clientX, ev.clientY)

@@ -60,6 +60,8 @@ export async function draftByToken(token: string) {
     values: inv.fieldValues,
     /** A birthday: the place is the customer's choice on the form. */
     optionalPlace: isPlaceOptional(section?.key),
+    /** Its section: which suggested paragraphs the form offers (a newborn's own). */
+    sectionKey: section?.key ?? null,
     featureKeys: inv.featureKeys,
     fields: await orderFields(inv.themeId, inv.sectionId, inv.fieldKeys),
     themeId: inv.themeId,

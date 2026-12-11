@@ -2683,3 +2683,23 @@ fields and order are the owner's in Admin → Sections once created.
 | Section «Nishan» (`src/server/catalog/seed.ts`) | نیشانی | نیشانی |
 | store.event.nishan (the order form's «What is the occasion?», first choice on a Nishan design) | نیشانی | نیشانی |
 | Section fields (same as the wedding's): groom's name / bride's name / hall name | ناوی زاوا · ناوی بووک · ناوی هۆڵ | ناڤێ زاڤای · ناڤێ بویکێ · ناڤێ هۆلێ |
+
+
+## Batch 96 — Suggested paragraphs — ✅ AUTO-APPROVED (2026-12-11, owner checks in Admin → Translations)
+
+The «Suggest a paragraph» button and its ready paragraphs (none names the occasion, so they suit every design; a newborn's
+have their own). The owner saw every paragraph before they went live.
+
+| Where | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| store.suggestParagraph (button under the paragraph boxes) | پێشنیاری بڕگەیەک | پێشنیارا بڕگەکێ |
+| Invitation paragraph 1 (`src/catalog/suggested-paragraphs.ts`) | بە دڵێکی پڕ لە خۆشی و خۆشەویستی بانگهێشتتان دەکەین بۆ خۆشیمان، ئامادەبوونتان ڕۆژەکەمان تەواو دەکات. | ب دلەکێ پڕ ژ کەیف و حەزژێکرن، ئەم هەوە داخواز دکەین بۆ کەیفا مە، ئامادەبوونا هەوە ڕۆژا مە تەمام دکەت. |
+| Invitation paragraph 2 (`src/catalog/suggested-paragraphs.ts`) | هەندێک ساتەوەخت تەنها لەگەڵ ئازیزان تەواو دەبن، خۆشحاڵ دەبین ئێوەش لەگەڵمان بن لەم بۆنە خۆشەدا. | هندەک دەم ب تنێ دگەل خۆشتڤییان تەمام دبن، ئەم دێ کەیفخۆش بین هوین ژی دگەل مە بن د ڤێ بۆنەیا خۆش دا. |
+| Invitation paragraph 3 (`src/catalog/suggested-paragraphs.ts`) | خۆشەویستی کۆی کردینەوە، شانازی دەکەین بە ئامادەبوون و بەشداریتان لە خۆشیی ئەم ڕۆژە تایبەتەدا. | حەزژێکرنێ ئەم کۆمکرین، و ئەم شانازیێ ب ئامادەبوون و پشکداریا هەوە دکەین د ڤی ڕۆژێ تایبەت دا. |
+| Card's back message 1 (`src/catalog/suggested-paragraphs.ts`) | ئامادەبوونتان جوانترین دیارییە بۆمان، سوپاس بۆ بەشداریتان. | ئامادەبوونا هەوە جوانترین دیاریە بۆ مە، سوپاس بۆ هەوە. |
+| Card's back message 2 (`src/catalog/suggested-paragraphs.ts`) | سوپاس کە بەشێک بوون لە ڕۆژە خۆشەکەمان. | سوپاس کو هوین بوونە پشکەک ژ ڕۆژا مە یا خۆش. |
+| Card's back message 3 (`src/catalog/suggested-paragraphs.ts`) | بە خۆشەویستی و سوپاسەوە بۆ ئامادەبوون و خۆشەویستیتان. | ب حەزژێکرن و سوپاسیێ بۆ ئامادەبوون و خۆشتڤیا هەوە. |
+| Newborn invitation paragraph 1 (`src/catalog/suggested-paragraphs.ts`) | خودا بە دیارییەکی جوان ماڵ و دڵمانی پڕ کرد لە خۆشی، خۆشحاڵ دەبین بەشداری خۆشیمان بن. | خودێ ب دیاریەکا جوان مال و دلێ مە پڕ کرن ژ کەیفێ، ئەم دێ کەیفخۆش بین هوین پشکداریا کەیفا مە بکەن. |
+| Newborn invitation paragraph 2 (`src/catalog/suggested-paragraphs.ts`) | بە دڵێکی پڕ لە سوپاس پێشوازی لە جوانترین دیاریی خودا دەکەین و بانگهێشتتان دەکەین بۆ خۆشیمان. | ب دلەکێ پڕ سوپاس، ئەم پێشوازیێ ل جوانترین دیاریا خودێ دکەین و هەوە بۆ کەیفا مە داخواز دکەین. |
+| Newborn card's back message 1 (`src/catalog/suggested-paragraphs.ts`) | سوپاس بۆ بەشداریتان لە خۆشیی جوانترین دیاریی خودا. | سوپاس بۆ پشکداریا هەوە د کەیفا جوانترین دیاریا خودێ دا. |
+| Newborn card's back message 2 (`src/catalog/suggested-paragraphs.ts`) | خۆشەویستی و دوعاکانتان زۆر بەنرخن بۆ خێزانەکەمان. | حەزژێکرن و دوعایێن هەوە گەلەک ب بها نە بۆ خێزانا مە. |

@@ -47,6 +47,7 @@ export default async function EditDraftPage({ params }: PageProps<'/[locale]/ord
           fields={draft.fields.map((f) => ({ key: f.key, type: f.type, maxLength: f.maxLength, label: localized(f.label, locale), optional: f.optional }))}
           initialValues={draft.values}
           optionalPlace={draft.optionalPlace}
+          occasion={draft.sectionKey}
           invitationLocale={draft.locale}
           minDate={baghdadToday()}
           submitLabel={t('saveChanges')}
