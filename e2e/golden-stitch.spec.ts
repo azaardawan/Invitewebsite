@@ -48,11 +48,14 @@ test('the film plays through and the invitation starts at the families page', as
 test('when the phone refuses to autoplay, the film waits for "Tap to open"', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile-390', 'stateful flow runs once');
   test.setTimeout(120_000);
-  // Low Power Mode: every play() without the guest's own tap is refused, muted or not.
+  // Low Power Mode: every play() before the guest's own tap on this page is refused, muted or not. (Counted from a tap on
+  // the page itself: the browser's own "user activation" can carry over from the sign-in click just before.)
   await page.addInitScript(() => {
+    let tapped = false;
+    window.addEventListener('click', (e) => { if (e.isTrusted) tapped = true; }, true);
     const play = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
-      if (!navigator.userActivation.isActive) return Promise.reject(new DOMException('Low Power Mode', 'NotAllowedError'));
+      if (!tapped) return Promise.reject(new DOMException('Low Power Mode', 'NotAllowedError'));
       return play.call(this);
     };
   });
