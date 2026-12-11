@@ -1449,7 +1449,16 @@
       "langMain": "Arabic is the main arrangement: Sorani and Badini follow it until you change something in them (✎). English is separate.",
       "langFollows": "This language follows the Arabic arrangement until you change something here; then it has its own.",
       "langOwn": "This language has its own arrangement (changes in Arabic no longer reach it).",
-      "langSeparate": "English has its own arrangement, separate from Arabic, Sorani and Badini."
+      "langSeparate": "English has its own arrangement, separate from Arabic, Sorani and Badini.",
+      "frame": "Text in its frame:",
+      "frameRight": "Right",
+      "frameCenter": "Middle",
+      "frameLeft": "Left",
+      "frameTop": "Top",
+      "frameMiddle": "Middle",
+      "frameBottom": "Bottom",
+      "frameReset": "Reset frame",
+      "frameHint": "Drag the amber frame's squares to change its width and height freely; the text wraps to the width, and its letters get smaller if it doesn't fit."
     },
     "cards": {
       "heading": "Cards",

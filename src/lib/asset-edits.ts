@@ -25,7 +25,22 @@
  * `f`: the size of a text's letters (owner, 2026-12-04), as a share of the design's; the text keeps its width and wraps
  * again (CSS `zoom`), where `s` scales the whole piece like a picture. Absent = 1.
  */
-export type AssetEdit = { x: number; y: number; s: number; r: number; f?: number; to?: string; a?: Record<string, Area> };
+export type AssetEdit = {
+  x: number;
+  y: number;
+  s: number;
+  r: number;
+  f?: number;
+  to?: string;
+  a?: Record<string, Area>;
+  /** The owner's own frame for a text (`[w, h]`, shares of the surface's width, before `s`): see `applyBox`. */
+  b?: [number, number];
+  /** Where the text sits in its frame (owner, 2026-12-11): across (left, middle, right) and up–down (top, middle, bottom). */
+  ah?: HAlign;
+  av?: VAlign;
+};
+export type HAlign = 'l' | 'c' | 'r';
+export type VAlign = 't' | 'm' | 'b';
 /** By surface (with `~photos` for the card with two QR codes), then by piece. */
 export type AssetEdits = Record<string, Record<string, AssetEdit>>;
 
@@ -129,6 +144,11 @@ export function parseAssetEdits(raw: unknown, { keepNeutral = false }: { keepNeu
       };
       const a = parseAreas(v.a);
       if (a) edit.a = a;
+      if (Array.isArray(v.b) && v.b.length === 2 && v.b.every((n) => typeof n === 'number' && Number.isFinite(n) && n > 0)) {
+        edit.b = [num(v.b[0], 0.01, 3, 0.5), num(v.b[1], 0.005, 10, 0.1)];
+      }
+      if (v.ah === 'l' || v.ah === 'c' || v.ah === 'r') edit.ah = v.ah;
+      if (v.av === 't' || v.av === 'm' || v.av === 'b') edit.av = v.av;
       // A text's area is kept where the text itself isn't moved.
       if (isNeutral(edit) && !keepNeutral && !a) continue;
       (out[surface] ??= {})[key] = edit;
@@ -152,7 +172,10 @@ function parseAreas(raw: unknown): Record<string, Area> | undefined {
 
 /** Placement only: a piece where the design draws it (its area, if any, is not a move). */
 export const isNeutral = (e: AssetEdit) =>
-  !e.to && Math.abs(e.x) < 1e-4 && Math.abs(e.y) < 1e-4 && Math.abs(e.s - 1) < 1e-3 && Math.abs(e.r) < 0.05 && Math.abs((e.f ?? 1) - 1) < 1e-3;
+  !e.to &&
+  !e.b &&
+  !e.ah &&
+  !e.av && Math.abs(e.x) < 1e-4 && Math.abs(e.y) < 1e-4 && Math.abs(e.s - 1) < 1e-3 && Math.abs(e.r) < 0.05 && Math.abs((e.f ?? 1) - 1) < 1e-3;
 
 /**
  * A surface's edits for this page: its language's own (else Arabic's), its state's own (two QR codes, phone) when one
@@ -203,7 +226,10 @@ export function layerEdits(design: AssetEdits, own: AssetEdits): AssetEdits {
 }
 
 const same = (a: AssetEdit, b: AssetEdit) =>
-  a.to === b.to && Math.abs(a.x - b.x) < 1e-4 && Math.abs(a.y - b.y) < 1e-4 && Math.abs(a.s - b.s) < 1e-3 && Math.abs(a.r - b.r) < 0.05 && Math.abs((a.f ?? 1) - (b.f ?? 1)) < 1e-3;
+  a.to === b.to &&
+  a.ah === b.ah &&
+  a.av === b.av &&
+  String(a.b ?? '') === String(b.b ?? '') && Math.abs(a.x - b.x) < 1e-4 && Math.abs(a.y - b.y) < 1e-4 && Math.abs(a.s - b.s) < 1e-3 && Math.abs(a.r - b.r) < 0.05 && Math.abs((a.f ?? 1) - (b.f ?? 1)) < 1e-3;
 
 /**
  * What one invitation changed on a surface: the pieces placed otherwise than its design places them (a piece put back
@@ -435,6 +461,7 @@ function setLetters(el: HTMLElement, f: number): boolean {
 
 /** Applies (or clears) one piece's change in place. `width`: the surface's width in px. */
 export function applyEdit(el: HTMLElement, edit: AssetEdit | undefined, width: number) {
+  clearBox(el);
   // Letters made smaller to stay in their area last time: measured again from the owner's own size.
   if (el.dataset.assetFitted) {
     el.style.zoom = '';
@@ -550,6 +577,15 @@ export function placeCopy(el: HTMLElement, surfaceName: string, key: string, edi
   if (getComputedStyle(target).position === 'static') target.style.position = 'relative';
   target.appendChild(copy);
   if (f === 1 && (edit.f ?? 1) !== 1) setLetters(copy, edit.f!);
+  // Its own frame and side, from its top-left corner.
+  if (edit.ah) alignAcross(copy, edit.ah, getComputedStyle(copy));
+  if (edit.b) {
+    const H = (edit.b[1] * width) / f;
+    Object.assign(copy.style, { width: `${(edit.b[0] * width) / f}px`, height: 'auto', paddingTop: '0px' });
+    const room = H - copy.offsetHeight;
+    if (room > 0) copy.style.paddingTop = `${edit.av === 't' ? 0 : edit.av === 'b' ? room : room / 2}px`;
+    copy.style.height = `${H}px`;
+  }
   return copy;
 }
 
@@ -647,6 +683,125 @@ export const pinned = (surface: string, kind: Piece['kind'] | undefined) => kind
  */
 export const heldArea = (edit: AssetEdit | undefined): Area | undefined => (edit?.a ? Object.values(edit.a)[0] : undefined);
 
+/** The element styles a text's frame changes (kept as they were, to put back). */
+const BOX_PROPS = [
+  'width',
+  'height',
+  'min-width',
+  'max-width',
+  'min-height',
+  'max-height',
+  'box-sizing',
+  'flex',
+  'text-align',
+  'justify-content',
+  'align-items',
+  'margin-top',
+  'margin-right',
+  'margin-bottom',
+  'margin-left',
+  'padding-top',
+  'translate',
+] as const;
+
+/** Puts a text's own frame and alignment back to the design's (see `applyBox`). */
+export function clearBox(el: HTMLElement) {
+  const saved = el.dataset.assetBox;
+  if (saved === undefined) return;
+  const was = JSON.parse(saved) as Record<string, string>;
+  for (const p of BOX_PROPS) if (p !== 'translate') el.style.setProperty(p, was[p] ?? '');
+  delete el.dataset.assetBox;
+  delete el.dataset.assetAlign;
+}
+
+/** Words inside a text follow the side the owner chose, even where the design set their own (one rule per page). */
+function alignRule(doc: Document) {
+  if (doc.getElementById('asset-align-rule')) return;
+  const style = doc.createElement('style');
+  style.id = 'asset-align-rule';
+  style.textContent = '[data-asset-align] *{text-align:inherit!important}';
+  doc.head.appendChild(style);
+}
+
+/** Where the text sits across its frame, as the element's own styles (`flex` boxes lay their parts out themselves). */
+function alignAcross(el: HTMLElement, h: HAlign, cs: { display: string; flexDirection: string; direction: string }) {
+  el.style.textAlign = h === 'l' ? 'left' : h === 'r' ? 'right' : 'center';
+  el.dataset.assetAlign = h;
+  alignRule(el.ownerDocument);
+  if (!cs.display.includes('flex')) return;
+  const ltr = cs.direction !== 'rtl';
+  const along = cs.flexDirection.startsWith('row');
+  const reversed = cs.flexDirection.endsWith('reverse');
+  const start = h === 'c' ? 'center' : (h === 'l') === (ltr !== (along && reversed)) ? 'flex-start' : 'flex-end';
+  if (along) el.style.justifyContent = start;
+  else el.style.alignItems = start;
+}
+
+/**
+ * A text in the owner's own frame (owner, 2026-12-11: "free form the square a text is in, and inside it put the text in
+ * the middle or left or right"): the text is drawn `b` wide and high (shares of the surface's width; the owner's scale on
+ * top), its lines wrapping to that width, on the side across (`ah`) and up–down (`av`, the middle unless chosen) the
+ * owner picked. The frame keeps the centre the design gave the text (the owner's shift on top), and takes as much room
+ * among the design's other pieces as the text did, so nothing around it moves. When the text is longer than its frame,
+ * its letters get smaller until it fits (`fit`), as with the measured areas. `width`: the surface's width on screen.
+ * Alignment alone (no frame): the text's lines on that side.
+ */
+export function applyBox(el: HTMLElement, surface: HTMLElement, edit: AssetEdit, width: number, fit = true) {
+  if (!edit.b && !edit.ah) return;
+  const was: Record<string, string> = {};
+  for (const p of BOX_PROPS) was[p] = el.style.getPropertyValue(p);
+  el.dataset.assetBox = JSON.stringify(was);
+  const cs = getComputedStyle(el);
+  const look = { display: cs.display, flexDirection: cs.flexDirection, direction: cs.direction };
+  if (edit.ah) alignAcross(el, edit.ah, look);
+  if (!edit.b) return;
+  const px = (p: string) => parseFloat(cs.getPropertyValue(p)) || 0;
+  const margin = { t: px('margin-top'), r: px('margin-right'), b: px('margin-bottom'), l: px('margin-left') };
+  const padTop = px('padding-top');
+  const before = el.getBoundingClientRect();
+  const nat = { w: el.offsetWidth, h: el.offsetHeight };
+  const sw = surface.offsetWidth || 1;
+  const screen = (surface.getBoundingClientRect().width || sw) / sw;
+  const f0 = edit.f ?? 1;
+  let f = f0;
+  // Sizes in the element's own pixels at its letters' size (the surface's pixels divided by its zoom).
+  const size = () => {
+    const z = ((el as Zoomed).currentCSSZoom ?? 1) / ((surface as Zoomed).currentCSSZoom ?? 1);
+    const W = (edit.b![0] * sw) / z;
+    const H = (edit.b![1] * sw) / z;
+    const nw = (nat.w * f0) / f;
+    const nh = (nat.h * f0) / f;
+    Object.assign(el.style, { boxSizing: 'border-box', flex: '0 0 auto', width: `${W}px`, minWidth: '0', maxWidth: 'none', height: 'auto', minHeight: '0', maxHeight: 'none', paddingTop: `${padTop}px` });
+    const hc = el.offsetHeight;
+    const room = H - hc;
+    if (room > 0) el.style.paddingTop = `${padTop + (edit.av === 't' ? 0 : edit.av === 'b' ? room : room / 2)}px`;
+    el.style.height = `${H}px`;
+    // The same room among the other pieces as the design's text took: its margins make up the difference.
+    el.style.marginLeft = `${margin.l + (nw - W) / 2}px`;
+    el.style.marginRight = `${margin.r + (nw - W) / 2}px`;
+    el.style.marginTop = `${margin.t + (nh - H) / 2}px`;
+    el.style.marginBottom = `${margin.b + (nh - H) / 2}px`;
+    return hc > H * 1.01 || el.scrollWidth > el.clientWidth * 1.01 + 1;
+  };
+  let over = size();
+  for (let i = 0; fit && over && i < 10 && f > 0.2; i++) {
+    const H = edit.b[1] * sw;
+    const hc = layoutSize(el, surface).h * sw;
+    f = Math.max(0.2, f * Math.min(0.97, Math.sqrt(H / Math.max(hc, 1))));
+    el.style.zoom = String(f);
+    el.dataset.assetFitted = '1';
+    over = size();
+  }
+  // The frame's centre where the text's was (the owner's shift kept).
+  const k = screen * (((el as Zoomed).currentCSSZoom ?? 1) / ((surface as Zoomed).currentCSSZoom ?? 1));
+  const base = el.dataset.assetMoved ? { x: (edit.x * width) / f, y: (edit.y * width) / f } : { x: 0, y: 0 };
+  el.style.translate = `${base.x.toFixed(2)}px ${base.y.toFixed(2)}px`;
+  const after = el.getBoundingClientRect();
+  const dx = (before.left + before.width / 2 - (after.left + after.width / 2)) / k;
+  const dy = (before.top + before.height / 2 - (after.top + after.height / 2)) / k;
+  if (Math.abs(dx) > 0.2 || Math.abs(dy) > 0.2) el.style.translate = `${(base.x + dx).toFixed(2)}px ${(base.y + dy).toFixed(2)}px`;
+}
+
 /**
  * Context for placing pieces: the card's QR fingerprints, its state (two QR codes), the page's language (which text
  * areas), and `fit: false` where texts may outgrow their areas (the editor's «Longest texts» view, which measures them).
@@ -679,8 +834,11 @@ export function applyAll(edits: AssetEdits, ctx: PlaceContext, root: ParentNode 
       touched.add(el);
       applyEdit(el, edit, width);
       // A text stays inside its area (its letters smaller when it would outgrow it).
-      const area = ctx.fit === false || edit.to ? undefined : areaFor(edit, lang);
       const kind = pieces.find((p) => p.el === el)?.kind;
+      // The owner's own frame (and side) for a text: it replaces the measured area.
+      const boxed = !edit.to && (kind === 'text' || kind === 'block') && Boolean(edit.b || edit.ah);
+      if (boxed) applyBox(el, surface, edit, width, ctx.fit !== false);
+      const area = ctx.fit === false || edit.to || edit.b ? undefined : areaFor(edit, lang);
       if (area && kind === 'text') fitInto(el, surface, edit, area, width);
       // A card's QR code: where «Longest texts» first drew it, whatever the texts' length and the language (every view).
       const held = edit.to || !pinned(name, kind) ? undefined : heldArea(edit);
