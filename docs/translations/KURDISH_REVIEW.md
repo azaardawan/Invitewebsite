@@ -2683,3 +2683,12 @@ fields and order are the owner's in Admin → Sections once created.
 | Section «Nishan» (`src/server/catalog/seed.ts`) | نیشانی | نیشانی |
 | store.event.nishan (the order form's «What is the occasion?», first choice on a Nishan design) | نیشانی | نیشانی |
 | Section fields (same as the wedding's): groom's name / bride's name / hall name | ناوی زاوا · ناوی بووک · ناوی هۆڵ | ناڤێ زاڤای · ناڤێ بویکێ · ناڤێ هۆلێ |
+
+## Batch 96 — Golden Stitch v5: «Tap to open» when the phone won't start the film — ✅ AUTO-APPROVED (2026-12-11, owner checks in Admin → Translations)
+
+Shown on the film's first frame when the phone refuses to start a video by itself (iPhone Low Power Mode, some battery
+savers). The same words other designs already use for their opening tap (e.g. Erbil Hewler, Cherry Confetti).
+
+| Where | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| `themes/golden-stitch/v5/copy.ts` tapToOpen | دەست بنێ بۆ کردنەوە | دەستێ بدە بۆ ڤەکرنێ |
