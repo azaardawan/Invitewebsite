@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { authenticator } from 'otplib';
 
 export const E2E_DATABASE_URL = process.env.E2E_DATABASE_URL ?? 'postgres://bahja:bahja@localhost:5432/bahja_e2e_test';
@@ -57,4 +57,25 @@ export async function openOrderForm(page: Page, themeKey: string, query = '', pk
   const links = page.locator(`#packages a[href*="/themes/${themeKey}/order?pkg=${pkg ?? ''}"]`);
   await links.first().click();
   await expect(page).toHaveURL(new RegExp(`/themes/${themeKey}/order\\?pkg=`));
+}
+
+/**
+ * A point on an editor piece's box that nothing smaller covers (the editor puts smaller pieces on top of larger ones),
+ * for dragging or clicking that piece (`free`: false when every part of it is covered).
+ */
+export async function pieceGrip(page: Page, piece: Locator): Promise<{ x: number; y: number; free: boolean }> {
+  const handle = await piece.elementHandle();
+  const at = await page.evaluate((el) => {
+    const r = el!.getBoundingClientRect();
+    for (const fy of [0.5, 0.3, 0.7, 0.15, 0.85]) {
+      for (const fx of [0.5, 0.3, 0.7, 0.15, 0.85, 0.05, 0.95]) {
+        const x = r.left + r.width * fx;
+        const y = r.top + r.height * fy;
+        const top = document.elementFromPoint(x, y);
+        if (top && (top === el || el!.contains(top))) return { x, y, free: true };
+      }
+    }
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, free: false };
+  }, handle);
+  return at;
 }

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signInAsNewOwner } from './helpers';
+import { pieceGrip, signInAsNewOwner } from './helpers';
 
 // Admin → the design → Move decorations (owner, 2026-12-02): the owner drags a decoration on a card side, saves, and
 // the card shows it moved; "Reset all" puts it back.
@@ -14,10 +14,11 @@ test('the owner moves a decoration on a printable card and saves it', async ({ p
   await expect(piece).toBeVisible();
   const key = (await piece.getAttribute('data-piece'))!;
   const before = (await piece.boundingBox())!;
-  // Drag it 40px up and 20px right.
-  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+  // Drag it 40px up and 20px right (by a part of it no smaller piece covers).
+  const grip = await pieceGrip(page, piece);
+  await page.mouse.move(grip.x, grip.y);
   await page.mouse.down();
-  await page.mouse.move(before.x + before.width / 2 + 20, before.y + before.height / 2 - 40, { steps: 6 });
+  await page.mouse.move(grip.x + 20, grip.y - 40, { steps: 6 });
   await page.mouse.up();
   await expect(page.locator('[data-arranger-selected]')).toHaveAttribute('data-arranger-selected', key);
   await page.keyboard.press('Shift+ArrowUp');
@@ -46,7 +47,7 @@ test('the owner opens the invitation in the editor and moves a piece inside it',
   test.setTimeout(120_000);
   await signInAsNewOwner(page);
   const base = '/admin/preview/en/theme/embroidered-garden?v=4';
-  await page.setViewportSize({ width: 420, height: 900 });
+  await page.setViewportSize({ width: 420, height: 1400 });
   await page.goto(`${base}&arrange=1`, { waitUntil: 'networkidle' });
   const cover = page.locator('[data-asset-arranger] [data-piece^="t:name~"]');
   await expect(cover).toHaveCount(1);
@@ -60,11 +61,25 @@ test('the owner opens the invitation in the editor and moves a piece inside it',
   await page.waitForTimeout(3500);
   await page.locator('[data-arranger-use]').click();
 
-  const inside = page.locator('[data-asset-arranger] [data-piece^="t:name~"]').first();
-  await expect(inside).toBeVisible();
-  const key = (await inside.getAttribute('data-piece'))!;
-  expect(key).not.toBe(coverKey);
-  await inside.click();
+  // An opened page's name that shows (the editor's own toolbar covers the bottom of the page at this width).
+  const names = page.locator('[data-asset-arranger] [data-piece^="t:name~"]');
+  await expect(names.first()).toBeVisible();
+  let key = '';
+  for (const one of await names.all()) {
+    const k = (await one.getAttribute('data-piece'))!;
+    if (k === coverKey) continue;
+    let g = await pieceGrip(page, one);
+    for (let i = 0; i < 10 && !g.free; i++) {
+      await page.waitForTimeout(300);
+      g = await pieceGrip(page, one);
+    }
+    if (!g.free) continue;
+    key = k;
+    await page.mouse.click(g.x, g.y);
+    break;
+  }
+  expect(key).not.toBe('');
+  await expect(page.locator('[data-arranger-selected]')).toHaveAttribute('data-arranger-selected', key);
   await page.keyboard.press('Shift+ArrowRight');
   await page.locator('[data-arranger-save]').click();
   await expect(page.getByRole('status')).toContainText(/Saved|حُفظ/);
@@ -85,6 +100,66 @@ test('the owner opens the invitation in the editor and moves a piece inside it',
   await expect(page.getByRole('status')).toContainText(/Saved|حُفظ/);
 });
 
+// Owner, 2026-12-11 («some pieces are frozen»): smaller pieces sit on top of larger ones, and clicking the piece already
+// picked picks the one under it.
+test('the owner picks a piece that lies under another by clicking again', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop');
+  test.setTimeout(120_000);
+  await signInAsNewOwner(page);
+  await page.setViewportSize({ width: 700, height: 1400 });
+  await page.goto('/admin/preview/en/card/bluebird-garden?side=front&v=8&arrange=1', { waitUntil: 'networkidle' });
+  const qr = page.locator('[data-asset-arranger] [data-piece="qr:0"]');
+  await expect(qr).toBeVisible();
+  // The QR code lies partly on the family group: where they overlap, the code is on top.
+  const a = (await qr.boundingBox())!;
+  const b = (await page.locator('[data-asset-arranger] [data-piece="family#0"]').boundingBox())!;
+  const left = Math.max(a.x, b.x), right = Math.min(a.x + a.width, b.x + b.width);
+  const top = Math.max(a.y, b.y), bottom = Math.min(a.y + a.height, b.y + b.height);
+  expect(right - left).toBeGreaterThan(4);
+  expect(bottom - top).toBeGreaterThan(4);
+  const g = { x: (left + right) / 2, y: (top + bottom) / 2 };
+  await page.mouse.click(g.x, g.y);
+  const selected = page.locator('[data-arranger-selected]');
+  await expect(selected).toHaveAttribute('data-arranger-selected', 'qr:0');
+  await page.mouse.click(g.x, g.y);
+  await expect(selected).toHaveAttribute('data-arranger-selected', 'family#0');
+  // And round again.
+  await page.mouse.click(g.x, g.y);
+  await expect(selected).toHaveAttribute('data-arranger-selected', 'qr:0');
+});
+
+// Owner, 2026-12-11: the editor's panel can be hidden (it sometimes covers what is under it); pieces still move.
+test('the owner hides the editor and still moves a piece', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop');
+  test.setTimeout(120_000);
+  await signInAsNewOwner(page);
+  await page.setViewportSize({ width: 700, height: 900 });
+  await page.goto('/admin/preview/en/card/bluebird-garden?side=front&v=8&arrange=1', { waitUntil: 'networkidle' });
+  const panel = page.getByRole('toolbar');
+  await expect(panel).toBeVisible();
+  if (process.env.HIDE_SHOTS) await page.screenshot({ path: `${process.env.HIDE_SHOTS}/editor-shown.png` });
+  await page.locator('[data-arranger-hide]').click();
+  await expect(panel).toHaveCount(0);
+  const show = page.locator('[data-arranger-show]');
+  await expect(show).toBeVisible();
+  // The piece that was under the panel can be picked and moved.
+  const qr = page.locator('[data-asset-arranger] [data-piece="qr:0"]');
+  const g = await pieceGrip(page, qr);
+  expect(g.free).toBe(true);
+  const before = (await qr.boundingBox())!;
+  await page.mouse.click(g.x, g.y);
+  await page.keyboard.press('Shift+ArrowUp');
+  await expect.poll(async () => before.y - (await qr.boundingBox())!.y).toBeGreaterThan(5);
+  if (process.env.HIDE_SHOTS) await page.screenshot({ path: `${process.env.HIDE_SHOTS}/editor-hidden.png` });
+  // H brings it back (and folds it again).
+  await page.keyboard.press('h');
+  await expect(panel).toBeVisible();
+  await page.keyboard.press('h');
+  await expect(show).toBeVisible();
+  await show.click();
+  await expect(panel).toBeVisible();
+});
+
 // Owner, 2026-12-04: pieces snap to the page's middle (a pink guide shows), and texts' letters change size.
 test('the owner snaps a text to the middle and changes its letters', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop');
@@ -93,16 +168,18 @@ test('the owner snaps a text to the middle and changes its letters', async ({ pa
   const base = '/admin/preview/en/card/bluebird-garden?side=front&v=8&arrange=1';
   await page.setViewportSize({ width: 700, height: 900 });
   await page.goto(base, { waitUntil: 'load' });
-  const text = page.locator('[data-asset-arranger] [data-piece^="t:"]').first();
+  // (The thanks line: nothing else has an edge near its edges, so the middle is the nearest line.)
+  const text = page.locator('[data-asset-arranger] [data-piece="t:thanks#0"]');
   await expect(text).toBeVisible({ timeout: 20_000 });
   const key = (await text.getAttribute('data-piece'))!;
   const side = (await page.locator('[data-asset-surface="card:front"]').first().boundingBox())!;
   const box = (await text.boundingBox())!;
   const middle = side.x + side.width / 2;
-  // Drag it to 4px right of the middle: it snaps onto the middle, with the guide showing.
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  // Drag its centre to 4px right of the middle: it snaps onto the middle, with the guide showing.
+  const grip = await pieceGrip(page, text);
+  await page.mouse.move(grip.x, grip.y);
   await page.mouse.down();
-  const to = { x: middle + 4, y: box.y + box.height / 2 + 30 };
+  const to = { x: middle + 4 + (grip.x - (box.x + box.width / 2)), y: grip.y + 30 };
   await page.mouse.move(to.x, to.y, { steps: 8 });
   await expect(page.locator('[data-arranger-guide="x"]')).toBeVisible();
   await page.mouse.up();

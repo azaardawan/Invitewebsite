@@ -1406,7 +1406,7 @@
     },
     "arranger": {
       "title": "Move decorations and texts",
-      "hint": "Pick a piece (decoration, text or QR code) and drag it, or move it with the arrow keys (Shift: further), − and + for size, [ and ] to turn.",
+      "hint": "Pick a piece (decoration, text or QR code) and drag it, or move it with the arrow keys (Shift: further), − and + for size, [ and ] to turn. Click a picked piece again to pick the one under it.",
       "none": "No pieces showing here. Scroll, or press «Use the page» to open the invitation.",
       "selected": "Selected: {name}",
       "left": "Left",
@@ -1419,6 +1419,8 @@
       "turnRight": "Turn right",
       "reset": "Reset piece",
       "resetAll": "Reset all",
+      "hideEditor": "Hide editor (H)",
+      "showEditor": "Show editor",
       "save": "Save",
       "saving": "Saving…",
       "saved": "Saved — shown on every invitation and card of this version.",
@@ -2119,6 +2121,7 @@
     },
     "photosUpTo": "{max, plural, one {Your own photo in the design} other {Up to # of your own photos}}",
     "addPlace": "Add the place of the celebration",
+    "suggestParagraph": "Suggest a paragraph",
     "template": {
       "title": "Fill in your design",
       "subtitle": "This is your design itself. Tap any text to write it, any frame to add a photo or the video. Everything is saved as you go, and you can change it later.",

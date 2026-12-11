@@ -69,7 +69,7 @@ export function ShowExtraQr() {
   useEffect(() => {
     for (const box of Array.from(document.querySelectorAll<HTMLElement>('[data-bahja-extra-qr]'))) {
       const src = box.querySelector('img')?.getAttribute('src');
-      const own = src ? Array.from(document.images).some((img) => img.getAttribute('src') === src && !img.closest('[data-bahja-extra-qr]')) : true;
+      const own = src ? Array.from(document.images).some((img) => img.getAttribute('src') === src && !img.closest('[data-bahja-extra-qr]') && !img.closest('[data-asset-clone]')) : true;
       box.hidden = own;
       if (own) continue;
       // Written like the design's own QR caption: same typeface, size, ink.

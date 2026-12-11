@@ -11,6 +11,7 @@ import { DefaultCardBack } from '@/components/print/DefaultCardBack';
 import { ArtworkCardBack, ArtworkCardFront, DefaultCardFront } from '@/components/print/ArtworkCard';
 import { Watermark } from '@/components/print/Products';
 import { ExtraQr, ShowExtraQr } from '@/components/print/ExtraQr';
+import { QrFrames } from '@/components/print/QrFrames';
 import { SHAPE_MARGIN_MM } from '@/server/documents/data';
 import type { PrintShapeProps } from '@/theme-sdk/print';
 
@@ -71,6 +72,7 @@ export async function CardPages({
       <FitLongTexts texts={cardTextsToShrink(codeRef, data)} />
       {placeAssets ? <AssetEdits edits={edits} qr={[qrPrint(data.props.qrDataUrl), qrPrint(data.props.photoQrDataUrl)]} variant={variant} lang={data.props.lang} /> : null}
       {data.props.photoQrDataUrl ? <ShowExtraQr /> : null}
+      {data.props.qrDataUrl || data.props.photoQrDataUrl ? <QrFrames qr={[qrPrint(data.props.qrDataUrl), qrPrint(data.props.photoQrDataUrl)]} /> : null}
     </>
   );
   // The guests' photo QR code, on the back, for designs that don't print it themselves.
