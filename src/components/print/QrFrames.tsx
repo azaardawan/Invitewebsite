@@ -4,9 +4,9 @@ import { useEffect, useRef } from 'react';
 import { findPieces } from '@/lib/asset-edits';
 
 /**
- * A thin square line around every QR code on a printed card and its caption (owner, 2026-12-11: "add borders to all,
- * in the colour of the design and of the QR code"), in the QR code's own ink, unless the design already draws one
- * around it. Copies of a QR code sent to the card's other side get it too. The renderers wait for the first pass.
+ * A square line around every QR code on a printed card (owner, 2026-12-11: "add borders to all, in the colour of the
+ * design and of the QR code"; the code only, not its caption, a little thicker), the same gap on every side, in the
+ * caption's ink (else the code's own), unless the design already draws one around it. Copies of a QR code sent to the card's other side get it too. The renderers wait for the first pass.
  */
 export function QrFrames({ qr }: { qr: (string | null)[] }) {
   const marker = useRef<HTMLSpanElement>(null);
@@ -37,11 +37,11 @@ export function QrFrames({ qr }: { qr: (string | null)[] }) {
   return <span ref={marker} hidden data-bahja-fit-pending="" />;
 }
 
-/** Draws the line around one QR code (its holder: the code with its caption when they sit together). */
+/** Draws the line around one QR code (the code itself; its holder may also carry its caption). */
 async function frameQr(holder: HTMLElement) {
-  if (holder.dataset.qrFramed === '1' && holder.style.outlineStyle === 'solid') return;
   const img = holder instanceof HTMLImageElement ? holder : holder.querySelector('img');
   if (!img) return;
+  if (img.dataset.qrFramed === '1' && img.style.outlineStyle === 'solid') return;
   if (drawnByDesign(holder, img)) {
     holder.dataset.qrFramed = 'design';
     return;
@@ -49,10 +49,16 @@ async function frameQr(holder: HTMLElement) {
   // The caption's ink (the design chose it to show on the card behind it), else the code's own.
   const words = Array.from(holder.querySelectorAll<HTMLElement>('*')).find((el) => Array.from(el.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim()));
   const ink = words ? getComputedStyle(words).color : await inkOf(img);
-  holder.style.outline = `0.3mm solid ${ink}`;
-  holder.style.outlineOffset = '1.2mm';
+  // A square code: a design that stretched it would make the frame uneven.
+  img.style.objectFit = 'contain';
+  img.style.outline = `${LINE} solid ${ink}`;
+  img.style.outlineOffset = GAP;
+  img.dataset.qrFramed = '1';
   holder.dataset.qrFramed = '1';
 }
+
+const LINE = '0.5mm';
+const GAP = '1mm';
 
 /** The design already frames it (a border or outline on the code, its holder, or a holder just around it). */
 function drawnByDesign(holder: HTMLElement, img: HTMLImageElement) {
