@@ -27,6 +27,7 @@ const ar = {
   skipFilm: 'تخطّي',
   soundOn: 'تشغيل الصوت',
   tapToOpen: 'اضغط للفتح',
+  playFilm: 'شاهد الفيديو',
   keepsakeSub: 'تهاني الأهل والأحبة',
   withLove: 'مع كلّ حبّنا،',
   tapForMap: 'اضغط لفتح الخريطة',
@@ -56,6 +57,8 @@ const en: Copy = {
   soundOn: 'Tap for sound',
   /** Shown when the phone won't start the film by itself (e.g. iPhone Low Power Mode). */
   tapToOpen: 'Tap to open',
+  /** On the names page when the invitation opened without the film (reduced motion, Android battery saver). */
+  playFilm: 'Play the film',
   keepsakeSub: 'Wishes from family and friends',
   withLove: 'With all our love,',
   tapForMap: 'Tap to open the map',
@@ -82,6 +85,7 @@ const ckb: Copy = {
   skipFilm: 'تێپەڕاندن',
   soundOn: 'دەنگ لێبدە',
   tapToOpen: 'دەست بنێ بۆ کردنەوە',
+  playFilm: 'ڤیدیۆکە لێبدە',
   keepsakeSub: 'پیرۆزبایی خێزان و خۆشەویستان',
   withLove: 'بە هەموو خۆشەویستیمانەوە،',
   tapForMap: 'بۆ کردنەوەی نەخشەکە دابگرە',
@@ -108,6 +112,7 @@ const bdn: Copy = {
   skipFilm: 'دەرباز بکە',
   soundOn: 'دەنگی لێبدە',
   tapToOpen: 'دەستێ بدە بۆ ڤەکرنێ',
+  playFilm: 'ڤیدیۆیێ لێبدە',
   keepsakeSub: 'پیرۆزباهیێن مالباتێ و هەڤالان',
   withLove: 'ب هەمی ڤیانا مە،',
   tapForMap: 'بۆ ڤەکرنا نەخشەیێ پەنجێ لێ بدە',

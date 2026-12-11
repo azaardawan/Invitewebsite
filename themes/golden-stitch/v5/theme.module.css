@@ -1009,10 +1009,40 @@
   .lastFrame {
     display: block;
   }
-  .film .skip,
-  .film .sound {
+  .film:not([data-replay]) .skip,
+  .film:not([data-replay]) .sound {
     display: none;
   }
+  /* The guest chose "Play the film": the film plays over the names page. */
+  .film[data-replay][data-stage='film'] .lastFrame {
+    display: none;
+  }
+}
+/* On the names page when the invitation opened without the film: the guest can play it. */
+.playFilm {
+  position: absolute;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: max-content;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 20px 8px 14px;
+  border: 1px solid rgba(247, 236, 222, 0.85);
+  border-radius: 999px;
+  background: rgba(42, 32, 23, 0.55);
+  color: #f7ecde;
+  font: inherit;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.playFilm:focus-visible {
+  outline: 2px solid #f7ecde;
+  outline-offset: 3px;
 }
 
 .skip {

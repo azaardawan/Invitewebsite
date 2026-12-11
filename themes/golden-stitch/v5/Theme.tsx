@@ -45,7 +45,9 @@ const SAMPLE_FILM = new URL("./assets/sample-film.mp4", import.meta.url).href;
  * so it plays muted with a "sound" button (a tap anywhere on the film works too) unless the browser allows sound.
  * A phone that won't start any video by itself (iPhone Low Power Mode, some battery savers) keeps the film's first
  * frame with a "Tap to open" button: the guest's tap lets it play (owner, 2026-12-11; v4 skipped to the pages).
- * Without a film (not made yet, a phone that can't play it) or with reduced motion: straight to the pages.
+ * Without a film (not made yet, a phone that can't play it) or with reduced motion: straight to the pages. With reduced
+ * motion (also switched on by many Android battery savers) the names page offers "Play the film": only the guest's tap
+ * starts it (owner, 2026-12-11).
  */
 type Stage = "film" | "pages";
 
@@ -78,6 +80,10 @@ export default function GoldenStitch(props: ThemeProps) {
   const [muted, setMuted] = useState(false);
   // The browser refused to start the film by itself: it waits on its first frame for the guest's tap.
   const [waiting, setWaiting] = useState(false);
+  // Reduced motion opened the invitation without the film: the names page offers to play it.
+  const [offerFilm, setOfferFilm] = useState(false);
+  // The guest chose to play it from the names page.
+  const [replay, setReplay] = useState(false);
   // The film couldn't play at all (no first page from it then).
   const [filmFailed, setFilmFailed] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
@@ -114,6 +120,7 @@ export default function GoldenStitch(props: ThemeProps) {
     ) {
       toLastFrame();
       setStage("pages");
+      if (v) setOfferFilm(true);
       return;
     }
     v.muted = false;
@@ -159,6 +166,25 @@ export default function GoldenStitch(props: ThemeProps) {
     if (!v) return toPages();
     v.muted = false;
     setMuted(false);
+    v.play().catch(() => {
+      v.muted = true;
+      setMuted(true);
+      void v.play().catch(() => toPages());
+    });
+  };
+
+  // "Play the film" on the names page (reduced motion): from the start, with sound where allowed.
+  const playFilm = () => {
+    const v = video.current;
+    if (!v) return;
+    music.prime();
+    setOfferFilm(false);
+    setReplay(true);
+    setWaiting(false);
+    v.currentTime = 0;
+    v.muted = false;
+    setMuted(false);
+    setStage("film");
     v.play().catch(() => {
       v.muted = true;
       setMuted(true);
@@ -212,6 +238,7 @@ export default function GoldenStitch(props: ThemeProps) {
         <div
           className={s.film}
           data-stage={stage}
+          data-replay={replay ? "" : undefined}
           onClick={stage === "film" ? (waiting ? open : soundOn) : undefined}
         >
           {filmFailed ? null : (
@@ -245,6 +272,17 @@ export default function GoldenStitch(props: ThemeProps) {
               alt=""
               data-gs-last-frame=""
             />
+          ) : null}
+          {stage === "pages" && offerFilm && !filmFailed ? (
+            <button
+              type="button"
+              className={s.playFilm}
+              data-gs-play-film=""
+              onClick={playFilm}
+            >
+              <PlayIcon />
+              <span>{t.playFilm}</span>
+            </button>
           ) : null}
           {stage === "film" && waiting ? (
             <button
