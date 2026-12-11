@@ -206,3 +206,17 @@ describe('arrangements by language (owner, 2026-12-08)', () => {
     expect(ownChanges(design, 'invitation@en', { 'deco-b#0': m(0.3) })).toEqual({});
   });
 });
+
+describe('a text’s own frame and side (owner, 2026-12-11)', () => {
+  it('keeps the frame and the side, clamped, even where the text isn’t moved', () => {
+    const out = parseAssetEdits({ 'card:front': { 't:names#0': { x: 0, y: 0, s: 1, r: 0, b: [0.5, 0.2], ah: 'l', av: 'b' }, 't:date#0': { x: 0, y: 0, s: 1, r: 0, b: [9, -1], ah: 'x' } } });
+    expect(out['card:front']).toEqual({ 't:names#0': { x: 0, y: 0, s: 1, r: 0, b: [0.5, 0.2], ah: 'l', av: 'b' } });
+    expect(isNeutral({ x: 0, y: 0, s: 1, r: 0, ah: 'c' })).toBe(false);
+  });
+
+  it('one invitation keeps a frame or side that differs from its design’s', () => {
+    const design = parseAssetEdits({ 'card:front': { 't:names#0': { x: 0, y: 0, s: 1, r: 0, b: [0.5, 0.2], ah: 'r' } } });
+    expect(ownChanges(design, 'card:front', { 't:names#0': { x: 0, y: 0, s: 1, r: 0, b: [0.5, 0.2], ah: 'r' } })).toEqual({});
+    expect(ownChanges(design, 'card:front', { 't:names#0': { x: 0, y: 0, s: 1, r: 0, b: [0.5, 0.2], ah: 'l' } })).toHaveProperty('t:names#0');
+  });
+});

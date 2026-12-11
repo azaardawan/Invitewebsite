@@ -142,6 +142,12 @@ product spec's §74 business rules override assumptions.
   `f`; saved with the placement); amber frames show them in both views. Everywhere a design is drawn, a text larger
   than its area gets smaller letters (`fitInto`, `data-asset-fitted`; the pages pass `lang`), so whatever the customer
   writes, the owner's arrangement holds.
+- A text's own frame (owner, 2026-12-11): in the editor the owner drags the squares of a text's amber frame (any width and
+  height) and picks where the text sits in it, Right / Middle / Left and Top / Middle / Bottom (`AssetEdit.b` = `[w, h]`
+  as shares of the side's width, `ah`, `av`; kept with the arrangement, so per language like the rest). `applyBox` draws
+  the text that size wherever the design is drawn, keeping its centre and the room it took (nothing around it moves);
+  a longer text gets smaller letters. The frame replaces the measured area. A card's QR code always shows its caption,
+  whatever the design's CSS (`CardPages`, `e2e/qr-captions.spec.ts`).
 - One invitation only (owner, 2026-12-03): Admin → the invitation → «Move pieces on this invitation only» opens the same
   editor on the customer's own invitation and printed cards (`/admin/preview/<lang>/invitation/<id>[/card?card=]`); saved on
   `invitations.asset_edits` (only what differs from the design, `ownChanges`), laid over the design's by `layerEdits`

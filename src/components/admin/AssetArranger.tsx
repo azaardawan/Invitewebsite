@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { PHONE_VARIANT, applyAll, editsFor, slotChain, slotKey, areaFor, areaLang, areaLimit, blockAround, findPieces, isNeutral, measureArea, otherSide, pinned, resolvePiece, upgradeNames, type Area, type AssetEdit, type AssetEdits, type Piece, type Screen } from '@/lib/asset-edits';
+import { PHONE_VARIANT, applyAll, type HAlign, type VAlign, editsFor, slotChain, slotKey, areaFor, areaLang, areaLimit, blockAround, findPieces, isNeutral, measureArea, otherSide, pinned, resolvePiece, upgradeNames, type Area, type AssetEdit, type AssetEdits, type Piece, type Screen } from '@/lib/asset-edits';
 
 export type ArrangerLabels = {
   title: string;
@@ -48,10 +48,21 @@ export type ArrangerLabels = {
   langFollows: string;
   langOwn: string;
   langSeparate: string;
+  frame: string;
+  frameRight: string;
+  frameCenter: string;
+  frameLeft: string;
+  frameTop: string;
+  frameMiddle: string;
+  frameBottom: string;
+  frameReset: string;
+  frameHint: string;
 };
 
 /** A text's area drawn over the page (screen px, its centre, size and turn). */
-type Frame = { id: string; cx: number; cy: number; width: number; height: number; r: number };
+type Frame = { id: string; surface: string; key: string; cx: number; cy: number; width: number; height: number; r: number; s: number; sw: number };
+/** A frame's squares to drag (owner, 2026-12-11): which sides each moves, across and up–down. */
+const HANDLES: [number, number][] = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 
 type Guide = { x: number | null; y: number | null; area: { left: number; top: number; width: number; height: number } };
 /** How close (screen px) an edge or centre must come to a line to snap onto it. */
@@ -196,11 +207,16 @@ export function AssetArranger({
       const sr = surface.getBoundingClientRect();
       for (const p of pieces) {
         const e = mine[p.key];
+        // A text in the owner's own frame: the frame as drawn (its areas aren't measured while it has one).
+        if (p.kind === 'text' && e?.b) {
+          const el = e.to ? document.querySelector(`[data-asset-clone="${CSS.escape(`${name}|${p.key}`)}"]`) : p.el;
+          if (el) nextFrames.push(ownFrame(name, p.key, el, e, e.to ? (surfaceEl(e.to)?.getBoundingClientRect() ?? sr) : sr));
+        }
         // Texts' areas, and where a card's QR codes are (held there on every card, `pinInPlace`).
-        if (texts && (p.kind === 'text' || pinned(name, p.kind)) && !e?.to) {
+        else if (texts && (p.kind === 'text' || pinned(name, p.kind)) && !e?.to) {
           let area = areaFor(e, areaKey);
           // A QR code's place is recorded once (it is then held there in every language).
-          if (texts === 'longest' && areaKey && (p.kind === 'text' || !e?.a)) {
+          if (texts === 'longest' && areaKey && (p.kind === 'text' || !e?.a) && !e?.b) {
             const now = measureArea(p.el, surface, e);
             const kept = e?.a?.[areaKey];
             if (now && (!kept || now.some((n, i) => Math.abs(n - kept[i]!) > (i === 4 ? 1e-3 : 0.002)))) (measured[source(all, name)] ??= {})[p.key] = now;
@@ -211,6 +227,10 @@ export function AssetArranger({
             const s = e?.s ?? 1;
             nextFrames.push({
               id: `${name}|${p.key}`,
+              surface: name,
+              key: p.key,
+              s,
+              sw: sr.width,
               cx: sr.left + (area[0] + (e?.x ?? 0)) * sr.width,
               cy: sr.top + (area[1] + (e?.y ?? 0)) * sr.width,
               width: lim.w * s * sr.width,
@@ -224,8 +244,21 @@ export function AssetArranger({
       }
       // Groups the owner moved or picked.
       for (const key of new Set([...Object.keys(mine).filter((k) => k.startsWith('b:')), ...(sel?.surface === name && sel.key.startsWith('b:') ? [sel.key] : [])])) {
-        const el = resolvePiece(surface, key, pieces);
-        add(key, 'block', mine[key]?.to ? document.querySelector(`[data-asset-clone="${CSS.escape(`${name}|${key}`)}"]`) : el);
+        const el = mine[key]?.to ? document.querySelector(`[data-asset-clone="${CSS.escape(`${name}|${key}`)}"]`) : resolvePiece(surface, key, pieces);
+        add(key, 'block', el);
+        const e = mine[key];
+        if (el && e?.b) nextFrames.push(ownFrame(name, key, el, e, e.to ? (surfaceEl(e.to)?.getBoundingClientRect() ?? sr) : sr));
+      }
+      // The text picked has a frame to drag even before it has an area or a frame of its own: the room it takes now.
+      if (sel?.surface === name && !nextFrames.some((f) => f.id === `${name}|${sel.key}`) && /^(?:[tb]:)/.test(sel.key)) {
+        const e = mine[sel.key];
+        const el = e?.to ? document.querySelector<HTMLElement>(`[data-asset-clone="${CSS.escape(`${name}|${sel.key}`)}"]`) : resolvePiece(surface, sel.key, pieces);
+        if (el) {
+          const r = el.getBoundingClientRect();
+          const sc = e?.s ?? 1;
+          const lay = el as HTMLElement;
+          nextFrames.push({ id: `${name}|${sel.key}`, surface: name, key: sel.key, s: sc, sw: sr.width, cx: r.left + r.width / 2, cy: r.top + r.height / 2, width: (lay.offsetWidth || r.width) * sc * (sr.width / (surface.offsetWidth || sr.width)), height: (lay.offsetHeight || r.height) * sc * (sr.width / (surface.offsetWidth || sr.width)), r: e?.r ?? 0 });
+        }
       }
     }
     // Groups first (under), then decorations, texts and QR codes (on top, easier to pick).
@@ -304,7 +337,7 @@ export function AssetArranger({
         // A text's area stays with it (placement changes don't measure it again; «Longest texts» does).
         const a = now.a ?? was.a;
         if (isNeutral(now) && !a) delete pieces[key];
-        else pieces[key] = { x: round(now.x), y: round(now.y), s: Math.round(now.s * 1000) / 1000, r: Math.round(now.r * 10) / 10, ...(size !== 1 ? { f: size } : {}), ...(now.to ? { to: now.to } : {}), ...(a ? { a } : {}) };
+        else pieces[key] = { x: round(now.x), y: round(now.y), s: Math.round(now.s * 1000) / 1000, r: Math.round(now.r * 10) / 10, ...(size !== 1 ? { f: size } : {}), ...(now.to ? { to: now.to } : {}), ...(a ? { a } : {}), ...(now.b ? { b: [round(now.b[0]), round(now.b[1])] as [number, number] } : {}), ...(now.ah ? { ah: now.ah } : {}), ...(now.av ? { av: now.av } : {}) };
         return { ...all, [at]: pieces };
       });
       setDirty((d) => new Set(d).add(at));
@@ -439,6 +472,54 @@ export function AssetArranger({
     target.addEventListener('pointercancel', up);
   };
 
+  /**
+   * Dragging one of a text's frame's squares (owner, 2026-12-11): the sides it holds move with the pointer, the others
+   * stay; the text's frame becomes the owner's own (`AssetEdit.b`).
+   */
+  const startResize = (ev: React.PointerEvent<HTMLElement>, f: Frame, hx: number, hy: number) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    const start = { x: ev.clientX, y: ev.clientY, edit: view(editsRef.current, f.surface)[f.key] ?? NEUTRAL };
+    const unit = (start.edit.s || 1) * f.sw;
+    const w0 = start.edit.b ? start.edit.b[0] * unit : f.width;
+    const h0 = start.edit.b ? start.edit.b[1] * unit : f.height;
+    const rad = (f.r * Math.PI) / 180;
+    const [cos, sin] = [Math.cos(rad), Math.sin(rad)];
+    const target = ev.currentTarget;
+    target.setPointerCapture(ev.pointerId);
+    const move = (e: PointerEvent) => {
+      const dX = e.clientX - start.x;
+      const dY = e.clientY - start.y;
+      // Along the frame's own sides (it may be turned).
+      const u = dX * cos + dY * sin;
+      const v = -dX * sin + dY * cos;
+      const w = Math.max(12, w0 + hx * u);
+      const h = Math.max(8, h0 + hy * v);
+      let dx: number;
+      let dy: number;
+      if (start.edit.to) {
+        // A copy on the other side is placed by its top-left corner.
+        dx = hx < 0 ? w0 - w : 0;
+        dy = hy < 0 ? h0 - h : 0;
+      } else {
+        // Placed by its centre: half the change, towards the side dragged.
+        const lx = (hx * (w - w0)) / 2;
+        const ly = (hy * (h - h0)) / 2;
+        dx = lx * cos - ly * sin;
+        dy = lx * sin + ly * cos;
+      }
+      change(f.surface, f.key, () => ({ ...start.edit, b: [w / unit, h / unit], x: start.edit.x + dx / f.sw, y: start.edit.y + dy / f.sw }));
+    };
+    const up = () => {
+      target.removeEventListener('pointermove', move);
+      target.removeEventListener('pointerup', up);
+      target.removeEventListener('pointercancel', up);
+    };
+    target.addEventListener('pointermove', move);
+    target.addEventListener('pointerup', up);
+    target.addEventListener('pointercancel', up);
+  };
+
   const saveAll = async () => {
     setStatus('saving');
     let ok = true;
@@ -461,6 +542,19 @@ export function AssetArranger({
   // A QR code's caption too (its words only; the code keeps its size).
   const wordy = Boolean(current) && (selKind === 'text' || selKind === 'block' || selKind === 'qr' || Boolean(selected?.key.match(/^([tb]:|qr:)/)));
   const letters = (to: number) => nudge((x) => ({ ...x, f: Math.min(3, Math.max(0.4, Math.round(to * 100) / 100)) }));
+  // The text's frame and where the text sits in it (owner, 2026-12-11).
+  const selFrame = selected ? frames.find((f) => f.id === `${selected.surface}|${selected.key}`) : undefined;
+  const framable = Boolean(current) && (selKind === 'text' || selKind === 'block' || Boolean(selected?.key.match(/^[tb]:/)));
+  const align = (patch: { ah?: HAlign; av?: VAlign }) =>
+    nudge((x) => ({ ...x, ...patch, b: x.b ?? (selFrame ? [selFrame.width / (selFrame.s * selFrame.sw), selFrame.height / (selFrame.s * selFrame.sw)] : undefined) }));
+  const resetFrame = () =>
+    nudge((x) => {
+      const rest = { ...x };
+      delete rest.b;
+      delete rest.ah;
+      delete rest.av;
+      return rest;
+    });
   const btn = 'h-9 min-w-9 rounded-md border border-[#d9cfc6] bg-white px-2 text-sm text-[#3b2a22] disabled:opacity-40';
   const mineHere = (s: string) => Object.entries(view(edits, s)).filter(([, e]) => !isNeutral(e));
 
@@ -529,6 +623,34 @@ export function AssetArranger({
           A+
         </button>
       </span>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }} data-arranger-frame="">
+        <span style={{ color: '#6b5a4f' }}>{labels.frame}</span>
+        {(
+          [
+            ['r', labels.frameRight],
+            ['c', labels.frameCenter],
+            ['l', labels.frameLeft],
+          ] as const
+        ).map(([v, label]) => (
+          <button key={v} type="button" className={btn} disabled={!framable} aria-pressed={current?.ah === v} onClick={() => align({ ah: v })} data-arranger-align={v} style={current?.ah === v ? { background: '#6e1f33', color: '#fff', borderColor: '#6e1f33' } : undefined}>
+            {label}
+          </button>
+        ))}
+        {(
+          [
+            ['t', labels.frameTop],
+            ['m', labels.frameMiddle],
+            ['b', labels.frameBottom],
+          ] as const
+        ).map(([v, label]) => (
+          <button key={v} type="button" className={btn} disabled={!framable} aria-pressed={(current?.av ?? (current?.b ? 'm' : null)) === v} onClick={() => align({ av: v })} data-arranger-valign={v} style={(current?.av ?? (current?.b ? 'm' : null)) === v ? { background: '#6e1f33', color: '#fff', borderColor: '#6e1f33' } : undefined}>
+            {label}
+          </button>
+        ))}
+        <button type="button" className={btn} disabled={!current?.b && !current?.ah && !current?.av} onClick={resetFrame} data-arranger-frame-reset="">
+          {labels.frameReset}
+        </button>
+      </span>
       <button type="button" className={btn} disabled={!selected} onClick={pickGroup} data-arranger-group="">
         {labels.group}
       </button>
@@ -564,7 +686,7 @@ export function AssetArranger({
             {note}
           </span>
         ) : null}
-        {labels.legend} {labels.snapHint}
+        {labels.legend} {labels.snapHint} {labels.frameHint}
         {texts ? (
           <span data-arranger-area-note="" style={{ display: 'block', color: '#9a6400' }}>
             {labels.areaLegend} {texts === 'longest' ? labels.areaMeasure : frames.length ? '' : labels.areaMissing}
@@ -577,11 +699,13 @@ export function AssetArranger({
     <>
       {createPortal(
         <div ref={overlay} dir="ltr" data-asset-arranger="" style={{ fontFamily: 'system-ui, sans-serif' }}>
-          {(using ? [] : frames).map((f) => (
+          {(using ? [] : frames).map((f) => {
+            const picked = selected && f.id === `${selected.surface}|${selected.key}`;
+            return (
             <div
               key={f.id}
               data-text-area={f.id}
-              aria-hidden
+              data-own-frame={view(edits, f.surface)[f.key]?.b ? '' : undefined}
               style={{
                 position: 'fixed',
                 left: f.cx - f.width / 2,
@@ -589,14 +713,39 @@ export function AssetArranger({
                 width: f.width,
                 height: f.height,
                 rotate: `${f.r}deg`,
-                zIndex: 2147482900,
-                border: '1.5px dashed #d08a00',
+                zIndex: picked ? 2147483050 : 2147482900,
+                border: `${picked ? 2 : 1.5}px dashed #d08a00`,
+                boxSizing: 'border-box',
                 background: 'rgba(240,170,20,0.08)',
                 borderRadius: 3,
                 pointerEvents: 'none',
               }}
-            />
-          ))}
+            >
+              {picked
+                ? HANDLES.map(([hx, hy]) => (
+                    <span
+                      key={`${hx}${hy}`}
+                      data-frame-handle={`${hx},${hy}`}
+                      onPointerDown={(e) => startResize(e, f, hx, hy)}
+                      style={{
+                        position: 'absolute',
+                        left: `calc(${(hx + 1) * 50}% - 6px)`,
+                        top: `calc(${(hy + 1) * 50}% - 6px)`,
+                        width: 12,
+                        height: 12,
+                        background: '#fff',
+                        border: '2px solid #d08a00',
+                        borderRadius: 2,
+                        pointerEvents: 'auto',
+                        touchAction: 'none',
+                        cursor: hx && hy ? (hx === hy ? 'nwse-resize' : 'nesw-resize') : hx ? 'ew-resize' : 'ns-resize',
+                      }}
+                    />
+                  ))
+                : null}
+            </div>
+            );
+          })}
           {(using ? [] : boxes).map((b) => {
             const on = selected?.surface === b.surface && selected.key === b.key;
             const c = COLORS[b.kind];
@@ -649,6 +798,12 @@ export function AssetArranger({
 }
 
 const noop = () => () => {};
+
+/** A text's own frame as drawn now: around the text's centre, its frame's size with the owner's scale. */
+function ownFrame(surface: string, key: string, el: Element, e: AssetEdit, sr: DOMRect): Frame {
+  const r = el.getBoundingClientRect();
+  return { id: `${surface}|${key}`, surface, key, s: e.s, sw: sr.width, cx: r.left + r.width / 2, cy: r.top + r.height / 2, width: e.b![0] * e.s * sr.width, height: e.b![1] * e.s * sr.width, r: e.r };
+}
 
 const round = (n: number) => Math.round(n * 10000) / 10000;
 const clamp = (n: number, lo: number, hi: number) => Math.min(Math.max(n, lo), Math.max(lo, hi));
