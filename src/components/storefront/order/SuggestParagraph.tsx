@@ -12,7 +12,7 @@ import { suggestedParagraphs, type SuggestionBox } from '@/catalog/suggested-par
 export function SuggestParagraph({ target, box, occasion, lang, maxLength }: { target: string; box: SuggestionBox; occasion?: string | null; lang: string; maxLength?: number }) {
   const t = useTranslations('store');
   const next = useRef(0);
-  const list = suggestedParagraphs(occasion, box, lang).filter((p) => !maxLength || p.length <= maxLength);
+  const list = suggestedParagraphs(occasion, box, lang, maxLength);
   if (!list.length) return null;
   const fill = () => {
     const el = document.getElementById(target);

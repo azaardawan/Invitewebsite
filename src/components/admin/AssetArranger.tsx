@@ -19,6 +19,8 @@ export type ArrangerLabels = {
   turnRight: string;
   reset: string;
   resetAll: string;
+  hideEditor: string;
+  showEditor: string;
   save: string;
   saving: string;
   saved: string;
@@ -154,6 +156,9 @@ export function AssetArranger({
   const [boxes, setBoxes] = useState<Box[]>([]);
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
   const [using, setUsing] = useState(false);
+  // «Hide the editor» (owner, 2026-12-11: it sometimes hides what is under it): the panel folds into a small button;
+  // pieces can still be picked, dragged and moved with the keys. H folds and unfolds it.
+  const [folded, setFolded] = useState(false);
   const upgraded = useRef(false);
   const editsRef = useRef(edits);
   const boxesRef = useRef<Box[]>([]);
@@ -406,6 +411,19 @@ export function AssetArranger({
     };
   }, [selected, change, using, host]);
 
+  useEffect(() => {
+    if (!host) return;
+    const wins = host === window ? [window] : [window, host];
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'h' || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest?.('input, textarea, [contenteditable]')) return;
+      setFolded((f) => !f);
+    };
+    for (const w of wins) w.addEventListener('keydown', onKey);
+    return () => {
+      for (const w of wins) w.removeEventListener('keydown', onKey);
+    };
+  }, [host]);
+
   const startDrag = (e: React.PointerEvent<HTMLButtonElement>, picked: Box) => {
     e.preventDefault();
     // Measure again now: a font or picture that finished loading since the last look moves pieces, and snapping from an
@@ -579,6 +597,9 @@ export function AssetArranger({
       style={{ position: 'fixed', insetInline: 12, bottom: 12, zIndex: 2147483600, background: '#fffdf9', border: '1px solid #d9cfc6', borderRadius: 14, boxShadow: '0 10px 30px rgba(0,0,0,.18)', padding: 10, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', color: '#3b2a22', fontSize: 13 }}
     >
       <strong style={{ marginInlineEnd: 6 }}>{labels.title}</strong>
+      <button type="button" onClick={() => setFolded(true)} className={btn} data-arranger-hide="" title={labels.hideEditor}>
+        ▾ {labels.hideEditor}
+      </button>
       <button
         type="button"
         onClick={() => setUsing((u) => !u)}
@@ -707,6 +728,19 @@ export function AssetArranger({
       </span>
     </div>
   );
+  const panel = folded ? (
+    <button
+      type="button"
+      onClick={() => setFolded(false)}
+      data-arranger-show=""
+      style={{ position: 'fixed', insetInlineEnd: 12, bottom: 12, zIndex: 2147483600, height: 40, padding: '0 14px', borderRadius: 999, border: '1.5px solid #6e1f33', background: '#fffdf9', color: '#6e1f33', fontSize: 14, fontWeight: 600, boxShadow: '0 6px 18px rgba(0,0,0,.18)', cursor: 'pointer', fontFamily: 'system-ui, sans-serif' }}
+    >
+      ▴ {labels.showEditor}
+      {dirty.size ? <span aria-hidden style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 999, background: '#d97706', marginInlineStart: 8 }} /> : null}
+    </button>
+  ) : (
+    toolbar
+  );
   return (
     <>
       {createPortal(
@@ -793,14 +827,14 @@ export function AssetArranger({
               {guide.y !== null ? <div data-arranger-guide="y" style={{ position: 'fixed', top: guide.y - 0.5, left: guide.area.left, height: 1, width: guide.area.width, background: '#e0287a', zIndex: 2147483100, pointerEvents: 'none' }} /> : null}
             </>
           ) : null}
-          {framed ? null : toolbar}
+          {framed ? null : panel}
         </div>,
         document.body,
       )}
       {framed
         ? createPortal(
             <div dir="ltr" data-asset-arranger-toolbar="" style={{ fontFamily: 'system-ui, sans-serif' }}>
-              {toolbar}
+              {panel}
             </div>,
             host.document.body,
           )

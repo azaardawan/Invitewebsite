@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { E2E_DATABASE_URL } from './helpers';
-import { SUGGESTED_PARAGRAPHS } from '../src/catalog/suggested-paragraphs';
+import { LONG_SUGGESTED_PARAGRAPHS } from '../src/catalog/suggested-paragraphs';
 
 function onSale(): { packageId: string } {
   const out = execFileSync('pnpm', ['-s', 'exec', 'tsx', '--conditions=react-server', '--env-file-if-exists=.env', 'e2e/scripts/royal-olive-crest-on-sale.ts'], {
@@ -20,7 +20,7 @@ test('the customer fills the paragraph boxes with suggested paragraphs', async (
   const box = page.locator('textarea[name="f.invitation_message"]');
   await box.fill('My own words');
   const suggest = page.locator('[data-suggest="invitation"]');
-  const ar = SUGGESTED_PARAGRAPHS.general.invitation.ar;
+  const ar = LONG_SUGGESTED_PARAGRAPHS.general.invitation.ar;
   for (const i of [0, 1, 2, 0]) {
     await suggest.click();
     await expect(box).toHaveValue(ar[i]!);
@@ -28,7 +28,7 @@ test('the customer fills the paragraph boxes with suggested paragraphs', async (
   const card = page.locator('#cb-message');
   if (await card.count()) {
     await page.locator('[data-suggest="card"]').click();
-    await expect(card).toHaveValue(SUGGESTED_PARAGRAPHS.general.card.ar[0]!);
+    await expect(card).toHaveValue(LONG_SUGGESTED_PARAGRAPHS.general.card.ar[0]!);
   }
   if (process.env.SUGGEST_SHOTS) {
     await box.scrollIntoViewIfNeeded();

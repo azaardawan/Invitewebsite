@@ -1419,6 +1419,8 @@
       "turnRight": "Turn right",
       "reset": "Reset piece",
       "resetAll": "Reset all",
+      "hideEditor": "Hide editor (H)",
+      "showEditor": "Show editor",
       "save": "Save",
       "saving": "Saving…",
       "saved": "Saved — shown on every invitation and card of this version.",

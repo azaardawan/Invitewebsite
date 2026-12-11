@@ -5,7 +5,7 @@ import { ARRANGE_LANGS, MAIN_LANG, SEPARATE_LANGS, parseSlot, type AssetEdits } 
 /** The decoration editor's words (Admin language). */
 export async function arrangerLabels(): Promise<ArrangerLabels> {
   const t = await getTranslations('admin.arranger');
-  const keys = ['title', 'hint', 'none', 'selected', 'left', 'right', 'up', 'down', 'smaller', 'bigger', 'turnLeft', 'turnRight', 'reset', 'resetAll', 'save', 'saving', 'saved', 'failed', 'unsaved', 'otherSide', 'group', 'stateOne', 'stateTwo', 'legend', 'use', 'arrange', 'useHint', 'letters', 'lettersSmaller', 'lettersBigger', 'snapHint', 'textsLongest', 'textsUsual', 'areaLegend', 'areaMeasure', 'areaMissing', 'screenComputer', 'screenPhone', 'phoneFrame', 'langMain', 'langFollows', 'langOwn', 'langSeparate', 'frame', 'frameRight', 'frameCenter', 'frameLeft', 'frameTop', 'frameMiddle', 'frameBottom', 'frameReset', 'frameHint'] as const;
+  const keys = ['title', 'hint', 'none', 'selected', 'left', 'right', 'up', 'down', 'smaller', 'bigger', 'turnLeft', 'turnRight', 'reset', 'resetAll', 'hideEditor', 'showEditor', 'save', 'saving', 'saved', 'failed', 'unsaved', 'otherSide', 'group', 'stateOne', 'stateTwo', 'legend', 'use', 'arrange', 'useHint', 'letters', 'lettersSmaller', 'lettersBigger', 'snapHint', 'textsLongest', 'textsUsual', 'areaLegend', 'areaMeasure', 'areaMissing', 'screenComputer', 'screenPhone', 'phoneFrame', 'langMain', 'langFollows', 'langOwn', 'langSeparate', 'frame', 'frameRight', 'frameCenter', 'frameLeft', 'frameTop', 'frameMiddle', 'frameBottom', 'frameReset', 'frameHint'] as const;
   return Object.fromEntries(keys.map((k) => [k, k === 'selected' ? (t.raw(k) as string) : t(k)])) as ArrangerLabels;
 }
 

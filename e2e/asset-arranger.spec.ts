@@ -128,6 +128,38 @@ test('the owner picks a piece that lies under another by clicking again', async 
   await expect(selected).toHaveAttribute('data-arranger-selected', 'qr:0');
 });
 
+// Owner, 2026-12-11: the editor's panel can be hidden (it sometimes covers what is under it); pieces still move.
+test('the owner hides the editor and still moves a piece', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop');
+  test.setTimeout(120_000);
+  await signInAsNewOwner(page);
+  await page.setViewportSize({ width: 700, height: 900 });
+  await page.goto('/admin/preview/en/card/bluebird-garden?side=front&v=8&arrange=1', { waitUntil: 'networkidle' });
+  const panel = page.getByRole('toolbar');
+  await expect(panel).toBeVisible();
+  if (process.env.HIDE_SHOTS) await page.screenshot({ path: `${process.env.HIDE_SHOTS}/editor-shown.png` });
+  await page.locator('[data-arranger-hide]').click();
+  await expect(panel).toHaveCount(0);
+  const show = page.locator('[data-arranger-show]');
+  await expect(show).toBeVisible();
+  // The piece that was under the panel can be picked and moved.
+  const qr = page.locator('[data-asset-arranger] [data-piece="qr:0"]');
+  const g = await pieceGrip(page, qr);
+  expect(g.free).toBe(true);
+  const before = (await qr.boundingBox())!;
+  await page.mouse.click(g.x, g.y);
+  await page.keyboard.press('Shift+ArrowUp');
+  await expect.poll(async () => before.y - (await qr.boundingBox())!.y).toBeGreaterThan(5);
+  if (process.env.HIDE_SHOTS) await page.screenshot({ path: `${process.env.HIDE_SHOTS}/editor-hidden.png` });
+  // H brings it back (and folds it again).
+  await page.keyboard.press('h');
+  await expect(panel).toBeVisible();
+  await page.keyboard.press('h');
+  await expect(show).toBeVisible();
+  await show.click();
+  await expect(panel).toBeVisible();
+});
+
 // Owner, 2026-12-04: pieces snap to the page's middle (a pink guide shows), and texts' letters change size.
 test('the owner snaps a text to the middle and changes its letters', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop');
