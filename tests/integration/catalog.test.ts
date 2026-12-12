@@ -178,6 +178,20 @@ describe('theme registry sync', () => {
     const report = await syncThemesFromRegistry(db(), [manifest(t.key, 2)], actor);
     expect(report.missing).toContain(`${t.key}@1`);
   });
+
+  it("starts a new version from the owner's placements on the version customers see", async () => {
+    const t = await registeredTheme();
+    const placed = { 'card:front': { 'qr:0': { x: 12, y: -30, s: 1.1, r: 0 } } };
+    await db().update(themeVersions).set({ assetEdits: placed }).where(eq(themeVersions.codeRef, `${t.key}@1`));
+    await syncThemesFromRegistry(db(), [manifest(t.key, 1), manifest(t.key, 2)], actor);
+    const [v2] = await db().select().from(themeVersions).where(eq(themeVersions.codeRef, `${t.key}@2`));
+    expect(v2!.assetEdits).toEqual(placed);
+    // An existing version is never overwritten by a later sync.
+    await db().update(themeVersions).set({ assetEdits: {} }).where(eq(themeVersions.id, v2!.id));
+    await syncThemesFromRegistry(db(), [manifest(t.key, 1), manifest(t.key, 2)], actor);
+    const [again] = await db().select().from(themeVersions).where(eq(themeVersions.id, v2!.id));
+    expect(again!.assetEdits).toEqual({});
+  });
 });
 
 describe('packages', () => {
