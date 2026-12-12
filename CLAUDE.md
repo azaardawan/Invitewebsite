@@ -148,6 +148,11 @@ product spec's §74 business rules override assumptions.
   the text that size wherever the design is drawn, keeping its centre and the room it took (nothing around it moves);
   a longer text gets smaller letters. The frame replaces the measured area. A card's QR code always shows its caption,
   whatever the design's CSS (`CardPages`, `e2e/qr-captions.spec.ts`).
+- Two-QR card follows the one-QR card piece by piece (owner, 2026-12-12): `~photos` slots hold only the pieces moved on
+  the two-QR card (a piece put back in place is kept, neutral); `editsFor` lays them over the one-QR arrangement,
+  `variantOnly` reads them. Moving a piece on the one-QR card lets go of the two-QR card's copy of it (placed as it was).
+  Decorations drawn by a design's styles on cards/shapes (no picture or words, e.g. a «—◇—» rule) are pieces `c.<style>#n`.
+  The platform's photo QR takes the card's own direction (`ExtraQr dir`), so it prints where the editor shows it.
 - One invitation only (owner, 2026-12-03): Admin → the invitation → «Move pieces on this invitation only» opens the same
   editor on the customer's own invitation and printed cards (`/admin/preview/<lang>/invitation/<id>[/card?card=]`); saved on
   `invitations.asset_edits` (only what differs from the design, `ownChanges`), laid over the design's by `layerEdits`

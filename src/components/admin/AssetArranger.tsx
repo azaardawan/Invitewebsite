@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { PHONE_VARIANT, applyAll, type HAlign, type VAlign, editsFor, slotChain, slotKey, areaFor, areaLang, areaLimit, blockAround, findPieces, isNeutral, measureArea, otherSide, pinned, resolvePiece, upgradeNames, type Area, type AssetEdit, type AssetEdits, type Piece, type Screen } from '@/lib/asset-edits';
+import { PHONE_VARIANT, PHOTOS_VARIANT, same, variantOnly, applyAll, type HAlign, type VAlign, editsFor, slotChain, slotKey, areaFor, areaLang, areaLimit, blockAround, findPieces, isNeutral, measureArea, otherSide, pinned, resolvePiece, upgradeNames, type Area, type AssetEdit, type AssetEdits, type Piece, type Screen } from '@/lib/asset-edits';
 
 export type ArrangerLabels = {
   title: string;
@@ -334,23 +334,43 @@ export function AssetArranger({
   const change = useCallback(
     (surface: string, key: string, f: (e: AssetEdit) => AssetEdit) => {
       const at = slot(surface);
+      // The two-QR card keeps only the pieces moved on it (owner, 2026-12-12): the others follow the one-QR card.
+      const two = stateOf(surface) === PHOTOS_VARIANT;
+      const twoKey = !two && surface !== 'invitation' ? slotKey(surface, areaKey, PHOTOS_VARIANT) : null;
+      // (Looked at now, so the two-QR card's slot is saved too when its copy is let go.)
+      const cur = editsRef.current;
+      const before = twoKey ? cur[twoKey]?.[key] : undefined;
+      const freed = Boolean(twoKey && before && same(before, view(cur, surface)[key] ?? NEUTRAL));
       setEdits((all) => {
-        // The first change here starts this language's (and state's) own arrangement from what is showing.
-        const shown = all[at] ?? view(all, surface);
+        const shown = view(all, surface);
         const was = shown[key] ?? NEUTRAL;
         const now = f(was);
-        const pieces = { ...shown };
+        // The first change here starts this language's own arrangement from what is showing (on the two-QR card:
+        // from the moves it already makes).
+        const pieces = two ? { ...(all[at] ?? variantOnly(all, surface, PHOTOS_VARIANT, areaKey)) } : { ...(all[at] ?? shown) };
         const size = Math.round((now.f ?? 1) * 1000) / 1000;
         // A text's area stays with it (placement changes don't measure it again; «Longest texts» does).
         const a = now.a ?? was.a;
-        if (isNeutral(now) && !a) delete pieces[key];
+        if (isNeutral(now) && !a && !two) delete pieces[key];
         else pieces[key] = { x: round(now.x), y: round(now.y), s: Math.round(now.s * 1000) / 1000, r: Math.round(now.r * 10) / 10, ...(size !== 1 ? { f: size } : {}), ...(now.to ? { to: now.to } : {}), ...(a ? { a } : {}), ...(now.b ? { b: [round(now.b[0]), round(now.b[1])] as [number, number] } : {}), ...(now.ah ? { ah: now.ah } : {}), ...(now.av ? { av: now.av } : {}) };
-        return { ...all, [at]: pieces };
+        const next = { ...all, [at]: pieces };
+        // Moved on the one-QR card: the two-QR card's copy of it (placed as it was here) follows it again.
+        const copy = twoKey ? all[twoKey]?.[key] : undefined;
+        if (twoKey && copy && same(copy, was)) {
+          const rest = { ...all[twoKey] };
+          delete rest[key];
+          next[twoKey] = rest;
+        }
+        return next;
       });
-      setDirty((d) => new Set(d).add(at));
+      setDirty((d) => {
+        const n = new Set(d).add(at);
+        if (freed && twoKey) n.add(twoKey);
+        return n;
+      });
       setStatus('idle');
     },
-    [slot, view],
+    [slot, view, stateOf, areaKey],
   );
 
   /** Sends a piece to the card's other side (at the same spot there), or brings it back where the design put it. */
@@ -699,8 +719,9 @@ export function AssetArranger({
           const surfaces = new Set(Array.from(document.querySelectorAll<HTMLElement>('[data-asset-surface]')).map((s) => s.dataset.assetSurface!));
           const names = new Set([...surfaces].map(slot));
           // Every piece back where the design draws it; the texts keep their areas.
-          const keep = (pieces: Record<string, AssetEdit> = {}) => Object.fromEntries(Object.entries(pieces).flatMap(([k, e]) => (e.a ? [[k, { ...NEUTRAL, a: e.a }]] : [])));
-          setEdits((all) => ({ ...all, ...Object.fromEntries([...surfaces].map((s) => [slot(s), keep(view(all, s))])) }));
+          // (On the two-QR card every piece is kept back in place, so it no longer follows the one-QR card.)
+          const keep = (pieces: Record<string, AssetEdit> = {}, two = false) => Object.fromEntries(Object.entries(pieces).flatMap(([k, e]) => (e.a ? [[k, { ...NEUTRAL, a: e.a }]] : two ? [[k, NEUTRAL]] : [])));
+          setEdits((all) => ({ ...all, ...Object.fromEntries([...surfaces].map((s) => [slot(s), keep(view(all, s), stateOf(s) === PHOTOS_VARIANT)])) }));
           setDirty((d) => new Set([...d, ...names]));
           setStatus('idle');
         }}

@@ -6,10 +6,12 @@ import { useEffect, useRef } from 'react';
  * The guests' photo QR code on a card whose design doesn't print it (owner, 2026-12-03: a customer who bought guest
  * photo sharing has two QR codes; only some designs draw the second). The platform puts it in a corner of the back,
  * hidden until the page shows the design didn't draw it; the owner can move it like any piece (Move decorations).
+ * `dir`: the card's own direction (owner, 2026-12-12): its corner is the same in the editor (an Arabic page) and in the
+ * customer's files (a page without a direction), so where the owner moves it is where it prints.
  */
-export function ExtraQr({ src, caption, main }: { src: string; caption: string; main?: string | null }) {
+export function ExtraQr({ src, caption, main, dir }: { src: string; caption: string; main?: string | null; dir?: 'rtl' | 'ltr' }) {
   return (
-    <div data-bahja-extra-qr="" data-main-qr={main ?? undefined} hidden>
+    <div data-bahja-extra-qr="" data-main-qr={main ?? undefined} dir={dir} hidden>
       <figure style={{ position: 'absolute', insetInlineStart: '14mm', bottom: '13mm', margin: 0, zIndex: 20, width: '20mm', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1mm', textAlign: 'center', fontSize: '6.5pt', lineHeight: 1.25 }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- print document, data URL */}
         <img src={src} alt="" width={76} height={76} style={{ width: '18mm', height: '18mm', display: 'block' }} />
