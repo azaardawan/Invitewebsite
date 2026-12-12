@@ -17,8 +17,9 @@
  * and animations keep working. A piece sent to the card's other side (`to`) is hidden where the design put it and
  * drawn again on that side, its top-left corner at `x`, `y` (shares of that side's width).
  *
- * A card's surface can be arranged once more for cards with two QR codes (`card:front~photos`); without its own
- * arrangement, that card follows the one-QR arrangement.
+ * A card's surface can be arranged once more for cards with two QR codes (`card:front~photos`). That card follows the
+ * one-QR arrangement piece by piece (owner, 2026-12-12: "unless I go and edit 2 QR codes myself"): its own slot holds
+ * only the pieces moved on the two-QR card (a piece put back where the design draws it is kept, as a neutral move).
  */
 
 /**
@@ -150,7 +151,8 @@ export function parseAssetEdits(raw: unknown, { keepNeutral = false }: { keepNeu
       if (v.ah === 'l' || v.ah === 'c' || v.ah === 'r') edit.ah = v.ah;
       if (v.av === 't' || v.av === 'm' || v.av === 'b') edit.av = v.av;
       // A text's area is kept where the text itself isn't moved.
-      if (isNeutral(edit) && !keepNeutral && !a) continue;
+      // (On the two-QR card, a piece back where the design draws it is a move too: it no longer follows the one-QR card.)
+      if (isNeutral(edit) && !keepNeutral && !a && !surface.endsWith(`~${PHOTOS_VARIANT}`)) continue;
       (out[surface] ??= {})[key] = edit;
     }
   }
@@ -182,8 +184,27 @@ export const isNeutral = (e: AssetEdit) =>
  * was made, else the plain one (`slotChain`).
  */
 export function editsFor(all: AssetEdits, surface: string, variant: string | null | undefined, lang: string | null = null): Record<string, AssetEdit> | undefined {
+  if (variant === PHOTOS_VARIANT) {
+    // The two-QR card: the one-QR arrangement with the pieces moved on the two-QR card over it, each the language's
+    // own or else the main language's (Sorani and Badini follow Arabic until changed; English never does).
+    const levels = langLevels(lang);
+    const plain = levels.map((l) => all[slotKey(surface, l, null)]).find(Boolean);
+    const own = levels.map((l) => all[slotKey(surface, l, variant)]).find(Boolean);
+    return plain || own ? { ...plain, ...own } : undefined;
+  }
   for (const key of slotChain(surface, lang, variant)) if (all[key]) return all[key];
   return undefined;
+}
+
+/** The languages a surface's arrangement is looked for in: its own, then (but for English) the main one's. */
+function langLevels(lang: string | null | undefined): (string | null)[] {
+  const l = areaLang(lang);
+  return SEPARATE_LANGS.includes(l ?? '') || !l || l === MAIN_LANG ? [l === MAIN_LANG ? null : l] : [l, null];
+}
+
+/** Only the pieces moved on the two-QR card (not those it takes from the one-QR card), in the language read. */
+export function variantOnly(all: AssetEdits, surface: string, variant: string, lang: string | null = null): Record<string, AssetEdit> {
+  return langLevels(lang).map((l) => all[slotKey(surface, l, variant)]).find(Boolean) ?? {};
 }
 
 /** A text's area in a language: that language's, else any measured (the owner arranged in another language). */
@@ -211,9 +232,18 @@ export function layerEdits(design: AssetEdits, own: AssetEdits): AssetEdits {
     const mine = Object.fromEntries(Object.entries(pieces).map(([k, e]) => [k, e.a || !under[k]?.a ? e : { ...e, a: under[k]!.a }]));
     out[key] = { ...under, ...mine };
   };
+  // The two-QR card follows the one-QR card piece by piece (`editsFor`): its slot keeps only its own moves, the
+  // design's two-QR moves but for the pieces this invitation moved on its one-QR card, then this invitation's own.
+  const twoQr = (surface: string, lang: string | null, l: string | null) => {
+    const key = slotKey(surface, l, PHOTOS_VARIANT);
+    const mineOne = own[slotKey(surface, l, null)] ?? (l ? own[slotKey(surface, null, null)] : undefined) ?? {};
+    const theirs = Object.fromEntries(Object.entries(variantOnly(design, surface, PHOTOS_VARIANT, lang)).filter(([k]) => !mineOne[k]));
+    const mineTwo = own[key] ?? (l ? own[slotKey(surface, null, PHOTOS_VARIANT)] : undefined);
+    if (mineTwo || Object.keys(theirs).length || design[key]) over(key, theirs, mineTwo ?? {});
+  };
   for (const [key, pieces] of Object.entries(own)) {
     const at = parseSlot(key);
-    if (!at) continue;
+    if (!at || at.variant === PHOTOS_VARIANT) continue;
     over(key, editsFor(design, at.surface, at.variant, at.lang) ?? {}, pieces);
     // Saved before arrangements had languages: they lie over every language's too (an invitation has one).
     if (!at.lang)
@@ -222,10 +252,24 @@ export function layerEdits(design: AssetEdits, own: AssetEdits): AssetEdits {
         if (l !== MAIN_LANG && !own[k]) over(k, editsFor(design, at.surface, at.variant, l) ?? {}, pieces);
       }
   }
+  // Every two-QR card this invitation changed something on (on either card).
+  const done = new Set<string>();
+  for (const key of Object.keys(own)) {
+    const at = parseSlot(key);
+    if (!at || (at.variant && at.variant !== PHOTOS_VARIANT) || at.surface === 'invitation') continue;
+    for (const l of at.lang ? [at.lang] : ARRANGE_LANGS) {
+      const lang = l === MAIN_LANG ? null : l;
+      const id = `${at.surface}@${lang}`;
+      if (done.has(id)) continue;
+      done.add(id);
+      twoQr(at.surface, l, lang);
+    }
+  }
   return out;
 }
 
-const same = (a: AssetEdit, b: AssetEdit) =>
+/** Two placements alike (where, size, turn, letters, side, frame). */
+export const same = (a: AssetEdit, b: AssetEdit) =>
   a.to === b.to &&
   a.ah === b.ah &&
   a.av === b.av &&
@@ -237,9 +281,15 @@ const same = (a: AssetEdit, b: AssetEdit) =>
  */
 export function ownChanges(design: AssetEdits, surface: string, edits: Record<string, AssetEdit>): Record<string, AssetEdit> {
   const at = parseSlot(surface);
-  const theirs = (at && editsFor(design, at.surface, at.variant, at.lang)) || {};
   const NEUTRAL: AssetEdit = { x: 0, y: 0, s: 1, r: 0 };
   const out: Record<string, AssetEdit> = {};
+  if (at?.variant === PHOTOS_VARIANT) {
+    // The two-QR card keeps only its own moves: those the design's two-QR card doesn't make already.
+    const theirs = variantOnly(design, at.surface, PHOTOS_VARIANT, at.lang);
+    for (const [key, e] of Object.entries(edits)) if (!theirs[key] || !same(e, theirs[key]!)) out[key] = e;
+    return out;
+  }
+  const theirs = (at && editsFor(design, at.surface, at.variant, at.lang)) || {};
   for (const [key, e] of Object.entries(edits)) if (!same(e, theirs[key] ?? NEUTRAL)) out[key] = e;
   // A piece the design moved that the editor no longer lists as moved: put back for this invitation.
   for (const key of Object.keys(theirs)) if (!edits[key] && !isNeutral(theirs[key]!)) out[key] = NEUTRAL;
@@ -361,6 +411,15 @@ export function findPieces(surface: Element, qr: readonly (string | null)[] = []
       if (name) out.push(piece(el, name, 'deco'));
       if (name || !isTextBlock(el)) continue;
     }
+    // A decoration drawn by the design's styles, not a picture (owner, 2026-12-12: the little «—◇—» between two
+    // texts): no words or pictures in it, lines or colour on it, not the page itself. Named `c.<style>#n`. Printed
+    // cards and shapes only: an online invitation's are its backgrounds, envelopes and animations.
+    const drawn = withPlace ? null : drawnDecoration(el, surfaceArea);
+    if (drawn) {
+      out.push(piece(el, `c.${drawn}`, 'deco'));
+      taken.push(el);
+      continue;
+    }
     if (el instanceof SVGElement || !isTextBlock(el)) continue;
     const own = ownName(el);
     let name = own;
@@ -373,6 +432,42 @@ export function findPieces(surface: Element, qr: readonly (string | null)[] = []
     taken.push(el);
   }
   return out;
+}
+
+/** Controls and the like are never decorations to move. */
+const CONTROL = 'button, a, input, select, textarea, label, [role="button"], [role="slider"], [data-bahja-extra-qr]';
+
+/** Whether an element draws something itself: a line, a colour, or a drawn `::before` / `::after`. */
+function drawsItself(el: Element) {
+  const cs = getComputedStyle(el);
+  if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+  const line = (w: string, st: string) => parseFloat(w) > 0 && st !== 'none' && st !== 'hidden';
+  if (line(cs.borderTopWidth, cs.borderTopStyle) || line(cs.borderBottomWidth, cs.borderBottomStyle) || line(cs.borderLeftWidth, cs.borderLeftStyle) || line(cs.borderRightWidth, cs.borderRightStyle)) return true;
+  if (!/rgba\([^)]*,\s*0\)|transparent/.test(cs.backgroundColor)) return true;
+  if (cs.backgroundImage !== 'none' && cs.backgroundImage.includes('gradient')) return true;
+  for (const pseudo of ['::before', '::after']) {
+    const p = getComputedStyle(el, pseudo);
+    if (p.content && p.content !== 'none' && p.content !== 'normal' && p.display !== 'none') return true;
+  }
+  return false;
+}
+
+/**
+ * An element that is a decoration drawn by the design's styles (no picture, no words): its style name, or null. It, or
+ * something inside it, draws a line or a colour; it is visible and smaller than half the surface (a larger one is the
+ * page or its frame).
+ */
+function drawnDecoration(el: Element, surfaceArea: number): string | null {
+  if (!(el instanceof HTMLElement) || el.textContent?.trim() || el.querySelector('img, video, canvas, iframe') || el.closest(CONTROL)) return null;
+  const name = ownName(el);
+  if (!name) return null;
+  const r = el.getBoundingClientRect();
+  if (r.width < 4 || r.height < 2 || r.width * r.height > 0.5 * surfaceArea) return null;
+  if (getComputedStyle(el).position === 'fixed') return null;
+  if (drawsItself(el)) return name;
+  if (el.querySelector('svg')) return name;
+  for (const c of Array.from(el.querySelectorAll('*')).slice(0, 12)) if (drawsItself(c)) return name;
+  return null;
 }
 
 /** The group around a piece (its nearest styled container inside the surface), named `b:<style>#n`, or null. */

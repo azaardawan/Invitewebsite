@@ -76,7 +76,7 @@ export async function CardPages({
     </>
   );
   // The guests' photo QR code, on the back, for designs that don't print it themselves.
-  const extraQr = data.props.photoQrDataUrl ? <ExtraQr src={data.props.photoQrDataUrl} caption={data.back.labels.scanToSharePhotos} main={qrPrint(data.props.qrDataUrl)} /> : null;
+  const extraQr = data.props.photoQrDataUrl ? <ExtraQr src={data.props.photoQrDataUrl} caption={data.back.labels.scanToSharePhotos} main={qrPrint(data.props.qrDataUrl)} dir={data.props.dir} /> : null;
   if (data.shape && loaders?.shape) {
     const Shape = (await loaders.shape()).default;
     const offPage = (s: 'front' | 'back') => placeAssets && sends(`shape:${data.shape!.key}:${s}`);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areaFor, areaLang, areaLimit, artworkName, editsFor, slotKey, isNeutral, layerEdits, otherSide, ownChanges, parseAssetEdits, styleName, type Area } from '@/lib/asset-edits';
+import { areaFor, areaLang, areaLimit, artworkName, editsFor, slotKey, isNeutral, layerEdits, otherSide, ownChanges, parseAssetEdits, variantOnly, styleName, type Area } from '@/lib/asset-edits';
 
 describe('decoration placement (owner, 2026-12-02)', () => {
   it('names a piece by its artwork file, without the build hash', () => {
@@ -91,8 +91,9 @@ describe('one invitation’s own placement', () => {
     const own = { invitation: { 'deco-a#0': { x: 0, y: 0, s: 1, r: 0 } }, 'card:back~photos': { 'qr:1': { x: -0.1, y: 0, s: 1, r: 0 } } };
     const out = layerEdits(design, own);
     expect(out.invitation).toEqual({ 'deco-a#0': { x: 0, y: 0, s: 1, r: 0 }, 't:names#0': design.invitation['t:names#0'] });
-    // The two-QR back starts from the design's one-QR back (it has no two-QR one).
-    expect(out['card:back~photos']).toEqual({ 'qr:0': design['card:back']['qr:0'], 'qr:1': { x: -0.1, y: 0, s: 1, r: 0 } });
+    // The two-QR back keeps only its own moves, and follows the design's one-QR back for the rest.
+    expect(out['card:back~photos']).toEqual({ 'qr:1': { x: -0.1, y: 0, s: 1, r: 0 } });
+    expect(editsFor(out, 'card:back', 'photos')).toEqual({ 'qr:0': design['card:back']['qr:0'], 'qr:1': { x: -0.1, y: 0, s: 1, r: 0 } });
     expect(out['card:back']).toEqual(design['card:back']);
     expect(layerEdits(design, {})).toEqual(design);
   });
@@ -103,7 +104,43 @@ describe('one invitation’s own placement', () => {
     expect(ownChanges(design, 'invitation', shown)).toEqual({ 't:names#0': shown['t:names#0'], 'deco-a#0': { x: 0, y: 0, s: 1, r: 0 } });
     // Nothing changed: nothing of its own.
     expect(ownChanges(design, 'invitation', design.invitation)).toEqual({});
-    expect(ownChanges(design, 'card:back~photos', design['card:back'])).toEqual({});
+    expect(ownChanges(design, 'card:back~photos', {})).toEqual({});
+  });
+});
+
+describe('the two-QR card follows the one-QR card piece by piece (owner, 2026-12-12)', () => {
+  const qr0 = { x: 0.05, y: 0, s: 1, r: 0 };
+  const qr1 = { x: -0.1, y: 0.02, s: 0.9, r: 0 };
+  const design = { 'card:back': { 'qr:0': qr0, 'deco-a#0': { x: 0.2, y: 0, s: 1, r: 0 } }, 'card:back~photos': { 'qr:1': qr1 } };
+
+  it('takes every piece it didn’t move from the one-QR card', () => {
+    expect(editsFor(design, 'card:back', 'photos')).toEqual({ ...design['card:back'], 'qr:1': qr1 });
+    // A change on the one-QR card shows on the two-QR card too.
+    const moved = { ...design, 'card:back': { ...design['card:back'], 'qr:0': { x: 0.3, y: 0.1, s: 1, r: 0 } } };
+    expect(editsFor(moved, 'card:back', 'photos')!['qr:0']).toEqual({ x: 0.3, y: 0.1, s: 1, r: 0 });
+  });
+
+  it('keeps its own move of a piece, a piece put back in place included', () => {
+    const own = { ...design, 'card:back~photos': { 'qr:1': qr1, 'qr:0': { x: 0, y: 0, s: 1, r: 0 } } };
+    expect(parseAssetEdits(own)['card:back~photos']!['qr:0']).toEqual({ x: 0, y: 0, s: 1, r: 0 });
+    expect(editsFor(parseAssetEdits(own), 'card:back', 'photos')!['qr:0']).toEqual({ x: 0, y: 0, s: 1, r: 0 });
+  });
+
+  it('by language: Sorani’s own one-QR card with Arabic’s two-QR moves; English on its own', () => {
+    const all = { ...design, 'card:back@ckb': { 'qr:0': { x: 0.4, y: 0, s: 1, r: 0 } } };
+    expect(editsFor(all, 'card:back', 'photos', 'ckb')).toEqual({ 'qr:0': { x: 0.4, y: 0, s: 1, r: 0 }, 'qr:1': qr1 });
+    expect(editsFor(all, 'card:back', 'photos', 'en')).toBeUndefined();
+    expect(variantOnly(all, 'card:back', 'photos', 'bdn')).toEqual({ 'qr:1': qr1 });
+  });
+
+  it('one invitation: its one-QR move wins over the design’s two-QR move of the same piece', () => {
+    const own = { 'card:back': { 'qr:1': { x: 0.1, y: 0.1, s: 1, r: 0 } } };
+    const out = layerEdits(design, own);
+    expect(editsFor(out, 'card:back', 'photos')!['qr:1']).toEqual({ x: 0.1, y: 0.1, s: 1, r: 0 });
+    // Its own two-QR move wins over both; saved without what the design's two-QR card already does.
+    const out2 = layerEdits(design, { ...own, 'card:back~photos': { 'qr:1': { x: 0.2, y: 0, s: 1, r: 0 } } });
+    expect(editsFor(out2, 'card:back', 'photos')!['qr:1']).toEqual({ x: 0.2, y: 0, s: 1, r: 0 });
+    expect(ownChanges(design, 'card:back~photos', { 'qr:1': qr1, 'qr:0': qr0 })).toEqual({ 'qr:0': qr0 });
   });
 });
 
