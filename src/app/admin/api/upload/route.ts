@@ -4,7 +4,7 @@ import { getCurrentAdmin } from '@/server/auth/current';
 import { nextAuthStep } from '@/server/auth/session';
 import { isSameOrigin } from '@/server/auth/same-origin';
 import { can } from '@/server/rbac/authz';
-import { assetUrl, storeAudio, storeImage } from '@/server/media/assets';
+import { assetUrl, storeAudio, storeFont, storeImage } from '@/server/media/assets';
 import { MEDIA_LIMITS, MediaError } from '@/server/media/process';
 
 /**
@@ -29,22 +29,26 @@ export async function POST(req: NextRequest) {
   }
   const kind = form.get('kind');
   const file = form.get('file');
-  if ((kind !== 'image' && kind !== 'audio') || !(file instanceof File)) {
+  if ((kind !== 'image' && kind !== 'audio' && kind !== 'font') || !(file instanceof File)) {
     return NextResponse.json({ error: 'invalid' }, { status: 400 });
   }
+  // Fonts are for website looks (Settings); a look's pictures too.
   const allowed =
     kind === 'audio'
       ? can(current.authz, 'music.manage')
-      : can(current.authz, 'sections.manage') || can(current.authz, 'themes.manage') || can(current.authz, 'tours.manage');
+      : kind === 'font'
+        ? can(current.authz, 'settings.manage')
+        : can(current.authz, 'sections.manage') || can(current.authz, 'themes.manage') || can(current.authz, 'tours.manage') || can(current.authz, 'settings.manage');
   if (!allowed) return NextResponse.json({ error: 'forbidden' }, { status: 403 });
 
   try {
     const bytes = Buffer.from(await file.arrayBuffer());
     const opts = { filename: file.name, uploadedBy: current.user.id };
-    const asset = kind === 'audio' ? await storeAudio(db(), bytes, opts) : await storeImage(db(), bytes, opts);
+    const asset = kind === 'audio' ? await storeAudio(db(), bytes, opts) : kind === 'font' ? await storeFont(db(), bytes, opts) : await storeImage(db(), bytes, opts);
     return NextResponse.json({
       id: asset.id,
-      url: assetUrl(asset),
+      // A font is always read from the site itself (the security policy), never the CDN.
+      url: kind === 'font' ? `/media/${asset.storageKey}` : assetUrl(asset),
       width: asset.width,
       height: asset.height,
       durationSeconds: asset.durationSeconds,

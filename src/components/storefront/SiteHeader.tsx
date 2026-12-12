@@ -4,7 +4,8 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 import { CurrencySwitcher } from './currency';
 import { MobileMenu } from './MobileMenu';
 
-export async function SiteHeader() {
+/** `logo`: a website look's own logo (Admin → Website looks), instead of the lettering. */
+export async function SiteHeader({ logo }: { logo?: string } = {}) {
   const t = await getTranslations('common');
   const n = await getTranslations('nav');
   const links = [
@@ -29,9 +30,16 @@ export async function SiteHeader() {
             <LanguageSwitcher label={t('language')} />
           </div>
         </div>
-        <Link href="/" className="font-display justify-self-center text-[38px] leading-none font-bold text-accent lg:text-[50px]">
-          {t('brand')}
-        </Link>
+        {logo ? (
+          <Link href="/" className="justify-self-center">
+            {/* eslint-disable-next-line @next/next/no-img-element -- the owner's own logo, any shape */}
+            <img src={logo} alt={t('brand')} data-look-logo className="h-[44px] w-auto max-w-[180px] object-contain lg:h-[64px] lg:max-w-[260px]" />
+          </Link>
+        ) : (
+          <Link href="/" className="font-display justify-self-center text-[38px] leading-none font-bold text-accent lg:text-[50px]">
+            {t('brand')}
+          </Link>
+        )}
         <div className="flex items-center justify-end gap-2">
           <div className="hidden items-center gap-2 lg:flex">
             <LanguageSwitcher label={t('language')} />

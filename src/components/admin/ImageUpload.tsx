@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 /** Uploads an image to the admin upload endpoint and stores the resulting asset id in a hidden input. */
@@ -10,6 +10,7 @@ export function ImageUpload({
   initial,
   onChange,
   preview = true,
+  kind = 'image',
 }: {
   name: string;
   label: string;
@@ -18,6 +19,8 @@ export function ImageUpload({
   onChange?: (value: { id: string; url: string } | null) => void;
   /** Show the small picture of the upload (off when the caller shows its own). */
   preview?: boolean;
+  /** `font`: a font file (website looks); its preview is a line of letters in it. */
+  kind?: 'image' | 'font';
 }) {
   const t = useTranslations('admin.catalog');
   const [value, setValueState] = useState(initial ?? null);
@@ -34,7 +37,7 @@ export function ImageUpload({
     setError(null);
     try {
       const body = new FormData();
-      body.set('kind', 'image');
+      body.set('kind', kind);
       body.set('file', file);
       const res = await fetch('/admin/api/upload', { method: 'POST', body });
       const json = (await res.json().catch(() => ({}))) as { id?: string; url?: string; error?: string };
@@ -54,7 +57,8 @@ export function ImageUpload({
     <div className="space-y-2">
       <span className="block text-sm font-medium">{label}</span>
       <input type="hidden" name={name} value={value?.id ?? ''} />
-      {value && preview ? (
+      {value && preview && kind === 'font' ? <FontSample url={value.url} /> : null}
+      {value && preview && kind === 'image' ? (
         // eslint-disable-next-line @next/next/no-img-element -- admin preview of an uploaded asset
         <img src={value.url} alt="" className="h-32 w-auto rounded-md border border-line object-cover" />
       ) : null}
@@ -63,7 +67,7 @@ export function ImageUpload({
           {busy ? t('common.uploading') : t('common.upload')}
           <input
             type="file"
-            accept="image/jpeg,image/png,image/webp,image/avif"
+            accept={kind === 'font' ? '.woff2,.woff,.ttf,.otf,font/woff2,font/woff,font/ttf,font/otf' : 'image/jpeg,image/png,image/webp,image/avif'}
             className="sr-only"
             disabled={busy}
             onChange={(e) => onFile(e.target.files?.[0])}
@@ -81,5 +85,30 @@ export function ImageUpload({
         </p>
       ) : null}
     </div>
+  );
+}
+
+/** A line of letters in an uploaded font (loaded from the site, as the customer pages will). */
+function FontSample({ url }: { url: string }) {
+  const family = `upload-${url.replace(/[^a-z0-9]/gi, '').slice(-12)}`;
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let live = true;
+    const face = new FontFace(family, `url(${JSON.stringify(url)})`);
+    face
+      .load()
+      .then((f) => {
+        document.fonts.add(f);
+        if (live) setReady(true);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [family, url]);
+  return (
+    <p data-font-sample className="rounded-md border border-line bg-surface px-3 py-2 text-2xl" style={{ fontFamily: ready ? `'${family}'` : undefined }}>
+      بهجه · Bahja · بەهجە
+    </p>
   );
 }

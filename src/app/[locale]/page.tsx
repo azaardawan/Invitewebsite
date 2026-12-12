@@ -9,12 +9,16 @@ import { AddOns, CtaBand, Faq, Features, HowItWorks, Occasions, SectionTitle } f
 import { addonsOffer } from '@/server/storefront/addons';
 import { publicContact } from '@/server/settings/public';
 import { socialLinks } from '@/lib/contact-links';
+import { lookForRequest } from '@/server/looks/request';
 
 export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations('home');
-  const [sections, themes, top, addons] = await Promise.all([storefrontSections(), storefrontThemes(), storefrontTopPicks(), addonsOffer()]);
+  const [sections, themes, top, addons, look] = await Promise.all([storefrontSections(), storefrontThemes(), storefrontTopPicks(), addonsOffer(), lookForRequest()]);
+  // A website look's top picture (Admin → Website looks).
+  const art = look?.design.art;
+  const heroPicture = art?.hero || art?.heroPhone ? { computer: art.hero && look!.urls[art.hero], phone: art.heroPhone && look!.urls[art.heroPhone], replace: art.heroMode === 'replace' } : undefined;
 
   // What search engines show for the site: its name (بهجه, also known as Bahja) and its logo.
   const site = (process.env.APP_URL ?? 'http://localhost:3000').replace(/\/$/, '');
@@ -36,7 +40,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
-      <Hero />
+      <Hero picture={heroPicture} />
       <Occasions sections={sections} />
       <TopPicks
         picks={top.map((th) => ({

@@ -3,7 +3,7 @@ import sharp, { type Metadata } from 'sharp';
 import { parseBuffer } from 'music-metadata';
 
 export class MediaError extends Error {
-  constructor(public readonly code: 'tooLarge' | 'unsupportedImage' | 'unsupportedAudio' | 'unsupportedVideo' | 'imageTooSmall' | 'audioTooLong') {
+  constructor(public readonly code: 'tooLarge' | 'unsupportedImage' | 'unsupportedAudio' | 'unsupportedVideo' | 'imageTooSmall' | 'audioTooLong' | 'unsupportedFont') {
     super(code);
   }
 }
@@ -15,6 +15,7 @@ export const MEDIA_LIMITS = {
   imageOutputMaxWidth: 2400,
   audioMaxBytes: 15 * 1024 * 1024,
   audioMaxSeconds: 10 * 60,
+  fontMaxBytes: 5 * 1024 * 1024,
 } as const;
 
 /**
@@ -112,4 +113,18 @@ export async function processSignature(dataUrl: string): Promise<{ data: Buffer;
     .webp({ quality: 90, alphaQuality: 100 })
     .toBuffer({ resolveWithObject: true });
   return { data, width: info.width, height: info.height };
+}
+
+/**
+ * A font file's format, read from its first bytes (never the filename): WOFF2, WOFF, TrueType or OpenType.
+ * Website looks (owner, 2026-12-12) use the owner's own fonts.
+ */
+export function fontFormat(data: Buffer): { ext: 'woff2' | 'woff' | 'ttf' | 'otf'; mime: string } | null {
+  if (data.byteLength < 12 || data.byteLength > MEDIA_LIMITS.fontMaxBytes) return null;
+  const tag = data.toString('latin1', 0, 4);
+  if (tag === 'wOF2') return { ext: 'woff2', mime: 'font/woff2' };
+  if (tag === 'wOFF') return { ext: 'woff', mime: 'font/woff' };
+  if (tag === 'OTTO') return { ext: 'otf', mime: 'font/otf' };
+  if (data.readUInt32BE(0) === 0x00010000 || tag === 'true') return { ext: 'ttf', mime: 'font/ttf' };
+  return null;
 }

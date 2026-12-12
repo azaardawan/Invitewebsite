@@ -7,13 +7,16 @@
  *   video stills (`videos/*.jpg`) are also served here, from the site itself. The 3D gallery draws them in WebGL, which
  *   needs pictures from the page's own site (the CDN sends no CORS headers). They are public on the CDN anyway.
  * - Virtual tours' models (`tours/*.glb`), read in WebGL too, always come from here.
+ * - Website looks' fonts (`fonts/*`) always come from here: the page's security policy loads fonts only from the site.
  */
 const TYPES: Record<string, string> = { webp: 'image/webp', mp3: 'audio/mpeg', mp4: 'video/mp4', jpg: 'image/jpeg', glb: 'model/gltf-binary' };
+const FONTS: Record<string, string> = { woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf', otf: 'font/otf' };
 
 export function mediaServedHere(key: string, driver: 'local' | 's3'): string | null {
   // Guests' photos are private: only the couple's receipt serves them.
   if (key.startsWith('guest-photos/')) return null;
   const ext = key.split('.').pop() ?? '';
+  if (key.startsWith('fonts/')) return FONTS[ext] ?? null;
   const type = TYPES[ext];
   if (!type) return null;
   // A virtual tour's model (`tours/*.glb`) is read in WebGL: always from the site itself.
