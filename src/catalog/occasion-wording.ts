@@ -27,6 +27,7 @@ export const EVENT_WORDING_SINCE: Readonly<Record<string, number>> = {
   'erbil-hewler': 3,
   'espresso-ivory': 4,
   'golden-stitch': 2,
+  'jardin-drape': 1,
   'olive-ring-box': 3,
   'royal-olive-crest': 5,
   'royal-rose-crest': 3,
