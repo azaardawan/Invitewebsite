@@ -167,6 +167,8 @@ test('every sellable theme looks right with any single feature switched off', as
 
 test('with reduced motion the opening is skipped and the invitation shows at once', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'runs once');
+  // Every design version in one test: the time grows with them (the fixed 30 s ran out at 105 versions).
+  test.setTimeout(Math.max(60_000, manifests.length * 3_000));
   await signInAsNewOwner(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 390, height: 844 });
