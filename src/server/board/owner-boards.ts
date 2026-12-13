@@ -37,6 +37,12 @@ export const OWNER_BOARDS: OwnerBoard[] = [
     themeKey: 'swan-garden',
     settings: { ...FRAMED, area: { top: 17.5, right: 5.5, bottom: 19.5, left: 5.5 }, titleColor: '#a8456c', titleFont: 'ruqaa', font: 'sans', frameColor: '#d9a1b6' },
   },
+  // Jardin de Soie (owner, 2026-12-13): corner roses and pearl swags, swans at the foot; no title in the artwork, so
+  // the platform writes the couple's names under the swags.
+  {
+    themeKey: 'jardin-drape',
+    settings: { ...FRAMED, title: true, area: { top: 9, right: 5, bottom: 10, left: 5 }, titleColor: '#865059', titleFont: 'ruqaa', font: 'sans', frameColor: '#c4a687' },
+  },
 ];
 
 export async function applyOwnerBoards(db: DbOrTx, actor: Actor = { adminId: null, ipHash: null }, boards = OWNER_BOARDS): Promise<string[]> {

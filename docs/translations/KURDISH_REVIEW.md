@@ -2724,7 +2724,39 @@ shorter than the box's limit, given wherever it fits) and a short one for design
 | Newborn card's back message 1, long (`LONG_SUGGESTED_PARAGRAPHS`) | سوپاس بۆ بەشداریتان لە خۆشیی جوانترین دیاریی خودا. سەردان و پیرۆزبایی و دوعا دڵسۆزەکانتان زۆر بەنرخن بۆ خێزانەکەمان. سوپاسی خودا دەکەین بۆ خۆشەویستیتان، و هیوادارین بچووکەکەمان لە نێو کەسانی میهرەبانی وەک ئێوەدا گەورە بێت. خودا بتانپارێزێت. | سوپاس بۆ پشکداریا هەوە د کەیفا جوانترین دیاریا خودێ دا. سەرەدان و پیرۆزبایی و دوعایێن هەوە یێن دلسۆز گەلەک ب بها نە بۆ مالباتا مە. ئەم سوپاسیا خودێ دکەین بۆ حەزژێکرنا هەوە، و هیڤی دکەین بچویکێ مە د ناڤ کەسێن دلۆڤان وەکی هەوە دا مەزن ببیت. خودێ هەوە بپارێزیت. |
 | Newborn card's back message 2, long (`LONG_SUGGESTED_PARAGRAPHS`) | خۆشەویستی و دوعاکانتان زۆر بەنرخن بۆ خێزانەکەمان. سوپاس بۆ بەشداریتان لە خۆشیمان و بۆ پێشوازیکردنی بچووکەکەمان بەو هەموو گەرمی و میهرەبانییە. خودا بەرەکەت بخاتە ژیانی ئێوە و ئازیزانتان، و ماڵەکانتان هەمیشە پڕ بێت لە خۆشی و تەندروستی و خۆشەویستی. | حەزژێکرن و دوعایێن هەوە گەلەک ب بها نە بۆ مالباتا مە. سوپاس بۆ پشکداریا هەوە د کەیفا مە دا و بۆ پێشوازیکرنا بچویکێ مە ب ڤی هەمی گەرماتی و دلۆڤانیێ. خودێ بەرەکەتێ بێخیتە ژیانا هەوە و ئازیزێن هەوە، و مالێن هەوە هەمی دەمان پڕ بن ژ کەیف و ساخلەمی و حەزژێکرنێ. |
 
-## Batch 98 — Website looks: the preview bar — ✅ AUTO-APPROVED (2026-12-12, owner checks in Admin → Translations)
+## Batch 98 — Jardin de Soie (#34) — ✅ AUTO-APPROVED (2026-12-13, owner checks in Admin → Translations)
+
+The new design from the owner's Jardin-Drape.html and its two printed cards: its title, its own wording
+(`themes/jardin-drape/v1/copy.ts`) and its order-form lines (`themes/jardin-drape/v1/manifest.ts`).
+
+| Where | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| Design title | باخچەی ئاوریشم | باخچێ ئاڤریشمی |
+| Welcome heading | بەخێربێن / بۆ ئاهەنگی زەماوەندەکەمان | ب خێر بێن / بۆ ئاهەنگا داوەتا مە |
+| Welcome heading, before a Nishani / henna night / own words | بەخێربێن بۆ | ب خێر بێن بۆ |
+| Countdown title | تا ڕۆژی ئاهەنگ | هەتا ڕۆژا ئاهەنگێ |
+| Above the names | لەگەڵ هەردوو بنەماڵەکەمان | دگەل هەردوو مالباتێن مە |
+| Under the names | بانگهێشتتان دەکەین بۆ بەشداریکردن لە ئاهەنگی زەماوەندەکەمان | ئەم هەوە داخواز دکەین بۆ پشکداریێ د ئاهەنگا داوەتا مە دا |
+| Card front, under the names | بانگهێشتتان دەکەین بۆ ئاهەنگی زەماوەندەکەمان | هەوە داخواز دکەین بۆ ئاهەنگا داوەتا مە |
+| Venue title | ڕێوڕەسم / و پێشوازی | ڕێوڕەسم / و پێشوازی |
+| Under the venue title | شوێنی ئاهەنگەکەمان | جهێ ئاهەنگا مە |
+| Add to calendar | زیادکردن بۆ ڕۆژژمێر | زێدەکرن بۆ ڕۆژژمێرێ |
+| Dress code title (also the order-form line's label) | جلوبەرگی ئاهەنگ | جلکێن ئاهەنگێ |
+| Our story | چیرۆکەکەمان | چیرۆکا مە |
+| Thank you | سوپاس | سوپاس |
+| Thank-you note | بەشداریکردنتان لەم ڕۆژەدا دیارییەکە هەمیشە لەگەڵمان دەمێنێت. سوپاس کە بەشێکن لە چیرۆکەکەمان. | پشکداریا هەوە د ڤی ڕۆژی دا دیاریەکە دێ هەمی دەمان دگەل مە مینیت. سوپاس کو هوین پشکەکن ژ چیرۆکا مە. |
+| With love, | بە خۆشەویستییەوە، | ب حەزژێکرن، |
+| Brand | بەهجە | بەهجە |
+| Replay opening | دووبارە بینینی کردنەوەکە | دووبارە دیتنا ڤەکرنێ |
+| Keepsake subtitle | پیرۆزبایی خێزان و خۆشەویستان | پیرۆزباهیێن مالباتێ و هەڤالان |
+| Keepsake closing | بە سوپاسێکی بێپایان بۆ هەموو ئەوانەی بەشداری خۆشیمان بوون | ب سوپاسەکا زۆر بۆ هەمی ئەوێن پشکداری د شاهیا مە دا کری |
+| Order form: symbol between the initials on the seal | هێمای نێوان دوو پیتەکە لەسەر مۆر | نیشانا د ناڤبەرا هەردوو تیپان دا ل سەر مۆرێ |
+| Order form: dress code (default) | جلوبەرگی فەرمی | جلکێن فەرمی |
+| Order form: note under the dress code (label) | تێبینی ژێر جلوبەرگی ئاهەنگ | تێبینی ل ژێر جلکێن ئاهەنگێ |
+| Order form: note under the dress code (default) | ئاهەنگەکە لە باخچەدا دەبێت، بۆیە پێڵاوی ئاسوودە بۆ سەر چیمەن پێشنیار دەکەین. | ئاهەنگ د باخچەی دا دبیت، لەوما ئەم پێڵاڤێن ئاسوودە بۆ سەر چیمەنی پێشنیار دکەین. |
+| Scalloped card (shape name) | کارتی لێوار شەپۆلی | کارتا لێڤ شەپۆلی |
+
+## Batch 99 — Website looks: the preview bar — ✅ AUTO-APPROVED (2026-12-12, owner checks in Admin → Translations)
 
 The bar at the foot of the customer pages while the owner previews a website look (Admin → Website looks → Preview).
 Only a signed-in admin who pressed Preview ever sees it.
