@@ -65,6 +65,61 @@ function designCaption(box: HTMLElement): { el: HTMLElement; whole: boolean; qr?
   return smallest ? { el: smallest, whole: false, qr } : null;
 }
 
+/** The look of the box a QR code is drawn in (not its size or place). */
+const BOX = [
+  'backgroundColor',
+  'paddingTop',
+  'paddingRight',
+  'paddingBottom',
+  'paddingLeft',
+  'borderTopLeftRadius',
+  'borderTopRightRadius',
+  'borderBottomLeftRadius',
+  'borderBottomRightRadius',
+  'borderTopWidth',
+  'borderRightWidth',
+  'borderBottomWidth',
+  'borderLeftWidth',
+  'borderTopStyle',
+  'borderRightStyle',
+  'borderBottomStyle',
+  'borderLeftStyle',
+  'borderTopColor',
+  'borderRightColor',
+  'borderBottomColor',
+  'borderLeftColor',
+  'boxShadow',
+  'outlineStyle',
+  'outlineWidth',
+  'outlineColor',
+  'outlineOffset',
+  'objectFit',
+] as const;
+
+const clear = (c: string) => c === 'transparent' || /rgba\(.*,\s*0\)$/.test(c);
+
+/**
+ * Gives the platform's QR code the design's own code's box: the code's own (its background, padding, corners, border),
+ * or, when the design draws the panel on a holder just around the code, that holder's.
+ */
+export function copyBox(from: HTMLImageElement, to: HTMLImageElement) {
+  let source: HTMLElement = from;
+  const own = getComputedStyle(from);
+  const parent = from.parentElement;
+  if (clear(own.backgroundColor) && parent && !parent.hasAttribute('data-asset-surface')) {
+    const a = from.getBoundingClientRect();
+    const b = parent.getBoundingClientRect();
+    const pcs = getComputedStyle(parent);
+    // A tight holder (not much bigger than the code) with its own panel: that is the code's box.
+    if (b.width * b.height < 1.8 * a.width * a.height && b.height < a.height * 1.35 && !clear(pcs.backgroundColor)) source = parent;
+  }
+  const cs = getComputedStyle(source);
+  for (const k of BOX) to.style[k] = cs[k];
+  if (source !== from) to.style.objectFit = 'contain';
+  // The design's own code may carry the platform's frame (QrFrames): a copy of it is the same frame, not the design's.
+  if (from.dataset.qrFramed === '1') to.dataset.qrFramed = '1';
+}
+
 /** Shows the platform's photo QR code where the design didn't draw its own. The renderers wait for it. */
 export function ShowExtraQr() {
   const marker = useRef<HTMLSpanElement>(null);
@@ -86,7 +141,11 @@ export function ShowExtraQr() {
       const img = box.querySelector<HTMLImageElement>('img');
       const figure = box.querySelector<HTMLElement>('figure');
       const side = like?.qr?.offsetWidth;
+      // Drawn like the design's own code (owner, 2026-12-13): the same light panel, margin, corners and border, so on a
+      // dark card both show dark code on light (without the panel its dark edges ran into the card and it read reversed).
+      if (img && like?.qr) copyBox(like.qr, img);
       if (img && figure && side && side >= 24) {
+        img.style.boxSizing = 'border-box';
         img.style.width = img.style.height = `${side}px`;
         // Its words on one line as the design's are (up to a little over twice the code's width).
         figure.style.width = 'max-content';

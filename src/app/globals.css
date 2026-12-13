@@ -169,3 +169,130 @@
     display: none;
   }
 }
+
+/* ---------- Website looks' moving effects (Admin → Website looks; src/components/storefront/SiteLook.tsx) ---------- */
+.look-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  overflow: hidden;
+  pointer-events: none;
+}
+.look-fx > span {
+  position: absolute;
+  top: -8vh;
+  display: block;
+  animation-name: look-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+@keyframes look-fall {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(var(--sway), 118vh, 0) rotate(300deg);
+  }
+}
+@keyframes look-rise {
+  from {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.75;
+  }
+  to {
+    transform: translate3d(var(--sway), -118vh, 0);
+    opacity: 0;
+  }
+}
+@keyframes look-twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: scale(calc(var(--s) * 0.7));
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(var(--s));
+  }
+}
+.look-fx-snow {
+  width: calc(var(--s) * 9px);
+  height: calc(var(--s) * 9px);
+  border-radius: 50%;
+  background: #fff;
+  /* a faint edge, so the flakes show on light pages too */
+  box-shadow:
+    0 0 0 1px rgb(120 140 165 / 0.25),
+    0 0 6px rgb(255 255 255 / 0.9);
+  opacity: 0.9;
+}
+.look-fx-petal {
+  width: calc(var(--s) * 12px);
+  height: calc(var(--s) * 15px);
+  border-radius: 80% 0 80% 0;
+  background: linear-gradient(135deg, #f0c6cc, #d98e9c);
+  opacity: 0.8;
+}
+.look-fx-confetti {
+  width: calc(var(--s) * 7px);
+  height: calc(var(--s) * 12px);
+  background: var(--color-accent);
+  opacity: 0.85;
+}
+.look-fx-confetti:nth-child(5n + 1) {
+  background: var(--color-gold);
+}
+.look-fx-confetti:nth-child(5n + 2) {
+  background: var(--color-gold-soft);
+}
+.look-fx-confetti:nth-child(5n + 3) {
+  background: var(--color-blush);
+}
+.look-fx-confetti:nth-child(5n + 4) {
+  background: var(--color-plum);
+}
+.look-fx-leaf {
+  width: calc(var(--s) * 14px);
+  height: calc(var(--s) * 14px);
+  border-radius: 0 75% 0 75%;
+  background: linear-gradient(135deg, #d9973f, #a8582c);
+  opacity: 0.8;
+}
+.look-fx-leaf:nth-child(3n) {
+  background: linear-gradient(135deg, #c9a74a, #8a6a2c);
+}
+.look-fx > .look-fx-star {
+  color: var(--color-gold-soft);
+  font-size: 16px;
+  line-height: 1;
+  animation-name: look-twinkle;
+  animation-timing-function: ease-in-out;
+}
+.look-fx > .look-fx-heart {
+  top: auto;
+  bottom: -6vh;
+  color: var(--color-accent);
+  font-size: calc(var(--s) * 18px);
+  line-height: 1;
+  animation-name: look-rise;
+}
+.look-fx-picture img {
+  display: block;
+  width: calc(var(--s) * 34px);
+  height: auto;
+}
+@media (max-width: 767px) {
+  .look-fx-wide,
+  .look-fx > .look-fx-odd {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .look-fx {
+    display: none;
+  }
+}

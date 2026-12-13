@@ -29,7 +29,7 @@ export const themeStatus = pgEnum('theme_status', ['DEVELOPMENT', 'READY_FOR_REV
 export const packageStatus = pgEnum('package_status', ['ACTIVE', 'ARCHIVED']);
 export const musicStatus = pgEnum('music_status', ['ACTIVE', 'ARCHIVED']);
 /** MODEL: a 3D model (.glb), e.g. a café's virtual tour. */
-export const assetKind = pgEnum('asset_kind', ['IMAGE', 'AUDIO', 'VIDEO', 'MODEL']);
+export const assetKind = pgEnum('asset_kind', ['IMAGE', 'AUDIO', 'VIDEO', 'MODEL', 'FONT']);
 
 const timestamps = {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

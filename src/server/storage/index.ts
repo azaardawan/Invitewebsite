@@ -8,7 +8,7 @@ import { env } from '@/server/env';
 // `guest-photos/`: guests' uploads as sent (iPhone HEIC included); private, only ever served through the couple's
 // receipt (src/app/r/[token]/guest-photos), never by `/media/` or a public link.
 // `tours/`: cafés' virtual tours' 3D models (`.glb`), served by `/media/` (src/server/storage/served-here.ts).
-const KEY_PATTERN = /^(images|audio|documents|photos|songs|videos|guest-photos|tours)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|mp3|pdf|jpg|png|mp4|heic|avif|glb)$/;
+const KEY_PATTERN = /^(images|audio|documents|photos|songs|videos|guest-photos|tours|fonts)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|mp3|pdf|jpg|png|mp4|heic|avif|glb|woff2|woff|ttf|otf)$/;
 
 export function isValidStorageKey(key: string) {
   return KEY_PATTERN.test(key);

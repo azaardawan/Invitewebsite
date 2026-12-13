@@ -6,6 +6,8 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { isLocale, localeMeta } from '@/i18n/config';
 import { receiptFor } from './data';
+import { SiteLook } from '@/components/storefront/SiteLook';
+import { lookForRequest } from '@/server/looks/request';
 
 export async function generateMetadata({ params }: LayoutProps<'/r/[token]'>): Promise<Metadata> {
   const r = await receiptFor((await params).token);
@@ -21,7 +23,10 @@ export default async function ReceiptRootLayout({ children, params }: LayoutProp
   const locale = r && isLocale(r.snapshot.invitation.locale) ? r.snapshot.invitation.locale : 'ar';
   return (
     <html lang={localeMeta[locale].htmlLang} dir={localeMeta[locale].dir}>
-      <body className="min-h-dvh antialiased">{children}</body>
+      <body className="min-h-dvh antialiased">
+        <SiteLook look={await lookForRequest()} part="receipt" />
+        {children}
+      </body>
     </html>
   );
 }

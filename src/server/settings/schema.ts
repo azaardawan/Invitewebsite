@@ -109,6 +109,12 @@ export const extraCardSettings = z.object({
   paragraphs: z.object({ ar: paragraphList.nullish(), en: paragraphList.nullish(), ckb: paragraphList.nullish(), bdn: paragraphList.nullish() }),
 });
 
+/**
+ * Website looks (owner, 2026-12-12; src/server/looks/looks.ts): `auto` shows a look whose dates cover today (else the
+ * normal look), `default` the normal look whatever the dates, or a look's id: that look now, whatever its dates.
+ */
+export const lookSettings = z.object({ choice: z.union([z.enum(['auto', 'default']), z.uuid()]) });
+
 export const settingsData = z.object({
   currency: currencySettings.default({ usdRateIqd: null }),
   payment: paymentSettings.default({ whatsapp: null, manualInstructions: null }),
@@ -118,6 +124,7 @@ export const settingsData = z.object({
   signatureBoard: signatureBoardSettings.default({ enabled: true, priceIqd: 25_000, perBoard: 30 }),
   extraCards: extraCardSettings.default({ enabled: true, paragraphs: {} }),
   referrals: referralSettings.default({ enabled: true, guestPercent: 20, rewardPercent: 20, maxPercent: 100 }),
+  looks: lookSettings.default({ choice: 'auto' }),
 });
 
 export type SettingsData = z.infer<typeof settingsData>;
@@ -129,3 +136,4 @@ export type GuestPhotoSettings = z.infer<typeof guestPhotoSettings>;
 export type SignatureBoardSettings = z.infer<typeof signatureBoardSettings>;
 export type ExtraCardSettings = z.infer<typeof extraCardSettings>;
 export type ReferralSettings = z.infer<typeof referralSettings>;
+export type LookSettings = z.infer<typeof lookSettings>;

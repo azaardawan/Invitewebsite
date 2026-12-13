@@ -13,3 +13,4 @@ export * from './photos';
 export * from './tours';
 export * from './referrals';
 export * from './extra-cards';
+export * from './looks';

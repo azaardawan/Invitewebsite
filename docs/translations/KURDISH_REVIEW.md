@@ -2765,3 +2765,13 @@ The headline over the couple's story is now a line the customer may change on th
 | --- | --- | --- |
 | Order form: headline of our story (label) | سەردێڕی چیرۆکەکەمان | سەرنڤیسا چیرۆکا مە |
 | Order form: headline of our story (default) | چیرۆکەکەمان | چیرۆکا مە |
+
+## Batch 100 — Website looks: the preview bar — ✅ AUTO-APPROVED (2026-12-12, owner checks in Admin → Translations)
+
+The bar at the foot of the customer pages while the owner previews a website look (Admin → Website looks → Preview).
+Only a signed-in admin who pressed Preview ever sees it.
+
+| Where | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| looks.previewing | پێشبینینی ڕووکاری «{name}»: تەنها تۆ دەیبینیت. | پێشدیتنا ڕووکارێ «{name}»: ب تنێ تو دبینی. |
+| looks.endPreview | کۆتاییهێنان بە پێشبینین | ب دوماهی ئینانا پێشدیتنێ |

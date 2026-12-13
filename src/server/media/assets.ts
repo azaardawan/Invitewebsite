@@ -5,7 +5,7 @@ import type { DbOrTx } from '@/server/db/client';
 import { assets, invitations } from '@/server/db/schema';
 import { storage, publicMediaUrl } from '@/server/storage';
 import { sha256Buffer } from '@/lib/crypto';
-import { processAudio, processImage, processSignature } from './process';
+import { fontFormat, MediaError, processAudio, processImage, processSignature } from './process';
 
 export type AssetRecord = typeof assets.$inferSelect;
 
@@ -34,6 +34,22 @@ export async function storeImage(db: DbOrTx, input: Buffer, opts: { filename?: s
       originalFilename: safeFilename(opts.filename),
       uploadedBy: opts.uploadedBy,
     })
+    .returning();
+  return row!;
+}
+
+/** Stores a font file once (website looks): only real WOFF2/WOFF/TTF/OTF files, kept as they are. */
+export async function storeFont(db: DbOrTx, input: Buffer, opts: { filename?: string; uploadedBy: string | null }) {
+  const format = fontFormat(input);
+  if (!format) throw new MediaError(input.byteLength > 5 * 1024 * 1024 ? 'tooLarge' : 'unsupportedFont');
+  const hash = sha256Buffer(input);
+  const [existing] = await db.select().from(assets).where(and(eq(assets.kind, 'FONT'), eq(assets.sha256, hash)));
+  if (existing) return existing;
+  const key = `fonts/${randomUUID()}.${format.ext}`;
+  await storage().put(key, input, format.mime);
+  const [row] = await db
+    .insert(assets)
+    .values({ kind: 'FONT', storageKey: key, mime: format.mime, bytes: input.byteLength, sha256: hash, originalFilename: safeFilename(opts.filename), uploadedBy: opts.uploadedBy })
     .returning();
   return row!;
 }

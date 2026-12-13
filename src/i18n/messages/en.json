@@ -154,7 +154,8 @@
       "customers": "Customers",
       "tours": "Tours",
       "referrals": "Referrals",
-      "cards": "Cards"
+      "cards": "Cards",
+      "looks": "Website looks"
     },
     "login": {
       "heading": "Sign in",
@@ -591,6 +592,8 @@
         "invalidTour": "Check the tour's details: the name, the link name (lowercase letters, numbers, dashes), links starting with https:// and the date.",
         "notImage": "The logo must be an image.",
         "cardNeedsArtwork": "Upload the card's front artwork first: a card goes on sale only with it.",
+        "invalidLook": "Check the look: its name, its dates (the end not before the start) and its pictures and fonts.",
+        "unsupportedFont": "This isn't a font file the site can use: upload a WOFF2, WOFF, TTF or OTF of at most 5 MB.",
         "paragraphTooLong": "A paragraph is longer than 350 letters. Shorten it, then save."
       },
       "preview": {
@@ -1499,6 +1502,108 @@
         "ckb": "Kurdish (Sorani)",
         "bdn": "Kurdish (Badini)"
       }
+    },
+    "looks": {
+      "heading": "Website looks",
+      "intro": "Seasonal looks for the customer pages: home, designs, the order form, the receipt, add-ons and contact. Admin and the invitations keep their own design. The normal look shows unless you switch a look on now or a look's dates cover today.",
+      "nowShowing": "Customers see now",
+      "normalLook": "The normal look",
+      "modeAuto": "chosen by the looks' dates",
+      "modeDefault": "the normal look, whatever the dates",
+      "modeManual": "switched on by you, whatever the dates",
+      "followDates": "Follow the dates",
+      "useNormal": "Normal look now",
+      "useNow": "Use now",
+      "preview": "Preview",
+      "previewHint": "Preview opens the website in a new tab with this look, only for you, for one hour.",
+      "edit": "Change",
+      "none": "No looks yet. Add one below.",
+      "add": "Add a look",
+      "save": "Save",
+      "state": {
+        "live": "Showing now",
+        "scheduled": "On its dates",
+        "ended": "Dates over",
+        "manual": "Only when switched on"
+      },
+      "dates": "{from} – {to}",
+      "noDates": "No dates: shows only when you switch it on",
+      "details": "Name and dates",
+      "name": "Name (only you see it)",
+      "namePlaceholder": "e.g. Winter 2027",
+      "startsOn": "Shows from",
+      "endsOn": "Until (and including)",
+      "datesHint": "Optional. With dates the look turns on and off by itself (Baghdad days). Leave both empty to switch it on only with «Use now».",
+      "colors": "Colours",
+      "colorsHint": "Each colour starts at the normal look's. Change only the ones you want.",
+      "normalColor": "Back to normal",
+      "color": {
+        "canvas": "Page background",
+        "surface": "Boxes and cards",
+        "paper": "Soft paper areas",
+        "ink": "Text",
+        "heading": "Headings",
+        "muted": "Quiet text",
+        "line": "Lines and borders",
+        "accent": "Main colour (buttons, links)",
+        "accent-deep": "Main colour, darker (pressed buttons)",
+        "accent-ink": "Text on buttons",
+        "blush": "Soft pink areas",
+        "sand": "Sand areas",
+        "plum": "Dark sections",
+        "gold": "Gold",
+        "gold-soft": "Soft gold"
+      },
+      "fonts": "Fonts",
+      "fontsHint": "The lettering of titles and the brand, and the text of the pages. Upload your own font file, or pick one of the site's.",
+      "font": {
+        "heading": "Titles and brand",
+        "body": "Text",
+        "normal": "As normal",
+        "upload": "My own font file",
+        "file": "Font file",
+        "fileHint": "WOFF2, WOFF, TTF or OTF, at most 5 MB. Make sure the font has Arabic and Kurdish letters."
+      },
+      "pictures": "Pictures",
+      "picturesHint": "Your own artwork. Any picture left empty stays as normal. PNG with a see-through background works best for the logo and the top decoration.",
+      "art": {
+        "logo": "Logo (instead of the lettering at the top)",
+        "header": "Decoration across the top of every page",
+        "hero": "Home page top picture (computers)",
+        "heroPhone": "Home page top picture (phones; empty = the computers' one)",
+        "heroMode": "The home page's top picture",
+        "heroBehind": "Behind the home page's own art",
+        "heroReplace": "Instead of the home page's own art",
+        "background": "Picture behind every page",
+        "backgroundMode": "Background picture",
+        "tile": "Repeated (a pattern)",
+        "cover": "One picture over the whole window",
+        "backgroundOpacity": "How strongly it shows (5–100 %)"
+      },
+      "effect": "Moving effect",
+      "effectHint": "Pieces drifting over the pages. Visitors who asked their phone for less motion never see it.",
+      "effectKind": "Effect",
+      "effects": {
+        "none": "None",
+        "snow": "Snow",
+        "petals": "Rose petals",
+        "confetti": "Confetti",
+        "stars": "Twinkling stars",
+        "hearts": "Rising hearts",
+        "leaves": "Autumn leaves",
+        "picture": "My own picture falling"
+      },
+      "effectAmount": "How many",
+      "amounts": {
+        "few": "A few",
+        "some": "Some",
+        "many": "Many"
+      },
+      "effectPicture": "The falling picture (small, see-through background)",
+      "effectPhones": "Also on phones (half as many)",
+      "delete": "Delete this look",
+      "deleteHint": "If it is showing now, the site goes back to following the dates.",
+      "deleteConfirm": "Delete this look? This is recorded."
     }
   },
   "invitation": {
@@ -2426,5 +2531,9 @@
     "cards": "Printed cards",
     "packages": "Packages",
     "choose": "Choose a package"
+  },
+  "looks": {
+    "previewing": "Preview of the look «{name}»: only you see it.",
+    "endPreview": "End preview"
   }
 }

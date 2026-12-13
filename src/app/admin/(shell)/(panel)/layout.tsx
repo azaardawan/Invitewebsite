@@ -26,6 +26,7 @@ export default async function PanelLayout({ children }: LayoutProps<'/admin'>) {
     { href: '/admin/referrals', label: t('nav.referrals'), show: can(authz, 'orders.view') },
     { href: '/admin/translations', label: t('nav.translations'), show: can(authz, 'translations.manage') },
     { href: '/admin/settings', label: t('nav.settings'), show: can(authz, 'settings.manage') },
+    { href: '/admin/looks', label: t('nav.looks'), show: can(authz, 'settings.manage') },
     { href: '/admin/legal', label: t('nav.legal'), show: can(authz, 'legal.manage') },
     { href: '/admin/users', label: t('nav.users'), show: can(authz, 'users.manage') },
     { href: '/admin/audit', label: t('nav.audit'), show: can(authz, 'audit.view') },

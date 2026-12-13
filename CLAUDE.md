@@ -153,6 +153,7 @@ product spec's §74 business rules override assumptions.
   `variantOnly` reads them. Moving a piece on the one-QR card lets go of the two-QR card's copy of it (placed as it was).
   Decorations drawn by a design's styles on cards/shapes (no picture or words, e.g. a «—◇—» rule) are pieces `c.<style>#n`.
   The platform's photo QR takes the card's own direction (`ExtraQr dir`), so it prints where the editor shows it.
+  It is drawn in the design's own QR box (owner, 2026-12-13: `copyBox`, same light panel, margin, corners, border).
 - One invitation only (owner, 2026-12-03): Admin → the invitation → «Move pieces on this invitation only» opens the same
   editor on the customer's own invitation and printed cards (`/admin/preview/<lang>/invitation/<id>[/card?card=]`); saved on
   `invitations.asset_edits` (only what differs from the design, `ownChanges`), laid over the design's by `layerEdits`
@@ -188,6 +189,15 @@ product spec's §74 business rules override assumptions.
 - A card's QR codes are held where the owner placed them (owner, 2026-12-07): «Longest texts» records each QR's place once
   (`AssetEdit.a`, `heldArea`), and every card/shape draws it there whatever the texts' length and the language
   (`pinInPlace`; a design's QR under its texts would otherwise move, and the platform's photo QR flips sides in RTL).
+- Website looks (owner, 2026-12-12): seasonal looks for the customer pages only (storefront under `[locale]`, the receipt:
+  colours, fonts and background there), never Admin, invitations or print. Admin → Website looks (`settings.manage`,
+  `site_looks`, `src/server/looks/*`, pure logic in `src/lib/site-looks.ts`): colours (the `--color-*` tokens; only changed
+  ones kept), fonts (the site's or an uploaded file: asset kind `FONT`, `fonts/` in storage, always served from `/media/`),
+  pictures (logo, top decoration, home top picture behind or instead of its art, background) and a CSS-only moving effect.
+  Shown: the look switched on now (Settings `looks.choice` = its id), `default` = the normal look, else (`auto`) a look whose
+  Baghdad dates cover today. Preview: `/admin/looks/<id>/preview` sets a one-hour cookie for that browser only.
+  Storefront components get the look as props (`lookForRequest()` in the layouts/pages); a new storefront colour should
+  use a token, not a fixed hex, so looks can change it.
 - A theme version that has been activated is **frozen**. Never edit its folder; copy it to `v<N+1>`.
 - `pnpm db:seed` is idempotent and runs on every deploy: permissions/roles, field library, starter
   sections, theme registration. It never overwrites owner edits.

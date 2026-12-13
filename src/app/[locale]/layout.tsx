@@ -12,6 +12,8 @@ import { SiteHeader } from '@/components/storefront/SiteHeader';
 import { SiteFooter } from '@/components/storefront/SiteFooter';
 import { newbornTermsPublished, publicContact } from '@/server/settings/public';
 import { PageViewBeacon } from '@/components/analytics/Beacon';
+import { SiteLook } from '@/components/storefront/SiteLook';
+import { lookForRequest } from '@/server/looks/request';
 
 // Only the four known locales exist; anything else (e.g. `/favicon.ico`) is a 404.
 export const dynamicParams = false;
@@ -40,7 +42,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: 'common' });
   const meta = localeMeta[locale];
-  const [contact, newbornTerms] = await Promise.all([publicContact(), newbornTermsPublished()]);
+  const [contact, newbornTerms, look] = await Promise.all([publicContact(), newbornTermsPublished(), lookForRequest()]);
 
   // The display lettering arrives with the page, so a first visit never shows it in a stand-in font first.
   for (const file of meta.dir === 'rtl' ? ['arabic-700', 'arabic-400'] : ['latin-700', 'latin-400'])
@@ -48,7 +50,8 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
 
   return (
     <html lang={meta.htmlLang} dir={meta.dir}>
-      <body className="flex min-h-dvh flex-col antialiased">
+      <body className="relative flex min-h-dvh flex-col antialiased">
+        <SiteLook look={look} />
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded focus:bg-surface focus:px-4 focus:py-2"
@@ -56,7 +59,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
           {t('skipToContent')}
         </a>
         <NextIntlClientProvider>
-          <SiteHeader />
+          <SiteHeader logo={look?.design.art?.logo ? look.urls[look.design.art.logo] : undefined} />
           <main id="main" className="flex-1">
             {children}
           </main>

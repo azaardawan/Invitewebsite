@@ -59,7 +59,8 @@ const HEADLINE: Record<string, string> = {
   bdn: 'text-[38px] leading-[1.2] lg:w-[640px] lg:text-[58px]',
 };
 
-export async function Hero() {
+/** `picture`: a website look's top picture (Admin → Website looks): computers', phones' and where it goes. */
+export async function Hero({ picture: look }: { picture?: { computer?: string; phone?: string; replace: boolean } } = {}) {
   const t = await getTranslations('home');
   const locale = await getLocale();
   const card = (k: CardKey): InviteText => ({
@@ -68,15 +69,28 @@ export async function Hero() {
     caption: t(`cards.${k}.caption`),
     date: t(`cards.${k}.date`),
   });
+  const picture = look?.computer;
+  const phonePicture = look?.phone ?? picture;
+  const replace = !!phonePicture && !!look?.replace;
   return (
     <section className="relative mx-auto flex max-w-[1440px] flex-col overflow-hidden pt-8 lg:h-[780px] lg:pt-0">
-      <div
-        aria-hidden
-        className="bh-lattice absolute top-[250px] right-[9%] left-[9%] h-[470px] rounded-t-[160px] border border-[#e3c9bf] opacity-80 lg:top-10 lg:right-auto lg:left-1/2 lg:h-[740px] lg:w-[500px] lg:-translate-x-1/2 lg:rounded-t-[250px]"
-      />
-      {PETALS.map((p) => (
-        <span key={p} aria-hidden className={`bh-petal ${p}`} />
-      ))}
+      {phonePicture ? (
+        <picture data-look-hero className="pointer-events-none absolute inset-0">
+          {picture ? <source media="(min-width: 1024px)" srcSet={picture} /> : null}
+          <img src={phonePicture} alt="" className="size-full object-cover" />
+        </picture>
+      ) : null}
+      {replace ? null : (
+        <>
+          <div
+            aria-hidden
+            className="bh-lattice absolute top-[250px] right-[9%] left-[9%] h-[470px] rounded-t-[160px] border border-[#e3c9bf] opacity-80 lg:top-10 lg:right-auto lg:left-1/2 lg:h-[740px] lg:w-[500px] lg:-translate-x-1/2 lg:rounded-t-[250px]"
+          />
+          {PETALS.map((p) => (
+            <span key={p} aria-hidden className={`bh-petal ${p}`} />
+          ))}
+        </>
+      )}
 
       <div className="relative z-10 order-1 flex flex-col items-center gap-4 px-6 text-center lg:absolute lg:top-[150px] lg:left-1/2 lg:w-[520px] lg:-translate-x-1/2 lg:gap-5">
         <svg aria-hidden width="80" height="16" viewBox="0 0 60 14" fill="none" stroke="#a8834f" strokeWidth="1" className="bh-rise hidden lg:block">
@@ -94,7 +108,8 @@ export async function Hero() {
         </div>
       </div>
 
-      <div className="relative order-2 mt-8 h-[470px] lg:absolute lg:inset-0 lg:mt-0 lg:h-auto" aria-hidden>
+      {/* «instead of the art»: the cards keep their room on phones (the page doesn't jump), unseen */}
+      <div className={`relative order-2 mt-8 h-[470px] lg:absolute lg:inset-0 lg:mt-0 lg:h-auto ${replace ? 'invisible' : ''}`} aria-hidden>
         {CARDS.map((c) => (
           <div key={c.variant} className={`absolute h-[300px] w-[200px] origin-top ${c.cls}`}>
             <div className={c.bob}>
@@ -123,7 +138,7 @@ function BrowseButton({ label }: { label: string }) {
       >
         {label}
       </Link>
-      <svg aria-hidden className="bh-bob" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6e1f33" strokeWidth="1.8" strokeLinecap="round">
+      <svg aria-hidden className="bh-bob text-accent" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
         <path d="M6 9l6 6 6-6" />
       </svg>
     </>
