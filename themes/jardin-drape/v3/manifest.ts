@@ -6,16 +6,15 @@ import { SCALLOP_HEIGHT_MM, SCALLOP_OUTLINE, SCALLOP_WIDTH_MM } from './outline'
  * linen doors sealed with a scalloped monogram; they swing open onto silk curtains that gather to the sides, showing
  * the couple's names over an embroidered villa. Then linen pages: a welcome with the wisteria, a countdown in pearl
  * rings inside the swans' frame, the couple's names, the venue in a rose-framed panel (map, add to calendar), the
- * dress code with its picture (guests in black tie, or couples in Kurdish or Iraqi dress), the couple's story under an
+ * dress code with its picture (guests in black tie, or couples in Kurdish or Arabic dress), the couple's story under an
  * arch, the guests' replies and a thank-you. Printed: the owner's A5 card and scalloped card (Jardin-A53.pdf,
  * Jardin-Scallop3.pdf), front and back upright, and the keepsake.
  *
  * v2 (owner, 2026-12-13): the story's arch at its own proportions and sharper, a headline the customer may change over a
  * paragraph like the other pages', limited to what fits in the arch.
  *
- * v3 (owner, 2026-12-13: «change all olive green to dusty blue»): the doors, the leaves of every garland, the villa's
- * trees and the printed ink are dusty blue; gold, roses and wisteria as before. The dress-code pictures keep the
- * clothes' real colours.
+ * v3 (owner, 2026-12-13): the cover's doors are dusty blue instead of olive green (only the doors; their gold lines,
+ * the leaves and everything else as before), and the dress-code choice says «Arabic traditional dress» (was «Iraqi»).
  */
 const allFields = [
   'person_1_name',
@@ -72,14 +71,15 @@ export default defineTheme({
       custom: false,
       maxLength: 1,
     },
-    // The dress code (owner's design: Black Tie, Kurdish or Iraqi traditional dress); its picture follows the choice.
+    // The dress code (owner's design: Black Tie, Kurdish or Arabic traditional dress; «Arabic», not «Iraqi»: owner,
+    // 2026-12-13); its picture follows the choice.
     {
       key: 'dressCode',
       label: { ar: 'قواعد اللباس', en: 'Dress code', ckb: 'جلوبەرگی ئاهەنگ', bdn: 'جلکێن ئاهەنگێ' },
       ar: 'الزي الرسمي',
       versions: { en: 'Black Tie', ckb: 'جلوبەرگی فەرمی', bdn: 'جلکێن فەرمی' },
       defaultIn: ['en', 'ckb', 'bdn'],
-      options: ['الزي الكردي التقليدي', 'الزي العراقي التقليدي'],
+      options: ['الزي الكردي التقليدي', 'الزي العربي التقليدي'],
       maxLength: 40,
     },
     {

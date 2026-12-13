@@ -1,13 +1,13 @@
 /*
  * Jardin de Soie, printed: the owner's cards (Jardin-A53.pdf and Jardin-Scallop3.pdf, 148 × 210 mm) with the words
  * where the owner set them (measured from the PDFs, in mm from the card's top-left), and the keepsake (A4).
- * Colours: ink #333a46, rose #865059, gold #926935.
+ * Colours: ink #353b32, rose #865059, gold #926935.
  */
 
 .card,
 .shape,
 .keepsake {
-  color: #333a46;
+  color: #353b32;
   text-align: center;
   line-height: 1.2;
   font-family: var(--font-display);

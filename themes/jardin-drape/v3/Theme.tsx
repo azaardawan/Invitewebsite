@@ -15,7 +15,7 @@ import {
   type ThemeLabels,
   type ThemeProps,
 } from '@/theme-sdk';
-import attireIraqi from './assets/attire-iraqi.webp';
+import attireArabic from './assets/attire-iraqi.webp';
 import attireKurdish from './assets/attire-kurdish.webp';
 import curtainsOpen from './assets/curtains-open.webp';
 import guests from './assets/guests.webp';
@@ -253,7 +253,7 @@ export default function JardinDrape(props: ThemeProps) {
               {attire === 'formal' ? (
                 <Art src={guests} className={s.guests} />
               ) : (
-                <Art src={attire === 'kurdish' ? attireKurdish : attireIraqi} className={s.look} />
+                <Art src={attire === 'kurdish' ? attireKurdish : attireArabic} className={s.look} />
               )}
             </>
           ) : null}
