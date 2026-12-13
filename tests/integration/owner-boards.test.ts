@@ -11,7 +11,7 @@ import { uniqueKey } from '../helpers';
 
 describe('board artwork uploaded for the owner on deploy', () => {
   it('every listed design has its artwork in the repository', () => {
-    expect(OWNER_BOARDS.map((b) => b.themeKey).sort()).toEqual(['bluebird-garden', 'embroidered-garden', 'rosebird-garden', 'swan-garden']);
+    expect(OWNER_BOARDS.map((b) => b.themeKey).sort()).toEqual(['bluebird-garden', 'embroidered-garden', 'jardin-drape', 'rosebird-garden', 'swan-garden']);
   });
 
   it('sets the artwork and framed messages once, and never replaces artwork set in Admin', async () => {

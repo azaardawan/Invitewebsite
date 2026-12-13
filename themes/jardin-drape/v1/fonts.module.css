@@ -1,0 +1,121 @@
+/*
+ * The design is set in Georgia (owner's Jardin-Drape.html). Georgia is used where the device has it; elsewhere
+ * (Android, the print server) Gelasio, made to Georgia's measurements, takes its place. Arabic and Kurdish letters:
+ * Amiri (every Kurdish letter). All SIL OFL 1.1, licence texts in ./fonts/. Names are theme-prefixed.
+ */
+
+@font-face {
+  font-family: 'JDS Serif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Georgia'), url(./fonts/gelasio-latin-400-normal.woff2) format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'JDS Serif';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Georgia Italic'), local('Georgia-Italic'), url(./fonts/gelasio-latin-400-italic.woff2) format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'JDS Serif';
+  font-style: normal;
+  font-weight: 600 700;
+  font-display: swap;
+  src: local('Georgia Bold'), local('Georgia-Bold'), url(./fonts/gelasio-latin-600-normal.woff2) format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'JDS Serif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(./fonts/amiri-arabic-400-normal.woff2) format('woff2');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74,
+    U+FE76-FEFC;
+}
+/* Amiri has no italic: Arabic and Kurdish stay upright where the Latin text is italic. */
+@font-face {
+  font-family: 'JDS Serif';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url(./fonts/amiri-arabic-400-normal.woff2) format('woff2');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74,
+    U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'JDS Serif';
+  font-style: normal;
+  font-weight: 600 700;
+  font-display: swap;
+  src: url(./fonts/amiri-arabic-700-normal.woff2) format('woff2');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74,
+    U+FE76-FEFC;
+}
+
+.fonts {
+  --font-text: 'JDS Serif', Georgia, 'Times New Roman', serif;
+}
+
+/*
+ * The printed cards are set in Playfair Display (owner's Jardin-A53.pdf and Jardin-Scallop3.pdf), Arabic and Kurdish
+ * in Amiri. SIL OFL 1.1, licence in ./fonts/OFL-playfair-display.txt.
+ */
+@font-face {
+  font-family: 'JDS Display';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url(./fonts/playfair-display-latin-400-normal.woff2) format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'JDS Display';
+  font-style: italic;
+  font-weight: 400;
+  font-display: block;
+  src: url(./fonts/playfair-display-latin-400-italic.woff2) format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'JDS Display';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url(./fonts/amiri-arabic-400-normal.woff2) format('woff2');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74,
+    U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'JDS Display';
+  font-style: italic;
+  font-weight: 400;
+  font-display: block;
+  src: url(./fonts/amiri-arabic-400-normal.woff2) format('woff2');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74,
+    U+FE76-FEFC;
+}
+
+.print {
+  --font-display: 'JDS Display', 'Playfair Display', Georgia, serif;
+  --font-text: 'JDS Serif', Georgia, 'Times New Roman', serif;
+}
