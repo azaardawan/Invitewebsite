@@ -2756,7 +2756,17 @@ The new design from the owner's Jardin-Drape.html and its two printed cards: its
 | Order form: note under the dress code (default) | ئاهەنگەکە لە باخچەدا دەبێت، بۆیە پێڵاوی ئاسوودە بۆ سەر چیمەن پێشنیار دەکەین. | ئاهەنگ د باخچەی دا دبیت، لەوما ئەم پێڵاڤێن ئاسوودە بۆ سەر چیمەنی پێشنیار دکەین. |
 | Scalloped card (shape name) | کارتی لێوار شەپۆلی | کارتا لێڤ شەپۆلی |
 
-## Batch 99 — Website looks: the preview bar — ✅ AUTO-APPROVED (2026-12-12, owner checks in Admin → Translations)
+## Batch 99 — Jardin de Soie v2: the story's headline — ✅ AUTO-APPROVED (2026-12-13, owner checks in Admin → Translations)
+
+The headline over the couple's story is now a line the customer may change on the order form
+(`themes/jardin-drape/v2/manifest.ts`, `storyTitle`); its default is the heading already approved in batch 98.
+
+| Where | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| Order form: headline of our story (label) | سەردێڕی چیرۆکەکەمان | سەرنڤیسا چیرۆکا مە |
+| Order form: headline of our story (default) | چیرۆکەکەمان | چیرۆکا مە |
+
+## Batch 100 — Website looks: the preview bar — ✅ AUTO-APPROVED (2026-12-12, owner checks in Admin → Translations)
 
 The bar at the foot of the customer pages while the owner previews a website look (Admin → Website looks → Preview).
 Only a signed-in admin who pressed Preview ever sees it.

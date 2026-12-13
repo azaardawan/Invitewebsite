@@ -593,7 +593,8 @@
         "notImage": "The logo must be an image.",
         "cardNeedsArtwork": "Upload the card's front artwork first: a card goes on sale only with it.",
         "invalidLook": "Check the look: its name, its dates (the end not before the start) and its pictures and fonts.",
-        "unsupportedFont": "This isn't a font file the site can use: upload a WOFF2, WOFF, TTF or OTF of at most 5 MB."
+        "unsupportedFont": "This isn't a font file the site can use: upload a WOFF2, WOFF, TTF or OTF of at most 5 MB.",
+        "paragraphTooLong": "A paragraph is longer than 350 letters. Shorten it, then save."
       },
       "preview": {
         "contents": "Preview contents",

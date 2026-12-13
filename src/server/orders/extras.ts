@@ -3,6 +3,7 @@ import { boardOffered } from '@/server/board/data';
 import { addonPhotoPricing, validCap, validPerGuest } from '@/catalog/guest-photos';
 import { ADDONS_KEY, addonKindOf } from '@/catalog/addons';
 import { PARAGRAPH_MAX, cardLocale } from '@/catalog/extra-cards';
+import { PARAGRAPH_LIMIT } from '@/catalog/fields';
 import { cardOnSale, cardParagraphs } from '@/server/extra-cards/cards';
 import { EVENT_KIND_SECTIONS, EVENT_NAME_MAX, cleanEventName, isEventKind } from '@/catalog/occasion-wording';
 import { getSettings } from '@/server/settings/service';
@@ -24,7 +25,7 @@ import { OrderError } from './common';
 type InvitationRow = typeof invitations.$inferSelect;
 
 /** Limits for the customer's text on the back of the printable card. */
-export const CARD_BACK_LIMITS = { title: 40, message: 300 } as const;
+export const CARD_BACK_LIMITS = { title: 40, message: PARAGRAPH_LIMIT } as const;
 
 /**
  * Optional choices on the order form, each only for packages that include it:
@@ -225,7 +226,8 @@ export async function extrasUpdate(
       const photos = (set.guestPhotosCap !== undefined ? set.guestPhotosCap : inv.guestPhotosCap) != null;
       if (paragraph === undefined) errors.extraCardParagraph = 'invalidChoice';
       else if (!paragraph) errors.extraCardParagraph = 'required';
-      else if (paragraph.length > PARAGRAPH_MAX) errors.extraCardParagraph = 'tooLong';
+      // The owner's ready paragraphs are taken as saved (some predate the 350 limit); the customer's own is checked.
+      else if (!ready && paragraph.length > PARAGRAPH_MAX) errors.extraCardParagraph = 'tooLong';
       else if (/[<>]/.test(paragraph)) errors.extraCardParagraph = 'invalidText';
       else set.extraCard = { cardId: card.id, choice: ready ? x.choice : 'own', paragraph, qr: { invitation: x.qr.invitation && inv.online !== false, photos: x.qr.photos && photos } };
     }

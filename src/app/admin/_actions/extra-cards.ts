@@ -6,7 +6,6 @@ import { z } from 'zod';
 import { db } from '@/server/db/client';
 import { requireAdmin } from '@/server/auth/guard';
 import { requestContext } from '@/server/auth/request-context';
-import type { Actor } from '@/server/catalog/common';
 import { CARD_SIDE_DEFAULTS } from '@/server/catalog/card-design';
 import {
   createExtraCard,
@@ -17,7 +16,8 @@ import {
   updateExtraCardSide,
 } from '@/server/extra-cards/cards';
 import { getSettings, updateExtraCardSettings } from '@/server/settings/service';
-import { CARD_LOCALES, parseParagraphs } from '@/catalog/extra-cards';
+import { CARD_LOCALES, PARAGRAPH_MAX, parseParagraphs } from '@/catalog/extra-cards';
+import { CatalogError, type Actor } from '@/server/catalog/common';
 import type { AssetEdit } from '@/lib/asset-edits';
 import { catalogFailure, readI18n, readString } from './form-helpers';
 import type { ActionState } from './state';
@@ -43,8 +43,13 @@ async function run(body: () => Promise<unknown>, paths: string[]): Promise<Actio
 const details = (form: FormData) => ({ name: readI18n(form, 'name'), priceIqd: Number(form.get('priceIqd')), sortOrder: Number(form.get('sortOrder') ?? 0) });
 
 /** Each language's paragraphs from its textarea (a blank line between paragraphs); an empty box = none. */
-const paragraphs = (form: FormData) =>
-  Object.fromEntries(CARD_LOCALES.map((l) => [l, parseParagraphs(String(form.get(`p.${l}`) ?? ''))])) as Record<(typeof CARD_LOCALES)[number], string[]>;
+function paragraphs(form: FormData) {
+  const list = Object.fromEntries(CARD_LOCALES.map((l) => [l, parseParagraphs(String(form.get(`p.${l}`) ?? ''))])) as Record<(typeof CARD_LOCALES)[number], string[]>;
+  // Never cut the owner's words: a paragraph over the limit is refused, naming its beginning.
+  const long = Object.values(list).flat().filter((p) => p.length > PARAGRAPH_MAX);
+  if (long.length) throw new CatalogError('paragraphTooLong', long.map((p) => `${p.slice(0, 40)}… (${p.length})`));
+  return list;
+}
 
 export async function createExtraCardAction(_: ActionState, form: FormData): Promise<ActionState> {
   const who = await actor();

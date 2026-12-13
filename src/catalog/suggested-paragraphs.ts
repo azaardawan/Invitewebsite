@@ -3,7 +3,7 @@
  * printed card's back message fills the box with one of these, in the invitation's language, the next one on each
  * press (and round again). The customer can change any word. They never name the occasion (wedding, Nishani,
  * engagement), so they suit every design; a newborn's invitation has its own. Each is a little shorter than the box's
- * usual limit (300 letters; owner: «a little less than maximum», `LONG_SUGGESTED_PARAGRAPHS`); on a design whose box
+ * usual limit (300 letters when written, now 350: `PARAGRAPH_LIMIT`; owner: «a little less than maximum», `LONG_SUGGESTED_PARAGRAPHS`); on a design whose box
  * holds less (`src/catalog/text-limits.ts`) the same suggestion's short version (`SUGGESTED_PARAGRAPHS`) is given.
  */
 export type SuggestionBox = "invitation" | "card";
