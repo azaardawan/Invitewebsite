@@ -1,0 +1,542 @@
+/*
+ * Jardin de Soie, the online invitation: the owner's Jardin-Drape.html, measured in its own units (the page is at most
+ * 510 px wide and every size is a share of its width, `cqw`). Colours, borders and spacing as there.
+ */
+
+.root {
+  min-height: 100dvh;
+  background: #ded8ce;
+  color: #423f37;
+  text-align: center;
+  font: 17px/1.55 var(--font-text);
+}
+/* The doors are a cover: nothing scrolls until they are opened. */
+.root[data-stage='closed'] {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.page {
+  position: relative;
+  max-width: 510px;
+  margin: auto;
+  background: #f8eae8 url(./assets/linen.webp) center top / 480px;
+  overflow: clip;
+  container-type: inline-size;
+  box-shadow: 0 0 60px #59382c30;
+}
+
+/* ---------------------------------------------------------------- type */
+
+.h2,
+.h3,
+.titleNames {
+  font-weight: 400;
+  line-height: 1.1;
+  margin: 0 auto 5cqw;
+  overflow-wrap: anywhere;
+}
+.h2 {
+  font-size: 8cqw;
+}
+.h3 {
+  font-size: 6cqw;
+}
+.p {
+  font-size: 4cqw;
+  margin: 5cqw auto;
+  max-width: 72cqw;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.small,
+.button,
+.frameLink {
+  font: normal 3cqw var(--font-text);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: inherit;
+}
+.small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+/* Arabic and Kurdish letters must stay joined: no spacing between them. */
+.root[dir='rtl'] .small,
+.root[dir='rtl'] .button,
+.root[dir='rtl'] .frameLink,
+.root[dir='rtl'] .unitLabel {
+  letter-spacing: 0;
+  font-size: 3.4cqw;
+}
+.hr {
+  border: none;
+  border-top: 1px solid #c4a687;
+  width: 13%;
+  margin: 7cqw auto;
+}
+
+.button {
+  display: inline-block;
+  background: transparent;
+  border: 1px solid #ad8c76;
+  border-radius: 30px;
+  padding: 13px 18px;
+  margin: 5px;
+  cursor: pointer;
+  text-decoration: none;
+}
+.button:hover {
+  background: #fff8;
+}
+.button:focus-visible,
+.frameLink:focus-visible,
+.audio:focus-visible {
+  outline: 2px solid #936355;
+  outline-offset: 3px;
+}
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* ---------------------------------------------------------------- the stage: curtains, villa and doors */
+
+.stage {
+  position: relative;
+  isolation: isolate;
+}
+.header {
+  position: relative;
+  height: 133.33cqw;
+  display: grid;
+  place-content: center;
+  overflow: hidden;
+}
+.linen {
+  position: absolute;
+  inset: 0;
+  background: url(./assets/linen.webp) center / 480px;
+}
+.cloth,
+.folds {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.title {
+  position: relative;
+  align-self: center;
+  padding: 0 24cqw;
+  opacity: 0;
+  transform: translateY(7cqw);
+}
+.root[data-stage='opening'] .title {
+  animation: show 0.7s 2.95s ease-out forwards;
+}
+.root[data-stage='done'] .title,
+.root[data-reduced] .title {
+  opacity: 1;
+  transform: none;
+}
+@keyframes show {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.titleNames {
+  font-size: 8cqw;
+}
+.titleName,
+.titleAnd {
+  display: block;
+}
+
+.art {
+  display: block;
+  max-width: none;
+  height: auto;
+  mask-image: linear-gradient(transparent, #000 4% 96%, transparent);
+}
+/* Wider than the page and centred on it, whatever the writing direction. */
+.villa {
+  width: 163%;
+  margin-inline: -31.5%;
+}
+.vine {
+  width: 145%;
+  margin-inline: -22.5%;
+}
+.birds {
+  width: 135%;
+  margin-inline: -17.5%;
+}
+.guests {
+  width: 140%;
+  margin-inline: -20%;
+}
+.look {
+  width: 100%;
+  margin: 0 0 9cqw;
+  mask-image: linear-gradient(transparent, #000 5% 95%, transparent);
+}
+
+/* The doors swing open on their hinges at the page's edges (physical left and right in every language). */
+.gate {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  perspective: 165cqw;
+  overflow: hidden;
+}
+.panel {
+  position: absolute;
+  inset: 0 50% 0 0;
+  transform-origin: left;
+  background: url(./assets/doors.webp) left center / 200% 100%;
+  backface-visibility: hidden;
+  box-shadow: 5px 2px 20px #26180755;
+  --angle: -98deg;
+}
+.second {
+  inset: 0 0 0 50%;
+  transform-origin: right;
+  background-position: right center;
+  box-shadow: -3px 1px 14px #29190245;
+  --angle: 98deg;
+}
+.root[data-stage='opening'] .panel {
+  animation: hinge 1.75s 0.12s cubic-bezier(0.52, 0.02, 0.28, 1) forwards;
+}
+.root[data-stage='opening'] .second {
+  animation-delay: 0s;
+}
+@keyframes hinge {
+  from {
+    transform: rotateY(0);
+  }
+  to {
+    transform: rotateY(var(--angle));
+  }
+}
+/* The scalloped seal over the seam, carried by the second door. */
+.seal {
+  position: absolute;
+  left: 0;
+  top: calc(46% - 28.05cqw);
+  width: 41cqw;
+  aspect-ratio: 512 / 699;
+  transform: translateX(-50%);
+  background: url(./assets/seal.webp) center / 100% 100%;
+}
+.seal span {
+  position: absolute;
+  left: 50%;
+  top: 50.1%;
+  transform: translate(-50%, -50%);
+  font: italic 8cqw var(--font-text);
+  color: #876038;
+  text-shadow: 0 1px ivory;
+  white-space: nowrap;
+}
+.openButton {
+  position: absolute;
+  left: 50%;
+  top: calc(46% + 33cqw);
+  transform: translateX(-50%);
+  margin: 0;
+  white-space: nowrap;
+  background: #faebe3e6;
+  box-shadow: 0 4px 14px #26180740;
+}
+.openButton:hover {
+  background: #fff4ee;
+}
+
+.audio {
+  position: fixed;
+  top: 12px;
+  inset-inline-end: 12px;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid #ad8c76;
+  background: #f8eae8d9;
+  color: #423f37;
+  cursor: pointer;
+}
+
+/* ---------------------------------------------------------------- pages */
+
+.section,
+.footer {
+  padding: 13cqw 7cqw;
+}
+.section::before {
+  content: '❦' / '';
+  display: block;
+  color: #936355;
+  margin-bottom: 5cqw;
+  font-size: 6cqw;
+}
+.footer {
+  padding: 10cqw;
+}
+
+.count {
+  height: 144cqw;
+  padding: 47cqw 2cqw 0;
+  background: url(./assets/countdown-frame.webp) center / 100% 100%;
+}
+.clock {
+  display: flex;
+  justify-content: space-around;
+  margin-top: 7cqw;
+}
+.ring {
+  display: grid;
+  place-items: center;
+  width: 22cqw;
+  height: 22cqw;
+  padding-top: 1cqw;
+  margin-bottom: 4cqw;
+  background: url(./assets/pearl-ring.webp) center / 100% 100%;
+  font: normal 7cqw var(--font-text);
+}
+.unitLabel {
+  display: block;
+  font-size: 2.55cqw;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+/* The venue between rose garlands, with the gold double rule down both sides. */
+.venue {
+  position: relative;
+  isolation: isolate;
+  padding: 29cqw 20cqw 30cqw;
+}
+.venue::before,
+.venue::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 27cqw;
+  z-index: -1;
+  background: url(./assets/frame-venue.webp) 0 0 / 100cqw 100cqw no-repeat;
+}
+.venue::after {
+  top: auto;
+  bottom: 0;
+  height: 29cqw;
+  background-position: 0 -71cqw;
+}
+.trim {
+  position: absolute;
+  inset: 26cqw 18.6cqw 28cqw;
+  border-left: 3px double #ad845c;
+  border-right: 3px double #ad845c;
+  z-index: -1;
+}
+.venue .h2 {
+  font-size: 7cqw;
+}
+.venue .p {
+  font-size: 3.65cqw;
+}
+.frameLink {
+  display: block;
+  width: 47cqw;
+  margin: auto;
+  padding: 3cqw 0;
+  border-bottom: 1px solid #95684766;
+  text-decoration: none;
+}
+.frameLink:hover {
+  background: #fff8;
+}
+
+/*
+ * The couple's story under the wisteria arch, at the artwork's own proportions (square, never stretched; v2, owner
+ * 2026-12-13): the headline in the crown between the wisteria, the paragraph between the rose posts. The paragraph's
+ * length is limited so it always fits (src/catalog/text-limits.ts).
+ */
+.story {
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  padding: 21cqw 23cqw 4cqw;
+  background: url(./assets/frame-arch.webp) center / 100% 100% no-repeat;
+}
+.storyWords {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+}
+.storyTitle {
+  max-width: 40cqw;
+  margin-bottom: 0;
+}
+.story .hr {
+  margin: 4cqw auto;
+}
+.storyText {
+  margin: 0 auto;
+  max-width: none;
+  font-style: italic;
+}
+
+.finale {
+  position: relative;
+}
+
+/* ---------------------------------------------------------------- the reply form */
+
+.form {
+  margin: 0 auto;
+}
+.field {
+  margin: 5cqw auto;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+.label {
+  display: block;
+  margin: 0 auto 8px;
+  padding: 0;
+  font-size: 4cqw;
+}
+.input,
+.textarea {
+  display: block;
+  width: 95%;
+  margin: 8px auto;
+  color: inherit;
+  background: transparent;
+  font: 16px var(--font-text);
+}
+.input {
+  border: 1px solid #ad8c76;
+  border-radius: 30px;
+  padding: 13px 18px;
+}
+.textarea {
+  padding: 4cqw;
+  border: 1px solid #ae9074;
+  background: #fff5;
+  resize: vertical;
+}
+.input:focus,
+.textarea:focus {
+  outline: 2px solid #c4a687;
+  outline-offset: 1px;
+}
+.input[aria-invalid],
+.textarea[aria-invalid] {
+  border-color: #9b4b45;
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.choice {
+  position: relative;
+  display: inline-block;
+  padding: 13px 18px;
+  border: 1px solid #ad8c76;
+  border-radius: 30px;
+  cursor: pointer;
+  font-size: 4cqw;
+}
+.choice[data-checked] {
+  background: #fff9;
+  border-color: #936355;
+  box-shadow: inset 0 0 0 1px #936355;
+}
+.choice:focus-within {
+  outline: 2px solid #936355;
+  outline-offset: 2px;
+}
+.choiceInput {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.fieldFoot {
+  display: flex;
+  justify-content: space-between;
+  width: 95%;
+  margin: 0 auto;
+}
+.counter {
+  font-size: 3cqw;
+  opacity: 0.7;
+}
+.counter[data-over] {
+  color: #9b4b45;
+  opacity: 1;
+}
+.error {
+  margin: 6px auto 0;
+  color: #9b4b45;
+  font-size: 3.4cqw;
+}
+.sent {
+  padding: 4cqw 0;
+}
+
+/* ---------------------------------------------------------------- guests' messages: the design's stitched timeline */
+
+.timeline {
+  margin-top: 8cqw;
+}
+.entry {
+  position: relative;
+  text-align: start;
+  border-inline-start: 1px dashed #a28762;
+  margin-inline-start: 16%;
+  padding-block: 0 9cqw;
+  padding-inline: 10% 4%;
+}
+.entry::before {
+  content: '✥' / '';
+  position: absolute;
+  inset-inline-start: -0.5em;
+  top: 0;
+  background: #f1e1dc;
+  color: #935e60;
+  line-height: 1;
+}
+.entryText {
+  margin: 0 0 2cqw;
+  font-size: 4cqw;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .title {
+    animation: none !important;
+  }
+}
+
+/* The dress code sits close to the wisteria above it and to its picture below (owner, 2026-12-13). */
+.dressCode {
+  padding-top: 2cqw;
+  padding-bottom: 0;
+}
+.dressCode .h3 {
+  margin-bottom: 2cqw;
+}
