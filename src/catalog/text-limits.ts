@@ -21,6 +21,8 @@ export const THEME_TEXT_LIMITS: Readonly<Record<string, Readonly<Record<string, 
   'erbil-hewler': { person_1_name: 17, person_2_name: 17 },
   'espresso-ivory': { person_1_name: 24, person_2_name: 34, person_1_family: 42, person_2_family: 42, venue_name: 79, invitation_message: 245 },
   'golden-arch': { invitation_message: 116, 'wording.followLine': 33 },
+  // The story's paragraph fills its arch at the design's size; up to the 350 of every paragraph it is written smaller.
+  'jardin-drape': { letter: 250 },
   'laurel-bloom': { person_1_name: 32, invitation_message: 205 },
   'pearl-garden': { father_name: 11 },
   'pink-ribbon': { person_1_name: 28 },

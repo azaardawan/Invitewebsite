@@ -590,7 +590,8 @@
         "notGlb": "This file is not a .glb (binary glTF) model.",
         "invalidTour": "Check the tour's details: the name, the link name (lowercase letters, numbers, dashes), links starting with https:// and the date.",
         "notImage": "The logo must be an image.",
-        "cardNeedsArtwork": "Upload the card's front artwork first: a card goes on sale only with it."
+        "cardNeedsArtwork": "Upload the card's front artwork first: a card goes on sale only with it.",
+        "paragraphTooLong": "A paragraph is longer than 350 letters. Shorten it, then save."
       },
       "preview": {
         "contents": "Preview contents",

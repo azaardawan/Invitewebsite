@@ -1,7 +1,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { test, type Page } from '@playwright/test';
 import { generatedManifests } from '../src/theme-registry/generated';
-import { STANDARD_FIELDS } from '../src/catalog/fields';
+import { PARAGRAPH_LIMIT, STANDARD_FIELDS } from '../src/catalog/fields';
 import { NAME_CEILING } from '../src/catalog/text-limits';
 import ar from '../src/i18n/messages/ar.json' with { type: 'json' };
 import en from '../src/i18n/messages/en.json' with { type: 'json' };
@@ -22,7 +22,7 @@ test.describe.configure({ mode: 'parallel' });
 
 const OUT = 'test-results/text-limits';
 /** As `CARD_BACK_LIMITS` (src/server/orders/extras.ts, server-only). */
-const CARD_BACK_LIMITS = { title: 40, message: 300 };
+const CARD_BACK_LIMITS = { title: 40, message: PARAGRAPH_LIMIT };
 const LANGS = ['ar', 'en'] as const;
 type Lang = (typeof LANGS)[number];
 

@@ -5,6 +5,7 @@ import { PDFDocument } from 'pdf-lib';
 import type { DbOrTx } from '@/server/db/client';
 import { assets, generatedDocuments, invitations, themes, type CardOptions } from '@/server/db/schema';
 import { recordAudit } from '@/server/audit/audit';
+import { PARAGRAPH_LIMIT } from '@/catalog/fields';
 import { auditActor, type Actor } from '@/server/catalog/common';
 import { storage } from '@/server/storage';
 import { sha256 } from '@/lib/crypto';
@@ -203,7 +204,7 @@ export async function shapeCardPng(db: DbOrTx, invitationId: string, side: 'fron
   return { png: await render(side, inv.id, { card: data.shape.key }), fileName: `invitation-${data.shape.key}-${side}-${inv.publicId}.png` };
 }
 
-export const CARD_LIMITS = { message: 300, extraLine: 120, uploadBytes: 15 * 1024 * 1024 } as const;
+export const CARD_LIMITS = { message: PARAGRAPH_LIMIT, extraLine: 120, uploadBytes: 15 * 1024 * 1024 } as const;
 
 /** Saves the team's tweaks to the automatic card; the next download regenerates it. */
 export async function updateCardOptions(db: DbOrTx, invitationId: string, input: CardOptions, actor: Actor) {
