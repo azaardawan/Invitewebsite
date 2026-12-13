@@ -1,0 +1,327 @@
+/*
+ * Jardin de Soie, printed: the owner's cards (Jardin-A53.pdf and Jardin-Scallop3.pdf, 148 × 210 mm) with the words
+ * where the owner set them (measured from the PDFs, in mm from the card's top-left), and the keepsake (A4).
+ * Colours: ink #333a46, rose #865059, gold #926935.
+ */
+
+.card,
+.shape,
+.keepsake {
+  color: #333a46;
+  text-align: center;
+  line-height: 1.2;
+  font-family: var(--font-display);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.card *,
+.shape *,
+.keepsake * {
+  box-sizing: border-box;
+}
+.card p,
+.shape p,
+.keepsake p,
+.card h1,
+.shape h1,
+.keepsake h1,
+.keepsake h2,
+.card figure,
+.shape figure {
+  margin: 0;
+  font-weight: 400;
+}
+
+/* ---------------------------------------------------------------- the A5 card: 148 × 210 mm on linen out to the bleed */
+
+.card {
+  position: relative;
+  width: 154mm;
+  height: 216mm;
+  overflow: hidden;
+  background: #f3e1dc url(../assets/linen.webp) center / 60mm;
+}
+.trim {
+  position: absolute;
+  inset: 3mm;
+}
+.shape {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  background: center / 100% 100% no-repeat;
+}
+.face > * {
+  position: absolute;
+  left: 22mm;
+  right: 22mm;
+  overflow-wrap: anywhere;
+}
+
+/* Scalloped card: «C & A» in gold italics under the top scallop. */
+.monogram {
+  top: 18.6mm;
+  font: italic 20pt/1 var(--font-display);
+  color: #926935;
+  white-space: nowrap;
+}
+
+.together {
+  top: 45.8mm;
+  font: 8pt/1 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #865059;
+}
+.together:lang(ar),
+.together:lang(ckb),
+.together:lang(bdn) {
+  font: 10pt/1 var(--font-display);
+  letter-spacing: 0;
+}
+
+/* The names keep their 40 pt slots: a long name gets smaller letters, centred in its slot. */
+.name {
+  left: 26mm;
+  right: 26mm;
+  height: 14.11mm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 40pt/1 var(--font-display);
+  white-space: nowrap;
+}
+.name1 {
+  top: 59.4mm;
+}
+.name2 {
+  top: 90.4mm;
+}
+.and {
+  top: 76.9mm;
+  font: italic 23pt/1 var(--font-display);
+  color: #865059;
+}
+.invite {
+  top: 111.6mm;
+  left: 16mm;
+  right: 16mm;
+  font: italic 13pt/1.1 var(--font-display);
+}
+.date {
+  top: 129.8mm;
+  left: 12mm;
+  right: 12mm;
+  font: 16pt/1.1 var(--font-display);
+  white-space: nowrap;
+}
+.place {
+  top: 140.8mm;
+  left: 20mm;
+  right: 20mm;
+}
+.venue {
+  font: 12pt/1.15 var(--font-display);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.extra {
+  margin-top: 0.8mm !important;
+  font: italic 9.5pt/1.1 var(--font-display);
+  color: #865059;
+}
+
+/* ---------------------------------------------------------------- the back */
+
+.titleBox {
+  top: 43mm;
+  left: 20mm;
+  right: 20mm;
+  height: 17mm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.title {
+  font: 23pt/1.05 var(--font-display);
+}
+.words {
+  top: 70.6mm;
+  left: 24mm;
+  right: 24mm;
+}
+.message {
+  font: 13pt/8mm var(--font-display);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.words[data-long] .message {
+  font-size: 11pt;
+  line-height: 6mm;
+}
+.backNames {
+  margin-top: 6mm !important;
+  font: italic 21pt/1.1 var(--font-display);
+  color: #865059;
+}
+.qrs {
+  display: flex;
+  justify-content: center;
+  gap: 10mm;
+  margin-top: 6mm;
+}
+.qr {
+  width: 24mm;
+}
+.qr img {
+  display: block;
+  width: 21mm;
+  height: 21mm;
+  margin: 0 auto 1.2mm;
+}
+.qr figcaption {
+  font: 7pt/1.15 var(--font-display);
+  color: #865059;
+}
+
+/* ---------------------------------------------------------------- keepsake, A4 */
+
+/*
+ * The owner's keepsake artwork (2026-12-13): the framed page with rosebuds in the corners lies under every printed page
+ * (fixed, so Chromium repeats it); the cover's garlands and swans cover the first page.
+ */
+.keepsake {
+  position: relative;
+  width: 210mm;
+}
+.paper {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: #f3dfd9 url(../assets/keepsake-page.webp) center / 100% 100% no-repeat;
+}
+.cover {
+  position: relative;
+  z-index: 1;
+  height: 297mm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 100mm 30mm 62mm;
+  overflow: hidden;
+  background: #f3dfd9 url(../assets/keepsake-cover.webp) center / 100% 100% no-repeat;
+  break-after: page;
+}
+.coverEyebrow {
+  margin-bottom: 9mm !important;
+  font: 9pt/1.2 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #865059;
+}
+.coverEyebrow:lang(ar),
+.coverEyebrow:lang(ckb),
+.coverEyebrow:lang(bdn) {
+  font: 12pt/1.3 var(--font-display);
+  letter-spacing: 0;
+}
+.coverNames {
+  font: 40pt/1.1 var(--font-display);
+  overflow-wrap: anywhere;
+}
+.coverNames span {
+  display: block;
+}
+.coverAnd {
+  font: italic 24pt/1.4 var(--font-display);
+  color: #865059;
+}
+.coverRule {
+  display: block;
+  width: 34mm;
+  height: 2mm;
+  margin: 8mm auto 0;
+  background:
+    radial-gradient(circle, #926935 0.6mm, transparent 0.7mm) center / 2mm 2mm no-repeat,
+    linear-gradient(#c4a687, #c4a687) left center / 14mm 0.25mm no-repeat,
+    linear-gradient(#c4a687, #c4a687) right center / 14mm 0.25mm no-repeat;
+}
+.coverDate {
+  margin-top: 7mm !important;
+  font: 15pt/1.2 var(--font-display);
+}
+.coverSub {
+  margin-top: 4mm !important;
+  font: italic 13pt/1.3 var(--font-display);
+  color: #865059;
+}
+
+/* Messages: inside the page's gold frame, clear of the rosebuds, the same margins on every page. */
+.book {
+  position: relative;
+  z-index: 1;
+  padding: 36mm 30mm 36mm;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.bookTitle {
+  font: 24pt/1.2 var(--font-display);
+  margin-bottom: 12mm;
+}
+.empty {
+  font: italic 13pt/1.4 var(--font-display);
+}
+.timeline {
+  margin-inline-start: 6mm;
+}
+.entry {
+  position: relative;
+  text-align: start;
+  border-inline-start: 0.3mm dashed #a28762;
+  padding-block: 0 9mm;
+  padding-inline: 9mm 2mm;
+  break-inside: avoid;
+}
+.entry::before {
+  content: '✥' / '';
+  position: absolute;
+  inset-inline-start: -2mm;
+  top: 0;
+  font-size: 11pt;
+  line-height: 1;
+  color: #935e60;
+  background: #f3dfd9;
+}
+.entryText {
+  font: italic 12.5pt/1.5 var(--font-text);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.entryFrom {
+  margin-top: 2mm !important;
+  font: 9pt/1.3 var(--font-text);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #865059;
+}
+.entryFrom:lang(ar),
+.entryFrom:lang(ckb),
+.entryFrom:lang(bdn) {
+  letter-spacing: 0;
+  font-size: 10.5pt;
+}
+.closing {
+  margin-top: 6mm;
+  break-inside: avoid;
+  font: italic 13pt/1.4 var(--font-display);
+}
+.closing p {
+  margin-top: 5mm !important;
+}
