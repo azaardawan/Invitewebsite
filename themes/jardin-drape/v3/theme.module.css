@@ -180,7 +180,7 @@
 }
 .look {
   width: 100%;
-  margin: 4cqw 0 9cqw;
+  margin: 0 0 9cqw;
   mask-image: linear-gradient(transparent, #000 5% 95%, transparent);
 }
 
@@ -530,4 +530,13 @@
   .title {
     animation: none !important;
   }
+}
+
+/* The dress code sits close to the wisteria above it and to its picture below (owner, 2026-12-13). */
+.dressCode {
+  padding-top: 2cqw;
+  padding-bottom: 0;
+}
+.dressCode .h3 {
+  margin-bottom: 2cqw;
 }

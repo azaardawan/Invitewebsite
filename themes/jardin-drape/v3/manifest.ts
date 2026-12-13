@@ -15,6 +15,7 @@ import { SCALLOP_HEIGHT_MM, SCALLOP_OUTLINE, SCALLOP_WIDTH_MM } from './outline'
  *
  * v3 (owner, 2026-12-13): the cover's doors are dusty blue instead of olive green (only the doors; their gold lines,
  * the leaves and everything else as before), and the dress-code choice says «Arabic traditional dress» (was «Iraqi»).
+ * The dress code is only its line and picture now (no note about the garden), closer to the pages around it.
  */
 const allFields = [
   'person_1_name',
@@ -81,18 +82,6 @@ export default defineTheme({
       defaultIn: ['en', 'ckb', 'bdn'],
       options: ['الزي الكردي التقليدي', 'الزي العربي التقليدي'],
       maxLength: 40,
-    },
-    {
-      key: 'dressNote',
-      label: { ar: 'ملاحظة تحت قواعد اللباس', en: 'Note under the dress code', ckb: 'تێبینی ژێر جلوبەرگی ئاهەنگ', bdn: 'تێبینی ل ژێر جلکێن ئاهەنگێ' },
-      ar: 'يقام الحفل في الحديقة، فننصح بأحذية مريحة تناسب العشب.',
-      versions: {
-        en: 'The celebration is held in the garden, so we suggest comfortable shoes for the lawn.',
-        ckb: 'ئاهەنگەکە لە باخچەدا دەبێت، بۆیە پێڵاوی ئاسوودە بۆ سەر چیمەن پێشنیار دەکەین.',
-        bdn: 'ئاهەنگ د باخچەی دا دبیت، لەوما ئەم پێڵاڤێن ئاسوودە بۆ سەر چیمەنی پێشنیار دکەین.',
-      },
-      defaultIn: ['en', 'ckb', 'bdn'],
-      maxLength: 120,
     },
     // The headline over the couple's story (v2, owner 2026-12-13).
     {

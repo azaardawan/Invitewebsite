@@ -240,15 +240,10 @@ export default function JardinDrape(props: ThemeProps) {
           {dress ? (
             <>
               <Art src={wisteria} className={s.vine} />
-              <section className={s.section}>
+              <section className={`${s.section} ${s.dressCode}`}>
                 <h2 className={s.h2}>{t.dressTitle}</h2>
                 <hr className={s.hr} />
                 <h3 className={s.h3}>{dress}</h3>
-                {wording.dressNote ? (
-                  <p className={s.p}>
-                    <i>{wording.dressNote}</i>
-                  </p>
-                ) : null}
               </section>
               {attire === 'formal' ? (
                 <Art src={guests} className={s.guests} />
