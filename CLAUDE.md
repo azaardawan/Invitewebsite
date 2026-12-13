@@ -153,6 +153,7 @@ product spec's §74 business rules override assumptions.
   `variantOnly` reads them. Moving a piece on the one-QR card lets go of the two-QR card's copy of it (placed as it was).
   Decorations drawn by a design's styles on cards/shapes (no picture or words, e.g. a «—◇—» rule) are pieces `c.<style>#n`.
   The platform's photo QR takes the card's own direction (`ExtraQr dir`), so it prints where the editor shows it.
+  It is drawn in the design's own QR box (owner, 2026-12-13: `copyBox`, same light panel, margin, corners, border).
 - One invitation only (owner, 2026-12-03): Admin → the invitation → «Move pieces on this invitation only» opens the same
   editor on the customer's own invitation and printed cards (`/admin/preview/<lang>/invitation/<id>[/card?card=]`); saved on
   `invitations.asset_edits` (only what differs from the design, `ownChanges`), laid over the design's by `layerEdits`
