@@ -3,12 +3,14 @@
  * design (an extra card besides the design's own) and on its own (Add ons → Cards). Behind each card is a paragraph: a
  * ready one (per language, the general list in Admin → Cards, plus a card's own, or instead of it) or the customer's own.
  */
+import { PARAGRAPH_LIMIT } from './fields';
+
 export const CARD_LOCALES = ['ar', 'en', 'ckb', 'bdn'] as const;
 export type CardLocale = (typeof CARD_LOCALES)[number];
 export type CardParagraphList = Partial<Record<CardLocale, string[]>>;
 
 /** The longest paragraph a customer may write (the card's back holds about this much). */
-export const PARAGRAPH_MAX = 400;
+export const PARAGRAPH_MAX = PARAGRAPH_LIMIT;
 /** The most ready paragraphs one language may hold. */
 export const READY_MAX = 30;
 
@@ -57,8 +59,7 @@ export function parseParagraphs(text: string): string[] {
     .split(/\n\s*\n/)
     .map((p) => p.replace(/\s+/g, ' ').trim())
     .filter(Boolean)
-    .slice(0, READY_MAX)
-    .map((p) => p.slice(0, PARAGRAPH_MAX));
+    .slice(0, READY_MAX);
 }
 
 /** The paragraphs' language for an invitation's language (any other falls back to Arabic). */

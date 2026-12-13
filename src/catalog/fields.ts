@@ -6,6 +6,13 @@
  * the values here are the seeded defaults. Adding a field: add it here, then
  * `pnpm db:seed`. Every future theme can then use it.
  */
+/**
+ * The longest any paragraph may be (owner, 2026-12-13: «make that character limit the limit for all paragraphs»): the
+ * invitation's paragraph, the letter, the printed card's back message and a separate card's paragraph. A design that
+ * holds less lowers it (`src/catalog/text-limits.ts`).
+ */
+export const PARAGRAPH_LIMIT = 350;
+
 /** Letters per box of an `initials` field. */
 export const INITIALS_MAX = 3;
 
@@ -48,9 +55,9 @@ export const STANDARD_FIELDS = {
   venue_map_url: { type: 'url', label: { ar: 'رابط موقع المكان على الخريطة', en: 'Venue map link', ckb: 'بەستەری شوێن لەسەر نەخشە', bdn: 'لینکا جهی ل سەر نەخشەی' } },
   /** Optional: one box per person; when empty, the theme writes the first letters of the two names (first name first). */
   seal_initials: { type: 'initials', maxLength: INITIALS_MAX, optional: true, label: { ar: 'الأحرف الأولى على الختم', en: 'Initials on the seal', ckb: 'پیتە سەرەتاییەکان لەسەر مۆر', bdn: 'تیپێن ئێکێ ل سەر مۆرێ' } },
-  invitation_message: { type: 'longtext', maxLength: 300, label: { ar: 'نص الدعوة', en: 'Invitation message', ckb: 'دەقی بانگهێشتنامە', bdn: 'نڤیسینا داخوازنامێ' } },
+  invitation_message: { type: 'longtext', maxLength: PARAGRAPH_LIMIT, label: { ar: 'نص الدعوة', en: 'Invitation message', ckb: 'دەقی بانگهێشتنامە', bdn: 'نڤیسینا داخوازنامێ' } },
   // Couples and friends: the customer's own letter (paragraphs kept); written in place on template designs.
-  letter: { type: 'longtext', maxLength: 1500, label: { ar: 'الرسالة', en: 'The letter', ckb: 'نامەکە', bdn: 'نامە' } },
+  letter: { type: 'longtext', maxLength: PARAGRAPH_LIMIT, label: { ar: 'الرسالة', en: 'The letter', ckb: 'نامەکە', bdn: 'نامە' } },
   // Newborn baby.
   baby_name: { type: 'text', maxLength: 40, label: { ar: 'اسم المولود', en: "Baby's name", ckb: 'ناوی منداڵ', bdn: 'ناڤێ زاروکی' } },
   baby_gender: { type: 'choice', options: ['boy', 'girl'], label: { ar: 'ولد أم بنت', en: 'Boy or girl', ckb: 'کوڕ یان کچ', bdn: 'کوڕ یان کچ' } },

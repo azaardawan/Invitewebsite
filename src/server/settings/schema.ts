@@ -102,6 +102,7 @@ export const referralSettings = z
  * Separate printable cards (src/catalog/extra-cards.ts): `enabled` offers them (with designs and in Add ons); the general
  * ready paragraphs per language (null = the platform's own, `DEFAULT_READY_PARAGRAPHS`).
  */
+// 400, not PARAGRAPH_MAX: paragraphs saved before the 350 limit (owner, 2026-12-13) still read; Admin saves new ones at 350.
 const paragraphList = z.array(z.string().min(1).max(400)).max(30);
 export const extraCardSettings = z.object({
   enabled: z.boolean(),
