@@ -2,7 +2,7 @@
 # (hard covers, a page block, an elastic band), a pen with a clip, a mouse and its pad, the architect's notepad and a
 # stack of medical books. blender -b -P props.py -- <tex dir> <out.blend> [screen picture for each laptop...]
 import bpy, bmesh, sys, math, os
-from mathutils import Vector
+from mathutils import Vector, Matrix
 
 a = sys.argv[sys.argv.index('--') + 1:]
 TEX, OUT = a[0], a[1]
@@ -49,10 +49,11 @@ def join(objs, name):
     bpy.ops.object.join(); o = bpy.context.object; o.name = name
     return o
 
-def parent(children, p):
+def parent(children, p, local=False):
+    # local: the children were placed in the parent's own space (the lid's parts, round its hinge)
     for c in children:
         c.parent = p
-        c.matrix_parent_inverse = p.matrix_world.inverted()
+        c.matrix_parent_inverse = Matrix.Identity(4) if local else p.matrix_world.inverted()
 
 # ---------------- laptop ----------------
 def laptop(name, screen_img, shell=(0.75, 0.76, 0.78), open_deg=112):
@@ -89,7 +90,7 @@ def laptop(name, screen_img, shell=(0.75, 0.76, 0.78), open_deg=112):
     s = plane_uv(f'{name}_display', 0.278, 0.174, scr, (0, -0.0008, (D - 0.004) / 2 + 0.003), rot=(math.pi / 2, 0, 0))
     cam = rounded_box(f'{name}_cam', (0.003, 0.0004, 0.003), 0.0012, bez, loc=(0, -0.0008, D - 0.011))
     hinge = rounded_box(f'{name}_hinge', (0.24, 0.008, 0.008), 0.0035, mat('hinge', (0.05, 0.05, 0.05), 0.4), loc=(0, 0.001, 0.0))
-    parent([back, glass, s, cam, hinge], lid)
+    parent([back, glass, s, cam, hinge], lid, local=True)
     lid.rotation_euler.x = -math.radians(open_deg - 90)
     # feet
     feet = [rounded_box('f', (0.012, 0.012, 0.0012), 0.0005, bez, segs=2, loc=(sx * 0.13, sy * 0.09, -0.0003)) for sx in (1, -1) for sy in (1, -1)]
