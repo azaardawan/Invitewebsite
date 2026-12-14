@@ -15,6 +15,12 @@ export type Item = { code: string; label: string; node: THREE.Object3D; basePos:
 
 const UP = new THREE.Vector3(0, 1, 0);
 
+/** A guest of the café (guests.ts) sitting in a chair's item moves on their own: never merged with the furniture. */
+const underGuest = (o: THREE.Object3D) => {
+  for (let x: THREE.Object3D | null = o; x; x = x.parent) if (/^GUEST_/.test(x.name)) return true;
+  return false;
+};
+
 /** The model's items, by code. */
 export function collectItems(root: THREE.Object3D): Map<string, Item> {
   const items = new Map<string, Item>();
@@ -62,7 +68,7 @@ export function mergeItems(root: THREE.Object3D, items: Map<string, Item>) {
   for (const item of items.values())
     item.node.traverse((o) => {
       const m = o as THREE.Mesh;
-      if (!m.isMesh || Array.isArray(m.material)) return;
+      if (!m.isMesh || Array.isArray(m.material) || underGuest(m)) return;
       const prefix = /^NOCOLLIDE/i.test(m.name) ? 'NOCOLLIDE_' : /^COLLIDER/i.test(m.name) ? 'COLLIDER_' : 'part_';
       const g = m.geometry.clone();
       for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);

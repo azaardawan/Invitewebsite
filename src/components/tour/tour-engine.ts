@@ -24,6 +24,7 @@ import { acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from 'three-
 import { Visit, type Treat } from './visit';
 import type { Menu } from './menu';
 import type { SeatSpot } from './staff';
+import { Guests } from './guests';
 import { applyEdit, collectItems, editOf, mergeItems, type Item, type ItemEdit, type TourEdits } from './items';
 
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
@@ -156,6 +157,8 @@ export class TourEngine {
   private v = new THREE.Vector3();
   private w = new THREE.Vector3();
   private visit: Visit | null = null;
+  /** The café's own guests at their tables (guests.ts). */
+  private guests: Guests | null = null;
   /** Where the paper menus lie (world). */
   private papers: THREE.Vector3[] = [];
   private seats: Seat[] = [];
@@ -281,7 +284,7 @@ export class TourEngine {
         const map = (mat as THREE.MeshStandardMaterial).map;
         if (map) map.anisotropy = anisotropy;
       }
-      if (named(m, 'NOCOLLIDE') || named(m, 'BARISTA') || named(m, 'CLEANER')) return;
+      if (named(m, 'NOCOLLIDE') || named(m, 'BARISTA') || named(m, 'CLEANER') || named(m, 'GUEST_')) return;
       m.geometry.computeBoundsTree();
       this.colliders.push(m);
     });
@@ -321,6 +324,9 @@ export class TourEngine {
     });
     // The barista and what the visitor is given.
     this.visit = new Visit(this.scene, this.camera, this.env, (x, z, from) => this.surfaceBelow(x, z, from), !!this.o.debug);
+    // The guests at work, each in their own loop.
+    const guests = new Guests(root, root.animations);
+    if (guests.count) this.guests = guests;
 
     // Where visitors begin: the START node, or an open spot near the middle of the model.
     let start: THREE.Object3D | undefined;
@@ -621,6 +627,8 @@ export class TourEngine {
         this.glideTo(this.pos.clone(), Math.atan2(-dx, -dz), THREE.MathUtils.clamp(pitch * 0.75, -0.3, 0.3));
       } else if (look) this.visit.lookAt = null;
     }
+    // the guests near the visitor go on with their work
+    if (this.guests && !this.o.editor && this.guests.update(Math.min(frameMs / 1000, 0.5), this.camera.position)) alive = true;
     if (moving || alive || this.dirty) {
       this.renderer.render(this.scene, this.camera);
       this.visit?.render(this.renderer);

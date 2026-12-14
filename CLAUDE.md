@@ -98,6 +98,8 @@ product spec's §74 business rules override assumptions.
   on it, and nothing flies; held things follow their hand's socket in the world. KOUP's staff (2026-12-08) are the owner's MakeHuman model
   on that skeleton with recorded Mixamo movement (`tours/koupup/real.js`, clips `<P>:idle|walk|work|take` in the model). `?debug=1` on a tour shows sockets and
   reach targets and logs each contact's error (`window.tourContacts`); `tests/unit/tour-ik.test.ts` tests the arithmetic.
+  KOUP's guests at work (owner, 2026-12-14): two doctors and an architect at their tables (`tours/koupup/guests.js`,
+  `GUEST_<P>` in its chair's item, one baked loop `<P>:loop` played by `src/components/tour/guests.ts`; docs/TOURS.md).
 - Guest signatures and the signature board (owner, 2026-11-27): guests may sign under their message (a pad the
   platform adds under every design's `textarea[name=message]`, `src/theme-sdk/runtime.tsx`; strokes on
   `guest_responses.signature`); the keepsake shows them under each name (`KeepsakeMessage.signature`, or the platform

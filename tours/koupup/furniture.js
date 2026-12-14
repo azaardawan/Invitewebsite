@@ -51,8 +51,8 @@ const at = (x, y, z, ry, name) => group(x, y, z, ry, name);
  */
 export const LOUNGE = { width: 0.71, length: 1.05 };
 export const lounges = [];
-export function loungeChair(x, y, z, ry, color) {
-  lounges.push({ x, y, z, ry, color });
+export function loungeChair(x, y, z, ry, color, taken = false) {
+  lounges.push({ x, y, z, ry, color, taken });
   contactShadow(LOUNGE.width, LOUNGE.length, x, y, z, ry);
 }
 
@@ -84,8 +84,8 @@ export function puffySofa(x, y, z, ry, color, len = 1.3, depth = 0.95) {
   return g;
 }
 
-/** A sculpted wooden chair with a round back (at the long desks). */
-export function roundChair(x, y, z, ry) {
+/** A sculpted wooden chair with a round back (at the long desks); `taken`: a guest of the café sits in it (guests.js). */
+export function roundChair(x, y, z, ry, taken = false) {
   const g = at(x, y, z, ry, 'round_chair');
   cyl(0.22, 0.22, 0.05, M.woodLight, 0, 0.44, 0, 28, g);
   const back = cyl(0.24, 0.24, 0.05, M.woodLight, 0, 0, 0, 28, g);
@@ -97,7 +97,7 @@ export function roundChair(x, y, z, ry) {
     [0, -0.17],
   ])
     rod([lx, 0, lz], [lx * 0.6, 0.45, lz * 0.6], 0.025, M.woodLight, g);
-  seat(g, 0.49, { dz: 0.02 });
+  if (!taken) seat(g, 0.49, { dz: 0.02 });
   contactShadow(0.45, 0.45, x, y, z, ry);
   return g;
 }

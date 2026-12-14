@@ -121,7 +121,7 @@ async function source(url) {
 }
 
 /** A frame (quaternion) whose −Y runs along `along` and whose +Z is as near `z` as can be. */
-function frame(along, z) {
+export function frame(along, z) {
   const y = along.clone().normalize().negate();
   const zz = z.clone().addScaledVector(y, -z.dot(y)).normalize();
   const x = new THREE.Vector3().crossVectors(y, zz);
@@ -132,7 +132,7 @@ function frame(along, z) {
  * The tour's skeleton at MakeHuman's joints: hips, waist, chest, neck and head in the body's own axes; each arm, leg,
  * finger and thumb bone along its length (−Y), its +Z toward the thumb side (people.js's conventions).
  */
-function skeleton(P, J, root) {
+export function skeleton(P, J, root) {
   const bones = {};
   const world = {}; // each bone's world position and turn as built
   const make = (name, parentName, at, q = new THREE.Quaternion()) => {
@@ -198,7 +198,7 @@ function skeleton(P, J, root) {
  * The hand's grip sockets (people.js: `<P>_handL|R` a cup in the palm, `<P>_pinchL|R` between thumb and fingertips),
  * in the hand's own axes, from this hand's size (the palm's face is −sx·X).
  */
-function sockets(P, bones, J) {
+export function sockets(P, bones, J) {
   for (const [s, sx] of [
     ['L', 1],
     ['R', -1],
@@ -242,7 +242,7 @@ function tourWeights(weights, index) {
 }
 
 /** A part as a geometry in the person's space (indexed, smooth normals), with the tour's weights. */
-function geometry(part, toLocal, index, keep = () => true) {
+export function geometry(part, toLocal, index, keep = () => true) {
   const g = new THREE.BufferGeometry();
   const n = part.pos.length / 3;
   const pos = new Float32Array(part.pos);
@@ -269,7 +269,7 @@ function geometry(part, toLocal, index, keep = () => true) {
  * Which of the body's corners are under the clothes: within 4 cm of a piece of cloth and behind it (on the inside of
  * its surface). The clothes' corners are put in a grid of 4 cm cells to look them up quickly.
  */
-function coveredBy(body, clothes) {
+export function coveredBy(body, clothes) {
   const out = new Uint8Array(body.pos.length / 3);
   const cell = 0.04;
   const grid = new Map();
@@ -703,7 +703,7 @@ function measureHand(P, bones, J, body, skel) {
   };
 }
 
-function std(color, rough, map = null) {
+export function std(color, rough, map = null) {
   return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, map });
 }
 
