@@ -57,7 +57,7 @@ export function walkways(seats) {
   root.traverse((o) => {
     if (!o.isMesh) return;
     let skip = false;
-    for (let p = o; p; p = p.parent) if (/^(NOCOLLIDE|BARISTA|CLEANER)/.test(p.name)) skip = true;
+    for (let p = o; p; p = p.parent) if (/^(NOCOLLIDE|BARISTA|CLEANER|GUEST_)/.test(p.name)) skip = true;
     if (!skip) solid.push(o);
   });
   const ray = new THREE.Raycaster();

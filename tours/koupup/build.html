@@ -6,6 +6,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { root, seats, tables } from './lib.js';
 import { barista, cleaner } from './barista.js';
 import { bar } from './bar.js';
+import { guests } from './guests.js';
 import { walkways } from './nav.js';
 import { signs } from './build.js';
 import { terraceChairs, loungeChairs, koupCorner, mirrors, christmasTree } from './rooms.js';
@@ -18,6 +19,8 @@ try {
   await christmasTree();
   await barista();
   await cleaner();
+  // the café's guests at work (in their chairs: those chairs take no visitors)
+  const sitting = await guests();
   // the bar's tools, KOUP's menu (and its paper on every table)
   const papers = await bar();
   // Where visitors begin: on the pavement at the foot of the north stairs, looking at the café.
@@ -36,6 +39,7 @@ try {
   const people = ['BARISTA', 'CLEANER'].map((n) => root.getObjectByName(n));
   // and the things they pick up (the bottles, the pitcher, the jug, the scoop, the till's drawer)
   for (const o of root.children) if (/^PROP_/.test(o.name)) people.push(o);
+  for (const { node } of sitting) people.push(node);
   const isMan = (o) => { for (let p = o; p; p = p.parent) if (people.includes(p)) return true; return false; };
 
   // ---- the items (owner, 2026-11-23): every piece of furniture and decor is its own item with a permanent code, so
@@ -136,6 +140,14 @@ try {
     const h = new THREE.Object3D(); h.name = o.name; h.userData = o.userData; o.getWorldPosition(h.position); o.getWorldQuaternion(h.quaternion); out.add(h);
   });
   for (const m of people) out.add(m);
+  // each guest in their chair's item (they go where the owner moves the chair; the tour plays their loop)
+  for (const { node, chair } of sitting) {
+    const item = itemNode.get(chair);
+    if (!item) throw new Error(`${node.name}: no chair item`);
+    node.position.set(0, 0, 0);
+    node.quaternion.identity();
+    item.add(node);
+  }
   // the seats (SEAT_<n>), in their chair's item (they go with it): where a visitor sits, looking along its −Z; the eye
   // above the seat; the spot nearest them on a table in reach (`table`, in that table's item `tableItem`), where their
   // coffee is put down; where the waiter stands by it (`stand`, in the chair's item) and his walkway point (`nav`)

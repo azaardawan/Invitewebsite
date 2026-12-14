@@ -35,6 +35,10 @@ Y up). The scan itself is the café's and is not kept in the repository.
   stands 2.13 m tall (under the 2.74 m beam between the rooms; `TREE` in `rooms.js`) against the walnut cabinet with the
   gramophone, drawn a little towards the lounge; the waiter's walkway goes round its west side
   (`NAV` 31–33 in `nav.js`).
+- `guests.js` (owner, 2026-12-14): the café's guests at work, two young doctors in scrubs at the north lounge's coffee
+  table (laptops on the table, notebooks on their laps, their medical books stacked between) and a young architect at
+  the west end of the long walnut table (laptop with a rendered room, mouse, pad); the people and their things are in
+  `models/guests/` (its README: how they're made, credits). Each is posed and recorded here into one loop.
 - `lib.js`: shapes, textures and materials. Every piece of furniture gets an invisible block (`COLLIDER_…`) so visitors
   walk round it; leaves, rugs and shadows are `NOCOLLIDE_…`; visitors start at `START` (the foot of the north stairs).
 

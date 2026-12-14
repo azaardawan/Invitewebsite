@@ -143,6 +143,24 @@ item for bending down. Looking, reaching (IK), the fingers and blinking stay on 
 A person without clips (other cafés) keeps the made-up gait. Carrying and wiping have no clip of their own yet; the IK
 does them over the idle and walk.
 
+### Guests at work (owner, 2026-12-14)
+
+A café can have guests sitting at its tables doing their own thing: a node `GUEST_<P>` inside its chair's item (it goes
+where the owner moves the chair) with one recorded loop `<P>:loop` in the model. The tour only plays it
+(`src/components/tour/guests.ts`, while the guest is within 14 m of the visitor); they are never merged with the
+furniture, block nothing and take no clicks. Their chairs take no visitors (`taken` on `loungeChair` / `roundChair`).
+
+KOUP's (`tours/koupup/guests.js`, the models in `tours/koupup/models/guests/`, their README: how they're made and the
+credits): two young doctors in scrubs at the north lounge's coffee table, each with a laptop on the table and a
+notebook on her lap, typing and writing in turn; a young architect at the west end of the long walnut table, moving his
+mouse round a rendered room on his laptop and drawing on his pad. Their bodies are MakeHuman bodies on the tour's
+skeleton (as the staff), posed at build time by the character and NPC skills' rules: hips on the cushion, feet on the
+floor (leg IK), hands where the work is (arm IK, the forearm taking most of the hand's turn), typing fingers, the head
+and eyes on the work, blinking. The pen is in a hand only between the moment the thumb and index finger close on it
+and the moment they open (it follows the pinch socket then; the grip is fitted to each hand: `fitPenGrip`); the mouse
+moves only under the palm on it. The build prints each guest's grip and how far each hand ever ends from where it was
+sent (`guest reach`): over a centimetre means a target out of reach, so move the thing or the person.
+
 ## Items and the editor (owner, 2026-11-23)
 
 Every piece of furniture and decor of a tour's model is an **item**: a node `ITEM_<code>` (its extras' `label` says what

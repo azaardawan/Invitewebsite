@@ -207,9 +207,9 @@ F.vase(0.95, FI + 0.38, -5.35, 0.06, 0.22, '#3f4a3c');
   contactShadow(0.85, 0.85, -2.65, FI, -9.35);
 }
 F.loungeChair(-2.05, FI, -10.35, 0.5, C.olive);
-F.loungeChair(-1.4, FI, -9.55, -1.6, C.olive);
+F.loungeChair(-1.4, FI, -9.55, -1.6, C.olive, true); // taken: a doctor at work (guests.js)
 F.loungeChair(-3.35, FI, -8.95, 1.5, C.oliveDark);
-F.loungeChair(-2.95, FI, -7.95, 2.6, C.olive);
+F.loungeChair(-2.95, FI, -7.95, 2.6, C.olive, true); // taken: the other doctor
 F.loungeChair(-2.3, FI, -8.0, 3.2, C.oliveDark);
 // west: two puffy sofas, the painted table, the long sofa
 F.puffySofa(-3.2, FI, -6.5, 0, C.cream, 1.75, 0.95);
@@ -239,7 +239,7 @@ F.bush(1.55, FI, -3.6, 0.3, 'white', 0.18, 0.3);
 // ================= Middle room (floor FI) =================
 // the big live-edge table and its round wooden chairs
 F.walnutTable(-2.45, FI, -1.25, 0, 2.9, 1.1);
-F.roundChair(-3.3, FI, -2.15, 0);
+F.roundChair(-3.3, FI, -2.15, 0, true); // taken: the architect (guests.js)
 F.roundChair(-2.4, FI, -2.15, 0);
 F.roundChair(-1.5, FI, -2.15, 0);
 F.roundChair(-0.75, FI, -1.25, Wt);
@@ -569,7 +569,7 @@ export async function loungeChairs() {
   const frameMat = mat('#1d2024', { metal: 0.5, rough: 0.4 });
   for (const c of F.lounges) {
     const g = group(c.x, c.y, c.z, c.ry, 'lounge_chair');
-    seat(g, 0.4, { dz: 0.08, eye: 0.66 });
+    if (!c.taken) seat(g, 0.4, { dz: 0.08, eye: 0.66 });
     g.add(new THREE.Mesh(frame, frameMat));
     g.add(new THREE.Mesh(cushion, mat(c.color, { rough: 0.55, side: THREE.DoubleSide })));
   }
