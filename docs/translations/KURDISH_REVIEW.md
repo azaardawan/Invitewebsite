@@ -2775,3 +2775,21 @@ Only a signed-in admin who pressed Preview ever sees it.
 | --- | --- | --- |
 | looks.previewing | پێشبینینی ڕووکاری «{name}»: تەنها تۆ دەیبینیت. | پێشدیتنا ڕووکارێ «{name}»: ب تنێ تو دبینی. |
 | looks.endPreview | کۆتاییهێنان بە پێشبینین | ب دوماهی ئینانا پێشدیتنێ |
+
+## Batch 101 — KOUP's tour: talking to the waiter — ✅ AUTO-APPROVED (2026-12-15, owner checks in Admin → Translations)
+
+The chat with the tour's waiter (owner, 2026-12-15). The buttons around the chat:
+
+| Where | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| tour.talkWaiter | قسە لەگەڵ گارسۆن بکە | دگەل گارسۆنی باخڤە |
+| tour.send | بینێرە | بنێرە |
+| tour.codeLabel | کۆدەکەت | کۆدێ تە |
+| tour.waiterName | گارسۆن | گارسۆن |
+
+The waiter's own words are the owner's Badini (the approved mock-up, `src/catalog/waiter-talk.ts`), changed in Admin →
+Tours → the tour → The waiter's words, not in Translations. New in them, written for this round: his pleas for mercy
+(«تکایە نە! هێشتا مووچێ ڤێ هەیڤێ من وەرنەگرتیە!», «ل مالێ سێ پشیکێن من هەنە، کێ دێ خوارنێ دەتە وان؟»,
+«بەس ڤێ جارێ ببورە، سۆز ددەم ل سەر کەفا قەهوا تە دلەکی بکێشم!», «ئەز تنێ گارسۆنم! هەمی گونەه یا باریستای یە!»),
+the visitor's answers «باشە، ڤێ جارێ ببورە» / «نەخێر، چ دلۆڤانی نینە!», his thanks «سوپاس! دلێ تە ژ شەکرا مە شرینترە.»
+and «خودان نوکە مژویلە، پشتی کێمەکێ دیسا تاقی بکە.» (no room for the scene just now).

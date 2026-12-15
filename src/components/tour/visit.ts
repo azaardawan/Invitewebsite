@@ -13,7 +13,8 @@
  */
 import * as THREE from 'three';
 import { Barista } from './barista';
-import { Cleaner, type SeatSpot, type SurfaceAt } from './staff';
+import { Cleaner, readWalkways, shortestWay, type SeatSpot, type SurfaceAt } from './staff';
+import { Boss, planFight, type Blow, type ClearWay } from './boss';
 import { BITES, SIPS, disposeProp, makeCookie, makeFPHand, type Cookie, type FPHand } from './props';
 import { makeCash, makeDrink, type Cash, type Drink } from './drink';
 import { holdingQuat } from './character';
@@ -21,6 +22,17 @@ import { Actor, CONTACTS, HOLD, holdAt, logContact, type Pay } from './interacti
 import { FINGER_LOG, fingerClearance, fingerClearances, fitGrip, holdIn, logFingers, shapeOf, uprightHold, type GripFit } from './grip';
 import { approach } from './ik';
 import { notesFor, readMenu, slotOf, type Menu, type MenuItem } from './menu';
+
+const UP = new THREE.Vector3(0, 1, 0);
+const flatDist = (a: THREE.Vector3, b: THREE.Vector3) => Math.hypot(a.x - b.x, a.z - b.z);
+/** How near the straight way from `a` to `b` comes to `p` (on the floor). */
+const segmentDist = (a: THREE.Vector3, b: THREE.Vector3, p: THREE.Vector3) => {
+  const dx = b.x - a.x,
+    dz = b.z - a.z;
+  const l = dx * dx + dz * dz;
+  const t = l ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / l)) : 0;
+  return Math.hypot(a.x + dx * t - p.x, a.z + dz * t - p.z);
+};
 
 export type Treat = 'coffee' | 'cookie';
 type Where = 'staff' | 'reaching' | 'hand' | 'placing' | 'table' | 'offering';
@@ -113,6 +125,17 @@ export class Visit {
   private waiterWants: MenuItem | null = null;
   /** Somewhere the visitor's eyes turn to (the waiter's face, when he comes to their seat). */
   lookAt: THREE.Vector3 | null = null;
+  /** Something the visitor's eyes follow while it lasts (the boss's visit), or null. */
+  watching: THREE.Vector3 | null = null;
+  /** The boss in the men's toilet (owner, 2026-12-15), when the model has him. */
+  private boss: Boss | null;
+  private clearWay: ClearWay | null;
+  /** Talking to the waiter: on his way, or here. */
+  private talking: 'coming' | 'here' | null = null;
+  /** The boss's visit: under way (`on`), or the waiter saying his line after it (`line`). */
+  private bossScene: 'on' | 'line' | null = null;
+  /** The blow has landed (the visitor's eyes go to the waiter). */
+  private downOnce = false;
   /** An order waiting at the counter for the barista to be free. */
   private pending: { item: MenuItem; prop: Drink | Cookie } | null = null;
   /** Whether the visitor is seated (the waiter hands it to them only then). */
@@ -128,11 +151,13 @@ export class Visit {
   /** The debug view (`?debug=1`): each hand's socket (green) and where it reaches (red), and the contacts' errors. */
   private debug: THREE.Mesh[] | null = null;
 
-  constructor(scene: THREE.Scene, camera: THREE.PerspectiveCamera, env: THREE.Texture | null, surface: SurfaceAt, debug = false) {
+  constructor(scene: THREE.Scene, camera: THREE.PerspectiveCamera, env: THREE.Texture | null, surface: SurfaceAt, debug = false, clearWay: ClearWay | null = null) {
     this.scene = scene;
     this.camera = camera;
     this.barista = Barista.find(scene);
     this.cleaner = Cleaner.find(scene, surface);
+    this.boss = Boss.find(scene);
+    this.clearWay = clearWay;
     const m = readMenu(scene);
     this.menu = m?.menu ?? PLAIN;
     this.photos = m?.photos ?? null;
@@ -186,7 +211,169 @@ export class Visit {
       busy,
       serving: !!this.barista,
       waiter: this.waiter,
+      talk: this.talking,
+      bossScene: this.bossScene,
+      hasBoss: !!this.boss && !!this.clearWay,
     };
+  }
+
+  // ---------- talking to the waiter, and the boss's visit (owner, 2026-12-15) ----------
+
+  /** Whether the waiter can come to talk (free, nothing ordered or under way). */
+  canTalk() {
+    return !!this.cleaner?.free && !this.waiter && !this.current && !this.talking && !this.bossScene;
+  }
+
+  /**
+   * The visitor wants to talk to the waiter: he comes to their seat (`spot`), or, standing, to `stand` facing them
+   * (`eye`); their eyes turn to him once he is there.
+   */
+  talk(spot: SeatSpot | null, stand: THREE.Vector3 | null, eye: THREE.Vector3) {
+    if (!this.cleaner || !this.canTalk() || (!spot && !stand)) return false;
+    this.talking = 'coming';
+    const arrived = () => {
+      if (this.talking !== 'coming') return;
+      this.talking = 'here';
+      this.lookAt = this.cleaner!.facePosition();
+    };
+    if (spot) this.cleaner.summon(spot, arrived);
+    else this.cleaner.comeTo(stand!, eye.clone(), arrived);
+    return true;
+  }
+
+  /** The talk is over: back to his round (not while the boss is about). */
+  endTalk() {
+    if (!this.talking || this.bossScene) return;
+    this.talking = null;
+    this.cleaner?.resume();
+  }
+
+  /**
+   * The boss's visit (`blow`): the waiter is here talking to the visitor; the fight goes where there is room (the
+   * waiter first stepping to the nearest walkway point with room, when there is none round him). False: no room near.
+   */
+  /** Where the waiter stands now (null: no waiter). */
+  get waiterAt() {
+    return this.cleaner?.standing.at.clone() ?? null;
+  }
+
+  /**
+   * Where the fight would go with the visitor's eye at `eye`: the side the boss hits from and the waiter's walk to his
+   * spot (empty: he stays). Null: no room (the engine may move the visitor's view a step and ask again).
+   */
+  planBoss(blow: Blow, eye: THREE.Vector3): { side: THREE.Vector3; at: THREE.Vector3; path: THREE.Vector3[] } | null {
+    const c = this.cleaner,
+      boss = this.boss,
+      clear = this.clearWay;
+    if (!c || !boss || !clear || this.talking !== 'here' || this.bossScene) return null;
+    const reach = boss.reachOf(blow);
+    const here = c.standing.at;
+    const from = boss.door.at(0.435, -0.45);
+    const eyeFloor = eye.clone().setY(here.y);
+    // a spot for the fight: at least 1.3 m from the visitor (not in it, and they see all of it), the waiter steps
+    // back to it from where he talked; else the walkways' points near
+    const spots: THREE.Vector3[] = [];
+    const away = here.clone().sub(eyeFloor).setY(0);
+    if (away.lengthSq() < 1e-4) away.set(0, 0, 1);
+    away.normalize();
+    for (const d of [0, 0.6, 0.9])
+      for (const turn of d ? [0, 0.45, -0.45, 0.9, -0.9] : [0]) spots.push(here.clone().addScaledVector(away.clone().applyAxisAngle(UP, turn), d));
+    // along the walkways, every half metre (the fight needs about 3 m of clear floor in a line: the boss steps into a
+    // kick, the waiter falls his length), nearest the visitor first (close enough to see)
+    const nav = readWalkways(this.scene);
+    const walk: THREE.Vector3[] = [];
+    nav.forEach((n, i) => {
+      if (!n) return;
+      walk.push(n.at);
+      for (const j of n.links) {
+        const m = nav[j];
+        if (!m || j < i) continue;
+        const k = Math.floor(n.at.distanceTo(m.at) / 0.5);
+        for (let s = 1; s < k; s++) walk.push(n.at.clone().lerp(m.at, s / k));
+      }
+    });
+    spots.push(...walk.filter((p) => Math.abs(p.y - here.y) < 0.2 && flatDist(p, eyeFloor) < 4).sort((a, b) => flatDist(a, eyeFloor) - flatDist(b, eyeFloor)));
+    let side: THREE.Vector3 | null = null;
+    let move: THREE.Vector3 | null = null;
+    // he walks there: straight, or round the visitor (a step to their side); nothing in the way, never through them
+    const wayTo = (p: THREE.Vector3): THREE.Vector3[] | null => {
+      const ok = (a: THREE.Vector3, b: THREE.Vector3) => clear(a, b, 0.22) && segmentDist(a, b, eyeFloor) >= 0.6;
+      if (ok(here, p)) return [p];
+      const dir = p.clone().sub(here).setY(0).normalize();
+      const perp = new THREE.Vector3(-dir.z, 0, dir.x);
+      for (const k of [0.85, -0.85, 1.1, -1.1]) {
+        const via = eyeFloor.clone().addScaledVector(perp, k);
+        if (ok(here, via) && ok(via, p)) return [via, p];
+      }
+      // along the walkways, round the visitor the long way
+      let to = -1;
+      nav.forEach((n, i) => {
+        if (n && ok(n.at, p) && (to < 0 || n.at.distanceTo(p) < nav[to]!.at.distanceTo(p))) to = i;
+      });
+      if (to < 0) return null;
+      const way = shortestWay(nav, here, to, (a, b) => segmentDist(a, b, eyeFloor) < 0.6);
+      if (!way.length || !ok(here, way[0]!)) return null;
+      return [...way, p];
+    };
+    let path: THREE.Vector3[] | null = null;
+    for (const p of spots) {
+      // close enough to see well (1.3 to 4 m), nothing hiding it
+      if (flatDist(p, eyeFloor) < 1.3 || flatDist(p, eyeFloor) > 4) continue;
+      if (!clear(eyeFloor, p, 0, true)) continue;
+      const way = p.distanceTo(here) > 0.05 ? wayTo(p) : [];
+      if (!way) continue;
+      side = planFight(p, eye, reach, clear, from);
+      // the boss's way to it keeps clear of the visitor too
+      if (side) {
+        const st = boss.standNear(p, side, blow);
+        // the boss in view too where he hits, and his ways in and back out clear of the visitor
+        if (flatDist(st, eyeFloor) < 1.3 || !clear(eyeFloor, st, 0, true) || !boss.routeTo(st, side, eyeFloor) || !boss.routeHome(st, eyeFloor)) side = null;
+      }
+      if (side) {
+        move = way.length ? p : null;
+        path = way;
+        break;
+      }
+    }
+    if (!side || !path) return null;
+    return { side, at: move ?? here, path };
+  }
+
+  /** The boss's visit (a code's action), as planned by `planBoss` for where the visitor watches from. */
+  bossVisit(blow: Blow, plan: { side: THREE.Vector3; at: THREE.Vector3; path: THREE.Vector3[] }) {
+    const c = this.cleaner,
+      boss = this.boss;
+    if (!c || !boss || this.talking !== 'here' || this.bossScene) return false;
+    const side = plan.side;
+    this.bossScene = 'on';
+    this.downOnce = false;
+    const fightSide = side;
+    const go = () => {
+      c.watch(() => boss.position);
+      this.watching = boss.door.at(0.36, -0.2, 1.5);
+      boss.visit(blow, () => c.jaw(), fightSide, {
+        near: () => {},
+        hit: () => {
+          this.downOnce = true;
+          c.knockDown(blow, {
+            up: () => {
+              this.bossScene = 'line';
+            },
+            done: () => {
+              this.bossScene = null;
+              this.talking = null;
+              this.watching = null;
+              this.barista?.laugh(null);
+            },
+          });
+          this.barista?.laugh(c.standing.at.clone().setY(c.standing.at.y + 0.4));
+        },
+        home: () => {},
+      });
+    };
+    if (plan.path.length) c.stepTo(plan.path, () => plan.at.clone().add(fightSide), go);
+    else go();
+    return true;
   }
 
   // ---------- the barista ----------
@@ -324,7 +511,7 @@ export class Visit {
   }
 
   canCallWaiter(spot: SeatSpot | null) {
-    return !!this.cleaner?.canServe(spot) && !this.waiter && !this.current;
+    return !!this.cleaner?.canServe(spot) && !this.waiter && !this.current && !this.talking && !this.bossScene;
   }
 
   /**
@@ -552,6 +739,16 @@ export class Visit {
     const seen = (at: THREE.Vector3) => this.frustum.intersectsSphere(this.sphere.set(this.v.copy(at).setY(at.y + 1), 1.1));
     let moved = this.barista?.update(dt, this.camera.position, seen) ?? false;
     if (this.cleaner?.update(dt, this.camera.position, seen)) moved = true;
+    if (this.boss?.update(dt, this.camera.position)) moved = true;
+    // a visitor who walked away from the waiter they were talking to: he goes back to work
+    if (this.talking === 'here' && !this.bossScene && this.cleaner && this.cleaner.standing.at.distanceTo(this.camera.position) > 4.5) this.endTalk();
+    if (this.bossScene && this.cleaner && this.boss) {
+      // the visitor's eyes on the scene: the boss while he is out (until the blow), then the waiter
+      const b = this.boss.position;
+      const w = this.cleaner.standing.at;
+      this.watching = this.boss.out && this.bossScene === 'on' && !this.downOnce ? b.clone().setY(b.y + 1.4) : w.clone().setY(w.y + (this.bossScene === 'line' ? 1.55 : 0.6));
+      moved = true;
+    }
     this.serveCounter();
     if (this.waiter || this.pending || this.current) moved = true;
     if (this.debug) {

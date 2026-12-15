@@ -43,11 +43,13 @@ export const NAV = [
   [-0.9, -2.62, FI], // 31 in front of the Christmas tree
   [-1.75, -2.7, FI], // 32 past its west side, behind the long table's end chair
   [-1.75, -4.75, FI], // 33 past the tree, into the lounge
+  [-1.95, 8.15, FI], // 34 in front of the toilets' doors (the boss's way out, owner 2026-12-15)
+  [-1.85, 6.2, FI], // 35 the corridor to the toilets
 ];
 const LINKS = [
   [0, 1], [0, 13], [1, 2], [2, 3], [3, 4], [4, 5], [5, 31], [31, 32], [32, 6], [6, 33], [33, 7], [7, 8], [3, 9], [2, 10], [4, 11], [4, 12], [12, 5],
   [1, 13], [13, 14], [14, 15], [15, 16], [16, 17], [17, 18], [18, 19], [15, 20], [20, 21], [21, 22], [1, 23], [6, 24],
-  [8, 25], [7, 26], [8, 27], [21, 28], [22, 29], [29, 30],
+  [8, 25], [7, 26], [8, 27], [21, 28], [22, 29], [29, 30], [34, 35], [35, 23],
 ];
 
 /** Adds the walkway points, links each seat to the nearest one it can be reached from, and reports blocked lines. */
@@ -57,7 +59,7 @@ export function walkways(seats) {
   root.traverse((o) => {
     if (!o.isMesh) return;
     let skip = false;
-    for (let p = o; p; p = p.parent) if (/^(NOCOLLIDE|BARISTA|CLEANER|GUEST_)/.test(p.name)) skip = true;
+    for (let p = o; p; p = p.parent) if (/^(NOCOLLIDE|BARISTA|CLEANER|GUEST_|BOSS)/.test(p.name)) skip = true;
     if (!skip) solid.push(o);
   });
   const ray = new THREE.Raycaster();

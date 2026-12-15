@@ -218,13 +218,13 @@ export function sockets(P, bones, J) {
 }
 
 /** A part's weights given to the tour's bones (up to four, summed by bone, the largest kept). */
-function tourWeights(weights, index) {
+function tourWeights(weights, index, map = tourBone) {
   const idx = new Uint16Array(weights.length * 4);
   const wts = new Float32Array(weights.length * 4);
   weights.forEach((w, i) => {
     const sum = new Map();
     for (const [mh, v] of w) {
-      const t = tourBone(mh);
+      const t = map(mh);
       for (const [name, part] of Array.isArray(t) ? t : [[t, 1]]) sum.set(name, (sum.get(name) ?? 0) + v * part);
     }
     const top = [...sum].sort((a, b) => b[1] - a[1]).slice(0, 4);
@@ -242,7 +242,7 @@ function tourWeights(weights, index) {
 }
 
 /** A part as a geometry in the person's space (indexed, smooth normals), with the tour's weights. */
-export function geometry(part, toLocal, index, keep = () => true) {
+export function geometry(part, toLocal, index, keep = () => true, map = tourBone) {
   const g = new THREE.BufferGeometry();
   const n = part.pos.length / 3;
   const pos = new Float32Array(part.pos);
@@ -253,7 +253,7 @@ export function geometry(part, toLocal, index, keep = () => true) {
   }
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   if (part.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(part.uv), 2));
-  const { idx, wts } = tourWeights(part.weights, index);
+  const { idx, wts } = tourWeights(part.weights, index, map);
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(idx, 4));
   g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(wts, 4));
   // triangles to keep (a part of the body may be left out where clothes cover it)
@@ -941,10 +941,188 @@ export async function realPerson(P, x, z, ry, look) {
   for (const [name, file] of Object.entries({ idle: 'Standing_Idle', walk: 'Walking', work: 'Bartending', take: 'Taking_Item' })) clipSrc[name] = await load(`models/clips/${file}.fbx`);
   const animations = [];
   for (const [name, src] of Object.entries(clipSrc)) animations.push(retarget(P, src, bones, world, name, { drift: false }).clip);
+  // the scenes' movements (owner, 2026-12-15: the boss's visit): `look.clips` = { name: [file, moves the body] }
+  for (const [name, [file, drift]] of Object.entries(look.clips ?? {})) animations.push(retarget(P, await load(`models/clips/${file}.fbx`), bones, world, name, { drift }).clip);
   // into place
   holder.name = `${P}_body`;
   root.add(holder);
   root.animations = animations;
   const head = bones.head;
   return { root, head, skin: skinM, bones, animations };
+}
+
+// ---- a Mixamo character (the owner's, with its own clothes and textures) on the tour's skeleton ----
+/** Mixamo's bones → the tour's (a list: shared). */
+function mixTour(name) {
+  const n = name.replace(/^mixamorig\d*:?/, '');
+  const m = /^(Left|Right)(.*)$/.exec(n);
+  if (!m) {
+    if (n === 'Hips') return 'hips';
+    if (n === 'Spine') return 'torso';
+    if (n === 'Spine1') return [['torso', 0.4], ['chest', 0.6]];
+    if (n === 'Spine2') return 'chest';
+    if (n === 'Neck') return 'neck';
+    return 'head'; // the head, its top, the eyes' bones
+  }
+  const s = m[1] === 'Left' ? 'L' : 'R';
+  const r = m[2];
+  if (r === 'Shoulder') return [['chest', 0.6], [`arm${s}`, 0.4]];
+  if (r === 'Arm') return `arm${s}`;
+  if (r === 'ForeArm') return `fore${s}`;
+  if (r === 'Hand') return `wrist${s}`;
+  if (r === 'UpLeg') return `leg${s}`;
+  if (r === 'Leg') return `shin${s}`;
+  if (r === 'Foot' || /^Toe/.test(r)) return `foot${s}`;
+  if (r === 'Eye') return `eye${s}`;
+  const f = /^Hand(Thumb|Index|Middle|Ring|Pinky)(\d)$/.exec(r);
+  if (f) {
+    const k = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'].indexOf(f[1]);
+    if (k === 0) return f[2] === '1' ? `thumba${s}` : `thumbb${s}`;
+    return `f${k}${f[2] === '1' ? 'a' : 'b'}${s}`;
+  }
+  return `wrist${s}`;
+}
+
+/**
+ * A Mixamo character as a tour person `P` (owner, 2026-12-15: the boss who comes out of the men's toilet): its own
+ * meshes, clothes and textures, skinned on the tour's skeleton (so character.ts walks and poses it like the staff), at
+ * (x, y, z) facing `ry`, with the clips `clips` = { name: [file in models/clips or a path, moves the body] }.
+ */
+export async function mixamoPerson(P, url, x, y, z, ry, clips) {
+  // (a copy of its own, apart from the clip read from the same file)
+  const fbx = await load(`${url}?body`);
+  fbx.scale.setScalar(0.01);
+  fbx.updateMatrixWorld(true);
+  const bonePos = {};
+  fbx.traverse((b) => {
+    if (b.isBone) {
+      const n = b.name.replace(/^mixamorig\d*:?/, '');
+      if (!bonePos[n]) bonePos[n] = b.getWorldPosition(new THREE.Vector3());
+    }
+  });
+  const meshes0 = [];
+  fbx.traverse((o) => o.isSkinnedMesh && meshes0.push(o));
+  const centre = (m) => {
+    const b = new THREE.Box3();
+    const v = new THREE.Vector3();
+    const pos = m.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) b.expandByPoint(m.applyBoneTransform(i, v.fromBufferAttribute(pos, i)).applyMatrix4(m.matrixWorld));
+    return b.getCenter(new THREE.Vector3());
+  };
+  // the joints, by MakeHuman's names (skeleton() and sockets() read those)
+  const J = {};
+  const put = (mh, mix) => {
+    if (!bonePos[mix]) throw new Error(`${P}: no ${mix}`);
+    J[mh] = bonePos[mix].clone();
+  };
+  put('spine04', 'Spine');
+  put('spine02', 'Spine2');
+  put('neck01', 'Neck');
+  put('head', 'Head');
+  for (const [s, side] of [
+    ['L', 'Left'],
+    ['R', 'Right'],
+  ]) {
+    put(`upperleg01${s}`, `${side}UpLeg`);
+    put(`lowerleg01${s}`, `${side}Leg`);
+    put(`foot${s}`, `${side}Foot`);
+    put(`upperarm01${s}`, `${side}Arm`);
+    put(`lowerarm01${s}`, `${side}ForeArm`);
+    put(`wrist${s}`, `${side}Hand`);
+    ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'].forEach((f, k) => {
+      for (const j of [1, 2, 3]) put(`finger${k + 1}-${j}${s}`, `${side}Hand${f}${j}`);
+    });
+    const eye = meshes0.find((m) => m.name.includes(`${s}_Eye`));
+    J[`eye${s}`] = eye ? centre(eye) : bonePos.Head.clone().add(new THREE.Vector3(s === 'L' ? 0.03 : -0.03, 0.08, 0.08));
+  }
+  // standing on y 0 (the feet's soles)
+  let low = Infinity;
+  const parts = [];
+  for (const m of meshes0) {
+    if (/Teeth/i.test(m.name)) continue; // the mouth stays closed
+    const g = m.geometry;
+    const pos = g.attributes.position,
+      si = g.attributes.skinIndex,
+      sw = g.attributes.skinWeight;
+    const out = new Float32Array(pos.count * 3);
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      m.applyBoneTransform(i, v.fromBufferAttribute(pos, i)).applyMatrix4(m.matrixWorld);
+      out.set([v.x, v.y, v.z], i * 3);
+      low = Math.min(low, v.y);
+    }
+    const eye = /([LR])_Eye/.exec(m.name);
+    const weights = [];
+    for (let i = 0; i < pos.count; i++) {
+      if (eye) {
+        weights.push([[`mixamorigEye${eye[1]}`, 1]]);
+        continue;
+      }
+      const w = [];
+      for (let k = 0; k < 4; k++) if (sw.getComponent(i, k) > 0) w.push([m.skeleton.bones[si.getComponent(i, k)].name, sw.getComponent(i, k)]);
+      weights.push(w);
+    }
+    // FBX gives non-indexed or indexed: the tour's geometry() wants corners in threes
+    const ix = g.index ? g.index.array : null;
+    const tri = ix ? ix.length : pos.count;
+    const P3 = new Float32Array(tri * 3),
+      UV = g.attributes.uv ? new Float32Array(tri * 2) : null;
+    const W = [];
+    for (let t = 0; t < tri; t++) {
+      const i = ix ? ix[t] : t;
+      P3.set(out.subarray(i * 3, i * 3 + 3), t * 3);
+      if (UV) UV.set(g.attributes.uv.array.subarray(i * 2, i * 2 + 2), t * 2);
+      W.push(weights[i]);
+    }
+    const mat0 = Array.isArray(m.material) ? m.material[0] : m.material;
+    parts.push({ name: m.name, pos: P3, uv: UV, weights: W, material: mat0 });
+  }
+  for (const p of parts) for (let i = 1; i < p.pos.length; i += 3) p.pos[i] -= low;
+  for (const j of Object.values(J)) j.y -= low;
+  // the eye bones' names (a Mixamo rig has none: the eyes' meshes were given to them above)
+  const map = (n) => (/^mixamorigEye([LR])$/.exec(n) ? `eye${n.slice(-1)}` : mixTour(n));
+
+  // built facing +z (as its clips are moved on facing that way: turned first, every clip would carry the turn and
+  // play the body turned round, walking backwards); turned to `ry` once the clips are made
+  const root = group(x, y, z, 0, P);
+  root.userData = { real: true, blink: 0.55 };
+  const holder = new THREE.Group();
+  const { bones, world } = skeleton(P, J, holder);
+  sockets(P, bones, J);
+  const list = Object.values(bones);
+  const index = (n) => list.indexOf(bones[n]);
+  const ident = new THREE.Matrix4();
+  const meshes = [];
+  // its pictures as JPEGs (none has see-through parts: a tenth of the size)
+  const pic = (t) => {
+    if (t) t.userData.mimeType = 'image/jpeg';
+    return t ?? null;
+  };
+  for (const part of parts) {
+    const src = part.material;
+    const mat = new THREE.MeshStandardMaterial({ map: pic(src.map), normalMap: pic(src.normalMap), color: src.map ? 0xffffff : src.color, roughness: /Eye/.test(part.name) ? 0.15 : 0.7, metalness: 0 });
+    mat.name = `${P}_${part.name.replace(/^mixamorig\d*:?/, '')}`;
+    if (src.transparent || src.alphaMap) {
+      mat.alphaTest = 0.5;
+      mat.side = THREE.DoubleSide;
+    }
+    const m = new THREE.SkinnedMesh(geometry(part, ident, index, () => true, map), mat);
+    m.name = `${P}_${part.name.replace(/^mixamorig\d*:?/, '').replace(/_Geo$/, '')}`;
+    m.frustumCulled = false;
+    holder.add(m);
+    meshes.push(m);
+  }
+  const skel = new THREE.Skeleton(list);
+  holder.updateMatrixWorld(true);
+  for (const m of meshes) m.bind(skel, m.matrixWorld);
+  holder.name = `${P}_body`;
+  root.add(holder);
+  const animations = [];
+  for (const [name, [file, drift]] of Object.entries(clips)) {
+    const src = await load(file.includes('/') ? file : `models/clips/${file}.fbx`);
+    animations.push(retarget(P, src, bones, world, name, { drift }).clip);
+  }
+  root.animations = animations;
+  root.rotation.y = ry;
+  return { root, bones, animations };
 }

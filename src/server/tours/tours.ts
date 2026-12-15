@@ -9,6 +9,7 @@ import { recordAudit } from '@/server/audit/audit';
 import { auditActor, CatalogError, type Actor } from '@/server/catalog/common';
 import { publicMediaUrl, storage } from '@/server/storage';
 import { safeEqual, sha256Buffer } from '@/lib/crypto';
+import { publicWaiter } from './waiter';
 
 /**
  * Virtual tours (owner, 2026-11-21): a café's own 3D model, walked through from `/tour/<slug>` (the link in its
@@ -244,6 +245,8 @@ export async function publicTour(db: DbOrTx, path: string, now = new Date()) {
       logo: logo ? publicMediaUrl(logo.storageKey) : null,
       links: { ...t.links, whatsapp: whatsappLink(t.links.whatsapp) },
       edits: t.itemEdits ?? {},
+      // the waiter's words, and whether a code can be typed (never the codes)
+      waiter: publicWaiter(t),
     },
   };
 }

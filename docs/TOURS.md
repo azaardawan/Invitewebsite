@@ -161,6 +161,39 @@ and the moment they open (it follows the pinch socket then; the grip is fitted t
 moves only under the palm on it. The build prints each guest's grip and how far each hand ever ends from where it was
 sent (`guest reach`): over a centimetre means a target out of reach, so move the thing or the person.
 
+### Talking to the waiter, and the boss (owner, 2026-12-15)
+
+«Talk to the waiter» (`src/components/tour/WaiterChat.tsx`) brings the waiter to the visitor's seat, or in front of them
+(`TourEngine.talkToWaiter`), and opens a chat of ready replies in the owner's Badini (`src/catalog/waiter-talk.ts`: the
+choices, their order, the default words). A reply still holding «…» is not offered until the owner fills it in. Everything
+he says is edited in Admin → Tours → the tour → The waiter's words (`tours.waiter`, `src/server/tours/waiter.ts`, audited).
+
+«I have a code»: the server checks the code (`POST /tour/<link>/code`; the codes never reach the browser; any digits,
+spaces and case; 20 wrong tries an hour per connection). A good code makes him plead for mercy (one plea at random):
+spared, he thanks the visitor and the code is kept; no mercy, the scene plays and a code meant «once per visitor» is used
+up (that connection for the day, that browser for good). Codes have a last day and an on/off switch. A tour whose model
+has the boss gets two random five-digit codes from the seed, once (punch, kick).
+
+A Mixamo character (`mixamoPerson` in `tours/koupup/real.js`) is built facing +z and turned to its place only after its
+clips are moved on: turned first, every clip carries the turn and plays the body turned round (the boss walked backwards
+and threw his blows behind him, 2026-12-15).
+
+The scene (`src/components/tour/boss.ts`, the model's `BOSS`, `DOOR_wc_m`, `BOSS_wait`; `tours/koupup/boss.js`): the waiter
+steps to a spot 1.3 to 4 m from the visitor (where he stands, a step away, or along the walkways every half metre), in their full view (nothing hiding him or the boss, no leaves in front of
+their eyes), that he can walk to without passing through them, the boss's ways in and out keeping 0.8 m from them, the
+boss standing 1.3 m or more from them and never between them and the waiter; with none from where the
+visitor stands (e.g. in the only aisle), their view glides a step aside to the nearest place that has one
+(`TourEngine.bossVisit`, `Visit.planBoss`), with room for the fall (`planFight`: 1.65 m clear behind him, the blow's
+reach in front: 0.85 m for the punch, 1.3 m for the kick, as he steps into them), the line across the visitor's view, on the side the boss comes from), the view turns to the men's room's
+door, the boss opens it (his hand on its handle), walks the walkways, comes in along the fight's line and settles on the
+spot measured from his recorded blow (the punch at his own fist's height: he is short; the kick at the waiter's jaw), the
+arm's IK takes the fist the last bit (`?debug=1` logs `boss punch|kick` contacts). The waiter falls, lies a moment, gets
+up from where the fall left him, cries, then says one of the owner's lines in turn and goes back to work; the barista
+laughs from the blow until the waiter is back at work. The boss goes back in and shuts the door behind him. No room near
+the visitor: «The boss is busy» and the code is kept. Clips: `BOSS:idle|walk|punch|kick`, `CLEANER:fall|sweep|getup|cry`,
+`BARISTA:laugh` (Mixamo, `tours/koupup/models/`). Test it: `?debug=1`, then `tourEngine.talkToWaiter()` and
+`tourEngine.bossVisit('punch')`.
+
 ## Items and the editor (owner, 2026-11-23)
 
 Every piece of furniture and decor of a tour's model is an **item**: a node `ITEM_<code>` (its extras' `label` says what
