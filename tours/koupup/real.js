@@ -399,9 +399,10 @@ function strands(base, stroke, dots, size = 256, strength = 1) {
  * A shell over part of the skin (beard, a close-cut head of hair): the body's triangles whose corners all pass
  * `inside(p)`, pushed out along their normals by `thick(p)` metres, with the body's weights. With `fade` (corners), it
  * thins out to nothing at its edge and its colour goes from `from` (the skin's) to `to` there, so it grows out of the
- * skin instead of ending in a step.
+ * skin instead of ending in a step. `lift(p)`: a further move (a quiff's sweep up, a fringe falling forward); `tone(p)`
+ * (0–1): how far its colour goes from `from` to `to` there (a skin fade: the skin showing through low on the sides).
  */
-function shell(bodyGeo, inside, thick, fade = 0, from = null, to = null) {
+function shell(bodyGeo, inside, thick, fade = 0, from = null, to = null, { lift = null, tone = null } = {}) {
   const pos = bodyGeo.attributes.position,
     nor = bodyGeo.attributes.normal;
   const p = new THREE.Vector3(),
@@ -443,6 +444,13 @@ function shell(bodyGeo, inside, thick, fade = 0, from = null, to = null) {
     }
     for (let i = 0; i < count; i++) depth[i] = Math.min(fade, Math.max(0, d[of[i]] - 1));
   }
+  // one normal per place (a seam's two sides pushed the same way: no crack along it)
+  const along = new Map();
+  for (let i = 0; i < count; i++) {
+    if (!ok[i]) continue;
+    const k = `${pos.getX(i).toFixed(4)},${pos.getY(i).toFixed(4)},${pos.getZ(i).toFixed(4)}`;
+    (along.get(k) ?? along.set(k, new THREE.Vector3()).get(k)).add(n.fromBufferAttribute(nor, i));
+  }
   const g = bodyGeo.clone();
   g.setIndex(tris);
   const gp = g.attributes.position;
@@ -450,11 +458,13 @@ function shell(bodyGeo, inside, thick, fade = 0, from = null, to = null) {
   const c = new THREE.Color();
   for (let i = 0; i < count; i++) {
     const t = fade ? THREE.MathUtils.smoothstep(depth[i] / fade, 0, 1) : 1;
-    if (from) c.copy(from).lerp(to, Math.min(1, t * 2)).toArray(col, i * 3);
-    if (!ok[i]) continue;
     p.fromBufferAttribute(gp, i);
-    n.fromBufferAttribute(nor, i);
+    if (from) c.copy(from).lerp(to, Math.min(1, t * 2) * (tone ? tone(p) : 1)).toArray(col, i * 3);
+    if (!ok[i]) continue;
+    n.copy(along.get(`${pos.getX(i).toFixed(4)},${pos.getY(i).toFixed(4)},${pos.getZ(i).toFixed(4)}`)).normalize();
+    const up = lift ? lift(p) : null;
     p.addScaledVector(n, thick(p) * t + 0.0004);
+    if (up) p.addScaledVector(up, t);
     gp.setXYZ(i, p.x, p.y, p.z);
   }
   if (from) g.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -531,8 +541,12 @@ function retarget(P, src, bones, world, name, { drift = true } = {}) {
     for (const u of ORDER) if (u === t || isBelow(u, t)) T[u] = r.clone().multiply(T[u]);
   }
   // the frames
+  // played once and held at its end: repeating, the clip's last frame would be its first (a fall ending standing up)
   const mixer = new THREE.AnimationMixer(rig);
-  mixer.clipAction(clip).play();
+  const act = mixer.clipAction(clip);
+  act.setLoop(THREE.LoopOnce, 1);
+  act.clampWhenFinished = true;
+  act.play();
   const fps = 30;
   const n = Math.max(2, Math.round(clip.duration * fps) + 1);
   const times = new Float32Array(n);
@@ -545,6 +559,7 @@ function retarget(P, src, bones, world, name, { drift = true } = {}) {
   for (let i = 0; i < n; i++) {
     const time = Math.min(clip.duration, i / fps);
     times[i] = time;
+    act.reset();
     mixer.setTime(time);
     rig.updateMatrixWorld(true);
     for (const t of ORDER) {
@@ -716,8 +731,8 @@ async function loadTex(url) {
 
 /**
  * A member of staff, a real person: the owner's body at (x, z) facing `ry`, dressed and made up as `look` says, with
- * the clips. `look`: { skin, shirt, jeans, shoes, hair: 'model' | 'buzz', hairColour, eyes (iris colour), beard
- * (colour, or null), prints [front, back], height (1 = as made), build (1 = as made: wider shoulders and waist above) }.
+ * the clips. `look`: { skin, shirt, jeans, shoes, hair: 'model' | 'buzz' | 'crop' | 'quiff', hairColour, eyes (iris
+ * colour), beard (colour, or null), beardStyle ('boxed' | 'full'), prints [front, back], height (1 = as made), build (1 = as made: wider shoulders and waist above) }.
  */
 export async function realPerson(P, x, z, ry, look) {
   const { parts, joints } = await source('models/barista1.fbx');
@@ -859,6 +874,43 @@ export async function realPerson(P, x, z, ry, look) {
     hm.polygonOffsetFactor = -1;
     add(shell(body, scalp, () => 0.0035, 3, new THREE.Color(look.skin), new THREE.Color(look.hairColour)), hm, 'hair');
   }
+  // modern cuts (owner, 2026-12-15: "modern hairstyles"): a skin fade with a textured crop (the barista), a textured
+  // quiff with short tapered sides (the waiter). The scalp from the forehead's hairline up, the sides and back down to
+  // the ears (the ears bare); short and see-through low on the sides, longer on top in clumps (the texture)
+  if (look.hair === 'crop' || look.hair === 'quiff') {
+    const quiff = look.hair === 'quiff';
+    const hairline = f.eyeY + 0.058,
+      low = f.eyeY - 0.05, // the fade's bottom (the nape's, behind the ears)
+      ears = f.eyeY + 0.028; // above the ears
+    // the hairline, front to back: the forehead and temples, down to above the ears, down behind them to the nape
+    const S = THREE.MathUtils.smoothstep;
+    const lineY = (z) => hairline - (hairline - ears) * S(-z, 0.03 - f.eyeZ, 0.065 - f.eyeZ) - (ears - low) * S(-z, 0.105 - f.eyeZ, 0.13 - f.eyeZ);
+    const scalp = (p) => p.y > J.head.y - 0.03 && p.y > lineY(p.z);
+    // how far up the head (0 at the fade's bottom, 1 on top): the sides' length and darkness
+    const rise = (p) => THREE.MathUtils.smoothstep(p.y, low, f.eyeY + 0.07);
+    const topness = (p) => THREE.MathUtils.smoothstep(p.y, f.eyeY + 0.05, f.eyeY + 0.09);
+    // the front of the top (1 at the hairline, 0 at the crown)
+    const front = (p) => THREE.MathUtils.smoothstep(p.z, f.eyeZ - 0.1, f.eyeZ - 0.005);
+    // clumps: a few centimetres across, a little longer or shorter
+    const clump = (p) => 0.5 + 0.5 * Math.sin(p.x * 170 + Math.sin(p.z * 90) * 2.2) * Math.sin(p.z * 150 + p.y * 60 + Math.sin(p.x * 80));
+    const thick = (p) => {
+      const side = quiff ? 0.006 * rise(p) + 0.0015 : 0.004 * rise(p) ** 2;
+      const top = quiff ? 0.012 + 0.009 * front(p) : 0.016 + 0.006 * front(p);
+      return side + (top - side) * topness(p) + 0.006 * clump(p) * topness(p);
+    };
+    const lift = (p) => {
+      const tp = topness(p),
+        fr = front(p);
+      // the quiff sweeps up and back from the hairline; the crop's fringe falls forward a little
+      return quiff ? new THREE.Vector3(0, 0.011 * fr * tp, -0.008 * fr * tp) : new THREE.Vector3(0, -0.002 * fr * tp, 0.012 * fr * tp * (0.6 + 0.4 * clump(p)));
+    };
+    const tone = (p) => (quiff ? 0.85 + 0.15 * rise(p) : 0.25 + 0.75 * rise(p) ** 1.5);
+    const hm = std('#ffffff', 0.9, strands('#d8d8d8', '#2c2c2c', 16000, 256, 1));
+    hm.vertexColors = true;
+    hm.polygonOffset = true;
+    hm.polygonOffsetFactor = -1;
+    add(shell(body, scalp, thick, 4, new THREE.Color(look.skin), new THREE.Color(look.hairColour), { lift, tone }), hm, 'hair');
+  }
   // the beard: jaw, chin, cheeks below the cheekbones and the moustache (the lips left bare), thicker on the chin
   if (look.beard) {
     // the beard (owner, 2026-12-08: "add a beard"): full and short, along the jaw, the chin and the cheeks below the
@@ -878,7 +930,15 @@ export async function realPerson(P, x, z, ry, look) {
       if (p.y < f.chin.y - 0.006 && p.y > f.chin.y - 0.03 && ax < 0.05 && p.z > f.chin.z - 0.065) return true; // under the chin
       return false;
     };
-    const beard = shell(body, inBeard, (p) => 0.0028 + 0.0045 * THREE.MathUtils.smoothstep(f.mouthY - p.y, 0.0, 0.05), 2, new THREE.Color(look.skin), new THREE.Color(look.beard));
+    // `beardStyle`: 'boxed' (short, its edges crisp), 'full' (longer, thicker on the chin, neatly trimmed), else as made
+    const style = look.beardStyle;
+    const depthOf =
+      style === 'boxed'
+        ? (p) => 0.0024 + 0.0022 * THREE.MathUtils.smoothstep(f.mouthY - p.y, 0.0, 0.05)
+        : style === 'full'
+          ? (p) => 0.0045 + 0.0085 * THREE.MathUtils.smoothstep(f.mouthY - p.y, 0.0, 0.055)
+          : (p) => 0.0028 + 0.0045 * THREE.MathUtils.smoothstep(f.mouthY - p.y, 0.0, 0.05);
+    const beard = shell(body, inBeard, depthOf, style === 'boxed' ? 1 : 2, new THREE.Color(look.skin), new THREE.Color(look.beard));
     const bm = std('#ffffff', 0.97, strands('#dcdcdc', '#3a3a3a', 14000, 256, 1));
     bm.vertexColors = true;
     bm.polygonOffset = true;

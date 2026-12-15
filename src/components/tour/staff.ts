@@ -397,7 +397,8 @@ export class Cleaner {
       until(fall),
       // on the floor a moment
       { limit: 0.7, run: () => false },
-      { run: () => (onTo(fall, 'getup', 0.45), true) },
+      // on the floor he shifts into the start of getting up (both lie on the back, feet ahead), then gets up once
+      { run: () => (onTo(fall, 'getup', 0.6), true) },
       until('getup'),
       { run: () => (onTo('getup', 'cry', 0.5, { loop: true }), true) },
       { limit: 3.6, run: () => false },
