@@ -125,6 +125,50 @@ function under(bodyPart, clothes) {
   return out;
 }
 
+/** A material's picture, its pixels in linear terms (null without one). */
+function pixels(m) {
+  const img = m?.map?.image;
+  if (!img) return null;
+  const cv = document.createElement('canvas');
+  cv.width = img.width;
+  cv.height = img.height;
+  const x = cv.getContext('2d');
+  x.drawImage(img, 0, 0);
+  return { cv, x, data: x.getImageData(0, 0, cv.width, cv.height) };
+}
+const lin = (v) => Math.pow(v / 255, 2.2);
+/** A material's average colour (its picture's, times its colour), in linear terms. */
+function meanColour(m, px = pixels(m)) {
+  const c = m.color.clone();
+  if (!px) return c;
+  const d = px.data.data;
+  const s = [0, 0, 0];
+  for (let i = 0; i < d.length; i += 16) for (let k = 0; k < 3; k++) s[k] += lin(d[i + k]);
+  const n = d.length / 16;
+  return new THREE.Color(c.r * (s[0] / n), c.g * (s[1] / n), c.b * (s[2] / n));
+}
+/**
+ * Gives `m` the average colour of `like`, keeping its picture's detail: the picture is brightened (or darkened) into a
+ * new one, its colour set to white (a glTF colour can't go above 1).
+ */
+function matchColour(m, like) {
+  const px = pixels(m);
+  if (!px) return;
+  const a = meanColour(m, px),
+    b = meanColour(like);
+  const f = [b.r / Math.max(a.r, 1e-4), b.g / Math.max(a.g, 1e-4), b.b / Math.max(a.b, 1e-4)].map((v, k) => v * [m.color.r, m.color.g, m.color.b][k]);
+  const d = px.data.data;
+  for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) d[i + k] = Math.round(255 * Math.pow(Math.min(1, lin(d[i + k]) * f[k]), 1 / 2.2));
+  px.x.putImageData(px.data, 0, 0);
+  const t = new THREE.CanvasTexture(px.cv);
+  t.colorSpace = m.map.colorSpace;
+  t.flipY = m.map.flipY;
+  t.wrapS = m.map.wrapS;
+  t.wrapT = m.map.wrapT;
+  m.map = t;
+  m.color.set('#ffffff');
+}
+
 /** The person built standing at the origin (facing +Z), skinned on the tour's skeleton, with their own materials. */
 async function body(P, url) {
   const { parts, joints: J } = await source(url);
@@ -139,8 +183,12 @@ async function body(P, url) {
   const bodyPart = parts.find((p) => /_body|body$/.test(p.name));
   const covered = under(bodyPart, cloth);
   const meshes = [];
+  // the scrub trousers the same colour as the top (owner, 2026-12-15: "up and down, not just upper scrubs"): their
+  // fabric picture is much darker, so its colour is scaled until its average matches the top's
+  const top = parts.find((p) => p.name === 'scrubs_top');
   for (const part of parts) {
     const m = part.material.clone();
+    if (part.name === 'scrubs_trousers' && top) matchColour(m, top.material);
     m.name = `${P}_${part.name}`;
     const alpha = /hair|brow|lash|eye/.test(part.name);
     if (alpha) {

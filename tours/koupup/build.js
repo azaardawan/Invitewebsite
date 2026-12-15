@@ -169,8 +169,8 @@ slab(-1.3, XF, FI, CB, 8.6, 8.75, W.inner, 'wall_back', 2);
   door.name = 'door_store';
   cyl(0.025, 0.025, 0.04, mat('#c3c4c2', { metal: 0.8, rough: 0.3 }), 0.45, FI + 1.0, 8.55, 12).rotation.x = Math.PI / 2;
 }
-// Toilets: two small rooms with their doors open.
-// their front wall, with a doorway into each (doors open against the inside wall)
+// Toilets: two small rooms, the women's (west) and the men's (east), their doors closed (owner, 2026-12-15).
+// their front wall, with a doorway into each (the doors open inward, against the inside wall)
 for (const [x0, x1] of [
   [XW, -3.7],
   [-2.95, -2.4],
@@ -182,7 +182,63 @@ for (const [x0, x1] of [
   [-2.4, -1.65],
 ]) {
   slab(x0, x1, FI + 2.05, CB, 8.6, 8.75, W.inner, 'wall_wc_front', 2);
-  rbox(0.04, 2.02, 0.72, 0.01, F.M.woodLight, x0 + 0.04, FI, 8.75 + 0.38, 0, undefined, 'door_wc');
+}
+toiletDoor(-3.7, 'w');
+toiletDoor(-2.4, 'm');
+
+/**
+ * A toilet's door, closed (owner, 2026-12-15): `DOOR_wc_<w|m>` turns round its hinge (the doorway's west side, on the
+ * room's side of the wall); a turn of `open` (radians) opens it inward. Its handles (both faces) at `handle` (along the
+ * door, height), its width `width`: the tour opens it with a hand on the handle (src/components/tour/boss.ts). It stays
+ * out of the merge, and in the visitors' way while closed.
+ */
+function toiletDoor(x0, who) {
+  const g = new THREE.Group();
+  g.name = `DOOR_wc_${who}`;
+  g.position.set(x0 + 0.015, FI, 8.735);
+  g.userData = { width: 0.72, handle: [0.64, 1.0], open: -Math.PI / 2 };
+  root.add(g);
+  rbox(0.72, 2.02, 0.04, 0.01, F.M.woodLight, 0.36, 0, 0, 0, g, `DOOR_wc_${who}_leaf`);
+  const steel = mat('#c3c4c2', { metal: 0.8, rough: 0.3 });
+  for (const side of [-1, 1]) {
+    // a lever handle on each face: its rose, and the lever toward the hinge
+    const rose = cyl(0.026, 0.026, 0.012, steel, 0.64, 1.0 - 0.006, side * 0.026, 16, g);
+    rose.rotation.x = Math.PI / 2;
+    const lever = rbox(0.11, 0.018, 0.018, 0.008, steel, 0.6, 1.0 - 0.009, side * 0.045, 0, g);
+    lever.name = `DOOR_wc_${who}_lever`;
+  }
+  // the sign on its face (the café's side): a man or a woman, white on charcoal
+  const tex = drawTex(256, 256, (c, w, h) => {
+    c.fillStyle = '#2b2b2b';
+    c.beginPath();
+    c.roundRect(0, 0, w, h, 36);
+    c.fill();
+    c.fillStyle = '#f4f1ea';
+    c.beginPath();
+    c.arc(w / 2, 62, 26, 0, Math.PI * 2);
+    c.fill();
+    if (who === 'm') {
+      c.beginPath();
+      c.roundRect(w / 2 - 34, 96, 68, 74, 14);
+      c.fill();
+      c.fillRect(w / 2 - 30, 160, 25, 70);
+      c.fillRect(w / 2 + 5, 160, 25, 70);
+    } else {
+      c.beginPath();
+      c.moveTo(w / 2, 94);
+      c.lineTo(w / 2 + 52, 186);
+      c.lineTo(w / 2 - 52, 186);
+      c.closePath();
+      c.fill();
+      c.fillRect(w / 2 - 24, 180, 18, 50);
+      c.fillRect(w / 2 + 6, 180, 18, 50);
+    }
+  });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.15), mat('#ffffff', { map: tex, rough: 0.5 }));
+  sign.position.set(0.36, 1.52, -0.022);
+  sign.rotation.y = Math.PI;
+  sign.name = `DOOR_wc_${who}_sign`;
+  g.add(sign);
 }
 slab(-2.75, -2.6, FI, CB, 8.75, ZS, W.inner, 'wall_wc_mid', 2);
 slab(-1.45, -1.3, FI, CB, 8.75, ZS, W.inner, 'wall_wc_east', 2);

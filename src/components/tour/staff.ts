@@ -11,7 +11,7 @@
  */
 import * as THREE from 'three';
 import { Character } from './character';
-import { Actor, CONTACT, HOLD, type Kind, type Pay } from './interaction';
+import { Actor, CONTACT, HOLD, type Kind, type Pay, type Step } from './interaction';
 
 /** Where the waiter stands by a seat, and the walkway point he comes from. */
 export type SeatSpot = { stand: THREE.Vector3; seat: THREE.Vector3; nav: number };
@@ -166,41 +166,7 @@ export class Cleaner {
 
   /** The walkway points from the one nearest him to point `to` (the shortest way). */
   private route(to: number): THREE.Vector3[] {
-    const here = this.a.position;
-    let from = -1,
-      best = Infinity;
-    this.nav.forEach((p, i) => {
-      if (!p) return;
-      const d = p.at.distanceTo(here);
-      if (d < best) {
-        best = d;
-        from = i;
-      }
-    });
-    if (from < 0 || !this.nav[to]) return [];
-    const dist = this.nav.map(() => Infinity);
-    const prev: number[] = this.nav.map(() => -1);
-    const open = new Set<number>([from]);
-    dist[from] = 0;
-    while (open.size) {
-      let u = -1;
-      for (const i of open) if (u < 0 || dist[i]! < dist[u]!) u = i;
-      open.delete(u);
-      if (u === to) break;
-      for (const w of this.nav[u]?.links ?? []) {
-        if (!this.nav[w]) continue;
-        const d = dist[u]! + this.nav[u]!.at.distanceTo(this.nav[w]!.at);
-        if (d < dist[w]!) {
-          dist[w] = d;
-          prev[w] = u;
-          open.add(w);
-        }
-      }
-    }
-    if (to !== from && prev[to] === -1) return [];
-    const path: THREE.Vector3[] = [];
-    for (let i = to; i !== -1; i = prev[i]!) path.unshift(this.nav[i]!.at.clone());
-    return path;
+    return shortestWay(this.nav, this.a.position, to);
   }
 
   /** Along the walkways to point `nav`, then on to `last`, in one walk (no stop at each point). */
@@ -333,8 +299,132 @@ export class Cleaner {
     return this.a.ch.bone('head').getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.1, 0));
   }
 
+  // ---------- talking, and the boss's visit (owner, 2026-12-15) ----------
+
+  /** In a scene: nobody else moves him, and he looks where it says. */
+  private inScene = false;
+  /** Where he looks in a scene (null: at the visitor). */
+  private sceneLook: THREE.Vector3 | null = null;
+
+  /** Where he stands and the way he faces. */
+  get standing() {
+    return { at: this.a.position, yaw: this.a.yaw };
+  }
+  /** The point on his jaw a fist meets (world). */
+  jaw() {
+    const head = this.a.ch.bone('head').getWorldPosition(new THREE.Vector3());
+    return head.add(new THREE.Vector3(Math.sin(this.a.yaw) * 0.09, 0.03, Math.cos(this.a.yaw) * 0.09));
+  }
+  /** Whether he is free to be talked to (not serving anyone). */
+  get free() {
+    return !this.serving && !this.a.held.L && !this.a.held.R;
+  }
+
+  /** A visitor talks to him: he comes to `stand` (along the walkways when it is far) and faces `face`; then `arrived()`. */
+  comeTo(stand: THREE.Vector3, face: THREE.Vector3, arrived: () => void) {
+    this.serving = true;
+    this.a.clear();
+    this.a.ch.reach.L = this.a.ch.reach.R = null;
+    this.a.ch.lean = this.a.ch.crouch = 0;
+    const here = this.a.position;
+    if (Math.hypot(here.x - stand.x, here.z - stand.z) > 2.5) {
+      let near = 0;
+      this.nav.forEach((p, i) => {
+        if (p && p.at.distanceTo(stand) < (this.nav[near]?.at.distanceTo(stand) ?? Infinity)) near = i;
+      });
+      this.goVia(near, stand);
+    } else this.a.then(...this.a.walkTo(() => stand, WALK));
+    this.a.then(this.a.face(() => yawTo(stand, face)), { run: () => (arrived(), true) });
+  }
+
+  /** Steps to `at` (a clear spot for the scene), then faces `toward`; then `there()`. */
+  stepTo(at: THREE.Vector3, toward: () => THREE.Vector3, there: () => void) {
+    this.inScene = true;
+    this.a.clear();
+    this.a.then(...this.a.walkTo(() => at, 0.9), this.a.face(() => yawTo(this.a.position, toward())), { run: () => (there(), true) });
+  }
+
+  /** He turns to face a point (the boss coming), looking at it. */
+  watch(at: () => THREE.Vector3) {
+    this.inScene = true;
+    this.a.clear();
+    this.sceneLook = at();
+    this.a.then({
+      limit: 30,
+      run: (dt) => {
+        const p = at();
+        this.sceneLook = p.clone().setY(p.y + 1.5);
+        const want = yawTo(this.a.position, p);
+        let d = (want - this.a.yaw) % (Math.PI * 2);
+        if (d > Math.PI) d -= Math.PI * 2;
+        if (d < -Math.PI) d += Math.PI * 2;
+        const turn = THREE.MathUtils.clamp(d, -2.5 * dt, 2.5 * dt);
+        this.a.yaw += turn;
+        this.a.ch.turnSteps(turn);
+        return false;
+      },
+    });
+  }
+
+  /**
+   * Knocked down by the boss (`blow`): a punch throws him on his back, a kick sweeps him off his feet; he gets up,
+   * cries a little (`up()`: then he says his line), and goes back to work (`done()`). Where the fall carried his body,
+   * he is moved to before getting up there (the clips move the body; the tour moves the person).
+   */
+  knockDown(blow: 'punch' | 'kick', events: { up: () => void; done: () => void }) {
+    const ch = this.a.ch;
+    const fall = blow === 'punch' ? 'fall' : 'sweep';
+    this.inScene = true;
+    this.a.clear();
+    this.sceneLook = null;
+    ch.reach.L = ch.reach.R = null;
+    ch.look(null);
+    /** Where a movement leaves the hips at its end, from where it found them (his own space, across the floor). */
+    const carried = (name: string) => {
+      const at = (t: number) => ch.sample(name, t, ['hips'])?.hips ?? new THREE.Vector3();
+      return at(ch.duration(name)).sub(at(0)).setY(0);
+    };
+    /** Moves him by what the last movement carried his body, then plays the next from there. */
+    const onTo = (last: string, next: string, fade: number, opts: { loop?: boolean } = {}) => {
+      const d = carried(last);
+      const world = d.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), this.a.yaw);
+      this.a.setPos(this.a.position.add(world));
+      ch.play(next, { fade, prevOffset: d.negate(), ...opts });
+    };
+    const until = (name: string): Step => ({ limit: ch.duration(name) + 1, run: () => !!ch.playing?.done || ch.playing?.name !== name });
+    this.a.then(
+      { run: () => (ch.play(fall, { fade: 0.08 }), true) },
+      until(fall),
+      // on the floor a moment
+      { limit: 0.7, run: () => false },
+      { run: () => (onTo(fall, 'getup', 0.45), true) },
+      until('getup'),
+      { run: () => (onTo('getup', 'cry', 0.5, { loop: true }), true) },
+      { limit: 3.6, run: () => false },
+      { run: () => (ch.stop(0.6), (this.sceneLook = null), true) },
+      // he turns to the visitor and says his line (the page shows it)
+      this.a.face(() => yawTo(this.a.position, this.viewer)),
+      { run: () => (events.up(), true) },
+      { limit: 4.5, run: () => false },
+      {
+        run: () => {
+          this.inScene = false;
+          events.done();
+          this.resume();
+          return true;
+        },
+      },
+    );
+  }
+
   update(dt: number, viewer: THREE.Vector3, seen: (at: THREE.Vector3) => boolean = () => true): boolean {
     this.viewer.copy(viewer);
+    if (this.inScene) {
+      const a = this.a;
+      if (a.ch.playingWeight < 0.5) a.ch.look(this.sceneLook ?? viewer);
+      a.update(dt);
+      return true;
+    }
     if (!this.a.busy && !this.serving) this.roundOn();
     const a = this.a;
     if (a.held.R) a.carry('R');
@@ -346,6 +436,59 @@ export class Cleaner {
     if (far > 12 || !seen(here)) return this.serving;
     return true;
   }
+}
+
+/** A café's walkways (`NAV_<n>`, extras `links`), by number. */
+export type Walkways = ({ at: THREE.Vector3; links: number[] } | undefined)[];
+
+/** The walkways of the model. */
+export function readWalkways(scene: THREE.Object3D): Walkways {
+  const list: Walkways = [];
+  scene.traverse((o) => {
+    const m = /^NAV_(\d+)/.exec(o.name);
+    if (!m) return;
+    const links = (o.userData as { links?: unknown }).links;
+    list[Number(m[1])] = { at: o.getWorldPosition(new THREE.Vector3()), links: Array.isArray(links) ? links.map(Number) : [] };
+  });
+  return list;
+}
+
+/** The walkway points from the one nearest `here` to point `to` (the shortest way; empty: none). */
+export function shortestWay(nav: Walkways, here: THREE.Vector3, to: number): THREE.Vector3[] {
+  let from = -1,
+    best = Infinity;
+  nav.forEach((p, i) => {
+    if (!p) return;
+    const d = p.at.distanceTo(here);
+    if (d < best) {
+      best = d;
+      from = i;
+    }
+  });
+  if (from < 0 || !nav[to]) return [];
+  const dist = nav.map(() => Infinity);
+  const prev: number[] = nav.map(() => -1);
+  const open = new Set<number>([from]);
+  dist[from] = 0;
+  while (open.size) {
+    let u = -1;
+    for (const i of open) if (u < 0 || dist[i]! < dist[u]!) u = i;
+    open.delete(u);
+    if (u === to) break;
+    for (const w of nav[u]?.links ?? []) {
+      if (!nav[w]) continue;
+      const d = dist[u]! + nav[u]!.at.distanceTo(nav[w]!.at);
+      if (d < dist[w]!) {
+        dist[w] = d;
+        prev[w] = u;
+        open.add(w);
+      }
+    }
+  }
+  if (to !== from && prev[to] === -1) return [];
+  const path: THREE.Vector3[] = [];
+  for (let i = to; i !== -1; i = prev[i]!) path.unshift(nav[i]!.at.clone());
+  return path;
 }
 
 function yawTo(from: THREE.Vector3, to: THREE.Vector3) {

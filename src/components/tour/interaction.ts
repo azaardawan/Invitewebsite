@@ -216,7 +216,8 @@ export class Actor {
     return tip.multiply(base);
   }
 
-  private setPos(p: THREE.Vector3) {
+  /** Puts him at `p` (world, on the floor). */
+  setPos(p: THREE.Vector3) {
     const parent = this.ch.root.parent;
     this.ch.root.position.copy(parent ? parent.worldToLocal(p.clone()) : p);
   }

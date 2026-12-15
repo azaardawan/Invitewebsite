@@ -6,6 +6,8 @@ import { Joystick, useTouchScreen, webglAvailable } from '@/theme-sdk/gallery3d/
 import type { TourActivity, TourEngine } from './tour-engine';
 import type { Menu, MenuItem } from './menu';
 import type { TourEdits } from './items';
+import { WaiterChat } from './WaiterChat';
+import type { WaiterWords } from '@/catalog/waiter-talk';
 
 export type TourWords = {
   loading: string;
@@ -41,6 +43,10 @@ export type TourWords = {
   close: string;
   waiterBrings: string;
   padSide: string;
+  talkWaiter: string;
+  send: string;
+  codeLabel: string;
+  waiterName: string;
 };
 
 export type TourLinks = { instagram?: string; location?: string; menu?: string; whatsapp?: string };
@@ -79,6 +85,8 @@ export function TourViewer({
   model,
   links,
   edits,
+  waiter,
+  codeUrl,
   words,
   dir,
 }: {
@@ -88,6 +96,10 @@ export function TourViewer({
   links: TourLinks;
   /** The owner's changes to the model's items (Admin → Tours → the editor). */
   edits?: TourEdits;
+  /** Talking to the waiter (owner, 2026-12-15): the owner's words, and whether a code can be typed. */
+  waiter?: { words: WaiterWords; codes: boolean };
+  /** Where a code typed to the waiter is checked. */
+  codeUrl?: string;
   words: TourWords;
   dir: 'rtl' | 'ltr';
 }) {
@@ -297,6 +309,10 @@ export function TourViewer({
       ) : null}
 
       {state === 'ready' && act ? <Actions act={act} words={words} engine={engine} onMenu={() => setMenuOpen(true)} /> : null}
+
+      {state === 'ready' && act && waiter && codeUrl ? (
+        <WaiterChat act={act} engine={engine} words={waiter.words} ui={words} hasCodes={waiter.codes} codeUrl={codeUrl} storeKey={`tour:${codeUrl}`} onMenu={() => setMenuOpen(true)} />
+      ) : null}
 
       {state === 'ready' && act && menu && menuOpen && act.menu ? (
         <MenuSheet

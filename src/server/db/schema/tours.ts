@@ -1,6 +1,7 @@
 import { boolean, check, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { assets } from './catalog';
+import type { WaiterTalk } from '@/catalog/waiter-talk';
 
 /** A tour's buttons: where each takes the visitor (empty = no button). */
 export type TourLinks = { instagram?: string; location?: string; menu?: string; whatsapp?: string };
@@ -37,6 +38,11 @@ export const tours = pgTable(
     privateKey: text('private_key'),
     /** The owner's changes to the model's items (the editor): kept when the model is replaced (items keep their codes). */
     itemEdits: jsonb('item_edits').$type<TourItemEdits>().notNull().default({}),
+    /**
+     * Talking to the waiter (owner, 2026-12-15): the owner's words and codes (Admin → the tour → The waiter's words);
+     * null = the default words, no codes. `src/catalog/waiter-talk.ts`, `src/server/tours/waiter.ts`.
+     */
+    waiter: jsonb('waiter').$type<WaiterTalk>(),
     visits: integer('visits').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true })

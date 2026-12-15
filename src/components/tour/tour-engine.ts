@@ -71,6 +71,12 @@ export type TourActivity = {
   busy: boolean;
   /** The waiter, for a seated visitor's order: on his way (`coming`), by the seat (`here`), fetching or bringing it. */
   waiter: 'coming' | 'here' | 'fetching' | 'bringing' | null;
+  /** Talking to the waiter (owner, 2026-12-15): whether he can be called to talk, and whether he is coming or here. */
+  canTalk: boolean;
+  talk: 'coming' | 'here' | null;
+  /** The boss's visit: under way (`on`), the waiter saying his line (`line`); `hasBoss`: the model has the boss. */
+  bossScene: 'on' | 'line' | null;
+  hasBoss: boolean;
 };
 type Seat = { at: THREE.Vector3; yaw: number; eye: number; table: THREE.Vector3 | null; spot: SeatSpot | null };
 
@@ -284,7 +290,7 @@ export class TourEngine {
         const map = (mat as THREE.MeshStandardMaterial).map;
         if (map) map.anisotropy = anisotropy;
       }
-      if (named(m, 'NOCOLLIDE') || named(m, 'BARISTA') || named(m, 'CLEANER') || named(m, 'GUEST_')) return;
+      if (named(m, 'NOCOLLIDE') || named(m, 'BARISTA') || named(m, 'CLEANER') || named(m, 'GUEST_') || named(m, 'BOSS')) return;
       m.geometry.computeBoundsTree();
       this.colliders.push(m);
     });
@@ -323,7 +329,7 @@ export class TourEngine {
       if (/^MENU_\d+$/.test(o.name)) this.papers.push(o.getWorldPosition(new THREE.Vector3()));
     });
     // The barista and what the visitor is given.
-    this.visit = new Visit(this.scene, this.camera, this.env, (x, z, from) => this.surfaceBelow(x, z, from), !!this.o.debug);
+    this.visit = new Visit(this.scene, this.camera, this.env, (x, z, from) => this.surfaceBelow(x, z, from), !!this.o.debug, (a, b, half) => this.clearWay(a, b, half));
     // The guests at work, each in their own loop.
     const guests = new Guests(root, root.animations);
     if (guests.count) this.guests = guests;
@@ -444,6 +450,27 @@ export class TourEngine {
       }
     }
     return false;
+  }
+
+  /**
+   * Whether a straight way across the floor from `a` to `b` (on the floor), `half` metres to each side, has nothing in
+   * it (from the ankles to the head), and the floor goes on level to its end (the boss's visit: room for the fight).
+   */
+  private clearWay(a: THREE.Vector3, b: THREE.Vector3, half: number) {
+    const d = new THREE.Vector3(b.x - a.x, 0, b.z - a.z);
+    const len = d.length();
+    if (len < 0.01) return true;
+    d.normalize();
+    const side = new THREE.Vector3(-d.z, 0, d.x);
+    for (const h of [0.12, 0.45, 1.0, 1.5])
+      for (const s of [-half, 0, half]) {
+        this.ray.set(new THREE.Vector3(a.x + side.x * s, a.y + h, a.z + side.z * s), d);
+        this.ray.near = 0;
+        this.ray.far = len;
+        if (this.ray.intersectObjects(this.colliders, false).length) return false;
+      }
+    const f = this.floorBelow(b.x, b.z, a.y + 1, 1.3);
+    return f !== null && Math.abs(f - a.y) < 0.06;
   }
 
   /** Steps by (dx, dz) when nothing is in the way and the floor goes on there (no walking off an edge). */
@@ -626,6 +653,26 @@ export class TourEngine {
         const pitch = Math.atan2(look.y - this.pos.y, Math.hypot(dx, dz));
         this.glideTo(this.pos.clone(), Math.atan2(-dx, -dz), THREE.MathUtils.clamp(pitch * 0.75, -0.3, 0.3));
       } else if (look) this.visit.lookAt = null;
+      // a scene the visitor's eyes follow (the boss's visit): turned toward it while it is off the middle of the view
+      const watch = this.visit.watching;
+      if (watch && !this.glide) {
+        const dx = watch.x - this.pos.x,
+          dz = watch.z - this.pos.z;
+        const wantYaw = Math.atan2(-dx, -dz);
+        const wantPitch = THREE.MathUtils.clamp(Math.atan2(watch.y - this.pos.y, Math.hypot(dx, dz)), -0.6, 0.4);
+        let dy = (wantYaw - this.yaw) % (Math.PI * 2);
+        if (dy > Math.PI) dy -= Math.PI * 2;
+        if (dy < -Math.PI) dy += Math.PI * 2;
+        const off = Math.abs(dy) > 0.12 || Math.abs(wantPitch - this.pitch) > 0.12;
+        if (off && !this.o.reducedMotion) {
+          const k = 1 - Math.exp(-dt * 3);
+          this.yaw += dy * k;
+          this.pitch += (wantPitch - this.pitch) * k;
+        } else if (off) {
+          this.yaw = wantYaw;
+          this.pitch = wantPitch;
+        }
+      }
     }
     // the guests near the visitor go on with their work
     if (this.guests && !this.o.editor && this.guests.update(Math.min(frameMs / 1000, 0.5), this.camera.position)) alive = true;
@@ -659,6 +706,10 @@ export class TourEngine {
       seat: this.seated ? 'seated' : this.nearSeat && !this.glide ? 'near' : null,
       busy: v.busy || !!this.glide,
       waiter: v.waiter,
+      canTalk: !this.glide && this.visit.canTalk(),
+      talk: v.talk,
+      bossScene: v.bossScene,
+      hasBoss: v.hasBoss,
     };
     const key = JSON.stringify(a);
     if (key === this.activity) return;
@@ -735,12 +786,54 @@ export class TourEngine {
     this.kick();
   }
 
+  /**
+   * Where the waiter stands to talk to a standing visitor: a metre in front of them (or to a side), on clear floor
+   * within 6 m of him. Null: nowhere near.
+   */
+  private talkSpot(): THREE.Vector3 | null {
+    const eye = this.pos;
+    const floor = new THREE.Vector3(eye.x, this.floorY, eye.z);
+    for (const r of [1.0, 0.8, 1.3])
+      for (const turn of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) {
+        const yaw = this.yaw + turn;
+        const dir = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+        const at = floor.clone().addScaledVector(dir, r);
+        if (this.clearWay(floor, at.clone().addScaledVector(dir, 0.2), 0.15)) return at;
+      }
+    return null;
+  }
+
+  /** The visitor wants to talk to the waiter: he comes to their seat, or to stand in front of them. */
+  talkToWaiter() {
+    if (!this.visit || this.glide) return false;
+    const ok = this.visit.talk(this.seated?.seat.spot ?? null, this.seated ? null : this.talkSpot(), this.pos.clone());
+    this.emit();
+    this.kick();
+    return ok;
+  }
+
+  /** The talk is over (the waiter goes back to his round). */
+  endTalk() {
+    this.visit?.endTalk();
+    this.emit();
+    this.kick();
+  }
+
+  /** The boss's visit (a code the owner made): false when there is no room for it near. */
+  bossVisit(blow: 'punch' | 'kick') {
+    const ok = !!this.visit?.bossVisit(blow, this.pos.clone());
+    this.emit();
+    this.kick();
+    return ok;
+  }
+
   /** Stands up, back where the visitor was before sitting. */
   stand() {
     const s = this.seated;
     if (!s || this.glide) return;
-    // a waiter on his way for the order is sent back (one already bringing it still hands it over)
+    // a waiter on his way for the order is sent back (one already bringing it still hands it over), a talk ends
     this.visit?.dismissWaiter();
+    this.visit?.endTalk();
     this.seated = null;
     if (this.visit) this.visit.seated = false;
     this.floorY = s.floorY;

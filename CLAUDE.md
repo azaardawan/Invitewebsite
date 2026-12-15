@@ -100,6 +100,10 @@ product spec's §74 business rules override assumptions.
   reach targets and logs each contact's error (`window.tourContacts`); `tests/unit/tour-ik.test.ts` tests the arithmetic.
   KOUP's guests at work (owner, 2026-12-14): two doctors and an architect at their tables (`tours/koupup/guests.js`,
   `GUEST_<P>` in its chair's item, one baked loop `<P>:loop` played by `src/components/tour/guests.ts`; docs/TOURS.md).
+  Talking to the waiter (owner, 2026-12-15): «Talk to the waiter», his ready replies and the owner's codes, all words edited in
+  Admin → Tours → the tour (`tours.waiter`, `src/catalog/waiter-talk.ts`, `src/server/tours/waiter.ts`; codes checked on the
+  server only). A code's action: the boss (`BOSS`) comes out of the men's room and punches or kicks the waiter
+  (`src/components/tour/boss.ts`), after the waiter's plea and the visitor's «no mercy»; docs/TOURS.md.
 - Guest signatures and the signature board (owner, 2026-11-27): guests may sign under their message (a pad the
   platform adds under every design's `textarea[name=message]`, `src/theme-sdk/runtime.tsx`; strokes on
   `guest_responses.signature`); the keepsake shows them under each name (`KeepsakeMessage.signature`, or the platform

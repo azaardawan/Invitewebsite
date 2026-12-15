@@ -7,6 +7,7 @@ import { assets, tours } from '@/server/db/schema';
 import { sha256Buffer } from '@/lib/crypto';
 import type { Actor } from '@/server/catalog/common';
 import { createTour, setTourLive, setTourModel } from './tours';
+import { ensureStartingCodes } from './waiter';
 
 /**
  * Tour models the owner asked us to upload for them (owner, 2026-11-21: "my file is not being uploaded, you upload it,
@@ -15,7 +16,7 @@ import { createTour, setTourLive, setTourModel } from './tours';
  * model changes (the owner asked for changes), it replaces the one this put there (same file name, other contents);
  * a model the owner uploaded themselves is never replaced. Audited as the system.
  */
-const OWNER_TOURS = [{ match: 'koup', name: 'KOUP', slug: 'koup', file: 'tours/koupup/koupup.glb' }];
+const OWNER_TOURS = [{ match: 'koup', name: 'KOUP', slug: 'koup', file: 'tours/koupup/koupup.glb', boss: true }];
 
 export async function applyOwnerTours(db: DbOrTx, actor: Actor = { adminId: null, ipHash: null }): Promise<string[]> {
   const done: string[] = [];
@@ -42,11 +43,14 @@ export async function applyOwnerTours(db: DbOrTx, actor: Actor = { adminId: null
         await setTourModel(db, tour.id, file, actor, name);
         done.push(`${tour.name}: model updated`);
       }
+      // its model has the boss (owner, 2026-12-15): two starting codes, once (the owner changes them in Admin)
+      if (t.boss) for (const tour of withModel) if (await ensureStartingCodes(db, tour.id, actor)) done.push(`${tour.name}: waiter's codes made`);
       continue;
     }
     const tour = found[0] ?? (await createTour(db, { name: t.name, slug: t.slug, links: {}, private: true }, actor));
     await setTourModel(db, tour.id, file, actor, name);
     await setTourLive(db, tour.id, true, actor);
+    if (t.boss) await ensureStartingCodes(db, tour.id, actor);
     done.push(`${tour.name}: model uploaded, switched on`);
   }
   return done;

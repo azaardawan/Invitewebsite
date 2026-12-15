@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { Barista } from './barista';
 import { Cleaner, type SeatSpot, type SurfaceAt } from './staff';
+import { Boss, planFight, type Blow, type ClearWay } from './boss';
 import { BITES, SIPS, disposeProp, makeCookie, makeFPHand, type Cookie, type FPHand } from './props';
 import { makeCash, makeDrink, type Cash, type Drink } from './drink';
 import { holdingQuat } from './character';
@@ -21,6 +22,9 @@ import { Actor, CONTACTS, HOLD, holdAt, logContact, type Pay } from './interacti
 import { FINGER_LOG, fingerClearance, fingerClearances, fitGrip, holdIn, logFingers, shapeOf, uprightHold, type GripFit } from './grip';
 import { approach } from './ik';
 import { notesFor, readMenu, slotOf, type Menu, type MenuItem } from './menu';
+
+const UP = new THREE.Vector3(0, 1, 0);
+const flatDist = (a: THREE.Vector3, b: THREE.Vector3) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export type Treat = 'coffee' | 'cookie';
 type Where = 'staff' | 'reaching' | 'hand' | 'placing' | 'table' | 'offering';
@@ -113,6 +117,17 @@ export class Visit {
   private waiterWants: MenuItem | null = null;
   /** Somewhere the visitor's eyes turn to (the waiter's face, when he comes to their seat). */
   lookAt: THREE.Vector3 | null = null;
+  /** Something the visitor's eyes follow while it lasts (the boss's visit), or null. */
+  watching: THREE.Vector3 | null = null;
+  /** The boss in the men's toilet (owner, 2026-12-15), when the model has him. */
+  private boss: Boss | null;
+  private clearWay: ClearWay | null;
+  /** Talking to the waiter: on his way, or here. */
+  private talking: 'coming' | 'here' | null = null;
+  /** The boss's visit: under way (`on`), or the waiter saying his line after it (`line`). */
+  private bossScene: 'on' | 'line' | null = null;
+  /** The blow has landed (the visitor's eyes go to the waiter). */
+  private downOnce = false;
   /** An order waiting at the counter for the barista to be free. */
   private pending: { item: MenuItem; prop: Drink | Cookie } | null = null;
   /** Whether the visitor is seated (the waiter hands it to them only then). */
@@ -128,11 +143,13 @@ export class Visit {
   /** The debug view (`?debug=1`): each hand's socket (green) and where it reaches (red), and the contacts' errors. */
   private debug: THREE.Mesh[] | null = null;
 
-  constructor(scene: THREE.Scene, camera: THREE.PerspectiveCamera, env: THREE.Texture | null, surface: SurfaceAt, debug = false) {
+  constructor(scene: THREE.Scene, camera: THREE.PerspectiveCamera, env: THREE.Texture | null, surface: SurfaceAt, debug = false, clearWay: ClearWay | null = null) {
     this.scene = scene;
     this.camera = camera;
     this.barista = Barista.find(scene);
     this.cleaner = Cleaner.find(scene, surface);
+    this.boss = Boss.find(scene);
+    this.clearWay = clearWay;
     const m = readMenu(scene);
     this.menu = m?.menu ?? PLAIN;
     this.photos = m?.photos ?? null;
@@ -186,7 +203,111 @@ export class Visit {
       busy,
       serving: !!this.barista,
       waiter: this.waiter,
+      talk: this.talking,
+      bossScene: this.bossScene,
+      hasBoss: !!this.boss && !!this.clearWay,
     };
+  }
+
+  // ---------- talking to the waiter, and the boss's visit (owner, 2026-12-15) ----------
+
+  /** Whether the waiter can come to talk (free, nothing ordered or under way). */
+  canTalk() {
+    return !!this.cleaner?.free && !this.waiter && !this.current && !this.talking && !this.bossScene;
+  }
+
+  /**
+   * The visitor wants to talk to the waiter: he comes to their seat (`spot`), or, standing, to `stand` facing them
+   * (`eye`); their eyes turn to him once he is there.
+   */
+  talk(spot: SeatSpot | null, stand: THREE.Vector3 | null, eye: THREE.Vector3) {
+    if (!this.cleaner || !this.canTalk() || (!spot && !stand)) return false;
+    this.talking = 'coming';
+    const arrived = () => {
+      if (this.talking !== 'coming') return;
+      this.talking = 'here';
+      this.lookAt = this.cleaner!.facePosition();
+    };
+    if (spot) this.cleaner.summon(spot, arrived);
+    else this.cleaner.comeTo(stand!, eye.clone(), arrived);
+    return true;
+  }
+
+  /** The talk is over: back to his round (not while the boss is about). */
+  endTalk() {
+    if (!this.talking || this.bossScene) return;
+    this.talking = null;
+    this.cleaner?.resume();
+  }
+
+  /**
+   * The boss's visit (`blow`): the waiter is here talking to the visitor; the fight goes where there is room (the
+   * waiter first stepping to the nearest walkway point with room, when there is none round him). False: no room near.
+   */
+  bossVisit(blow: Blow, eye: THREE.Vector3) {
+    const c = this.cleaner,
+      boss = this.boss,
+      clear = this.clearWay;
+    if (!c || !boss || !clear || this.talking !== 'here' || this.bossScene) return false;
+    const reach = boss.reachOf(blow);
+    const here = c.standing.at;
+    const from = boss.door.at(0.435, -0.45);
+    const eyeFloor = eye.clone().setY(here.y);
+    // a spot for the fight: at least 1.3 m from the visitor (not in it, and they see all of it), the waiter steps
+    // back to it from where he talked; else the walkways' points near
+    const spots: THREE.Vector3[] = [];
+    const away = here.clone().sub(eyeFloor).setY(0);
+    if (away.lengthSq() < 1e-4) away.set(0, 0, 1);
+    away.normalize();
+    for (const d of [0, 0.6, 0.9])
+      for (const turn of d ? [0, 0.45, -0.45, 0.9, -0.9] : [0]) spots.push(here.clone().addScaledVector(away.clone().applyAxisAngle(UP, turn), d));
+    this.scene.traverse((o) => {
+      if (/^NAV_\d+$/.test(o.name)) {
+        const p = o.getWorldPosition(new THREE.Vector3());
+        if (Math.abs(p.y - here.y) < 0.2 && flatDist(p, eyeFloor) < 5) spots.push(p);
+      }
+    });
+    let side: THREE.Vector3 | null = null;
+    let move: THREE.Vector3 | null = null;
+    for (const p of spots) {
+      if (flatDist(p, eyeFloor) < 1.3) continue;
+      if (p !== here && !clear(here, p, 0.22) && spots.indexOf(p) < 11) continue;
+      side = planFight(p, eye, reach, clear, from);
+      if (side) {
+        move = p.distanceTo(here) > 0.05 ? p : null;
+        break;
+      }
+    }
+    if (!side) return false;
+    this.bossScene = 'on';
+    this.downOnce = false;
+    const fightSide = side;
+    const go = () => {
+      c.watch(() => boss.position);
+      this.watching = boss.door.at(0.36, -0.2, 1.5);
+      boss.visit(blow, () => c.jaw(), fightSide, {
+        near: () => {},
+        hit: () => {
+          this.downOnce = true;
+          c.knockDown(blow, {
+            up: () => {
+              this.bossScene = 'line';
+            },
+            done: () => {
+              this.bossScene = null;
+              this.talking = null;
+              this.watching = null;
+              this.barista?.laugh(null);
+            },
+          });
+          this.barista?.laugh(c.standing.at.clone().setY(c.standing.at.y + 0.4));
+        },
+        home: () => {},
+      });
+    };
+    if (move) c.stepTo(move, () => move!.clone().add(fightSide), go);
+    else go();
+    return true;
   }
 
   // ---------- the barista ----------
@@ -324,7 +445,7 @@ export class Visit {
   }
 
   canCallWaiter(spot: SeatSpot | null) {
-    return !!this.cleaner?.canServe(spot) && !this.waiter && !this.current;
+    return !!this.cleaner?.canServe(spot) && !this.waiter && !this.current && !this.talking && !this.bossScene;
   }
 
   /**
@@ -552,6 +673,16 @@ export class Visit {
     const seen = (at: THREE.Vector3) => this.frustum.intersectsSphere(this.sphere.set(this.v.copy(at).setY(at.y + 1), 1.1));
     let moved = this.barista?.update(dt, this.camera.position, seen) ?? false;
     if (this.cleaner?.update(dt, this.camera.position, seen)) moved = true;
+    if (this.boss?.update(dt, this.camera.position)) moved = true;
+    // a visitor who walked away from the waiter they were talking to: he goes back to work
+    if (this.talking === 'here' && !this.bossScene && this.cleaner && this.cleaner.standing.at.distanceTo(this.camera.position) > 4.5) this.endTalk();
+    if (this.bossScene && this.cleaner && this.boss) {
+      // the visitor's eyes on the scene: the boss while he is out (until the blow), then the waiter
+      const b = this.boss.position;
+      const w = this.cleaner.standing.at;
+      this.watching = this.boss.out && this.bossScene === 'on' && !this.downOnce ? b.clone().setY(b.y + 1.4) : w.clone().setY(w.y + (this.bossScene === 'line' ? 1.55 : 0.6));
+      moved = true;
+    }
     this.serveCounter();
     if (this.waiter || this.pending || this.current) moved = true;
     if (this.debug) {

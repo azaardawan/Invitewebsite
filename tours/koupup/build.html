@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { root, seats, tables } from './lib.js';
 import { barista, cleaner } from './barista.js';
+import { boss } from './boss.js';
 import { bar } from './bar.js';
 import { guests } from './guests.js';
 import { walkways } from './nav.js';
@@ -19,6 +20,7 @@ try {
   await christmasTree();
   await barista();
   await cleaner();
+  await boss();
   // the café's guests at work (in their chairs: those chairs take no visitors)
   const sitting = await guests();
   // the bar's tools, KOUP's menu (and its paper on every table)
@@ -36,7 +38,8 @@ try {
   scene0.updateMatrixWorld(true);
   const { mergeGeometries, mergeVertices } = await import('three/addons/utils/BufferGeometryUtils.js');
   // the barista and the waiter are kept as they are (their joints move in the tour), apart from the merge
-  const people = ['BARISTA', 'CLEANER'].map((n) => root.getObjectByName(n));
+  // (and the toilets' doors and the boss behind one: they move in the tour too)
+  const people = ['BARISTA', 'CLEANER', 'BOSS', 'DOOR_wc_w', 'DOOR_wc_m'].map((n) => root.getObjectByName(n));
   // and the things they pick up (the bottles, the pitcher, the jug, the scoop, the till's drawer)
   for (const o of root.children) if (/^PROP_/.test(o.name)) people.push(o);
   for (const { node } of sitting) people.push(node);
@@ -136,7 +139,7 @@ try {
   startCopy.rotation.y = Math.PI / 2; out.add(startCopy);
   // the tour page's spots (HOTSPOT_<what>, e.g. the counter) and the staff's places: kept as named points
   root.traverse(o => {
-    if (!/^(HOTSPOT_|BARISTA_\w+$|CLEANER_stop_|NAV_|MENU$)/.test(o.name) || isMan(o)) return;
+    if (!/^(HOTSPOT_|BARISTA_\w+$|BOSS_\w+$|CLEANER_stop_|NAV_|MENU$)/.test(o.name) || isMan(o)) return;
     const h = new THREE.Object3D(); h.name = o.name; h.userData = o.userData; o.getWorldPosition(h.position); o.getWorldQuaternion(h.quaternion); out.add(h);
   });
   for (const m of people) out.add(m);
