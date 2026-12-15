@@ -278,19 +278,24 @@ export class Visit {
     away.normalize();
     for (const d of [0, 0.6, 0.9])
       for (const turn of d ? [0, 0.45, -0.45, 0.9, -0.9] : [0]) spots.push(here.clone().addScaledVector(away.clone().applyAxisAngle(UP, turn), d));
+    // along the walkways, every half metre (the fight needs about 3 m of clear floor in a line: the boss steps into a
+    // kick, the waiter falls his length), nearest the visitor first (close enough to see)
+    const nav = readWalkways(this.scene);
     const walk: THREE.Vector3[] = [];
-    this.scene.traverse((o) => {
-      if (/^NAV_\d+$/.test(o.name)) {
-        const p = o.getWorldPosition(new THREE.Vector3());
-        if (Math.abs(p.y - here.y) < 0.2 && flatDist(p, eyeFloor) < 5) walk.push(p);
+    nav.forEach((n, i) => {
+      if (!n) return;
+      walk.push(n.at);
+      for (const j of n.links) {
+        const m = nav[j];
+        if (!m || j < i) continue;
+        const k = Math.floor(n.at.distanceTo(m.at) / 0.5);
+        for (let s = 1; s < k; s++) walk.push(n.at.clone().lerp(m.at, s / k));
       }
     });
-    // the walkways' points nearest the visitor first (the fight close enough to see)
-    spots.push(...walk.sort((a, b) => flatDist(a, eyeFloor) - flatDist(b, eyeFloor)));
+    spots.push(...walk.filter((p) => Math.abs(p.y - here.y) < 0.2 && flatDist(p, eyeFloor) < 4).sort((a, b) => flatDist(a, eyeFloor) - flatDist(b, eyeFloor)));
     let side: THREE.Vector3 | null = null;
     let move: THREE.Vector3 | null = null;
     // he walks there: straight, or round the visitor (a step to their side); nothing in the way, never through them
-    const nav = readWalkways(this.scene);
     const wayTo = (p: THREE.Vector3): THREE.Vector3[] | null => {
       const ok = (a: THREE.Vector3, b: THREE.Vector3) => clear(a, b, 0.22) && segmentDist(a, b, eyeFloor) >= 0.6;
       if (ok(here, p)) return [p];
@@ -312,8 +317,8 @@ export class Visit {
     };
     let path: THREE.Vector3[] | null = null;
     for (const p of spots) {
-      // close enough to see well (1.3 to 3 m), nothing hiding it
-      if (flatDist(p, eyeFloor) < 1.3 || flatDist(p, eyeFloor) > 3) continue;
+      // close enough to see well (1.3 to 4 m), nothing hiding it
+      if (flatDist(p, eyeFloor) < 1.3 || flatDist(p, eyeFloor) > 4) continue;
       if (!clear(eyeFloor, p, 0, true)) continue;
       const way = p.distanceTo(here) > 0.05 ? wayTo(p) : [];
       if (!way) continue;

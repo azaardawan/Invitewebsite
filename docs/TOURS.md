@@ -174,13 +174,17 @@ spared, he thanks the visitor and the code is kept; no mercy, the scene plays an
 up (that connection for the day, that browser for good). Codes have a last day and an on/off switch. A tour whose model
 has the boss gets two random five-digit codes from the seed, once (punch, kick).
 
+A Mixamo character (`mixamoPerson` in `tours/koupup/real.js`) is built facing +z and turned to its place only after its
+clips are moved on: turned first, every clip carries the turn and plays the body turned round (the boss walked backwards
+and threw his blows behind him, 2026-12-15).
+
 The scene (`src/components/tour/boss.ts`, the model's `BOSS`, `DOOR_wc_m`, `BOSS_wait`; `tours/koupup/boss.js`): the waiter
-steps to a spot 1.3 to 3 m from the visitor, in their full view (nothing hiding him or the boss, no leaves in front of
+steps to a spot 1.3 to 4 m from the visitor (where he stands, a step away, or along the walkways every half metre), in their full view (nothing hiding him or the boss, no leaves in front of
 their eyes), that he can walk to without passing through them, the boss's ways in and out keeping 0.8 m from them, the
-boss standing 1.3 m or more from them and not between them and the waiter if there's room; with none from where the
+boss standing 1.3 m or more from them and never between them and the waiter; with none from where the
 visitor stands (e.g. in the only aisle), their view glides a step aside to the nearest place that has one
 (`TourEngine.bossVisit`, `Visit.planBoss`), with room for the fall (`planFight`: 1.65 m clear behind him, the blow's
-reach in front, the line across the visitor's view, on the side the boss comes from), the view turns to the men's room's
+reach in front: 0.85 m for the punch, 1.3 m for the kick, as he steps into them), the line across the visitor's view, on the side the boss comes from), the view turns to the men's room's
 door, the boss opens it (his hand on its handle), walks the walkways, comes in along the fight's line and settles on the
 spot measured from his recorded blow (the punch at his own fist's height: he is short; the kick at the waiter's jaw), the
 arm's IK takes the fist the last bit (`?debug=1` logs `boss punch|kick` contacts). The waiter falls, lies a moment, gets

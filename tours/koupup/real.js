@@ -1082,7 +1082,9 @@ export async function mixamoPerson(P, url, x, y, z, ry, clips) {
   // the eye bones' names (a Mixamo rig has none: the eyes' meshes were given to them above)
   const map = (n) => (/^mixamorigEye([LR])$/.exec(n) ? `eye${n.slice(-1)}` : mixTour(n));
 
-  const root = group(x, y, z, ry, P);
+  // built facing +z (as its clips are moved on facing that way: turned first, every clip would carry the turn and
+  // play the body turned round, walking backwards); turned to `ry` once the clips are made
+  const root = group(x, y, z, 0, P);
   root.userData = { real: true, blink: 0.55 };
   const holder = new THREE.Group();
   const { bones, world } = skeleton(P, J, holder);
@@ -1121,5 +1123,6 @@ export async function mixamoPerson(P, url, x, y, z, ry, clips) {
     animations.push(retarget(P, src, bones, world, name, { drift }).clip);
   }
   root.animations = animations;
+  root.rotation.y = ry;
   return { root, bones, animations };
 }

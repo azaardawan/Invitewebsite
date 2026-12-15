@@ -429,7 +429,8 @@ export function planFight(w: THREE.Vector3, viewer: THREE.Vector3, reach: number
     const yaw = toViewer + off;
     const side = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
     const behind = w.clone().addScaledVector(side, -1.65);
-    const front = w.clone().addScaledVector(side, reach + 0.45);
+    // (where he starts, with his back foot 0.15–0.45 m behind: the 0.3 m round the line covers it)
+    const front = w.clone().addScaledVector(side, reach + 0.15);
     // the visitor not in the fall's way or the boss's
     const nearLine = (a: THREE.Vector3, b: THREE.Vector3) => {
       const ab = b.clone().sub(a).setY(0);
@@ -439,10 +440,10 @@ export function planFight(w: THREE.Vector3, viewer: THREE.Vector3, reach: number
     if (nearLine(w, behind) || nearLine(w, front)) continue;
     if (clear(w, behind, 0.38) && clear(w, front, 0.3)) ok.push(side);
   }
-  // not with the boss between the visitor and the waiter (his back hiding the blow): him facing them, if there's room
+  // never with the boss between the visitor and the waiter (his back hiding the blow, his way in past the visitor)
   const toV = new THREE.Vector3(Math.sin(toViewer), 0, Math.cos(toViewer));
   const seen = ok.filter((v) => v.dot(toV) < 0.3);
-  if (seen.length) ok.splice(0, ok.length, ...seen);
+  ok.splice(0, ok.length, ...seen);
   if (!from || ok.length < 2) return ok[0] ?? null;
   // of the two best, the side he comes from (his way in doesn't go round the waiter)
   const a = ok[0]!,
