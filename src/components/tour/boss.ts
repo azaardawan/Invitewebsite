@@ -20,7 +20,8 @@ import { readWalkways, shortestWay, type Walkways } from './staff';
 
 export type Blow = 'punch' | 'kick';
 /** Whether a straight way on the floor from `a` to `b`, `half` metres to each side, has nothing in it. */
-export type ClearWay = (a: THREE.Vector3, b: THREE.Vector3, half: number) => boolean;
+/** Whether one can walk straight from `a` to `b` (on the floor, `half` wide each side); `sight`: whether the visitor at `a` sees a person at `b`. */
+export type ClearWay = (a: THREE.Vector3, b: THREE.Vector3, half: number, sight?: boolean) => boolean;
 
 const UP = new THREE.Vector3(0, 1, 0);
 const flat = (a: THREE.Vector3, b: THREE.Vector3) => Math.hypot(b.x - a.x, b.z - a.z);
@@ -173,6 +174,41 @@ export class Boss {
     return new THREE.Vector3(into.x - off.x, this.home.at.y, into.z - off.z);
   }
 
+  /**
+   * His way from outside his door to `stand` (coming in along the fight's line `side`, from beyond: never through the
+   * waiter), along the walkways, no stretch within 0.8 m of the visitor at `viewer`. Null: none (the visitor is in it).
+   */
+  routeTo(stand: THREE.Vector3, side: THREE.Vector3, viewer: THREE.Vector3): THREE.Vector3[] | null {
+    const out = this.door.at(0.435, -0.45);
+    const lead = stand.clone().addScaledVector(side, 0.55);
+    const far = (a: THREE.Vector3, b: THREE.Vector3) => segmentFlat(a, b, viewer) >= 0.8;
+    let near = -1;
+    this.nav.forEach((p, i) => {
+      if (p && far(p.at, lead) && (near < 0 || p.at.distanceTo(lead) < this.nav[near]!.at.distanceTo(lead))) near = i;
+    });
+    if (near < 0) return null;
+    const way = shortestWay(this.nav, out, near, (a, b) => !far(a, b));
+    if (!way.length || !far(out, way[0]!) || !far(lead, stand)) return null;
+    return [out, ...way, lead, stand];
+  }
+
+  /** His way from `at` back to outside his door, along the walkways, no stretch within 0.8 m of the visitor if he can. */
+  private routeBack(at: THREE.Vector3): THREE.Vector3[] {
+    return this.routeHome(at, this.viewer) ?? shortestWay(this.nav, at, this.outsideNav);
+  }
+
+  /** His way home from `at` keeping 0.8 m from the visitor at `viewer` (null: none). */
+  routeHome(at: THREE.Vector3, viewer: THREE.Vector3): THREE.Vector3[] | null {
+    const far = (a: THREE.Vector3, b: THREE.Vector3) => segmentFlat(a, b, viewer) >= 0.8;
+    const way = shortestWay(this.nav, at, this.outsideNav, (a, b) => !far(a, b));
+    return way.length ? way : null;
+  }
+
+  /** Where he'd stand to hit a waiter standing at `w` from `side` (before the waiter turns to him). */
+  standNear(w: THREE.Vector3, side: THREE.Vector3, blow: Blow) {
+    return w.clone().addScaledVector(side, Math.max(0.3, this.reachOf(blow) - 0.05));
+  }
+
   private blocked = () => {
     const p = this.a.position;
     const f = new THREE.Vector3(Math.sin(this.a.yaw), 0, Math.cos(this.a.yaw));
@@ -248,15 +284,7 @@ export class Boss {
       // out through the doorway, along the walkways to the waiter
       ...a.walkPath(() => {
         const s = stand();
-        let near = 0;
-        this.nav.forEach((p, i) => {
-          const lead = s.at.clone().addScaledVector(side, 0.55);
-        if (p && p.at.distanceTo(lead) < (this.nav[near]?.at.distanceTo(lead) ?? Infinity)) near = i;
-        });
-        const way = shortestWay(this.nav, inside(0.435, -0.45), near);
-        // the last bit along the fight's line, from beyond where he stands: never through the waiter
-        const lead = s.at.clone().addScaledVector(side, 0.55);
-        return [inside(0.435, 0.1), inside(0.435, -0.45), ...way, lead, s.at];
+        return [inside(0.435, 0.1), ...(this.routeTo(s.at, side, this.viewer) ?? [inside(0.435, -0.45), s.at])];
       }, 1.05, this.blocked),
       { run: () => (events.near(), true) },
       a.face(() => stand().yaw),
@@ -300,7 +328,11 @@ export class Boss {
       },
       { run: () => (ch.look(null), true) },
       // back to his door, along the walkways
-      ...a.walkPath(() => [...shortestWay(this.nav, a.position, this.outsideNav), inside(0.435, -0.385)], 1.05, this.blocked),
+      ...a.walkPath(() => {
+        // the way he came, backwards (clear of the visitor), else the shortest
+        const back = this.routeBack(a.position);
+        return [...back, inside(0.435, -0.385)];
+      }, 1.05, this.blocked),
       a.face(() => d.inward),
       {
         start: () => (hand = handFor(-1)),
@@ -379,6 +411,15 @@ export class Boss {
  * such that the floor behind him (where he falls, 1.6 m) and in front (the boss and his blow) has nothing in it, nor the
  * visitor (`viewer`); the side the visitor sees best first. Null: no room here.
  */
+/** How near the straight way from `a` to `b` comes to `p` (on the floor). */
+function segmentFlat(a: THREE.Vector3, b: THREE.Vector3, p: THREE.Vector3) {
+  const dx = b.x - a.x,
+    dz = b.z - a.z;
+  const l = dx * dx + dz * dz;
+  const t = l ? THREE.MathUtils.clamp(((p.x - a.x) * dx + (p.z - a.z) * dz) / l, 0, 1) : 0;
+  return Math.hypot(a.x + dx * t - p.x, a.z + dz * t - p.z);
+}
+
 export function planFight(w: THREE.Vector3, viewer: THREE.Vector3, reach: number, clear: ClearWay, from?: THREE.Vector3): THREE.Vector3 | null {
   const ok: THREE.Vector3[] = [];
   const toViewer = Math.atan2(viewer.x - w.x, viewer.z - w.z);
@@ -398,6 +439,10 @@ export function planFight(w: THREE.Vector3, viewer: THREE.Vector3, reach: number
     if (nearLine(w, behind) || nearLine(w, front)) continue;
     if (clear(w, behind, 0.38) && clear(w, front, 0.3)) ok.push(side);
   }
+  // not with the boss between the visitor and the waiter (his back hiding the blow): him facing them, if there's room
+  const toV = new THREE.Vector3(Math.sin(toViewer), 0, Math.cos(toViewer));
+  const seen = ok.filter((v) => v.dot(toV) < 0.3);
+  if (seen.length) ok.splice(0, ok.length, ...seen);
   if (!from || ok.length < 2) return ok[0] ?? null;
   // of the two best, the side he comes from (his way in doesn't go round the waiter)
   const a = ok[0]!,

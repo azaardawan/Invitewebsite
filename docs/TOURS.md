@@ -175,7 +175,11 @@ up (that connection for the day, that browser for good). Codes have a last day a
 has the boss gets two random five-digit codes from the seed, once (punch, kick).
 
 The scene (`src/components/tour/boss.ts`, the model's `BOSS`, `DOOR_wc_m`, `BOSS_wait`; `tours/koupup/boss.js`): the waiter
-steps to a spot at least 1.3 m from the visitor with room for the fall (`planFight`: 1.65 m clear behind him, the blow's
+steps to a spot 1.3 to 3 m from the visitor, in their full view (nothing hiding him or the boss, no leaves in front of
+their eyes), that he can walk to without passing through them, the boss's ways in and out keeping 0.8 m from them, the
+boss standing 1.3 m or more from them and not between them and the waiter if there's room; with none from where the
+visitor stands (e.g. in the only aisle), their view glides a step aside to the nearest place that has one
+(`TourEngine.bossVisit`, `Visit.planBoss`), with room for the fall (`planFight`: 1.65 m clear behind him, the blow's
 reach in front, the line across the visitor's view, on the side the boss comes from), the view turns to the men's room's
 door, the boss opens it (his hand on its handle), walks the walkways, comes in along the fight's line and settles on the
 spot measured from his recorded blow (the punch at his own fist's height: he is short; the kick at the waiter's jaw), the

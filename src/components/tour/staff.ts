@@ -337,11 +337,11 @@ export class Cleaner {
     this.a.then(this.a.face(() => yawTo(stand, face)), { run: () => (arrived(), true) });
   }
 
-  /** Steps to `at` (a clear spot for the scene), then faces `toward`; then `there()`. */
-  stepTo(at: THREE.Vector3, toward: () => THREE.Vector3, there: () => void) {
+  /** Walks `way` (to a clear spot for the scene, round the visitor if need be), then faces `toward`; then `there()`. */
+  stepTo(way: THREE.Vector3[], toward: () => THREE.Vector3, there: () => void) {
     this.inScene = true;
     this.a.clear();
-    this.a.then(...this.a.walkTo(() => at, 0.9), this.a.face(() => yawTo(this.a.position, toward())), { run: () => (there(), true) });
+    this.a.then(...this.a.walkPath(() => way, 0.9), this.a.face(() => yawTo(this.a.position, toward())), { run: () => (there(), true) });
   }
 
   /** He turns to face a point (the boss coming), looking at it. */
@@ -453,12 +453,15 @@ export function readWalkways(scene: THREE.Object3D): Walkways {
   return list;
 }
 
-/** The walkway points from the one nearest `here` to point `to` (the shortest way; empty: none). */
-export function shortestWay(nav: Walkways, here: THREE.Vector3, to: number): THREE.Vector3[] {
+/**
+ * The walkway points from the one nearest `here` to point `to` (the shortest way; empty: none). `blocked(a, b)`: a stretch
+ * not to take (e.g. through the visitor).
+ */
+export function shortestWay(nav: Walkways, here: THREE.Vector3, to: number, blocked?: (a: THREE.Vector3, b: THREE.Vector3) => boolean): THREE.Vector3[] {
   let from = -1,
     best = Infinity;
   nav.forEach((p, i) => {
-    if (!p) return;
+    if (!p || (blocked && blocked(here, p.at))) return;
     const d = p.at.distanceTo(here);
     if (d < best) {
       best = d;
@@ -476,7 +479,7 @@ export function shortestWay(nav: Walkways, here: THREE.Vector3, to: number): THR
     open.delete(u);
     if (u === to) break;
     for (const w of nav[u]?.links ?? []) {
-      if (!nav[w]) continue;
+      if (!nav[w] || (blocked && blocked(nav[u]!.at, nav[w]!.at))) continue;
       const d = dist[u]! + nav[u]!.at.distanceTo(nav[w]!.at);
       if (d < dist[w]!) {
         dist[w] = d;

@@ -13,7 +13,7 @@
  */
 import * as THREE from 'three';
 import { Barista } from './barista';
-import { Cleaner, type SeatSpot, type SurfaceAt } from './staff';
+import { Cleaner, readWalkways, shortestWay, type SeatSpot, type SurfaceAt } from './staff';
 import { Boss, planFight, type Blow, type ClearWay } from './boss';
 import { BITES, SIPS, disposeProp, makeCookie, makeFPHand, type Cookie, type FPHand } from './props';
 import { makeCash, makeDrink, type Cash, type Drink } from './drink';
@@ -25,6 +25,14 @@ import { notesFor, readMenu, slotOf, type Menu, type MenuItem } from './menu';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const flatDist = (a: THREE.Vector3, b: THREE.Vector3) => Math.hypot(a.x - b.x, a.z - b.z);
+/** How near the straight way from `a` to `b` comes to `p` (on the floor). */
+const segmentDist = (a: THREE.Vector3, b: THREE.Vector3, p: THREE.Vector3) => {
+  const dx = b.x - a.x,
+    dz = b.z - a.z;
+  const l = dx * dx + dz * dz;
+  const t = l ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / l)) : 0;
+  return Math.hypot(a.x + dx * t - p.x, a.z + dz * t - p.z);
+};
 
 export type Treat = 'coffee' | 'cookie';
 type Where = 'staff' | 'reaching' | 'hand' | 'placing' | 'table' | 'offering';
@@ -244,11 +252,20 @@ export class Visit {
    * The boss's visit (`blow`): the waiter is here talking to the visitor; the fight goes where there is room (the
    * waiter first stepping to the nearest walkway point with room, when there is none round him). False: no room near.
    */
-  bossVisit(blow: Blow, eye: THREE.Vector3) {
+  /** Where the waiter stands now (null: no waiter). */
+  get waiterAt() {
+    return this.cleaner?.standing.at.clone() ?? null;
+  }
+
+  /**
+   * Where the fight would go with the visitor's eye at `eye`: the side the boss hits from and the waiter's walk to his
+   * spot (empty: he stays). Null: no room (the engine may move the visitor's view a step and ask again).
+   */
+  planBoss(blow: Blow, eye: THREE.Vector3): { side: THREE.Vector3; at: THREE.Vector3; path: THREE.Vector3[] } | null {
     const c = this.cleaner,
       boss = this.boss,
       clear = this.clearWay;
-    if (!c || !boss || !clear || this.talking !== 'here' || this.bossScene) return false;
+    if (!c || !boss || !clear || this.talking !== 'here' || this.bossScene) return null;
     const reach = boss.reachOf(blow);
     const here = c.standing.at;
     const from = boss.door.at(0.435, -0.45);
@@ -261,24 +278,68 @@ export class Visit {
     away.normalize();
     for (const d of [0, 0.6, 0.9])
       for (const turn of d ? [0, 0.45, -0.45, 0.9, -0.9] : [0]) spots.push(here.clone().addScaledVector(away.clone().applyAxisAngle(UP, turn), d));
+    const walk: THREE.Vector3[] = [];
     this.scene.traverse((o) => {
       if (/^NAV_\d+$/.test(o.name)) {
         const p = o.getWorldPosition(new THREE.Vector3());
-        if (Math.abs(p.y - here.y) < 0.2 && flatDist(p, eyeFloor) < 5) spots.push(p);
+        if (Math.abs(p.y - here.y) < 0.2 && flatDist(p, eyeFloor) < 5) walk.push(p);
       }
     });
+    // the walkways' points nearest the visitor first (the fight close enough to see)
+    spots.push(...walk.sort((a, b) => flatDist(a, eyeFloor) - flatDist(b, eyeFloor)));
     let side: THREE.Vector3 | null = null;
     let move: THREE.Vector3 | null = null;
+    // he walks there: straight, or round the visitor (a step to their side); nothing in the way, never through them
+    const nav = readWalkways(this.scene);
+    const wayTo = (p: THREE.Vector3): THREE.Vector3[] | null => {
+      const ok = (a: THREE.Vector3, b: THREE.Vector3) => clear(a, b, 0.22) && segmentDist(a, b, eyeFloor) >= 0.6;
+      if (ok(here, p)) return [p];
+      const dir = p.clone().sub(here).setY(0).normalize();
+      const perp = new THREE.Vector3(-dir.z, 0, dir.x);
+      for (const k of [0.85, -0.85, 1.1, -1.1]) {
+        const via = eyeFloor.clone().addScaledVector(perp, k);
+        if (ok(here, via) && ok(via, p)) return [via, p];
+      }
+      // along the walkways, round the visitor the long way
+      let to = -1;
+      nav.forEach((n, i) => {
+        if (n && ok(n.at, p) && (to < 0 || n.at.distanceTo(p) < nav[to]!.at.distanceTo(p))) to = i;
+      });
+      if (to < 0) return null;
+      const way = shortestWay(nav, here, to, (a, b) => segmentDist(a, b, eyeFloor) < 0.6);
+      if (!way.length || !ok(here, way[0]!)) return null;
+      return [...way, p];
+    };
+    let path: THREE.Vector3[] | null = null;
     for (const p of spots) {
-      if (flatDist(p, eyeFloor) < 1.3) continue;
-      if (p !== here && !clear(here, p, 0.22) && spots.indexOf(p) < 11) continue;
+      // close enough to see well (1.3 to 3 m), nothing hiding it
+      if (flatDist(p, eyeFloor) < 1.3 || flatDist(p, eyeFloor) > 3) continue;
+      if (!clear(eyeFloor, p, 0, true)) continue;
+      const way = p.distanceTo(here) > 0.05 ? wayTo(p) : [];
+      if (!way) continue;
       side = planFight(p, eye, reach, clear, from);
+      // the boss's way to it keeps clear of the visitor too
       if (side) {
-        move = p.distanceTo(here) > 0.05 ? p : null;
+        const st = boss.standNear(p, side, blow);
+        // the boss in view too where he hits, and his ways in and back out clear of the visitor
+        if (flatDist(st, eyeFloor) < 1.3 || !clear(eyeFloor, st, 0, true) || !boss.routeTo(st, side, eyeFloor) || !boss.routeHome(st, eyeFloor)) side = null;
+      }
+      if (side) {
+        move = way.length ? p : null;
+        path = way;
         break;
       }
     }
-    if (!side) return false;
+    if (!side || !path) return null;
+    return { side, at: move ?? here, path };
+  }
+
+  /** The boss's visit (a code's action), as planned by `planBoss` for where the visitor watches from. */
+  bossVisit(blow: Blow, plan: { side: THREE.Vector3; at: THREE.Vector3; path: THREE.Vector3[] }) {
+    const c = this.cleaner,
+      boss = this.boss;
+    if (!c || !boss || this.talking !== 'here' || this.bossScene) return false;
+    const side = plan.side;
     this.bossScene = 'on';
     this.downOnce = false;
     const fightSide = side;
@@ -305,7 +366,7 @@ export class Visit {
         home: () => {},
       });
     };
-    if (move) c.stepTo(move, () => move!.clone().add(fightSide), go);
+    if (plan.path.length) c.stepTo(plan.path, () => plan.at.clone().add(fightSide), go);
     else go();
     return true;
   }
