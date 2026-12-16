@@ -46,7 +46,9 @@ visitors walk through the place on Bahja. Sold as a subscription (paid outside t
   of the counter, a visitor there can order from the menu. The visitor holds what they get at the bottom of the screen
   (the cookie in a second hand when they also hold a drink): five sips, five bites (`src/components/tour/props.ts`). See
   `tours/koupup/barista.js` (a cartoon person in the tour's style: owner, 2026-11-23, a photographed face did not suit
-  it).
+  it). Their looks (owner, 2026-12-16): `realPerson`'s `hair` ('crop': a textured crop with a skin fade, the barista;
+  'quiff': a quiff with short sides, the waiter; 'buzz', 'model') and `beardStyle` ('boxed', 'full'), built on the
+  head's own surface (`shell` in `tours/koupup/real.js`).
 - **Staff going round** (owner, 2026-11-23): a person named `CLEANER` with the barista's joints (`CLEANER_torso`, …) and
   his round, Empties `CLEANER_stop_<n>` (in order, looping; each faces the way he faces there, its extras' `wipe` the
   seconds he wipes a table there, 0 to walk on). Lines between stops must be clear of furniture; he waits for a visitor
