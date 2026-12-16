@@ -17,9 +17,27 @@ importers:
       '@fontsource-variable/vazirmatn':
         specifier: ^5.3.0
         version: 5.3.0
+      '@fontsource/amiri':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource/aref-ruqaa':
         specifier: ^5.3.0
         version: 5.3.0
+      '@fontsource/cormorant-garamond':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/great-vibes':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/noto-naskh-arabic':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/pinyon-script':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/reem-kufi':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@node-rs/argon2':
         specifier: ^2.2.1
         version: 2.2.1
@@ -806,8 +824,26 @@ packages:
   '@fontsource-variable/vazirmatn@5.3.0':
     resolution: {integrity: sha512-ZA68W8JHbMdNzzwjYHUWKB2PH22QpxNEnk0ukcXM+XiqYMV6ZWJZAKuNXcrMR2JjuIAwsfAU3KknCXPI6wXUvw==}
 
+  '@fontsource/amiri@5.3.1':
+    resolution: {integrity: sha512-WJyNWpCMseN5D6Mazjw+4uomW6pf5dceZ4s+O8Rgpx1a1wrUxphOltmY9PYvuQWULWPKu5bswfmcX+vD5uRKVQ==}
+
   '@fontsource/aref-ruqaa@5.3.0':
     resolution: {integrity: sha512-GC+ckm4v2zndUWuR2JiMdO333mNZqrzxHN/9rpBJhLwDwcwYXzr+GzCRzgK6afGMhYnV0pwrqeGeLm4ZNmWhWQ==}
+
+  '@fontsource/cormorant-garamond@5.3.1':
+    resolution: {integrity: sha512-p4s1hwOL1LRi3yttsa53gytDm1PwcBI7ImJ5K/IRtLOxajZCCaQKLsNPE6VBs4e2YL3WkB6vEMon5ocHqPeO6w==}
+
+  '@fontsource/great-vibes@5.3.1':
+    resolution: {integrity: sha512-5EebbH7ArbGPjQUjbrJso1LmLyVC/ONpDKc3+C3GT3mfgfWfMu94KbuoyEcnbRCx2ti/LkksmSCHnri3ZhE27A==}
+
+  '@fontsource/noto-naskh-arabic@5.3.1':
+    resolution: {integrity: sha512-1EDpVBD2S+vjh4UdIJl4rzV6365vvSxhmawTvRAiDWTyQMQtbA4FlDJDe8v+j1Ai24rbjyhmh0baESnrSYBrJA==}
+
+  '@fontsource/pinyon-script@5.3.1':
+    resolution: {integrity: sha512-lvUyvf5/mXGIUbzA2qxtnXT2o8scyLDXfpP0Fa3mbLQE0/qwg13KZSW+A2rwMWjSXNOXGbfkfJmMcwpCXuWX1g==}
+
+  '@fontsource/reem-kufi@5.3.1':
+    resolution: {integrity: sha512-EdXjYnlahvy2GkxdfHJneQKvXB92ecdwRyRe4u+tATKH9pZKnfmYsOKb7eQhegxoVo6Dtgc+mxP8WgQZbD/wfw==}
 
   '@formatjs/fast-memoize@3.1.7':
     resolution: {integrity: sha512-zXfhLpvA6T7+efdt9JLbBwZ00tT7NsBMDVnDu8rpHeNNv8KfRZAMo2gkG0k9lK/Nzc//3kJ9pImsfuJxk3KhUA==}
@@ -4533,7 +4569,19 @@ snapshots:
 
   '@fontsource-variable/vazirmatn@5.3.0': {}
 
+  '@fontsource/amiri@5.3.1': {}
+
   '@fontsource/aref-ruqaa@5.3.0': {}
+
+  '@fontsource/cormorant-garamond@5.3.1': {}
+
+  '@fontsource/great-vibes@5.3.1': {}
+
+  '@fontsource/noto-naskh-arabic@5.3.1': {}
+
+  '@fontsource/pinyon-script@5.3.1': {}
+
+  '@fontsource/reem-kufi@5.3.1': {}
 
   '@formatjs/fast-memoize@3.1.7': {}
 

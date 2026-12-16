@@ -1,4 +1,4 @@
-import { integer, jsonb, pgEnum, pgTable, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { integer, jsonb, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import type { CardSideDesign, I18nContent } from './catalog';
 
 /** One language's ready paragraphs for the separate cards. */
@@ -26,6 +26,11 @@ export const extraCards = pgTable('extra_cards', {
   /** The front's artwork and how the text is written on it (a card goes on sale only with one); the back is optional: without it the paragraph is written on the front. */
   front: jsonb('front').$type<CardSideDesign | null>(),
   back: jsonb('back').$type<CardSideDesign | null>(),
+  /**
+   * One of the card styles built from the owner's references (src/catalog/card-styles.ts, owner 2026-12-16): the
+   * card's texts in that style's layout and typefaces; null = the plain artwork layout above.
+   */
+  style: text('style'),
   priceIqd: integer('price_iqd').notNull(),
   status: extraCardStatus('status').notNull().default('HIDDEN'),
   paragraphs: jsonb('paragraphs').$type<ExtraCardParagraphs>().notNull().default({ replace: false, list: {} }),

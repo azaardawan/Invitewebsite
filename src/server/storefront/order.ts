@@ -1,4 +1,5 @@
 import 'server-only';
+import { cardSidesMm } from '@/catalog/card-styles';
 import { DEFAULT_PER_GUEST, addonPhotoPricing, baseCapOf, guestPhotoPrice } from '@/catalog/guest-photos';
 import { ADDONS_KEY, addonKindOf } from '@/catalog/addons';
 import { boardSection } from '@/catalog/signature-board';
@@ -379,6 +380,7 @@ export async function extraCardOffer(current: ExtraCardChoice | null, online: bo
         name: c.name,
         priceIqd: c.priceIqd,
         src: c.front!.src,
+        sides: cardSidesMm(c.style),
         paragraphs: Object.fromEntries(await Promise.all(locales.map(async (l) => [l, await cardParagraphs(db(), c, l)] as const))) as Record<Locale, string[]>,
       })),
     ),

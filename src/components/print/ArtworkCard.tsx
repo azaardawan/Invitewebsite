@@ -5,6 +5,8 @@ import '@fontsource-variable/vazirmatn';
 import type React from 'react';
 import type { PrintCardBackProps, PrintCardProps } from '@/theme-sdk/print';
 import { invitationNames } from '@/catalog/fields';
+import type { CardStyleKey } from '@/catalog/card-styles';
+import { StyledCardBack, StyledCardFront } from './StyledCard';
 
 /** One side of the owner's own card artwork (Admin → Themes → Printable card design), ready to print. */
 export type ArtworkSide = {
@@ -22,6 +24,8 @@ export type ArtworkSide = {
   show?: { gender?: boolean; date?: boolean; parents?: boolean; quote?: boolean };
   ownLook?: boolean;
   paper?: string;
+  /** Separate cards with a style (src/catalog/card-styles.ts): written in that style's own layout and typefaces. */
+  style?: CardStyleKey;
 };
 
 /** The shared look of a design's extras, resolved for printing (see ExtrasLook in the schema). */
@@ -96,6 +100,7 @@ export function DefaultCardFront({ look, ...p }: PrintCardProps & { sheet: Sheet
 
 /** Front of the card on the owner's artwork: names, message, date, time, venue, extra line and QR code. */
 export function ArtworkCardFront({ design, sheet, ...p }: PrintCardProps & { design: ArtworkSide; sheet: Sheet }) {
+  if (design.style) return <StyledCardFront {...p} styleKey={design.style} src={design.src} />;
   const names = invitationNames(p.fields);
   const heading: React.CSSProperties = { margin: 0, fontFamily: FONTS[design.headingFont], color: design.accent, fontWeight: 700, lineHeight: 1.2 };
   const gender = p.fields.baby_gender === 'boy' ? p.labels.itsABoy : p.fields.baby_gender === 'girl' ? p.labels.itsAGirl : null;
@@ -149,6 +154,7 @@ export function ArtworkCardFront({ design, sheet, ...p }: PrintCardProps & { des
 
 /** Back of the card on the owner's artwork: the big title, the message, then the signatures or names. */
 export function ArtworkCardBack({ design, sheet, ...p }: PrintCardBackProps & { design: ArtworkSide; sheet: Sheet }) {
+  if (design.style) return <StyledCardBack {...p} styleKey={design.style} src={design.src} />;
   const names = invitationNames(p.fields).join(` ${p.labels.and} `);
   return (
     <Frame design={design} sheet={sheet} dir={p.dir} lang={p.lang}>

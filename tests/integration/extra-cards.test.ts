@@ -127,3 +127,49 @@ describe('separate card with a design order', () => {
     await expect(createOrder(db(), { previewToken: d.previewToken, customer: { name: 'زبون', phone: '07701234567', email: 'c@example.com' }, acceptedTerms: true, idempotencyKey: randomToken(18) }, visitor)).rejects.toMatchObject({ code: 'invalidFields' });
   });
 });
+
+describe('card styles (owner, 2026-12-16: the six references as separate cards)', () => {
+  it('draws a styled card at its own size with an upright back in its style, QR codes in its ink, and audits the style', async () => {
+    const { card, actor } = await cardForSale();
+    const { updateExtraCard } = await import('@/server/extra-cards/cards');
+    await updateExtraCard(db(), card.id, { name, priceIqd: 8000, style: 'cornflower-slim' }, actor);
+    const styled = (await getExtraCard(db(), card.id))!;
+    expect(styled.style).toBe('cornflower-slim');
+    // Its back is in its style even without back artwork (the front's artwork).
+    expect(styled.front?.style).toBe('cornflower-slim');
+    expect(styled.back).toMatchObject({ style: 'cornflower-slim', src: styled.front!.src });
+    const data = await extraCardSample(styled, 'en', { paragraph: 'With love', qr: { invitation: true, photos: true } });
+    expect([data.page.width, data.page.height]).toEqual(['118mm', '210mm']);
+    expect([data.backPage.width, data.backPage.height]).toEqual(['118mm', '210mm']);
+    expect(data.props.photoQrDataUrl).toMatch(/^data:image\/png/);
+    const [audit] = await db()
+      .select()
+      .from(auditLogs)
+      .where(and(eq(auditLogs.action, 'extra_card.updated'), eq(auditLogs.objectId, card.id)));
+    expect(audit?.after).toMatchObject({ style: 'cornflower-slim' });
+
+    // Leaving the style out keeps it; null goes back to the plain layout (A5, landscape back).
+    await updateExtraCard(db(), card.id, { name, priceIqd: 9000 }, actor);
+    expect((await getExtraCard(db(), card.id))!.style).toBe('cornflower-slim');
+    await updateExtraCard(db(), card.id, { name, priceIqd: 9000, style: null }, actor);
+    const plain = (await getExtraCard(db(), card.id))!;
+    expect(plain.front?.style).toBeUndefined();
+    expect(plain.back).toBeNull();
+    const a5 = await extraCardSample(plain, 'en', { paragraph: 'x', qr: { invitation: true, photos: false } });
+    expect([a5.backPage.width, a5.backPage.height]).toEqual(['210mm', '148mm']);
+    await expect(updateExtraCard(db(), card.id, { name, priceIqd: 9000, style: 'not-a-style' as never }, actor)).rejects.toThrow();
+  });
+
+  it('adds the six cards once, hidden at price 0, each with its artwork on both sides', async () => {
+    const { applyOwnerCards } = await import('@/server/extra-cards/owner-cards');
+    await applyOwnerCards(db());
+    expect(await applyOwnerCards(db())).toEqual([]);
+    const styled = (await listExtraCards(db())).filter((c) => c.style);
+    for (const key of ['blue-sprig', 'plum-gold', 'ivory-poppy', 'rose-arch', 'cornflower-slim', 'cornflower-frame']) {
+      const mine = styled.filter((c) => c.style === key);
+      expect(mine.length, key).toBe(1);
+      expect(mine[0]).toMatchObject({ status: 'HIDDEN', priceIqd: 0 });
+      expect(mine[0]!.stored.back?.assetId).toBe(mine[0]!.stored.front?.assetId);
+    }
+  });
+});

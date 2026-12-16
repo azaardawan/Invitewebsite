@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { isCardStyle } from '@/catalog/card-styles';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { db } from '@/server/db/client';
@@ -40,7 +41,14 @@ async function run(body: () => Promise<unknown>, paths: string[]): Promise<Actio
   }
 }
 
-const details = (form: FormData) => ({ name: readI18n(form, 'name'), priceIqd: Number(form.get('priceIqd')), sortOrder: Number(form.get('sortOrder') ?? 0) });
+const styleOf = (v: FormDataEntryValue | null) => (isCardStyle(v) ? v : null);
+const details = (form: FormData) => ({
+  name: readI18n(form, 'name'),
+  priceIqd: Number(form.get('priceIqd')),
+  sortOrder: Number(form.get('sortOrder') ?? 0),
+  // The style select ('' = the plain artwork layout); forms without it leave the style as it is.
+  ...(form.has('style') ? { style: styleOf(form.get('style')) } : {}),
+});
 
 /** Each language's paragraphs from its textarea (a blank line between paragraphs); an empty box = none. */
 function paragraphs(form: FormData) {

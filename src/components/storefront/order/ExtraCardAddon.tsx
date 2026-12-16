@@ -182,13 +182,15 @@ export function ExtraCardAddon({
           <div className="flex flex-col gap-2">
             <p className="text-[15px] font-semibold text-heading">{t('preview')}</p>
             <div className="flex flex-wrap items-start gap-3" dir="ltr" data-extra-card-preview="">
-              {/* Front A5 portrait and the back landscape, at a quarter of their print size. */}
-              <div className="overflow-hidden rounded-xl border border-line bg-white" style={{ width: 140, height: 199 }}>
-                <iframe title={t('front')} src={preview('front')} loading="lazy" style={{ width: 560, height: 794, border: 0, transform: 'scale(0.25)', transformOrigin: '0 0' }} />
-              </div>
-              <div className="overflow-hidden rounded-xl border border-line bg-white" style={{ width: 199, height: 140 }}>
-                <iframe title={t('back')} src={preview('back')} loading="lazy" style={{ width: 794, height: 560, border: 0, transform: 'scale(0.25)', transformOrigin: '0 0' }} />
-              </div>
+              {/* Both sides at a quarter of their print size (A5 with a landscape back, or the card style's own size). */}
+              {(['front', 'back'] as const).map((side) => {
+                const [w, h] = card.sides[side].map((v) => Math.round((v * 96) / 25.4));
+                return (
+                  <div key={side} className="overflow-hidden rounded-xl border border-line bg-white" style={{ width: w! / 4, height: h! / 4 }}>
+                    <iframe title={t(side)} src={preview(side)} loading="lazy" style={{ width: w, height: h, border: 0, transform: 'scale(0.25)', transformOrigin: '0 0' }} />
+                  </div>
+                );
+              })}
             </div>
             <p className="text-xs text-muted">{t('previewNote')}</p>
           </div>

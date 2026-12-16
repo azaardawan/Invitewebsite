@@ -15,6 +15,7 @@ import { applyOwnerSetups } from '../src/server/catalog/owner-setup';
 import { applyOwnerTours } from '../src/server/tours/owner-tours';
 import { applyOwnerBoards } from '../src/server/board/owner-boards';
 import { ensureAddons } from '../src/server/catalog/addons';
+import { applyOwnerCards } from '../src/server/extra-cards/owner-cards';
 
 try {
   await seedRbac(db());
@@ -33,6 +34,7 @@ try {
   for (const line of await ensureAddons(db(), { adminId: null, ipHash: null })) console.log(`Add ons: ${line}`);
   for (const line of await applyOwnerTours(db())) console.log(`Owner tour: ${line}`);
   for (const line of await applyOwnerBoards(db())) console.log(`Owner board: ${line}`);
+  for (const line of await applyOwnerCards(db())) console.log(`Separate card: ${line}`);
   if (report.conflicts.length) {
     console.error(`ERROR: activated theme versions changed in code: ${report.conflicts.join(', ')}. Create a new version folder instead.`);
     process.exitCode = 1;

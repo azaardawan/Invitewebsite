@@ -2793,3 +2793,18 @@ Tours → the tour → The waiter's words, not in Translations. New in them, wri
 «بەس ڤێ جارێ ببورە، سۆز ددەم ل سەر کەفا قەهوا تە دلەکی بکێشم!», «ئەز تنێ گارسۆنم! هەمی گونەه یا باریستای یە!»),
 the visitor's answers «باشە، ڤێ جارێ ببورە» / «نەخێر، چ دلۆڤانی نینە!», his thanks «سوپاس! دلێ تە ژ شەکرا مە شرینترە.»
 and «خودان نوکە مژویلە، پشتی کێمەکێ دیسا تاقی بکە.» (no room for the scene just now).
+
+## Batch 102 — The six card styles: card names and «at» before the time — ✅ AUTO-APPROVED (2026-12-16, owner checks in Admin → Cards)
+
+The six separate cards from the owner's references (`src/catalog/card-styles.ts`). Their names are the cards' names
+(change them in Admin → Cards → the card); «at» is written before the time on the front.
+
+| Where | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| Blue sprig | لقی شین | چقلێ شین |
+| Plum and gold | مۆر و زێڕین | مۆر و زێڕین |
+| Ivory poppies | گوڵاڵەی عاجی | گولالێن عاجی |
+| Rose arch | کەوانەی گوڵاوی | کەڤانێ گولاڤی |
+| Slim cornflowers | گوڵە شینە درێژەکان | گولێن شین یێن درێژ |
+| Cornflower frame | چوارچێوەی گوڵە شینەکان | چوارچوڤا گولێن شین |
+| «at» before the time | کاتژمێر | دەمژمێر |
