@@ -4,18 +4,18 @@ import { PDFDocument } from 'pdf-lib';
 import { E2E_DATABASE_URL, signInAsNewOwner } from './helpers';
 
 /**
- * The six separate cards from the owner's references (owner, 2026-12-16; src/catalog/card-styles.ts), added by the
+ * The styled separate cards from the owner's references (owner, 2026-12-16; src/catalog/card-styles.ts), added by the
  * seed: in every language and with every text at its limit (the editor's «Longest texts»), the front has no QR code,
  * the back has both; every text stays on the card, inside the artwork's frame, and the back's paragraph and names end
  * above the QR codes. Each side prints as one page.
  */
-test('the six styled separate cards hold the longest texts in every language', async ({ page }, testInfo) => {
+test('the styled separate cards hold the longest texts in every language', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'print layout, once');
   test.setTimeout(300_000);
   const sql = postgres(E2E_DATABASE_URL, { max: 1 });
   const cards = await sql<{ id: string; style: string }[]>`select id, style from extra_cards where style is not null order by sort_order`;
   await sql.end();
-  expect(cards.map((c) => c.style)).toEqual(['blue-sprig', 'plum-gold', 'ivory-poppy', 'rose-arch', 'cornflower-slim', 'cornflower-frame']);
+  expect(cards.map((c) => c.style)).toEqual(['blue-sprig', 'plum-gold', 'ivory-poppy', 'rose-arch', 'cornflower-slim', 'cornflower-frame', 'white-roses']);
   await signInAsNewOwner(page);
   await page.setViewportSize({ width: 1400, height: 2400 });
   for (const card of cards)

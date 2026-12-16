@@ -7,7 +7,7 @@
  * Kurdish names: docs/translations/KURDISH_REVIEW.md.
  */
 
-export const CARD_STYLE_KEYS = ['blue-sprig', 'plum-gold', 'ivory-poppy', 'rose-arch', 'cornflower-slim', 'cornflower-frame'] as const;
+export const CARD_STYLE_KEYS = ['blue-sprig', 'plum-gold', 'ivory-poppy', 'rose-arch', 'cornflower-slim', 'cornflower-frame', 'white-roses'] as const;
 export type CardStyleKey = (typeof CARD_STYLE_KEYS)[number];
 
 export type CardStyle = {
@@ -97,6 +97,26 @@ export const CARD_STYLES: Record<CardStyleKey, CardStyle> = {
     qrTop: 0.58,
     ornament: { src: 'orn-6.png', widthMm: 34 },
   },
+  // Jegr & Rand (owner, 2026-12-16): «Welcome to our Wedding» over the names on the front.
+  'white-roses': {
+    key: 'white-roses',
+    name: { ar: 'الورود البيضاء', en: 'White roses', ckb: 'گوڵە سپییەکان', bdn: 'گولێن سپی' },
+    sizeMm: [148, 210],
+    art: 'art-white-roses.jpg',
+    ink: '#55504a',
+    frontBox: [0.11, 0.1, 0.19, 0.19],
+    backBox: [0.13, 0.16, 0.16],
+    qrTop: 0.6,
+    ornament: { src: 'orn-7.png', widthMm: 46 },
+  },
+};
+
+/** White roses: the welcome over the names on the front (three lines: big, small, in script). */
+export const WELCOME_WORDS: Record<'ar' | 'en' | 'ckb' | 'bdn', readonly [string, string, string]> = {
+  en: ['Welcome', 'to our', 'Wedding'],
+  ar: ['أهلاً وسهلاً', 'بكم في حفل', 'زفافنا'],
+  ckb: ['بەخێربێن', 'بۆ ئاهەنگی', 'هاوسەرگیریمان'],
+  bdn: ['ب خێر بێن', 'بۆ ئاهەنگا', 'هەڤژینیا مە'],
 };
 
 export const isCardStyle = (v: unknown): v is CardStyleKey => typeof v === 'string' && (CARD_STYLE_KEYS as readonly string[]).includes(v);

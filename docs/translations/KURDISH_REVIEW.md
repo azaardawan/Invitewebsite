@@ -2808,3 +2808,15 @@ The six separate cards from the owner's references (`src/catalog/card-styles.ts`
 | Slim cornflowers | گوڵە شینە درێژەکان | گولێن شین یێن درێژ |
 | Cornflower frame | چوارچێوەی گوڵە شینەکان | چوارچوڤا گولێن شین |
 | «at» before the time | کاتژمێر | دەمژمێر |
+
+## Batch 103 — The White roses card: its name and the welcome on its front — ✅ AUTO-APPROVED (2026-12-16, owner checks in Admin → Cards)
+
+The 7th card style (from Jegr & Rand's card, `src/catalog/card-styles.ts`): «Welcome to our Wedding» in three lines
+over the names.
+
+| Where | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| White roses (card name) | گوڵە سپییەکان | گولێن سپی |
+| Welcome (line 1) | بەخێربێن | ب خێر بێن |
+| to our (line 2) | بۆ ئاهەنگی | بۆ ئاهەنگا |
+| Wedding (line 3) | هاوسەرگیریمان | هەڤژینیا مە |

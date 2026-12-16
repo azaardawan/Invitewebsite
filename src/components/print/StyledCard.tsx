@@ -15,7 +15,7 @@ import '@fontsource/reem-kufi/700.css';
 import type React from 'react';
 import type { PrintCardBackProps, PrintCardProps } from '@/theme-sdk/print';
 import { invitationNames } from '@/catalog/fields';
-import { AT_WORD, CARD_STYLES, type CardStyle, type CardStyleKey } from '@/catalog/card-styles';
+import { AT_WORD, CARD_STYLES, WELCOME_WORDS, type CardStyle, type CardStyleKey } from '@/catalog/card-styles';
 
 /**
  * The six card styles built from the owner's references (src/catalog/card-styles.ts), written on the card's artwork:
@@ -133,6 +133,23 @@ function Rule({ ink, width }: { ink: string; width: number }) {
   );
 }
 
+/** Two leafy sprigs either side of a dot (white roses). */
+function LeafRule({ ink }: { ink: string }) {
+  const leaves = [8, 16, 24, 32, 40].map((x, i) => (
+    <g key={x}>
+      <ellipse cx={x} cy={i % 2 ? 2.6 : 5.4} rx="2.6" ry="1" transform={`rotate(${i % 2 ? -30 : 30} ${x} ${i % 2 ? 2.6 : 5.4})`} fill={ink} opacity=".75" />
+    </g>
+  ));
+  return (
+    <svg className="xc-rule" viewBox="0 0 120 8" style={{ width: '42mm', height: 'auto', display: 'block', marginTop: '5mm' }} aria-hidden>
+      <path d="M2 4H54M66 4H118" stroke={ink} strokeWidth=".5" />
+      <g>{leaves}</g>
+      <g transform="translate(120 0) scale(-1 1)">{leaves}</g>
+      <circle cx="60" cy="4" r="1.6" fill={ink} />
+    </svg>
+  );
+}
+
 /** «and» between two swashes (blue sprig). */
 function SwashAnd({ ink, word, font }: { ink: string; word: string; font: string }) {
   const swash = (flip: boolean) => (
@@ -212,7 +229,7 @@ type FrontSpec = {
 
 const latinOr = (l: Locale, latin: Css, arabic: Css): Css => (l === 'en' ? latin : arabic);
 
-const FRONTS: Record<Exclude<CardStyleKey, 'blue-sprig' | 'rose-arch'>, FrontSpec> = {
+const FRONTS: Record<Exclude<CardStyleKey, 'blue-sprig' | 'rose-arch' | 'white-roses'>, FrontSpec> = {
   'plum-gold': {
     name: (l, t) => latinOr(l, { fontFamily: F.vibes, fontSize: sized(14, t, 10), lineHeight: 1.15 }, { fontFamily: F.reem, fontWeight: 700, fontSize: sized(14, t, 8), lineHeight: 1.2 }),
     and: (l) => latinOr(l, { fontFamily: F.garamond, fontWeight: 600, fontSize: '4.2mm' }, { fontFamily: F.amiri, fontWeight: 700, fontSize: '5mm' }),
@@ -277,6 +294,24 @@ export function StyledCardFront({ styleKey, src, ...p }: PrintCardProps & { styl
         <Rule ink={style.ink} width={26} />
       </>
     );
+  } else if (styleKey === 'white-roses') {
+    const [w1, w2, w3] = WELCOME_WORDS[l];
+    const both = a && b ? `${a}${l === 'en' ? ' & ' : ` ${andWord(p, l)} `}${b}` : a;
+    const date = numericDate(p, l === 'en' ? '.' : ' / ');
+    const small: Css = latinOr(l, { fontFamily: F.garamond, fontWeight: 600, fontSize: '3mm', ...caps('.18em') }, { fontFamily: F.amiri, fontSize: '4.2mm' });
+    body = (
+      <>
+        <T c="xc-welcome" as="h2" s={latinOr(l, { fontFamily: F.garamond, fontWeight: 600, fontSize: '13mm', lineHeight: 1, ...caps('.05em') }, { fontFamily: F.reem, fontWeight: 600, fontSize: '9mm', lineHeight: 1.3 })}>{w1}</T>
+        <T c="xc-welcome" s={latinOr(l, { fontFamily: F.garamond, fontWeight: 600, fontSize: '4.2mm', marginTop: '2.5mm', ...caps('.2em') }, { fontFamily: F.amiri, fontSize: '5mm', marginTop: '1mm' })}>{w2}</T>
+        <T c="xc-welcome" s={latinOr(l, { fontFamily: F.vibes, fontSize: '19mm', lineHeight: 1.05 }, { fontFamily: F.reem, fontWeight: 700, fontSize: '13mm', lineHeight: 1.3 })}>{w3}</T>
+        <Ornament style={style} margin="3mm 0 5mm" />
+        {both ? <T c="xc-names" as="h1" s={latinOr(l, { fontFamily: F.vibes, fontSize: sized(13, both, 18, 0.45), lineHeight: 1.15, textWrap: 'balance' }, { fontFamily: F.reem, fontWeight: 700, fontSize: sized(10, both, 16, 0.45), lineHeight: 1.3, textWrap: 'balance' })}>{both}</T> : null}
+        {date ? <T c="xc-date" s={latinOr(l, { fontFamily: F.garamond, fontWeight: 600, fontSize: '6.5mm', letterSpacing: '.12em', marginTop: '4mm' }, { fontFamily: F.reem, fontWeight: 600, fontSize: '6mm', marginTop: '3mm' })}>{date}</T> : null}
+        {atTime(p, l) ? <T c="xc-time" s={{ ...small, marginTop: '2mm' }}>{atTime(p, l)}</T> : null}
+        {venue ? <T c="xc-venue" s={{ ...small, marginTop: '1.5mm' }}>{venue}</T> : null}
+        <LeafRule ink={style.ink} />
+      </>
+    );
   } else if (styleKey === 'rose-arch') {
     const name = (t: string): Css => latinOr(l, { fontFamily: F.garamond, fontWeight: 600, fontSize: sized(12, t, 8), lineHeight: 1.1 }, { fontFamily: F.amiri, fontWeight: 700, fontSize: sized(15, t, 6), lineHeight: 1.3 });
     const lines = [p.event.date?.full ?? null, atTime(p, l), venue].filter((x): x is string => !!x);
@@ -337,6 +372,14 @@ const script = (t: string) => <span style={{ fontFamily: F.pinyon, fontSize: '1.
 const arabicJoin = (and: string) => ` ${and} `;
 
 const BACKS: Record<CardStyleKey, BackSpec> = {
+  'white-roses': {
+    title: (l) => latinOr(l, { fontFamily: F.garamond, fontWeight: 600, fontSize: '8mm', ...caps('.16em') }, { fontFamily: F.reem, fontWeight: 700, fontSize: '10mm' }),
+    message: (l, t) => latinOr(l, { fontFamily: F.garamond, fontWeight: 500, fontSize: messageSize(5.4, t, 110), lineHeight: 1.45, maxWidth: '100mm' }, { fontFamily: F.amiri, fontSize: messageSize(5, t, 90), lineHeight: 1.8, maxWidth: '100mm' }),
+    names: (l, t) => latinOr(l, { fontFamily: F.vibes, fontSize: sized(14, t, 20, 0.45), marginTop: '4mm', lineHeight: 1.15, textWrap: 'balance' }, { fontFamily: F.reem, fontWeight: 700, fontSize: sized(9, t, 28, 0.45), marginTop: '5mm', textWrap: 'balance' }),
+    join: (l, and) => (l === 'en' ? ' & ' : arabicJoin(and)),
+    ornament: 46,
+    qr: { size: 18, gap: 9, caption: 30 },
+  },
   'blue-sprig': {
     title: (l) => latinOr(l, { fontFamily: F.garamond, fontWeight: 500, fontSize: '10mm', ...caps('.1em') }, { fontFamily: F.reem, fontWeight: 700, fontSize: '11mm' }),
     message: (l, t) => latinOr(l, { fontFamily: F.garamond, fontStyle: 'italic', fontSize: messageSize(5, t, 110), lineHeight: 1.6, maxWidth: '98mm', marginTop: '7mm' }, { fontFamily: F.amiri, fontSize: messageSize(5, t, 90), lineHeight: 1.8, maxWidth: '100mm', marginTop: '6mm' }),

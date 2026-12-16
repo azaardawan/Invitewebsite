@@ -160,12 +160,12 @@ describe('card styles (owner, 2026-12-16: the six references as separate cards)'
     await expect(updateExtraCard(db(), card.id, { name, priceIqd: 9000, style: 'not-a-style' as never }, actor)).rejects.toThrow();
   });
 
-  it('adds the six cards once, hidden at price 0, each with its artwork on both sides', async () => {
+  it('adds each styled card once, hidden at price 0, each with its artwork on both sides', async () => {
     const { applyOwnerCards } = await import('@/server/extra-cards/owner-cards');
     await applyOwnerCards(db());
     expect(await applyOwnerCards(db())).toEqual([]);
     const styled = (await listExtraCards(db())).filter((c) => c.style);
-    for (const key of ['blue-sprig', 'plum-gold', 'ivory-poppy', 'rose-arch', 'cornflower-slim', 'cornflower-frame']) {
+    for (const key of ['blue-sprig', 'plum-gold', 'ivory-poppy', 'rose-arch', 'cornflower-slim', 'cornflower-frame', 'white-roses']) {
       const mine = styled.filter((c) => c.style === key);
       expect(mine.length, key).toBe(1);
       expect(mine[0]).toMatchObject({ status: 'HIDDEN', priceIqd: 0 });

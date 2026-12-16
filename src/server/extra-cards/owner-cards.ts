@@ -11,8 +11,8 @@ import { auditActor, type Actor } from '@/server/catalog/common';
 import { CARD_STYLES, CARD_STYLE_KEYS } from '@/catalog/card-styles';
 
 /**
- * The six separate cards the owner chose from their references (owner, 2026-12-16: "All 6 are separate cards"), added
- * on deploy (seed) with their artwork (public/card-styles/) on both sides and their style. Each is added once, ever
+ * The separate cards the owner chose from their references (owner, 2026-12-16: "All 6 are separate cards"; then White
+ * roses, from Jegr & Rand's card), added on deploy (seed) with their artwork (public/card-styles/) on both sides and their style. Each is added once, ever
  * (remembered by its audit entry, so a card the owner later changes or restyles is never added again), hidden and
  * priced 0: the owner sets the price and puts it on sale in Admin → Cards.
  */
