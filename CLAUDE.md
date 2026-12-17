@@ -187,7 +187,8 @@ product spec's §74 business rules override assumptions.
   and typefaces (Latin in English; Reem Kufi + Amiri for Arabic and Kurdish): front without QR, back upright with the names
   under the paragraph and the QR codes held at `qrTop`; own size (slim cornflowers 118 × 210 mm). The seed adds each once,
   hidden at price 0 (`applyOwnerCards`, artwork in `public/card-styles/`); Admin → Cards → the card picks a style.
-  `e2e/card-styles.spec.ts` checks the longest texts in every language.
+  White roses' «Welcome to our …» follows the order's occasion and its Nishani / henna night / own words (`welcomeWords`,
+  owner 2026-12-17). `e2e/card-styles.spec.ts` checks the longest texts in every language.
 - The online invitation is arranged for computers and, separately, for phones (owner, 2026-12-08): the editor's
   Computer / Phone switch (`?screen=phone`) shows the invitation in a 390px phone frame (`PhoneStage`, the editor runs in
   it with `framed=1` and draws its toolbar on the page around it). Kept as `invitation~phone` (design and one invitation),

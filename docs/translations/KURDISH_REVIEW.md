@@ -2820,3 +2820,17 @@ over the names.
 | Welcome (line 1) | بەخێربێن | ب خێر بێن |
 | to our (line 2) | بۆ ئاهەنگی | بۆ ئاهەنگا |
 | Wedding (line 3) | هاوسەرگیریمان | هەڤژینیا مە |
+
+## Batch 104 — The White roses card: its welcome for each occasion — ✅ AUTO-APPROVED (2026-12-17, owner checks in Admin → Cards)
+
+The front's welcome follows the order's occasion (owner, 2026-12-17; `welcomeWords` in `src/catalog/card-styles.ts`).
+Line 1 stays «بەخێربێن» / «ب خێر بێن». A Nishani or henna night is named with batch 81's phrases after «بۆ».
+
+| Occasion | Sorani (ckb) lines 2 · 3 | Badini (bdn) lines 2 · 3 |
+| --- | --- | --- |
+| Engagement | بۆ ئاهەنگی · دەستگیرانیمان | بۆ ئاهەنگا · دەزگرانیا مە |
+| Graduation | بۆ ئاهەنگی · دەرچوونم | بۆ ئاهەنگا · دەرچوونا من |
+| Birthday | بۆ ئاهەنگی · ڕۆژی لەدایکبوونم | بۆ ئاهەنگا · ڕۆژبوونا من |
+| Newborn | بۆ ئاهەنگی · کۆرپەکەمان | بۆ ئاهەنگا · زارۆکێ مە |
+| Others (couples, friends, Add ons) | بۆ · ئاهەنگەکەمان | بۆ · ئاهەنگا مە |
+| Nishani / henna night / own words | بۆ · (the event's name) | بۆ · (the event's name) |

@@ -475,7 +475,7 @@ export function OrderForm({
         <SignatureBoardAddon priceIqd={extras.signatureBoard.priceIqd} perBoard={extras.signatureBoard.perBoard} current={extras.signatureBoard.current} error={errors.signatureBoard} />
       ) : null}
       {extras.extraCard ? (
-        <ExtraCardAddon offer={extras.extraCard} lang={lang} photosOn={photosOn} required={extras.addon === 'card'} error={errors.extraCard || errors.extraCardParagraph ? { card: errors.extraCard, paragraph: errors.extraCardParagraph } : undefined} />
+        <ExtraCardAddon offer={extras.extraCard} lang={lang} photosOn={photosOn} occasion={occasion} required={extras.addon === 'card'} error={errors.extraCard || errors.extraCardParagraph ? { card: errors.extraCard, paragraph: errors.extraCardParagraph } : undefined} />
       ) : null}
 
       <button

@@ -34,7 +34,7 @@ function lookOf(card: ResolvedExtraCard): ExtrasLook | null {
  * A separate card with sample names (Admin → Cards, and the order form's preview before a draft has names): `qr` 0, 1
  * (the invitation's) or 2 (with the guests' photo QR), the paragraph as given.
  */
-export async function extraCardSample(card: ResolvedExtraCard, locale: Locale, opts: { paragraph: string; qr: { invitation: boolean; photos: boolean }; values?: Record<string, string>; kind?: 'card' | 'cardBleed' }) {
+export async function extraCardSample(card: ResolvedExtraCard, locale: Locale, opts: { paragraph: string; qr: { invitation: boolean; photos: boolean }; values?: Record<string, string>; kind?: 'card' | 'cardBleed'; occasion?: { key: string | null; eventKind?: string | null; eventName?: string | null } }) {
   const theme = buildThemeProps({
     mode: 'sample',
     locale,
@@ -43,6 +43,10 @@ export async function extraCardSample(card: ResolvedExtraCard, locale: Locale, o
     // Once the customer has typed their details, only theirs (an empty optional part is left out, not filled with a sample).
     values: opts.values && Object.keys(opts.values).length ? opts.values : sampleValues(locale, 'short', { seed: card.number }),
     musicSrc: null,
+    // The order's occasion (and its Nishani / henna night / own words), for the cards that name it (White roses).
+    occasion: opts.occasion?.key ?? null,
+    eventKind: opts.occasion?.eventKind ?? null,
+    eventName: opts.occasion?.eventName ?? null,
   });
   return cardData(
     theme,

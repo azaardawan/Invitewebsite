@@ -1,3 +1,5 @@
+import type { EventWords } from '@/catalog/occasion-wording';
+
 /**
  * Card styles (owner, 2026-12-16): six separate cards built from the references the owner sent, each with its own
  * layout and typefaces, drawn by the platform on the card's artwork (src/components/print/StyledCard.tsx). A separate
@@ -111,18 +113,72 @@ export const CARD_STYLES: Record<CardStyleKey, CardStyle> = {
   },
 };
 
-/** White roses: the welcome over the names on the front (three lines: big, small, in script). */
-export const WELCOME_WORDS: Record<'ar' | 'en' | 'ckb' | 'bdn', readonly [string, string, string]> = {
-  en: ['Welcome', 'to our', 'Wedding'],
-  ar: ['أهلاً وسهلاً', 'بكم في حفل', 'زفافنا'],
-  ckb: ['بەخێربێن', 'بۆ ئاهەنگی', 'هاوسەرگیریمان'],
-  bdn: ['ب خێر بێن', 'بۆ ئاهەنگا', 'هەڤژینیا مە'],
+type Lang = 'ar' | 'en' | 'ckb' | 'bdn';
+type Welcome = readonly [string, string, string];
+
+/**
+ * White roses: the welcome over the names on the front (three lines: big, small, in script), for the order's occasion
+ * (owner, 2026-12-17: «follow the occasion»). Occasions without their own (couples, friends, Add ons) get a celebration.
+ */
+const WELCOME_BY_OCCASION: Record<string, Record<Lang, Welcome>> = {
+  wedding: {
+    en: ['Welcome', 'to our', 'Wedding'],
+    ar: ['أهلاً وسهلاً', 'بكم في حفل', 'زفافنا'],
+    ckb: ['بەخێربێن', 'بۆ ئاهەنگی', 'هاوسەرگیریمان'],
+    bdn: ['ب خێر بێن', 'بۆ ئاهەنگا', 'هەڤژینیا مە'],
+  },
+  engagement: {
+    en: ['Welcome', 'to our', 'Engagement'],
+    ar: ['أهلاً وسهلاً', 'بكم في حفل', 'خطوبتنا'],
+    ckb: ['بەخێربێن', 'بۆ ئاهەنگی', 'دەستگیرانیمان'],
+    bdn: ['ب خێر بێن', 'بۆ ئاهەنگا', 'دەزگرانیا مە'],
+  },
+  graduation: {
+    en: ['Welcome', 'to my', 'Graduation'],
+    ar: ['أهلاً وسهلاً', 'بكم في حفل', 'تخرّجي'],
+    ckb: ['بەخێربێن', 'بۆ ئاهەنگی', 'دەرچوونم'],
+    bdn: ['ب خێر بێن', 'بۆ ئاهەنگا', 'دەرچوونا من'],
+  },
+  birthday: {
+    en: ['Welcome', 'to my', 'Birthday'],
+    ar: ['أهلاً وسهلاً', 'بكم في حفل', 'عيد ميلادي'],
+    ckb: ['بەخێربێن', 'بۆ ئاهەنگی', 'ڕۆژی لەدایکبوونم'],
+    bdn: ['ب خێر بێن', 'بۆ ئاهەنگا', 'ڕۆژبوونا من'],
+  },
+  newborn: {
+    en: ['Welcome', 'to celebrate', 'our Baby'],
+    ar: ['أهلاً وسهلاً', 'بكم في حفل', 'مولودنا'],
+    ckb: ['بەخێربێن', 'بۆ ئاهەنگی', 'کۆرپەکەمان'],
+    bdn: ['ب خێر بێن', 'بۆ ئاهەنگا', 'زارۆکێ مە'],
+  },
+  celebration: {
+    en: ['Welcome', 'to our', 'Celebration'],
+    ar: ['أهلاً وسهلاً', 'بكم في', 'احتفالنا'],
+    ckb: ['بەخێربێن', 'بۆ', 'ئاهەنگەکەمان'],
+    bdn: ['ب خێر بێن', 'بۆ', 'ئاهەنگا مە'],
+  },
 };
+
+/** «to (our)» before a Nishani, a henna night or the customer's own words. */
+const WELCOME_TO: Record<Lang, string> = { en: 'to our', ar: 'بكم في', ckb: 'بۆ', bdn: 'بۆ' };
+
+/**
+ * The welcome's three lines for an order: a wedding or engagement held as a Nishani, a henna night or in the
+ * customer's own words names that (`eventWording`, as on the invitation); else the occasion's own words.
+ */
+export function welcomeWords(lang: Lang, occasion: string | null | undefined, eventWording: EventWords | null | undefined): Welcome {
+  const base = (WELCOME_BY_OCCASION[occasion ?? ''] ?? WELCOME_BY_OCCASION.celebration!)[lang];
+  if (!eventWording) return base;
+  // Own words: every phrase is the customer's text as written, so «to» alone in English.
+  const own = eventWording.ours === eventWording.name;
+  if (lang === 'en') return [base[0], own ? 'to' : WELCOME_TO.en, eventWording.name];
+  return [base[0], WELCOME_TO[lang], eventWording.ours];
+}
 
 export const isCardStyle = (v: unknown): v is CardStyleKey => typeof v === 'string' && (CARD_STYLE_KEYS as readonly string[]).includes(v);
 
 /** «at» before the time, in the card's language (the time itself comes localized). */
-export const AT_WORD: Record<'ar' | 'en' | 'ckb' | 'bdn', string> = { ar: 'الساعة', en: 'at', ckb: 'کاتژمێر', bdn: 'دەمژمێر' };
+export const AT_WORD: Record<Lang, string> = { ar: 'الساعة', en: 'at', ckb: 'کاتژمێر', bdn: 'دەمژمێر' };
 
 /** A separate card's sides (mm, without bleed): a style's own size, upright on both sides; else A5 with a landscape back. */
 export function cardSidesMm(style: string | null | undefined): { front: readonly [number, number]; back: readonly [number, number] } {

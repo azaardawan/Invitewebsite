@@ -15,7 +15,7 @@ import '@fontsource/reem-kufi/700.css';
 import type React from 'react';
 import type { PrintCardBackProps, PrintCardProps } from '@/theme-sdk/print';
 import { invitationNames } from '@/catalog/fields';
-import { AT_WORD, CARD_STYLES, WELCOME_WORDS, type CardStyle, type CardStyleKey } from '@/catalog/card-styles';
+import { AT_WORD, CARD_STYLES, welcomeWords, type CardStyle, type CardStyleKey } from '@/catalog/card-styles';
 
 /**
  * The six card styles built from the owner's references (src/catalog/card-styles.ts), written on the card's artwork:
@@ -295,7 +295,7 @@ export function StyledCardFront({ styleKey, src, ...p }: PrintCardProps & { styl
       </>
     );
   } else if (styleKey === 'white-roses') {
-    const [w1, w2, w3] = WELCOME_WORDS[l];
+    const [w1, w2, w3] = welcomeWords(l, p.occasion, p.eventWording);
     const both = a && b ? `${a}${l === 'en' ? ' & ' : ` ${andWord(p, l)} `}${b}` : a;
     const date = numericDate(p, l === 'en' ? '.' : ' / ');
     const small: Css = latinOr(l, { fontFamily: F.garamond, fontWeight: 600, fontSize: '3mm', ...caps('.18em') }, { fontFamily: F.amiri, fontSize: '4.2mm' });
@@ -303,7 +303,7 @@ export function StyledCardFront({ styleKey, src, ...p }: PrintCardProps & { styl
       <>
         <T c="xc-welcome" as="h2" s={latinOr(l, { fontFamily: F.garamond, fontWeight: 600, fontSize: '13mm', lineHeight: 1, ...caps('.05em') }, { fontFamily: F.reem, fontWeight: 600, fontSize: '9mm', lineHeight: 1.3 })}>{w1}</T>
         <T c="xc-welcome" s={latinOr(l, { fontFamily: F.garamond, fontWeight: 600, fontSize: '4.2mm', marginTop: '2.5mm', ...caps('.2em') }, { fontFamily: F.amiri, fontSize: '5mm', marginTop: '1mm' })}>{w2}</T>
-        <T c="xc-welcome" s={latinOr(l, { fontFamily: F.vibes, fontSize: '19mm', lineHeight: 1.05 }, { fontFamily: F.reem, fontWeight: 700, fontSize: '13mm', lineHeight: 1.3 })}>{w3}</T>
+        <T c="xc-welcome" s={latinOr(l, { fontFamily: F.vibes, fontSize: sized(19, w3, 12, 0.55), lineHeight: 1.05, textWrap: 'balance' }, { fontFamily: F.reem, fontWeight: 700, fontSize: sized(13, w3, 14, 0.6), lineHeight: 1.3, textWrap: 'balance' })}>{w3}</T>
         <Ornament style={style} margin="3mm 0 5mm" />
         {both ? <T c="xc-names" as="h1" s={latinOr(l, { fontFamily: F.vibes, fontSize: sized(13, both, 18, 0.45), lineHeight: 1.15, textWrap: 'balance' }, { fontFamily: F.reem, fontWeight: 700, fontSize: sized(10, both, 16, 0.45), lineHeight: 1.3, textWrap: 'balance' })}>{both}</T> : null}
         {date ? <T c="xc-date" s={latinOr(l, { fontFamily: F.garamond, fontWeight: 600, fontSize: '6.5mm', letterSpacing: '.12em', marginTop: '4mm' }, { fontFamily: F.reem, fontWeight: 600, fontSize: '6mm', marginTop: '3mm' })}>{date}</T> : null}
