@@ -43,7 +43,9 @@ test('the owner sells a separate card; customers buy it alone, or the photo QR a
   await expect(page.getByRole('button', { name: /إخفاء/ })).toBeVisible();
   await shot(page, '1-admin-card');
   await page.goto('/admin/cards');
-  await expect(page.locator('[data-admin-cards] li')).toHaveCount(1);
+  // This card, besides the seven styled cards the seed adds (hidden until the owner prices them).
+  await expect(page.locator('[data-admin-cards] li')).toHaveCount(8);
+  await expect(page.locator('[data-admin-cards]').getByRole('link', { name: /· وردي$/ })).toHaveCount(1);
   await shot(page, '2-admin-cards');
 
   // The home page: «Add ons» below the designs, a card and the photo QR.

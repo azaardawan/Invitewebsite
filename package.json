@@ -33,13 +33,19 @@
     "@aws-sdk/client-s3": "^3.1143.0",
     "@fontsource-variable/noto-sans-arabic": "^5.3.0",
     "@fontsource-variable/vazirmatn": "^5.3.0",
+    "@fontsource/amiri": "^5.3.1",
     "@fontsource/aref-ruqaa": "^5.3.0",
+    "@fontsource/cormorant-garamond": "^5.3.1",
+    "@fontsource/great-vibes": "^5.3.1",
+    "@fontsource/noto-naskh-arabic": "^5.3.1",
+    "@fontsource/pinyon-script": "^5.3.1",
+    "@fontsource/reem-kufi": "^5.3.1",
     "@node-rs/argon2": "^2.2.1",
     "archiver": "7.0.1",
     "drizzle-orm": "^0.45.3",
     "intl-messageformat": "11.2.15",
     "music-metadata": "^11.16.1",
-    "next": "^16.3.7",
+    "next": "~16.4.6",
     "next-intl": "^4.14.8",
     "otplib": "^12.0.1",
     "pdf-lib": "^1.17.1",
@@ -52,7 +58,7 @@
     "sharp": "^0.35.5",
     "three": "0.170.0",
     "three-mesh-bvh": "0.8.3",
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
@@ -66,7 +72,7 @@
     "@types/three": "0.170.0",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9.39.5",
-    "eslint-config-next": "^16.3.7",
+    "eslint-config-next": "~16.4.6",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.23.15",
     "typescript": "~5.9.3",
@@ -81,6 +87,10 @@
     ],
     "ignoredBuiltDependencies": [
       "@parcel/watcher"
-    ]
+    ],
+    "overrides": {
+      "cross-spawn@>=7 <7.1.1": "^7.1.1",
+      "source-map-js@<1.2.2": "^1.2.2"
+    }
   }
 }

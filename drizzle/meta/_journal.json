@@ -575,6 +575,13 @@
       "when": 1797354234242,
       "tag": "0081_tour_waiter",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1797443590541,
+      "tag": "0082_extra_card_style",
+      "breakpoints": true
     }
   ]
 }

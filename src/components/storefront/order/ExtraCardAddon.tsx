@@ -14,7 +14,9 @@ function typed(form: HTMLFormElement | null | undefined): Record<string, string>
   const data = new FormData(form);
   // The order form's fields are named `f.<key>`.
   const get = (k: string) => (typeof data.get(`f.${k}`) === 'string' ? String(data.get(`f.${k}`)).trim() : '');
-  return { n1: get('person_1_name'), n2: get('person_2_name'), d: get('event_date'), v: get('venue_name') };
+  const plain = (k: string) => (typeof data.get(k) === 'string' ? String(data.get(k)).trim() : '');
+  // The occasion picked on the form (a design sold in several) and a wedding's Nishani / henna night / own words.
+  return { n1: get('person_1_name'), n2: get('person_2_name'), d: get('event_date'), v: get('venue_name'), o: plain('occasion'), ek: plain('eventKind'), ew: plain('eventName') };
 }
 
 /**
@@ -29,6 +31,7 @@ export function ExtraCardAddon({
   photosOn,
   error,
   required = false,
+  occasion = null,
 }: {
   offer: Offer;
   lang: Locale;
@@ -36,6 +39,8 @@ export function ExtraCardAddon({
   error?: { card?: string; paragraph?: string };
   /** The order itself (Add ons → Card): always open, no tick box. */
   required?: boolean;
+  /** The occasion the invitation is for, when known (the card's welcome follows it). */
+  occasion?: string | null;
 }) {
   const t = useTranslations('store.extraCard');
   const site = useLocale() as Locale;
@@ -77,9 +82,10 @@ export function ExtraCardAddon({
     const q = new URLSearchParams({ qi: showInvitationQr ? '1' : '0', qp: showPhotoQr ? '1' : '0' });
     if (readyIndex !== undefined) q.set('r', readyIndex);
     else if (own.trim()) q.set('p', own.trim().slice(0, offer.max));
-    for (const [k, v] of Object.entries(details)) if (v) q.set(k, v.slice(0, k === 'v' ? 120 : 60));
+    if (occasion) q.set('o', occasion);
+    for (const [k, v] of Object.entries(details)) if (v) q.set(k, v.slice(0, k === 'v' ? 120 : k === 'ew' ? 40 : 60));
     return (side: 'front' | 'back') => `/t/${lang}/xcard/${card.id}?side=${side}&${q}`;
-  }, [card.id, lang, readyIndex, own, details, showInvitationQr, showPhotoQr, offer.max]);
+  }, [card.id, lang, readyIndex, own, details, showInvitationQr, showPhotoQr, offer.max, occasion]);
 
   const name = (c: Offer['cards'][number]) => c.name[site] || c.name.ar;
 
@@ -182,13 +188,15 @@ export function ExtraCardAddon({
           <div className="flex flex-col gap-2">
             <p className="text-[15px] font-semibold text-heading">{t('preview')}</p>
             <div className="flex flex-wrap items-start gap-3" dir="ltr" data-extra-card-preview="">
-              {/* Front A5 portrait and the back landscape, at a quarter of their print size. */}
-              <div className="overflow-hidden rounded-xl border border-line bg-white" style={{ width: 140, height: 199 }}>
-                <iframe title={t('front')} src={preview('front')} loading="lazy" style={{ width: 560, height: 794, border: 0, transform: 'scale(0.25)', transformOrigin: '0 0' }} />
-              </div>
-              <div className="overflow-hidden rounded-xl border border-line bg-white" style={{ width: 199, height: 140 }}>
-                <iframe title={t('back')} src={preview('back')} loading="lazy" style={{ width: 794, height: 560, border: 0, transform: 'scale(0.25)', transformOrigin: '0 0' }} />
-              </div>
+              {/* Both sides at a quarter of their print size (A5 with a landscape back, or the card style's own size). */}
+              {(['front', 'back'] as const).map((side) => {
+                const [w, h] = card.sides[side].map((v) => Math.round((v * 96) / 25.4));
+                return (
+                  <div key={side} className="overflow-hidden rounded-xl border border-line bg-white" style={{ width: w! / 4, height: h! / 4 }}>
+                    <iframe title={t(side)} src={preview(side)} loading="lazy" style={{ width: w, height: h, border: 0, transform: 'scale(0.25)', transformOrigin: '0 0' }} />
+                  </div>
+                );
+              })}
             </div>
             <p className="text-xs text-muted">{t('previewNote')}</p>
           </div>

@@ -2793,3 +2793,44 @@ Tours → the tour → The waiter's words, not in Translations. New in them, wri
 «بەس ڤێ جارێ ببورە، سۆز ددەم ل سەر کەفا قەهوا تە دلەکی بکێشم!», «ئەز تنێ گارسۆنم! هەمی گونەه یا باریستای یە!»),
 the visitor's answers «باشە، ڤێ جارێ ببورە» / «نەخێر، چ دلۆڤانی نینە!», his thanks «سوپاس! دلێ تە ژ شەکرا مە شرینترە.»
 and «خودان نوکە مژویلە، پشتی کێمەکێ دیسا تاقی بکە.» (no room for the scene just now).
+
+## Batch 102 — The six card styles: card names and «at» before the time — ✅ AUTO-APPROVED (2026-12-16, owner checks in Admin → Cards)
+
+The six separate cards from the owner's references (`src/catalog/card-styles.ts`). Their names are the cards' names
+(change them in Admin → Cards → the card); «at» is written before the time on the front.
+
+| Where | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| Blue sprig | لقی شین | چقلێ شین |
+| Plum and gold | مۆر و زێڕین | مۆر و زێڕین |
+| Ivory poppies | گوڵاڵەی عاجی | گولالێن عاجی |
+| Rose arch | کەوانەی گوڵاوی | کەڤانێ گولاڤی |
+| Slim cornflowers | گوڵە شینە درێژەکان | گولێن شین یێن درێژ |
+| Cornflower frame | چوارچێوەی گوڵە شینەکان | چوارچوڤا گولێن شین |
+| «at» before the time | کاتژمێر | دەمژمێر |
+
+## Batch 103 — The White roses card: its name and the welcome on its front — ✅ AUTO-APPROVED (2026-12-16, owner checks in Admin → Cards)
+
+The 7th card style (from Jegr & Rand's card, `src/catalog/card-styles.ts`): «Welcome to our Wedding» in three lines
+over the names.
+
+| Where | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| White roses (card name) | گوڵە سپییەکان | گولێن سپی |
+| Welcome (line 1) | بەخێربێن | ب خێر بێن |
+| to our (line 2) | بۆ ئاهەنگی | بۆ ئاهەنگا |
+| Wedding (line 3) | هاوسەرگیریمان | هەڤژینیا مە |
+
+## Batch 104 — The White roses card: its welcome for each occasion — ✅ AUTO-APPROVED (2026-12-17, owner checks in Admin → Cards)
+
+The front's welcome follows the order's occasion (owner, 2026-12-17; `welcomeWords` in `src/catalog/card-styles.ts`).
+Line 1 stays «بەخێربێن» / «ب خێر بێن». A Nishani or henna night is named with batch 81's phrases after «بۆ».
+
+| Occasion | Sorani (ckb) lines 2 · 3 | Badini (bdn) lines 2 · 3 |
+| --- | --- | --- |
+| Engagement | بۆ ئاهەنگی · دەستگیرانیمان | بۆ ئاهەنگا · دەزگرانیا مە |
+| Graduation | بۆ ئاهەنگی · دەرچوونم | بۆ ئاهەنگا · دەرچوونا من |
+| Birthday | بۆ ئاهەنگی · ڕۆژی لەدایکبوونم | بۆ ئاهەنگا · ڕۆژبوونا من |
+| Newborn | بۆ ئاهەنگی · کۆرپەکەمان | بۆ ئاهەنگا · زارۆکێ مە |
+| Others (couples, friends, Add ons) | بۆ · ئاهەنگەکەمان | بۆ · ئاهەنگا مە |
+| Nishani / henna night / own words | بۆ · (the event's name) | بۆ · (the event's name) |

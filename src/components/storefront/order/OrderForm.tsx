@@ -67,7 +67,7 @@ export type OrderFormExtras = {
   addon?: 'card' | 'qr';
   /** Separate printable cards on sale (add-on): the cards, what is chosen, whether the invitation's QR can be on it. */
   extraCard?: {
-    cards: { id: string; number: number; name: { ar: string; en: string; ckb?: string | null; bdn?: string | null }; priceIqd: number; src: string; paragraphs: Partial<Record<Locale, string[]>> }[];
+    cards: { id: string; number: number; name: { ar: string; en: string; ckb?: string | null; bdn?: string | null }; priceIqd: number; src: string; sides: { front: readonly [number, number]; back: readonly [number, number] }; paragraphs: Partial<Record<Locale, string[]>> }[];
     current: { cardId: string; choice: string; paragraph: string; qr: { invitation: boolean; photos: boolean } } | null;
     online: boolean;
     max: number;
@@ -475,7 +475,7 @@ export function OrderForm({
         <SignatureBoardAddon priceIqd={extras.signatureBoard.priceIqd} perBoard={extras.signatureBoard.perBoard} current={extras.signatureBoard.current} error={errors.signatureBoard} />
       ) : null}
       {extras.extraCard ? (
-        <ExtraCardAddon offer={extras.extraCard} lang={lang} photosOn={photosOn} required={extras.addon === 'card'} error={errors.extraCard || errors.extraCardParagraph ? { card: errors.extraCard, paragraph: errors.extraCardParagraph } : undefined} />
+        <ExtraCardAddon offer={extras.extraCard} lang={lang} photosOn={photosOn} occasion={occasion} required={extras.addon === 'card'} error={errors.extraCard || errors.extraCardParagraph ? { card: errors.extraCard, paragraph: errors.extraCardParagraph } : undefined} />
       ) : null}
 
       <button

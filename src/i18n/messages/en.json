@@ -1521,7 +1521,12 @@
       "frameMiddle": "Middle",
       "frameBottom": "Bottom",
       "frameReset": "Reset frame",
-      "frameHint": "Drag the amber frame's squares to change its width and height freely; the text wraps to the width, and its letters get smaller if it doesn't fit."
+      "frameHint": "Drag the amber frame's squares to change its width and height freely; the text wraps to the width, and its letters get smaller if it doesn't fit.",
+      "attach": "Attach under…",
+      "attachPick": "Now click the piece to attach «{name}» under (Esc: cancel).",
+      "attached": "attached under {name}",
+      "detach": "Detach",
+      "attachHint": "«Attach under…» connects a piece (the names, a separator) to the piece above it (the paragraph): it then sits exactly its gap under that text's last line, however short or long the customer's text. Up and down change the gap."
     },
     "cards": {
       "heading": "Cards",
@@ -1534,6 +1539,9 @@
       "name": "Card name",
       "price": "Price (IQD)",
       "sortOrder": "Order (smaller first)",
+      "style": "Style",
+      "stylePlain": "Plain (the artwork with the settings below)",
+      "styleHint": "A style writes the names, date, paragraph and QR codes in its own layout and typefaces on this card's artwork (the front without QR codes, the back upright with both). The colours and fonts in «Artwork» below are then not used.",
       "save": "Save",
       "back": "← All cards",
       "details": "Name and price",

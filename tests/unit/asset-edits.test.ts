@@ -257,3 +257,32 @@ describe('a text’s own frame and side (owner, 2026-12-11)', () => {
     expect(ownChanges(design, 'card:front', { 't:names#0': { x: 0, y: 0, s: 1, r: 0, b: [0.5, 0.2], ah: 'l' } })).toHaveProperty('t:names#0');
   });
 });
+
+describe('a piece attached under another (owner, 2026-12-16)', () => {
+  it('keeps the piece it is attached under and its gap, clamped; never a QR code, never itself', () => {
+    const out = parseAssetEdits({
+      'card:back': {
+        't:names#0': { x: 0, y: 0, s: 1, r: 0, k: 't:message#0', g: 0.03 },
+        'deco-rule#0': { x: 0.01, y: 0, s: 1, r: 0, k: 't:names#0', g: 9 },
+        't:date#0': { x: 0, y: 0, s: 1, r: 0, k: 'qr:0', g: 0.1 },
+        'qr:1': { x: 0, y: 0, s: 1, r: 0, k: 't:names#0', g: 0.1 },
+        't:venue#0': { x: 0, y: 0, s: 1, r: 0, k: 't:venue#0', g: 0.1 },
+        't:time#0': { x: 0, y: 0, s: 1, r: 0, k: 'bad key', g: 0.1 },
+      },
+    });
+    expect(out['card:back']).toEqual({
+      't:names#0': { x: 0, y: 0, s: 1, r: 0, k: 't:message#0', g: 0.03 },
+      'deco-rule#0': { x: 0.01, y: 0, s: 1, r: 0, k: 't:names#0', g: 2 },
+    });
+    // Attached is a change of its own, even where the piece isn't moved.
+    expect(isNeutral({ x: 0, y: 0, s: 1, r: 0, k: 't:message#0', g: 0 })).toBe(false);
+  });
+
+  it('one invitation keeps an attachment or a gap that differs from its design’s', () => {
+    const design = parseAssetEdits({ 'card:back': { 't:names#0': { x: 0, y: 0, s: 1, r: 0, k: 't:message#0', g: 0.03 } } });
+    expect(ownChanges(design, 'card:back', { 't:names#0': { x: 0, y: 0, s: 1, r: 0, k: 't:message#0', g: 0.03 } })).toEqual({});
+    expect(ownChanges(design, 'card:back', { 't:names#0': { x: 0, y: 0, s: 1, r: 0, k: 't:message#0', g: 0.05 } })).toHaveProperty('t:names#0');
+    // Detached on this invitation: back to where the design draws it, no longer attached.
+    expect(ownChanges(design, 'card:back', {})).toEqual({ 't:names#0': { x: 0, y: 0, s: 1, r: 0 } });
+  });
+});

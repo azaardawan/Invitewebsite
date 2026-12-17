@@ -1,0 +1,1 @@
+ALTER TABLE "extra_cards" ADD COLUMN "style" text;

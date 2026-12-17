@@ -175,9 +175,12 @@ function printBase(theme: ThemeProps) {
  * Both sides of the printable card: page sizes, the front's and back's props, and the owner's artwork for
  * either side (Admin → Themes → Printable card design), which replaces the theme's own design for that side.
  */
+/** Where a card's print spec comes from: a design's manifest, or a separate card's style (its own size, `sizeMm`). */
+export type CardSource = { print?: { card?: NonNullable<NonNullable<ThemeManifest['print']>['card']> & { sizeMm?: readonly [number, number] } } };
+
 export async function cardData(
   theme: ThemeProps,
-  manifest: ThemeManifest | undefined,
+  manifest: CardSource | undefined,
   kind: 'card' | 'cardBleed',
   opts: CardOptions,
   qrUrl: string | null,
@@ -191,7 +194,7 @@ export async function cardData(
 ) {
   const { base, cardBackTitle } = printBase(theme);
   const spec = manifest?.print?.card ?? { size: 'A5' as const, bleedMm: 3, qr: true };
-  const [w, h] = CARD_SIZES[spec.size];
+  const [w, h] = ('sizeMm' in spec && spec.sizeMm) || CARD_SIZES[spec.size];
   // In the design's colours when it sets them (scanners read any strong contrast), otherwise black on white.
   const qrOf = (url: string | null) =>
     spec.qr && url ? QRCode.toDataURL(url, { margin: 0, width: 384, errorCorrectionLevel: 'M', ...(spec.qrColors ? { color: spec.qrColors } : {}) }) : null;

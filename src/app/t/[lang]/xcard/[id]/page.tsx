@@ -7,6 +7,7 @@ import { getSettings } from '@/server/settings/service';
 import { cardOnSale, cardParagraphs, extraCardEdits } from '@/server/extra-cards/cards';
 import { extraCardSample } from '@/server/extra-cards/render';
 import { PARAGRAPH_MAX } from '@/catalog/extra-cards';
+import { EVENT_KINDS, EVENT_NAME_MAX } from '@/catalog/occasion-wording';
 import { isLocale } from '@/i18n/config';
 import { CardPages } from '@/app/print/CardPages';
 
@@ -24,6 +25,10 @@ const query = z.object({
   n2: line(60),
   d: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),
   v: line(120),
+  /** The order's occasion (section key), and a wedding's Nishani / henna night / own words. */
+  o: z.string().regex(/^[a-z_-]{1,40}$/).optional().catch(undefined),
+  ek: z.enum(EVENT_KINDS).optional().catch(undefined),
+  ew: line(EVENT_NAME_MAX),
 });
 
 /**
@@ -44,7 +49,12 @@ export default async function ExtraCardSamplePage({ params, searchParams }: Page
   const values = Object.fromEntries(
     Object.entries({ person_1_name: q.data.n1, person_2_name: q.data.n2, event_date: q.data.d, venue_name: q.data.v }).filter(([, v]) => v?.trim()),
   ) as Record<string, string>;
-  const data = await extraCardSample(card, lang, { paragraph, qr: { invitation: q.data.qi === '1', photos: q.data.qp === '1' }, values });
+  const data = await extraCardSample(card, lang, {
+    paragraph,
+    qr: { invitation: q.data.qi === '1', photos: q.data.qp === '1' },
+    values,
+    occasion: { key: q.data.o ?? null, eventKind: q.data.ek ?? null, eventName: q.data.ew ?? null },
+  });
   const { print } = invitationMessages(lang) as unknown as { print: { watermark: string; watermarkNote: string } };
   return <CardPages codeRef="extra-card" data={data} view={q.data.side} edits={extraCardEdits(card)} watermark={{ watermark: print.watermark, watermarkNote: print.watermarkNote }} />;
 }
