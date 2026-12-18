@@ -39,6 +39,14 @@ export type AssetEdit = {
   /** Where the text sits in its frame (owner, 2026-12-11): across (left, middle, right) and up–down (top, middle, bottom). */
   ah?: HAlign;
   av?: VAlign;
+  /**
+   * Attached under another piece of the same side (owner, 2026-12-16: "this name and this design element are connected
+   * to this paragraph"): `k` is that piece's name, `g` the gap from its last line to this piece's top (a share of the
+   * side's width). Wherever the card is drawn, this piece sits exactly that far under it, however short or long the
+   * customer's text (`follow`); the text above stays where the owner put it and within its limit. Not QR codes.
+   */
+  k?: string;
+  g?: number;
 };
 export type HAlign = 'l' | 'c' | 'r';
 export type VAlign = 't' | 'm' | 'b';
@@ -71,7 +79,10 @@ export function screenOf(el: Element): Screen {
   return w < PHONE_MAX ? 'phone' : 'computer';
 }
 
-const LIMIT = { x: 1, y: 3, s: [0.2, 4], r: 180, f: [0.4, 3] } as const;
+const LIMIT = { x: 1, y: 3, s: [0.2, 4], r: 180, f: [0.4, 3], g: 2 } as const;
+
+/** Pieces that can be attached, or attached under: all but the QR codes (they stay where the owner put them). */
+export const attachable = (key: string) => !key.startsWith('qr:');
 /**
  * Where an arrangement is kept: the surface, its language when not Arabic (`@en`, `@ckb`, `@bdn`; owner, 2026-12-08),
  * and its state (`~photos`: the card with two QR codes; `~phone`: the invitation on phones).
@@ -108,7 +119,7 @@ export function slotChain(surface: string, lang: string | null | undefined, vari
 }
 const LANG = /^[a-z]{2,3}$/;
 // `~xxxx`: the place on the invitation a piece is in (see `findPieces`).
-const KEY = /^(?:[\w.-]{1,80}(?:~[a-z0-9]{1,8})?#\d{1,3}|[tb]:[\w.>-]{1,80}(?:~[a-z0-9]{1,8})?#\d{1,3}|qr:[01])$/;
+const KEY = /^(?:[\w.-]{1,80}(?:~[a-z0-9]{1,8})?#\d{1,3}|(?:[tb]:|l\.)[\w.>-]{1,80}(?:~[a-z0-9]{1,8})?#\d{1,3}|qr:[01])$/;
 
 const num = (v: unknown, lo: number, hi: number, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback);
 
@@ -123,15 +134,32 @@ export function otherSide(surface: string): string | null {
  * Stored data → clean edits (unknown or out-of-range values are dropped or clamped). `keepNeutral`: one invitation's own
  * layer, where "back where the design drew it" is a change too (it undoes the design's placement for that customer).
  */
+/**
+ * A piece's name with its style names as `styleName` gives them now: Next.js 16.4 (live 2026-12-17 18:23 UTC to
+ * 2026-12-18) named styles `<6-character code>_<name>`, and the editor saved pieces under those names (`t:ZANNmW_name#0`);
+ * they are the same pieces as `t:name#0`. Pictures' names (no prefix) are file names and stay as they are.
+ */
+export function normalKey(key: string): string {
+  const m = /^([tb]:|c\.|l\.|sig\.)([^~#]+)(.*)$/.exec(key);
+  if (!m) return key;
+  return m[1] + m[2]!.split('>').map((part) => (/^[\w-]{6}_[A-Za-z]/.test(part) ? part.slice(7) : part)).join('>') + m[3];
+}
+
 export function parseAssetEdits(raw: unknown, { keepNeutral = false }: { keepNeutral?: boolean } = {}): AssetEdits {
   const out: AssetEdits = {};
+  // Pieces saved under the 16.4 names are the newer moves: they win over the same piece's older entry.
+  const newer = new Set<string>();
   if (!raw || typeof raw !== 'object') return out;
   for (const [surface, pieces] of Object.entries(raw as Record<string, unknown>)) {
     if (!SLOT.test(surface) || !pieces || typeof pieces !== 'object') continue;
     // A two-QR, phone or language's own arrangement is kept even when empty: "nothing moved" there, not "as the other".
     if (/[~@]/.test(surface)) out[surface] ??= {};
-    for (const [key, e] of Object.entries(pieces as Record<string, unknown>)) {
-      if (!KEY.test(key) || !e || typeof e !== 'object') continue;
+    for (const [saved, e] of Object.entries(pieces as Record<string, unknown>)) {
+      if (!KEY.test(saved) || !e || typeof e !== 'object') continue;
+      const key = normalKey(saved);
+      const slotted = `${surface}|${key}`;
+      if (key !== saved) newer.add(slotted);
+      else if (newer.has(slotted)) continue;
       const v = e as Record<string, unknown>;
       const to = typeof v.to === 'string' && v.to === otherSide(surface) ? v.to : undefined;
       const f = num(v.f, LIMIT.f[0], LIMIT.f[1], 1);
@@ -150,9 +178,18 @@ export function parseAssetEdits(raw: unknown, { keepNeutral = false }: { keepNeu
       }
       if (v.ah === 'l' || v.ah === 'c' || v.ah === 'r') edit.ah = v.ah;
       if (v.av === 't' || v.av === 'm' || v.av === 'b') edit.av = v.av;
+      const k = typeof v.k === 'string' && KEY.test(v.k) ? normalKey(v.k) : null;
+      if (k && attachable(key) && attachable(k) && k !== key) {
+        edit.k = k;
+        edit.g = num(v.g, -LIMIT.g, LIMIT.g, 0);
+      }
       // A text's area is kept where the text itself isn't moved.
       // (On the two-QR card, a piece back where the design draws it is a move too: it no longer follows the one-QR card.)
-      if (isNeutral(edit) && !keepNeutral && !a && !surface.endsWith(`~${PHOTOS_VARIANT}`)) continue;
+      if (isNeutral(edit) && !keepNeutral && !a && !surface.endsWith(`~${PHOTOS_VARIANT}`)) {
+        // Put back in place under its newer name: the older move is gone too.
+        if (newer.has(slotted)) delete out[surface]?.[key];
+        continue;
+      }
       (out[surface] ??= {})[key] = edit;
     }
   }
@@ -175,6 +212,7 @@ function parseAreas(raw: unknown): Record<string, Area> | undefined {
 /** Placement only: a piece where the design draws it (its area, if any, is not a move). */
 export const isNeutral = (e: AssetEdit) =>
   !e.to &&
+  !e.k &&
   !e.b &&
   !e.ah &&
   !e.av && Math.abs(e.x) < 1e-4 && Math.abs(e.y) < 1e-4 && Math.abs(e.s - 1) < 1e-3 && Math.abs(e.r) < 0.05 && Math.abs((e.f ?? 1) - 1) < 1e-3;
@@ -271,6 +309,8 @@ export function layerEdits(design: AssetEdits, own: AssetEdits): AssetEdits {
 /** Two placements alike (where, size, turn, letters, side, frame). */
 export const same = (a: AssetEdit, b: AssetEdit) =>
   a.to === b.to &&
+  a.k === b.k &&
+  Math.abs((a.g ?? 0) - (b.g ?? 0)) < 1e-4 &&
   a.ah === b.ah &&
   a.av === b.av &&
   String(a.b ?? '') === String(b.b ?? '') && Math.abs(a.x - b.x) < 1e-4 && Math.abs(a.y - b.y) < 1e-4 && Math.abs(a.s - b.s) < 1e-3 && Math.abs(a.r - b.r) < 0.05 && Math.abs((a.f ?? 1) - (b.f ?? 1)) < 1e-3;
@@ -307,9 +347,14 @@ export function artworkName(src: string): string | null {
   return clean || null;
 }
 
-/** An element's style name: `print-module__Q_Laba__cardThanks` → `cardThanks` (stable across builds). */
+/**
+ * An element's style name, stable across builds: `print-module__Q_Laba__cardThanks` → `cardThanks` (Next.js before
+ * 16.4), `Q_Laba_cardThanks` → `cardThanks` (from 16.4: a 6-character code, itself possibly with `_` or `-`, then `_`).
+ * The owner's arrangements are saved under these names, so both must give the same one.
+ */
 export function styleName(cls: string): string | null {
-  const last = cls.includes('__') ? cls.split('__').pop()! : cls;
+  const now = /^[\w-]{6}_([A-Za-z][\w-]*)$/.exec(cls);
+  const last = now ? now[1]! : cls.includes('__') ? cls.split('__').pop()! : cls;
   const name = /^[A-Za-z][\w-]*$/.test(last) ? last : null;
   return name ? name.slice(0, 60) : null;
 }
@@ -381,12 +426,22 @@ export function findPieces(surface: Element, qr: readonly (string | null)[] = []
   const box = surface.getBoundingClientRect();
   const surfaceArea = Math.max(1, box.width * box.height);
   const taken: Element[] = [];
+  // Lines and drawings found by `looseDecoration` come last (the editor's first piece stays as it was).
+  const later: Piece[] = [];
   const inside = (el: Element) => taken.some((t) => t.contains(el));
   for (const el of Array.from(surface.querySelectorAll<HTMLElement>('*'))) {
     if (el.closest(NOT_PIECE) || inside(el)) continue;
     if (el instanceof HTMLImageElement) {
       const src = el.currentSrc || el.src;
       if (!src) continue;
+      // The customer's signature (owner, 2026-12-18): one name for every customer's (their pictures' names differ).
+      const sig = signatureName(el, surface);
+      if (sig) {
+        const holder = (el.closest('[data-bahja-signature]') as HTMLElement | null) ?? el;
+        if (!out.some((p) => p.el === holder)) out.push(piece(holder, `sig.${sig}`, 'deco'));
+        taken.push(holder);
+        continue;
+      }
       if (src.startsWith('data:')) {
         const i = qr.findIndex((p) => p && src.endsWith(p));
         if (i < 0) continue;
@@ -420,6 +475,17 @@ export function findPieces(surface: Element, qr: readonly (string | null)[] = []
       taken.push(el);
       continue;
     }
+    // Every other line or drawing on a card or shape is a piece too (owner, 2026-12-18: «every single thing is
+    // editable, every line too»): a drawing (`<svg>`, e.g. a leafy rule or the swashes around «and»), a line or colour
+    // without a style name of its own, or a frame larger than half the side. Named after their nearest styled
+    // container (`l.<style>>svg#n`). Their own prefix, so no older piece changes name (`c.`'s count), and they don't take
+    // what is inside them (a frame's own decorations stay pieces of their own).
+    const loose = withPlace ? null : looseDecoration(el, surface, surfaceArea);
+    if (loose) {
+      later.push(piece(el as HTMLElement, `l.${loose}`, 'deco'));
+      if (el instanceof SVGSVGElement) taken.push(el);
+      continue;
+    }
     if (el instanceof SVGElement || !isTextBlock(el)) continue;
     const own = ownName(el);
     let name = own;
@@ -431,7 +497,7 @@ export function findPieces(surface: Element, qr: readonly (string | null)[] = []
     out.push(piece(el, `t:${name}`, 'text'));
     taken.push(el);
   }
-  return out;
+  return [...out, ...later];
 }
 
 /** Controls and the like are never decorations to move. */
@@ -468,6 +534,38 @@ function drawnDecoration(el: Element, surfaceArea: number): string | null {
   if (el.querySelector('svg')) return name;
   for (const c of Array.from(el.querySelectorAll('*')).slice(0, 12)) if (drawsItself(c)) return name;
   return null;
+}
+
+/**
+ * A line or drawing that `drawnDecoration` leaves out (printed cards and shapes): an `<svg>` drawing of its own (not
+ * inside another), or an element without words or pictures that draws a line or colour itself, with no style name or
+ * larger than half the side (a frame). Its name, or null. The page itself (almost the whole side) is never one.
+ */
+function looseDecoration(el: Element, surface: Element, surfaceArea: number): string | null {
+  const svg = el instanceof SVGSVGElement;
+  if (!svg && !(el instanceof HTMLElement)) return null;
+  if (svg && el.parentElement?.closest('svg')) return null;
+  // A drawing may hold words (an arch's curved text): it moves as one.
+  if (el.closest(CONTROL) || (!svg && (el.textContent?.trim() || el.querySelector('img, video, canvas, iframe, svg')))) return null;
+  const cs = getComputedStyle(el);
+  if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0 || cs.position === 'fixed') return null;
+  const r = el.getBoundingClientRect();
+  // Thin lines too (a 1px rule, across or down).
+  if (Math.max(r.width, r.height) < 4 || Math.min(r.width, r.height) < 0.5 || r.width * r.height > 0.85 * surfaceArea) return null;
+  if (!svg && !drawsItself(el)) return null;
+  const own = ownName(el);
+  if (own) return own;
+  const holder = el.parentElement?.closest('[class]');
+  const hn = holder && surface.contains(holder) ? ownName(holder) : null;
+  return `${hn ? `${hn}>` : ''}${el.tagName.toLowerCase()}`;
+}
+
+/** A customer's signature picture: the theme SDK's `<Signature>`, or a picture whose style is named for it. */
+function signatureName(img: HTMLImageElement, surface: Element): string | null {
+  const sdk = img.closest('[data-bahja-signature]');
+  if (sdk && surface.contains(sdk)) return 'signature';
+  const own = ownName(img);
+  return own && /signature/i.test(own) ? own : null;
 }
 
 /** The group around a piece (its nearest styled container inside the surface), named `b:<style>#n`, or null. */
@@ -557,6 +655,11 @@ function setLetters(el: HTMLElement, f: number): boolean {
 /** Applies (or clears) one piece's change in place. `width`: the surface's width in px. */
 export function applyEdit(el: HTMLElement, edit: AssetEdit | undefined, width: number) {
   clearBox(el);
+  // Moved under the piece it is attached to last time: placed again from the owner's own place.
+  if (el.dataset.assetFollowed !== undefined) {
+    if (!el.dataset.assetMoved) el.style.translate = '';
+    delete el.dataset.assetFollowed;
+  }
   // Letters made smaller to stay in their area last time: measured again from the owner's own size.
   if (el.dataset.assetFitted) {
     el.style.zoom = '';
@@ -695,7 +798,7 @@ export function measureArea(el: HTMLElement, surface: HTMLElement, edit: AssetEd
   if (!sw || !sr.width || r.width < 1 || r.height < 1) return null;
   const { w, h } = layoutSize(el, surface);
   const cx = (r.left + r.width / 2 - sr.left) / sr.width - (edit?.x ?? 0);
-  const cy = (r.top + r.height / 2 - sr.top) / sr.width - (edit?.y ?? 0);
+  const cy = (r.top + r.height / 2 - sr.top) / sr.width - (edit?.y ?? 0) - followShift(el);
   const k = (n: number) => Math.round(n * 10000) / 10000;
   return [k(cx), k(cy), k(w), k(h), edit?.f ?? 1];
 }
@@ -945,7 +1048,90 @@ export function applyAll(edits: AssetEdits, ctx: PlaceContext, root: ParentNode 
       }
     }
     // Pieces no longer changed go back to where the design put them.
-    for (const el of Array.from(surface.querySelectorAll<HTMLElement>('[data-asset-moved], [data-asset-sent], [data-asset-fitted]'))) if (!touched.has(el)) applyEdit(el, undefined, width);
+    for (const el of Array.from(surface.querySelectorAll<HTMLElement>('[data-asset-moved], [data-asset-sent], [data-asset-fitted], [data-asset-followed]'))) if (!touched.has(el)) applyEdit(el, undefined, width);
+    // Then the attached pieces go under theirs, now that every piece is where it will be drawn.
+    follow(surface, mine, pieces);
   }
   return copies;
+}
+
+/** How far a piece was moved under the piece it is attached to (a share of the side's width), or 0. */
+export function followShift(el: HTMLElement) {
+  return Number(el.dataset.assetFollowed ?? 0) || 0;
+}
+
+/**
+ * Where a piece's drawing is, up and down (screen px): its words' lines and pictures, not its empty room (a text's frame,
+ * its line spacing above and below), so "under the paragraph" means under its last line. Null when nothing shows.
+ */
+export function inkBox(el: Element): { top: number; bottom: number } | null {
+  const range = el.ownerDocument.createRange();
+  range.selectNodeContents(el);
+  let top = Infinity;
+  let bottom = -Infinity;
+  for (const r of Array.from(range.getClientRects())) {
+    if (r.width < 0.5 || r.height < 0.5) continue;
+    top = Math.min(top, r.top);
+    bottom = Math.max(bottom, r.bottom);
+  }
+  if (top < bottom) return { top, bottom };
+  // A picture or a drawn decoration: the element itself.
+  const r = el.getBoundingClientRect();
+  return r.width >= 0.5 && r.height >= 0.5 ? { top: r.top, bottom: r.bottom } : null;
+}
+
+/** The gap between a piece and the one above it as drawn now (a share of the side's width): what `follow` keeps. */
+export function gapBetween(surface: HTMLElement, above: Element, below: Element): number | null {
+  const a = inkBox(above);
+  const b = inkBox(below);
+  const w = surface.getBoundingClientRect().width;
+  return a && b && w ? Math.round(((b.top - a.bottom) / w) * 10000) / 10000 : null;
+}
+
+/** The pieces a piece is attached under, nearest first (stops at a loop). */
+function chainOf(mine: Record<string, AssetEdit>, key: string): string[] {
+  const out: string[] = [];
+  for (let k = mine[key]?.k; k && !out.includes(k) && k !== key && out.length < 20; k = mine[k]?.k) out.push(k);
+  return out;
+}
+
+/**
+ * Attached pieces under theirs (owner, 2026-12-16): each moved up or down until its top is its gap under the last line
+ * of the piece it is attached to, parents first (a separator under the names under the paragraph). Only up and down:
+ * the owner's own place across, size and turn stay. Under a piece not on the page (an empty part the design leaves
+ * out), it goes under the piece that one is attached to. A piece sent to the other side, or attached under one that
+ * is, stays where the owner put it.
+ */
+export function follow(surface: HTMLElement, mine: Record<string, AssetEdit>, pieces: Piece[]) {
+  const links = Object.entries(mine).filter(([key, e]) => e.k && !e.to && attachable(key));
+  if (!links.length) return;
+  links.sort(([a], [b]) => chainOf(mine, a).length - chainOf(mine, b).length);
+  const sr = surface.getBoundingClientRect();
+  const sw = surface.offsetWidth || sr.width;
+  if (!sr.width || !sw) return;
+  for (const [key, e] of links) {
+    // A loop (only stored data can make one; the editor doesn't) is left alone.
+    const chain = chainOf(mine, key);
+    if (mine[chain[chain.length - 1]!]?.k === key) continue;
+    const el = resolvePiece(surface, key, pieces);
+    const b = el && inkBox(el);
+    if (!el || !b) continue;
+    // Under the piece it is attached to, or, when the design left that one out (the customer wrote no paragraph),
+    // under the piece that one is attached to, and so on: no hole where the empty part would be.
+    let a: { top: number; bottom: number } | null = null;
+    for (const up of chain) {
+      if (mine[up]?.to) break;
+      const above = resolvePiece(surface, up, pieces);
+      a = above && !el.contains(above) && !above.contains(el) ? inkBox(above) : null;
+      if (a) break;
+    }
+    if (!a) continue;
+    const dy = a.bottom + (e.g ?? 0) * sr.width - b.top;
+    if (Math.abs(dy) < 0.3) continue;
+    // Screen px → the element's own px (the page's scale on screen, the letters' zoom).
+    const k = (sr.width / sw) * (((el as Zoomed).currentCSSZoom ?? 1) / ((surface as Zoomed).currentCSSZoom ?? 1));
+    const [tx = '0', ty = '0'] = (el.style.translate || '0px 0px').split(/\s+/);
+    el.style.translate = `${parseFloat(tx) || 0}px ${((parseFloat(ty) || 0) + dy / k).toFixed(2)}px`;
+    el.dataset.assetFollowed = String(Math.round(((followShift(el) * sr.width + dy) / sr.width) * 10000) / 10000);
+  }
 }

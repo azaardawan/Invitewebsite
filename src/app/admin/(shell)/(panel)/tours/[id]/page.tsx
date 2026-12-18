@@ -12,6 +12,8 @@ import { ActionForm, Field, SubmitButton } from '@/components/admin/forms';
 import { Badge, Card } from '@/components/admin/bits';
 import { ImageUpload } from '@/components/admin/ImageUpload';
 import { CopyLink, TourModelUpload } from '@/components/admin/TourModelUpload';
+import { TourWaiterForm } from '@/components/admin/TourWaiterForm';
+import { tourWaiterWords } from '@/server/tours/waiter';
 import { tourLiveAction, tourLogoAction, tourPrivacyAction, updateTourAction } from '@/app/admin/_actions/tours';
 
 const TONE = { live: 'ACTIVE', off: 'DEVELOPMENT', ended: 'ARCHIVED' } as const;
@@ -126,6 +128,12 @@ export default async function TourPage(props: PageProps<'/admin/tours/[id]'>) {
           <ImageUpload name="assetId" label={t('logo')} initial={logo ? { id: logo.id, url: publicMediaUrl(logo.storageKey) } : null} />
           <SubmitButton tone="secondary">{t('save')}</SubmitButton>
         </ActionForm>
+      </Card>
+
+      <Card className="space-y-3">
+        <h2 className="text-lg font-semibold">{t('waiter.title')}</h2>
+        <p className="text-sm text-muted">{t('waiter.hint')}</p>
+        <TourWaiterForm tourId={tour.id} words={tourWaiterWords(tour)} codes={tour.waiter?.codes ?? []} />
       </Card>
     </div>
   );

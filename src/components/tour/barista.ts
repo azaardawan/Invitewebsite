@@ -475,6 +475,21 @@ export class Barista {
   /**
    * Moves him on by `dt` (`viewer`: the visitor's eye). Returns whether he must be drawn again (busy or seen nearby).
    */
+  /** Where he looks while laughing (the boss's visit), or null. */
+  private laughAt: THREE.Vector3 | null = null;
+  /**
+   * The boss's visit (owner, 2026-12-15): he laughs (the owner's clip, again and again) looking at `at` while the waiter
+   * is knocked down, and stops after. Only with his hands free (he never drops an order for it).
+   */
+  laugh(at: THREE.Vector3 | null) {
+    const ch = this.a.ch;
+    if (at && !this.laughAt) {
+      if (this.a.busy || this.a.held.L || this.a.held.R || !ch.has('laugh')) return;
+      ch.play('laugh', { loop: true, fade: 0.5 });
+    } else if (!at && this.laughAt) ch.stop(0.7);
+    this.laughAt = at ? at.clone() : null;
+  }
+
   update(dt: number, viewer: THREE.Vector3, seen: (at: THREE.Vector3) => boolean = () => true): boolean {
     this.time += dt;
     const a = this.a;
@@ -482,10 +497,11 @@ export class Barista {
     if (a.held.R && !this.steaming && !a.held.R.tilt && a.held.R.kind === 'coffee') a.carry('R');
     const here = a.position;
     const far = Math.hypot(viewer.x - here.x, viewer.z - here.z);
-    // he looks at a visitor near him while not at work
-    if (!this.busyWith) a.ch.look(far < 4.5 ? viewer : null);
+    // he looks at a visitor near him while not at work (laughing: at the waiter on the floor)
+    if (this.laughAt) a.ch.look(this.laughAt);
+    else if (!this.busyWith) a.ch.look(far < 4.5 ? viewer : null);
     // with recorded movements: busy at the bar while nobody is near, standing easy (looking at them) when someone is
-    a.ch.activity = !a.busy && far > 2.6 ? 'work' : null;
+    a.ch.activity = !a.busy && !this.laughAt && far > 2.6 ? 'work' : null;
     a.ch.brows = far < 2.5 ? 0.6 : 0;
     a.update(dt);
     this.steam(dt);

@@ -30,3 +30,11 @@ typecheck, unit/integration, e2e incl. axe and performance budgets).
 - The app connects to Postgres as the owner role on staging. Before production, follow
   `docs/runbooks/database-roles.md` so the app cannot disable the audit-log trigger.
 - Error alerts: logs only (Railway). Add Sentry later if alerts by email/phone are wanted.
+
+## Dependency update (2026-12-17)
+- `pnpm audit --prod` found 3 critical and 6 high advisories: Next.js 16.3.7 (remote code execution and SSRF in the
+  image optimizer, denial of service through server actions), zod (memory exhaustion on oversized collections),
+  cross-spawn (Windows only) and source-map-js. Fixed: Next.js 16.4.6, zod 4.6.7, pnpm overrides for cross-spawn
+  ≥ 7.1.1 and source-map-js ≥ 1.2.2.
+- Left (moderate): glob/minimatch under `archiver` (only our own fixed patterns reach them) and semver under sharp and
+  styled-jsx (only fixed version ranges). Run `pnpm audit --prod` again before each release.

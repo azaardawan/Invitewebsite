@@ -8,6 +8,7 @@ import { requireAdmin } from '@/server/auth/guard';
 import { requestContext } from '@/server/auth/request-context';
 import type { Actor } from '@/server/catalog/common';
 import { createTour, setTourItemEdits, setTourLive, setTourLogo, setTourPrivacy, updateTour, type TourInput } from '@/server/tours/tours';
+import { setTourWaiter } from '@/server/tours/waiter';
 import { catalogFailure } from './form-helpers';
 import type { ActionState } from './state';
 
@@ -85,4 +86,11 @@ export async function saveTourEditsAction(tourId: string, edits: unknown): Promi
   const who = await actor();
   const tid = z.uuid().parse(tourId);
   return run(() => setTourItemEdits(db(), tid, edits, who).then(() => {}), [`/admin/tours/${tid}`]);
+}
+
+/** Saves the waiter's words and codes (owner, 2026-12-15): the whole set, as the form holds it. */
+export async function saveTourWaiterAction(tourId: string, waiter: unknown): Promise<ActionState> {
+  const who = await actor();
+  const tid = z.uuid().parse(tourId);
+  return run(() => setTourWaiter(db(), tid, waiter, who).then(() => {}), [`/admin/tours/${tid}`]);
 }

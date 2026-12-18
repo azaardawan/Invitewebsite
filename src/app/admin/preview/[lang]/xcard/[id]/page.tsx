@@ -11,6 +11,7 @@ import { CardPages } from '@/app/print/CardPages';
 import { TEST_WORDS, textOfLength } from '@/catalog/test-orders';
 import { NAME_CEILING } from '@/catalog/text-limits';
 import { PARAGRAPH_MAX } from '@/catalog/extra-cards';
+import { EVENT_KINDS, EVENT_NAME_MAX } from '@/catalog/occasion-wording';
 import { PHOTOS_VARIANT, qrPrint } from '@/lib/asset-edits';
 import { cardParagraphs, extraCardEdits, getExtraCard } from '@/server/extra-cards/cards';
 import { extraCardSample } from '@/server/extra-cards/render';
@@ -21,6 +22,10 @@ const query = z.object({
   qr: z.enum(['0', '1', '2']).default('1'),
   arrange: z.literal('1').optional(),
   texts: z.literal('usual').optional(),
+  /** The occasion its wording follows (White roses' welcome): a wedding unless asked. */
+  o: z.string().regex(/^[a-z_-]{1,40}$/).default('wedding').catch('wedding'),
+  ek: z.enum(EVENT_KINDS).optional().catch(undefined),
+  ew: z.string().max(EVENT_NAME_MAX).optional().catch(undefined),
   /** Cache-buster after a save. */
   t: z.string().max(20).optional(),
 });
@@ -42,11 +47,13 @@ export default async function ExtraCardPreview({ params, searchParams }: PagePro
   const longest = arrange && q.data.texts !== 'usual';
   const words = TEST_WORDS[lang];
   const qr = { invitation: q.data.qr !== '0', photos: q.data.qr === '2' };
-  const paragraph = longest ? textOfLength(words.text.split(' '), PARAGRAPH_MAX) : ((await cardParagraphs(db(), card, lang))[0] ?? words.text);
+  const paragraph = longest ? textOfLength(words.text.split(' '), PARAGRAPH_MAX) : ((await cardParagraphs(db(), card, lang, q.data.o))[0] ?? words.text);
   const values = longest
     ? { ...sampleValues(lang, 'short', { seed: card.number }), person_1_name: textOfLength(words.names, NAME_CEILING.person_1_name!), person_2_name: textOfLength([...words.names].reverse(), NAME_CEILING.person_2_name!), venue_name: textOfLength(words.text.split(' '), 60) }
     : undefined;
-  const data = await extraCardSample(card, lang, { paragraph, qr, values });
+  // Longest texts: a wedding in the customer's own words at their limit (the longest welcome).
+  const occasion = longest ? { key: 'wedding', eventKind: 'custom', eventName: textOfLength(words.text.split(' '), EVENT_NAME_MAX) } : { key: q.data.o, eventKind: q.data.ek ?? null, eventName: q.data.ew ?? null };
+  const data = await extraCardSample(card, lang, { paragraph, qr, values, occasion });
   const edits = extraCardEdits(card);
   if (!arrange) return <CardPages codeRef="extra-card" data={data} view={q.data.side} edits={edits} />;
   const labels = await arrangerLabels();

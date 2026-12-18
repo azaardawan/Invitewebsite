@@ -54,6 +54,12 @@ type Leg = { thigh: THREE.Object3D; shin: THREE.Object3D; foot: THREE.Object3D }
 /** A recorded movement, ready to be read at any moment: each bone's turn (and the hips' place) by time. */
 type Clip = { dur: number; stride: number; read: { bone: THREE.Object3D; turn: boolean; at: THREE.Interpolant }[] };
 type ClipName = 'idle' | 'walk' | 'work' | 'take';
+/**
+ * A recorded movement played whole over the rest (owner, 2026-12-15, the boss's visit: falling, getting up, crying,
+ * laughing, a punch): where in it (`t`), how much of it shows (`w`, eased to `to`), and the hips moved by `offset` (in
+ * the person's space: the place the body had moved to before the person was moved there).
+ */
+type Show = { name: string; clip: Clip; t: number; loop: boolean; w: number; to: number; fade: number; offset: THREE.Vector3 | null };
 /** `take`'s moment bent lowest (seconds into the clip): what crouching looks like. */
 const TAKE_LOW = 2.4;
 /** A reach: where the hand's socket must be (world), how the hand turns there (world, optional), how much (0…1). */
@@ -106,6 +112,9 @@ export class Character {
   private browsNow = 0;
   /** The recorded movements (none: the walk and the rest are made up, as before). */
   private clips: Partial<Record<ClipName, Clip>> = {};
+  /** The other recorded movements (a scene's), by name, and those playing now (the last one the current). */
+  private extra = new Map<string, Clip>();
+  private shows: Show[] = [];
   private walked = 0;
   private workW = 0;
   /** What he does while standing (recorded movements only): `work`, busy at the bar; null, standing easy. */
@@ -133,7 +142,7 @@ export class Character {
   private useClips(clips: THREE.AnimationClip[]) {
     for (const c of clips) {
       const [, name, stride] = c.name.split(':');
-      if (name !== 'idle' && name !== 'walk' && name !== 'work' && name !== 'take') continue;
+      if (!name) continue;
       const read: Clip['read'] = [];
       for (const t of c.tracks) {
         const dot = t.name.lastIndexOf('.');
@@ -142,7 +151,9 @@ export class Character {
         if (!bone || (prop !== 'quaternion' && prop !== 'position')) continue;
         read.push({ bone, turn: prop === 'quaternion', at: t.createInterpolant() });
       }
-      this.clips[name] = { dur: c.duration, stride: Number(stride) || 0, read };
+      const clip = { dur: c.duration, stride: Number(stride) || 0, read };
+      if (name === 'idle' || name === 'walk' || name === 'work' || name === 'take') this.clips[name] = clip;
+      else this.extra.set(name, clip);
     }
     // recorded standing and walking are both needed to replace the made-up walk
     if (!this.clips.idle || !this.clips.walk) this.clips = {};
@@ -155,8 +166,8 @@ export class Character {
     return !!this.clips.idle;
   }
 
-  /** Blends `w` of a clip's pose at time `t` into the bones (w = 1: the clip's pose as it is). */
-  private blendClip(c: Clip | undefined, t: number, w: number) {
+  /** Blends `w` of a clip's pose at time `t` into the bones (w = 1: the clip's pose as it is); `offset` moves the hips. */
+  private blendClip(c: Clip | undefined, t: number, w: number, offset: THREE.Vector3 | null = null) {
     if (!c || w <= 0.001) return;
     for (const r of c.read) {
       const v = r.at.evaluate(t) as unknown as number[];
@@ -166,6 +177,7 @@ export class Character {
         else r.bone.quaternion.slerp(this.q1, w);
       } else {
         this.v1.set(v[0]!, v[1]!, v[2]!);
+        if (offset) this.v1.add(offset);
         if (w >= 0.999) r.bone.position.copy(this.v1);
         else r.bone.position.lerp(this.v1, w);
       }
@@ -227,6 +239,88 @@ export class Character {
     return which === 'grip' ? this.arms[side].grip : this.arms[side].pinch;
   }
 
+  // ---------- whole recorded movements (a scene's) ----------
+
+  /** Whether the model has the recorded movement `name` (`<P>:<name>`). */
+  has(name: string) {
+    return this.extra.has(name);
+  }
+  /** How long a recorded movement lasts (seconds; 0 if there is none). */
+  duration(name: string) {
+    return this.extra.get(name)?.dur ?? 0;
+  }
+  /**
+   * Plays a recorded movement whole, over standing (blended in over `fade` seconds; the one before fades out). `loop`:
+   * again and again until `stop()`. `prevOffset`: the hips of the one before moved by it (the person was just moved by
+   * as much the other way: where the last movement had carried the body). Returns false without it.
+   */
+  play(name: string, opts: { loop?: boolean; fade?: number; prevOffset?: THREE.Vector3 } = {}) {
+    const clip = this.extra.get(name);
+    if (!clip) return false;
+    const fade = opts.fade ?? 0.3;
+    for (const s of this.shows) {
+      s.to = 0;
+      s.fade = fade;
+      if (opts.prevOffset) s.offset = (s.offset ?? new THREE.Vector3()).add(opts.prevOffset);
+    }
+    this.shows.push({ name, clip, t: 0, loop: !!opts.loop, w: 0, to: 1, fade, offset: null });
+    return true;
+  }
+  /** Stops the recorded movement playing (it fades out over `fade` seconds, back to standing). */
+  stop(fade = 0.4) {
+    for (const s of this.shows) {
+      s.to = 0;
+      s.fade = fade;
+    }
+  }
+  /** The recorded movement playing now: its name, where in it, how long it is (null: none). */
+  get playing() {
+    const s = this.shows[this.shows.length - 1];
+    return s && s.to > 0 ? { name: s.name, t: s.t, dur: s.clip.dur, done: !s.loop && s.t >= s.clip.dur } : null;
+  }
+  /** How much of the body a recorded movement holds now (0…1). */
+  get playingWeight() {
+    return this.shows.reduce((m, s) => Math.max(m, s.w), 0);
+  }
+  /**
+   * Where joints are at moment `t` of a recorded movement, in the person's own space (at their feet, facing +Z): the
+   * person is posed that way for a moment and put back (for timing a scene: when a fist is furthest out, and where).
+   */
+  sample(name: string, t: number, joints: string[]): Record<string, THREE.Vector3> | null {
+    const clip = this.extra.get(name);
+    if (!clip) return null;
+    const saved = [...this.rest.keys()].map((o) => [o, o.quaternion.clone(), o.position.clone()] as const);
+    for (const [o, r] of this.rest) {
+      o.quaternion.copy(r.q);
+      o.position.copy(r.p);
+    }
+    this.blendClip(clip, Math.min(t, clip.dur), 1);
+    this.root.updateMatrixWorld(true);
+    const inv = this.root.matrixWorld.clone().invert();
+    const out: Record<string, THREE.Vector3> = {};
+    for (const j of joints) out[j] = this.bone(j).getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
+    for (const [o, q, p] of saved) {
+      o.quaternion.copy(q);
+      o.position.copy(p);
+    }
+    this.root.updateMatrixWorld(true);
+    return out;
+  }
+  /** The hips' resting place (the person's space): what `sample` is measured from. */
+  get hipsRest() {
+    return this.rest.get(this.b.hips)!.p.clone();
+  }
+
+  private playShows(dt: number) {
+    for (const s of this.shows) {
+      s.t += dt;
+      if (s.loop) s.t %= s.clip.dur;
+      s.w = approach(s.w, s.to, dt, s.fade / 3);
+    }
+    this.shows = this.shows.filter((s) => s.to > 0 || s.w > 0.01);
+    for (const s of this.shows) this.blendClip(s.clip, Math.min(s.t, s.clip.dur), s.w, s.offset);
+  }
+
   /** Walking at `speed` m/s for `dt` s (0 = standing): the legs keep pace with the ground (no sliding feet). */
   walk(speed: number, dt: number) {
     this.walkTarget = speed > 0.02 ? 1 : 0;
@@ -276,6 +370,7 @@ export class Character {
       // (softened: his hands stay above the counter, his head clear of the shelves)
       this.blendClip(c.work, this.time % (c.work?.dur ?? 1), this.workW * (1 - this.walkW) * 0.55);
       this.blendClip(c.take, TAKE_LOW, this.crouchNow);
+      this.playShows(dt);
       this.turn(b.chest, Math.sin(this.time * 1.7) * 0.008, 0, 0);
       this.turn(b.torso, this.leanNow * 0.7, 0, 0);
       this.turn(b.chest, this.leanNow * 0.3, 0, 0);

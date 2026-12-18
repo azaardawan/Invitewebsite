@@ -100,6 +100,10 @@ product spec's §74 business rules override assumptions.
   reach targets and logs each contact's error (`window.tourContacts`); `tests/unit/tour-ik.test.ts` tests the arithmetic.
   KOUP's guests at work (owner, 2026-12-14): two doctors and an architect at their tables (`tours/koupup/guests.js`,
   `GUEST_<P>` in its chair's item, one baked loop `<P>:loop` played by `src/components/tour/guests.ts`; docs/TOURS.md).
+  Talking to the waiter (owner, 2026-12-15): «Talk to the waiter», his ready replies and the owner's codes, all words edited in
+  Admin → Tours → the tour (`tours.waiter`, `src/catalog/waiter-talk.ts`, `src/server/tours/waiter.ts`; codes checked on the
+  server only). A code's action: the boss (`BOSS`) comes out of the men's room and punches or kicks the waiter
+  (`src/components/tour/boss.ts`), after the waiter's plea and the visitor's «no mercy»; docs/TOURS.md.
 - Guest signatures and the signature board (owner, 2026-11-27): guests may sign under their message (a pad the
   platform adds under every design's `textarea[name=message]`, `src/theme-sdk/runtime.tsx`; strokes on
   `guest_responses.signature`); the keepsake shows them under each name (`KeepsakeMessage.signature`, or the platform
@@ -156,6 +160,15 @@ product spec's §74 business rules override assumptions.
   Decorations drawn by a design's styles on cards/shapes (no picture or words, e.g. a «—◇—» rule) are pieces `c.<style>#n`.
   The platform's photo QR takes the card's own direction (`ExtraQr dir`), so it prints where the editor shows it.
   It is drawn in the design's own QR box (owner, 2026-12-13: `copyBox`, same light panel, margin, corners, border).
+- Everything on a card is a piece (owner, 2026-12-18: «every single thing is editable, every line too»): besides texts,
+  pictures and `c.` decorations, every drawing (`<svg>`), thin or unnamed line and frame is a piece `l.<style>[>tag]#n`
+  (listed after the others, so older names never change), and the customer's signature is `sig.<style>#n` (the same name
+  for every customer's). Tiny pieces get a box big enough to grab; bigger boxes lie under smaller ones.
+  `e2e/all-editable.spec.ts` fails when anything visible on a card or shape can't be moved. Style names: `styleName` reads
+  both `file-module__code__name` and Next.js 16.4's `code_name` (6 characters) as `name`; arrangements saved under 16.4's
+  names (2026-12-17/18) are read as the plain ones by `normalKey` (the newer move wins).
+- Separate cards offer the owner's suggested card paragraphs (`suggestedParagraphs(occasion, 'card')`, a newborn's own)
+  after their ready ones (`cardParagraphs`, given the order's occasion everywhere it is read).
 - One invitation only (owner, 2026-12-03): Admin → the invitation → «Move pieces on this invitation only» opens the same
   editor on the customer's own invitation and printed cards (`/admin/preview/<lang>/invitation/<id>[/card?card=]`); saved on
   `invitations.asset_edits` (only what differs from the design, `ownChanges`), laid over the design's by `layerEdits`
@@ -178,6 +191,13 @@ product spec's §74 business rules override assumptions.
   open from payment for Settings' days, and takes more photos at the usual rate like the design add-on. Guest-photo upload
   times: Settings, or one customer's exact start/end in Admin. The photos in the basic price (750 until changed) are
   Settings' `guestPhotos.baseCap` (`baseCapOf`); never use `BASE_CAP` for a price or a check.
+- Card styles (owner, 2026-12-16): the reference cards (six, then White roses) are separate cards with a `style` (`extra_cards.style`,
+  `src/catalog/card-styles.ts`), drawn by `src/components/print/StyledCard.tsx` on the card's artwork in their own layout
+  and typefaces (Latin in English; Reem Kufi + Amiri for Arabic and Kurdish): front without QR, back upright with the names
+  under the paragraph and the QR codes held at `qrTop`; own size (slim cornflowers 118 × 210 mm). The seed adds each once,
+  hidden at price 0 (`applyOwnerCards`, artwork in `public/card-styles/`); Admin → Cards → the card picks a style.
+  White roses' «Welcome to our …» follows the order's occasion and its Nishani / henna night / own words (`welcomeWords`,
+  owner 2026-12-17). `e2e/card-styles.spec.ts` checks the longest texts in every language.
 - The online invitation is arranged for computers and, separately, for phones (owner, 2026-12-08): the editor's
   Computer / Phone switch (`?screen=phone`) shows the invitation in a 390px phone frame (`PhoneStage`, the editor runs in
   it with `framed=1` and draws its toolbar on the page around it). Kept as `invitation~phone` (design and one invitation),

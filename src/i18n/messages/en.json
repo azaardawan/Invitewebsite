@@ -594,7 +594,9 @@
         "cardNeedsArtwork": "Upload the card's front artwork first: a card goes on sale only with it.",
         "invalidLook": "Check the look: its name, its dates (the end not before the start) and its pictures and fonts.",
         "unsupportedFont": "This isn't a font file the site can use: upload a WOFF2, WOFF, TTF or OTF of at most 5 MB.",
-        "paragraphTooLong": "A paragraph is longer than 350 letters. Shorten it, then save."
+        "paragraphTooLong": "A paragraph is longer than 350 letters. Shorten it, then save.",
+        "invalidWaiter": "Check the waiter's words and codes: every code 3–24 letters or digits, each line at most 400 letters.",
+        "duplicateCode": "Two codes are the same: each code must be different."
       },
       "preview": {
         "contents": "Preview contents",
@@ -1347,6 +1349,61 @@
         "resetItem": "Put this item back",
         "hint": "Click any item to pick it, then drag its arrows to move it or its ring to turn it. Walk with W A S D or the arrow keys, and drag to look around. Turn on the codes to see each item's number.",
         "changed": "{n, plural, one {# item changed} other {# items changed}}"
+      },
+      "waiter": {
+        "title": "The waiter's words",
+        "hint": "Visitors tap «Talk to the waiter» and choose from his replies. A code starts an action. A reply that still has «…» isn't offered until you fill it in.",
+        "codes": "Codes",
+        "codesHint": "A visitor types a code to the waiter; he pleads for mercy, and with no mercy the action plays. Keep the codes secret: share them where you like.",
+        "code": "Code",
+        "act": "What it starts",
+        "acts": {
+          "punch": "The boss punches the waiter",
+          "kick": "The boss kicks the waiter"
+        },
+        "times": "How often",
+        "once": "Once per visitor",
+        "always": "Every time",
+        "until": "Last day (empty: no end)",
+        "on": "On",
+        "remove": "Remove",
+        "addCode": "Add a code",
+        "talk": "The chat",
+        "talkHint": "Each choice: the visitor's button and the waiter's reply.",
+        "ask": "Visitor's button",
+        "say": "Waiter says",
+        "topics": {
+          "start": "When he comes over",
+          "order": "Order",
+          "rec": "Recommend",
+          "cold": "Something cold",
+          "nocof": "Without coffee",
+          "sweet": "Something sweet",
+          "hours": "Opening hours",
+          "where": "Location",
+          "about": "About the café",
+          "code": "I have a code",
+          "bye": "Goodbye"
+        },
+        "lines": {
+          "used": "Code used already",
+          "expired": "Code ended",
+          "spare": "Button: spare him",
+          "noMercy": "Button: no mercy",
+          "thanks": "Waiter when spared",
+          "busy": "No room for the scene now (the code is kept)",
+          "other": "Button: something else",
+          "again": "Button: talk again"
+        },
+        "lists": {
+          "plea": "He pleads for mercy (one at random)",
+          "after": "Back on his feet (in turn)",
+          "wrong": "Wrong code (one at random, never twice in a row)"
+        },
+        "addLine": "Add a line",
+        "save": "Save",
+        "saved": "Saved: visitors see it now.",
+        "saveFailed": "Couldn't save. Try again."
       }
     },
     "referrals": {
@@ -1464,7 +1521,12 @@
       "frameMiddle": "Middle",
       "frameBottom": "Bottom",
       "frameReset": "Reset frame",
-      "frameHint": "Drag the amber frame's squares to change its width and height freely; the text wraps to the width, and its letters get smaller if it doesn't fit."
+      "frameHint": "Drag the amber frame's squares to change its width and height freely; the text wraps to the width, and its letters get smaller if it doesn't fit.",
+      "attach": "Attach under…",
+      "attachPick": "Now click the piece to attach «{name}» under (Esc: cancel).",
+      "attached": "attached under {name}",
+      "detach": "Detach",
+      "attachHint": "«Attach under…» connects a piece (the names, a separator) to the piece above it (the paragraph): it then sits exactly its gap under that text's last line, however short or long the customer's text. Up and down change the gap."
     },
     "cards": {
       "heading": "Cards",
@@ -1477,6 +1539,9 @@
       "name": "Card name",
       "price": "Price (IQD)",
       "sortOrder": "Order (smaller first)",
+      "style": "Style",
+      "stylePlain": "Plain (the artwork with the settings below)",
+      "styleHint": "A style writes the names, date, paragraph and QR codes in its own layout and typefaces on this card's artwork (the front without QR codes, the back upright with both). The colours and fonts in «Artwork» below are then not used.",
       "save": "Save",
       "back": "← All cards",
       "details": "Name and price",
@@ -2483,7 +2548,11 @@
     "currency": "IQD",
     "close": "Close",
     "waiterBrings": "The waiter will bring it to your table",
-    "padSide": "Move the pad to the other side"
+    "padSide": "Move the pad to the other side",
+    "talkWaiter": "Talk to the waiter",
+    "send": "Send",
+    "codeLabel": "Your code",
+    "waiterName": "The waiter"
   },
   "rewards": {
     "title": "My rewards",

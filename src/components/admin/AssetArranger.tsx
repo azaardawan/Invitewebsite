@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { PHONE_VARIANT, PHOTOS_VARIANT, same, variantOnly, applyAll, type HAlign, type VAlign, editsFor, slotChain, slotKey, areaFor, areaLang, areaLimit, blockAround, findPieces, isNeutral, measureArea, otherSide, pinned, resolvePiece, upgradeNames, type Area, type AssetEdit, type AssetEdits, type Piece, type Screen } from '@/lib/asset-edits';
+import { PHONE_VARIANT, PHOTOS_VARIANT, attachable, followShift, gapBetween, inkBox, same, variantOnly, applyAll, type HAlign, type VAlign, editsFor, slotChain, slotKey, areaFor, areaLang, areaLimit, blockAround, findPieces, isNeutral, measureArea, otherSide, pinned, resolvePiece, upgradeNames, type Area, type AssetEdit, type AssetEdits, type Piece, type Screen } from '@/lib/asset-edits';
 
 export type ArrangerLabels = {
   title: string;
@@ -59,12 +59,20 @@ export type ArrangerLabels = {
   frameBottom: string;
   frameReset: string;
   frameHint: string;
+  attach: string;
+  attachPick: string;
+  attached: string;
+  detach: string;
+  attachHint: string;
 };
 
 /** A text's area drawn over the page (screen px, its centre, size and turn). */
 type Frame = { id: string; surface: string; key: string; cx: number; cy: number; width: number; height: number; r: number; s: number; sw: number };
 /** A frame's squares to drag (owner, 2026-12-11): which sides each moves, across and up–down. */
 const HANDLES: [number, number][] = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+
+/** A pink line from a piece's last line to the top of the piece attached under it (screen px). */
+type Link = { id: string; x: number; y1: number; y2: number };
 
 type Guide = { x: number | null; y: number | null; area: { left: number; top: number; width: number; height: number } };
 /** How close (screen px) an edge or centre must come to a line to snap onto it. */
@@ -150,6 +158,13 @@ export function AssetArranger({
   );
   const [edits, setEdits] = useState<AssetEdits>(initial);
   const [frames, setFrames] = useState<Frame[]>([]);
+  const [links, setLinks] = useState<Link[]>([]);
+  // «Attach under…» pressed: the next piece clicked is the one the picked piece goes under.
+  const [attaching, setAttaching] = useState<{ surface: string; key: string } | null>(null);
+  const attachingRef = useRef(attaching);
+  useEffect(() => {
+    attachingRef.current = attaching;
+  }, [attaching]);
   const [guide, setGuide] = useState<Guide | null>(null);
   const [dirty, setDirty] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState<{ surface: string; key: string } | null>(null);
@@ -195,6 +210,7 @@ export function AssetArranger({
     applyAll(all, { qr: qrKey.split('|').map((x) => x || null), variant, lang: areaKey, fit: texts !== 'longest', screen: screen === 'phone' ? 'phone' : 'computer' });
     const next: Box[] = [];
     const nextFrames: Frame[] = [];
+    const nextLinks: Link[] = [];
     // Areas measured now that differ from those kept (`longest` only), by slot.
     const measured: Record<string, Record<string, Area>> = {};
     const sel = selectedRef.current;
@@ -206,8 +222,11 @@ export function AssetArranger({
       const add = (key: string, kind: Kind, el: Element | null) => {
         if (!el) return;
         const r = el.getBoundingClientRect();
-        if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.top > window.innerHeight) return;
-        next.push({ surface: name, key, kind, left: r.left, top: r.top, width: r.width, height: r.height });
+        if (Math.max(r.width, r.height) < 1 || r.bottom < 0 || r.top > window.innerHeight) return;
+        // A tiny piece (a thin line, the Arabic «و») gets a box big enough to grab, around its middle.
+        const w = Math.max(r.width, 12);
+        const h = Math.max(r.height, 12);
+        next.push({ surface: name, key, kind, left: r.left + (r.width - w) / 2, top: r.top + (r.height - h) / 2, width: w, height: h });
       };
       const sr = surface.getBoundingClientRect();
       for (const p of pieces) {
@@ -237,7 +256,7 @@ export function AssetArranger({
               s,
               sw: sr.width,
               cx: sr.left + (area[0] + (e?.x ?? 0)) * sr.width,
-              cy: sr.top + (area[1] + (e?.y ?? 0)) * sr.width,
+              cy: sr.top + (area[1] + (e?.y ?? 0) + followShift(p.el)) * sr.width,
               width: lim.w * s * sr.width,
               height: lim.h * s * sr.width,
               r: e?.r ?? 0,
@@ -253,6 +272,17 @@ export function AssetArranger({
         add(key, 'block', el);
         const e = mine[key];
         if (el && e?.b) nextFrames.push(ownFrame(name, key, el, e, e.to ? (surfaceEl(e.to)?.getBoundingClientRect() ?? sr) : sr));
+      }
+      // Attached pieces: a line from the piece above's last line to theirs.
+      for (const [key, e] of Object.entries(mine)) {
+        if (!e.k || e.to) continue;
+        const el = resolvePiece(surface, key, pieces);
+        const above = resolvePiece(surface, e.k, pieces);
+        const a = above && inkBox(above);
+        const b = el && inkBox(el);
+        if (!a || !b || !el) continue;
+        const r = el.getBoundingClientRect();
+        nextLinks.push({ id: `${name}|${key}`, x: r.left + r.width / 2, y1: a.bottom, y2: b.top });
       }
       // The text picked has a frame to drag even before it has an area or a frame of its own: the room it takes now.
       if (sel?.surface === name && !nextFrames.some((f) => f.id === `${name}|${sel.key}`) && /^(?:[tb]:)/.test(sel.key)) {
@@ -274,6 +304,7 @@ export function AssetArranger({
     boxesRef.current = next;
     setBoxes(next);
     setFrames(nextFrames);
+    setLinks(nextLinks);
     // Areas measured in «Longest texts» are kept with the placement (saved with it).
     const at = Object.keys(measured);
     if (at.length) {
@@ -352,7 +383,7 @@ export function AssetArranger({
         // A text's area stays with it (placement changes don't measure it again; «Longest texts» does).
         const a = now.a ?? was.a;
         if (isNeutral(now) && !a && !two) delete pieces[key];
-        else pieces[key] = { x: round(now.x), y: round(now.y), s: Math.round(now.s * 1000) / 1000, r: Math.round(now.r * 10) / 10, ...(size !== 1 ? { f: size } : {}), ...(now.to ? { to: now.to } : {}), ...(a ? { a } : {}), ...(now.b ? { b: [round(now.b[0]), round(now.b[1])] as [number, number] } : {}), ...(now.ah ? { ah: now.ah } : {}), ...(now.av ? { av: now.av } : {}) };
+        else pieces[key] = { x: round(now.x), y: round(now.y), s: Math.round(now.s * 1000) / 1000, r: Math.round(now.r * 10) / 10, ...(size !== 1 ? { f: size } : {}), ...(now.to ? { to: now.to } : {}), ...(a ? { a } : {}), ...(now.b ? { b: [round(now.b[0]), round(now.b[1])] as [number, number] } : {}), ...(now.ah ? { ah: now.ah } : {}), ...(now.av ? { av: now.av } : {}), ...(now.k ? { k: now.k, g: round(now.g ?? 0) } : {}) };
         const next = { ...all, [at]: pieces };
         // Moved on the one-QR card: the two-QR card's copy of it (placed as it was here) follows it again.
         const copy = twoKey ? all[twoKey]?.[key] : undefined;
@@ -405,13 +436,17 @@ export function AssetArranger({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // While the page is in use its own keys (scrolling) work as usual.
+      if (e.key === 'Escape' && attachingRef.current) {
+        setAttaching(null);
+        return;
+      }
       if (!selected || using || (e.target as HTMLElement).closest('input, textarea')) return;
       const step = e.shiftKey ? 0.01 : 0.002;
       const map: Record<string, (x: AssetEdit) => AssetEdit> = {
         ArrowLeft: (x) => ({ ...x, x: x.x - step }),
         ArrowRight: (x) => ({ ...x, x: x.x + step }),
-        ArrowUp: (x) => ({ ...x, y: x.y - step }),
-        ArrowDown: (x) => ({ ...x, y: x.y + step }),
+        ArrowUp: (x) => down(x, -step),
+        ArrowDown: (x) => down(x, step),
         '-': (x) => ({ ...x, s: Math.max(0.2, x.s - 0.02) }),
         '+': (x) => ({ ...x, s: Math.min(4, x.s + 0.02) }),
         '=': (x) => ({ ...x, s: Math.min(4, x.s + 0.02) }),
@@ -446,6 +481,11 @@ export function AssetArranger({
 
   const startDrag = (e: React.PointerEvent<HTMLButtonElement>, picked: Box) => {
     e.preventDefault();
+    const pending = attachingRef.current;
+    if (pending) {
+      attachUnder(pending, picked);
+      return;
+    }
     // Measure again now: a font or picture that finished loading since the last look moves pieces, and snapping from an
     // old box puts the piece off the line its guide shows.
     measure();
@@ -490,7 +530,8 @@ export function AssetArranger({
       if (sx) dx = sx.d;
       if (sy) dy = sy.d;
       setGuide(area && (sx || sy) ? { x: sx?.at ?? null, y: sy?.at ?? null, area } : null);
-      change(box.surface, box.key, () => ({ ...start.edit, x: start.edit.x + dx / w, y: start.edit.y + dy / w }));
+      // An attached piece: up and down is its gap under the piece above.
+      change(box.surface, box.key, () => (start.edit.k ? { ...start.edit, x: start.edit.x + dx / w, g: (start.edit.g ?? 0) + dy / w } : { ...start.edit, x: start.edit.x + dx / w, y: start.edit.y + dy / w }));
     };
     const up = (ev: PointerEvent) => {
       setGuide(null);
@@ -570,6 +611,41 @@ export function AssetArranger({
     target.addEventListener('pointercancel', up);
   };
 
+  /**
+   * Attaches the piece picked under the piece clicked (owner, 2026-12-16), with the gap between them as they are drawn
+   * now: from then on it goes up and down with that piece's text. Not under itself, a QR code, a piece on the other side,
+   * or a piece already under it (a loop).
+   */
+  const attachUnder = (piece: { surface: string; key: string }, under: Box) => {
+    setAttaching(null);
+    if (under.surface !== piece.surface || under.key === piece.key || !attachable(under.key)) return;
+    const mine = view(editsRef.current, piece.surface);
+    if (mine[under.key]?.to) return;
+    for (let k: string | undefined = under.key, n = 0; k && n < 20; k = mine[k]?.k, n++) if (k === piece.key) return;
+    const home = surfaceEl(piece.surface);
+    if (!home) return;
+    const pieces = findPieces(home, qr);
+    const el = resolvePiece(home, piece.key, pieces);
+    const above = resolvePiece(home, under.key, pieces);
+    const g = el && above ? gapBetween(home, above, el) : null;
+    if (g === null) return;
+    change(piece.surface, piece.key, (x) => ({ ...x, k: under.key, g }));
+  };
+
+  /** Lets an attached piece go: it stays where it is drawn now, placed by itself again. */
+  const detach = () => {
+    if (!selected) return;
+    const home = surfaceEl(selected.surface);
+    const el = home && resolvePiece(home, selected.key, findPieces(home, qr));
+    const shift = el ? followShift(el) : 0;
+    nudge((x) => {
+      const rest = { ...x, y: x.y + shift };
+      delete rest.k;
+      delete rest.g;
+      return rest;
+    });
+  };
+
   const saveAll = async () => {
     setStatus('saving');
     let ok = true;
@@ -644,11 +720,19 @@ export function AssetArranger({
         </span>
       ))}
       <span style={{ flex: '1 1 160px', color: '#6b5a4f' }} data-arranger-selected={selected?.key ?? ''}>
-        {using ? labels.useHint : selected ? labels.selected.replace('{name}', `${selected.key} (${selected.surface})`) : boxes.length ? labels.hint : labels.none}
+        {using
+          ? labels.useHint
+          : attaching
+            ? labels.attachPick.replace('{name}', attaching.key)
+            : selected
+              ? `${labels.selected.replace('{name}', `${selected.key} (${selected.surface})`)}${current?.k ? ` · ${labels.attached.replace('{name}', current.k)}` : ''}`
+              : boxes.length
+                ? labels.hint
+                : labels.none}
       </span>
       <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, x: x.x - 0.002 }))} aria-label={labels.left}>←</button>
-      <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, y: x.y - 0.002 }))} aria-label={labels.up}>↑</button>
-      <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, y: x.y + 0.002 }))} aria-label={labels.down}>↓</button>
+      <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => down(x, -0.002))} aria-label={labels.up}>↑</button>
+      <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => down(x, 0.002))} aria-label={labels.down}>↓</button>
       <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, x: x.x + 0.002 }))} aria-label={labels.right}>→</button>
       <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, s: Math.max(0.2, x.s - 0.02) }))} aria-label={labels.smaller}>−</button>
       <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, s: Math.min(4, x.s + 0.02) }))} aria-label={labels.bigger}>+</button>
@@ -704,6 +788,22 @@ export function AssetArranger({
           {labels.frameReset}
         </button>
       </span>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }} data-arranger-attach-tools="">
+        <button
+          type="button"
+          className={btn}
+          disabled={!selected || !current || Boolean(current.to) || !attachable(selected.key) || selected.surface === 'invitation'}
+          aria-pressed={Boolean(attaching)}
+          onClick={() => setAttaching((a) => (a || !selected ? null : selected))}
+          data-arranger-attach=""
+          style={attaching ? { background: '#e0559a', color: '#fff', borderColor: '#e0559a' } : current?.k ? { borderColor: '#e0559a', color: '#b0306e' } : undefined}
+        >
+          ⛓ {labels.attach}
+        </button>
+        <button type="button" className={btn} disabled={!current?.k} onClick={detach} data-arranger-detach="">
+          {labels.detach}
+        </button>
+      </span>
       <button type="button" className={btn} disabled={!selected} onClick={pickGroup} data-arranger-group="">
         {labels.group}
       </button>
@@ -740,7 +840,7 @@ export function AssetArranger({
             {note}
           </span>
         ) : null}
-        {labels.legend} {labels.snapHint} {labels.frameHint}
+        {labels.legend} {labels.snapHint} {labels.frameHint} {labels.attachHint}
         {texts ? (
           <span data-arranger-area-note="" style={{ display: 'block', color: '#9a6400' }}>
             {labels.areaLegend} {texts === 'longest' ? labels.areaMeasure : frames.length ? '' : labels.areaMissing}
@@ -813,7 +913,8 @@ export function AssetArranger({
             </div>
             );
           })}
-          {(using ? [] : boxes).map((b) => {
+          {/* Bigger boxes under smaller ones: a frame around the side never hides the pieces inside it. */}
+          {(using ? [] : [...boxes].sort((p, q) => q.width * q.height - p.width * p.height)).map((b) => {
             const on = selected?.surface === b.surface && selected.key === b.key;
             const c = COLORS[b.kind];
             return (
@@ -836,12 +937,19 @@ export function AssetArranger({
                   background: on ? `rgba(${c},0.12)` : 'transparent',
                   border: on ? `2px solid rgb(${c})` : `1px dashed rgba(${c},0.6)`,
                   borderRadius: 4,
-                  cursor: 'move',
+                  cursor: attaching ? 'crosshair' : 'move',
                   touchAction: 'none',
                 }}
               />
             );
           })}
+          {(using ? [] : links).map((l) => (
+            <div
+              key={l.id}
+              data-arranger-link={l.id}
+              style={{ position: 'fixed', left: l.x - 1, top: Math.min(l.y1, l.y2), height: Math.max(2, Math.abs(l.y2 - l.y1)), width: 0, borderLeft: '2px dashed #e0559a', zIndex: 2147483080, pointerEvents: 'none' }}
+            />
+          ))}
           {guide ? (
             <>
               {guide.x !== null ? <div data-arranger-guide="x" style={{ position: 'fixed', left: guide.x - 0.5, top: guide.area.top, width: 1, height: guide.area.height, background: '#e0287a', zIndex: 2147483100, pointerEvents: 'none' }} /> : null}
@@ -873,4 +981,6 @@ function ownFrame(surface: string, key: string, el: Element, e: AssetEdit, sr: D
 }
 
 const round = (n: number) => Math.round(n * 10000) / 10000;
+/** Up or down: an attached piece's gap under the piece above it, any other piece's own place. */
+const down = (x: AssetEdit, d: number): AssetEdit => (x.k ? { ...x, g: (x.g ?? 0) + d } : { ...x, y: x.y + d });
 const clamp = (n: number, lo: number, hi: number) => Math.min(Math.max(n, lo), Math.max(lo, hi));

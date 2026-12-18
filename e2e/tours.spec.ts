@@ -48,6 +48,15 @@ test('the owner publishes a café tour with a private link, and visitors walk th
   await expect(page.getByText('تم الحفظ', { exact: false }).first()).toBeVisible();
   await page.getByRole('button', { name: 'تفعيل' }).click();
   await expect(page.getByRole('button', { name: 'إيقاف' })).toBeVisible();
+  // The waiter's words and codes (owner, 2026-12-15): a code added, saved.
+  const waiter = page.getByTestId('waiter-form');
+  await waiter.getByRole('button', { name: 'إضافة رمز' }).click();
+  await expect(waiter.getByTestId('waiter-code')).toHaveCount(1);
+  await waiter.getByTestId('waiter-code').getByLabel('الرمز').fill('٥٥٥٥٥');
+  await waiter.getByTestId('waiter-save').click();
+  await expect(waiter.getByText('تم الحفظ: يراه الزوار الآن.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId('waiter-form').getByTestId('waiter-code').getByLabel('الرمز')).toHaveValue('55555');
   await page.screenshot({ path: testInfo.outputPath('tour-admin.png'), fullPage: true });
 
   const errors: string[] = [];

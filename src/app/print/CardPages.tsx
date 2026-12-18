@@ -251,8 +251,10 @@ function ShapePages({
       title: data.back.title,
       message: data.back.message,
     };
+    // A page break only between the two sides: one after the last side adds a blank page to the PDF.
+    const between = s === 'front' && !view && !off;
     return (
-      <div data-card-side={off ? undefined : s} data-asset-surface={`shape:${shape.key}:${s}`} style={{ ...vars, position: 'relative', ...page, overflow: 'hidden', breakAfter: off ? undefined : 'page', page: s === 'back' && !view && !off ? 'back' : undefined } as React.CSSProperties}>
+      <div data-card-side={off ? undefined : s} data-asset-surface={`shape:${shape.key}:${s}`} style={{ ...vars, position: 'relative', ...page, overflow: 'hidden', breakAfter: between ? 'page' : undefined, page: s === 'back' && !view && !off ? 'back' : undefined } as React.CSSProperties}>
         <div style={{ position: 'absolute', left: png ? 0 : `${SHAPE_MARGIN_MM}mm`, top: png ? 0 : `${SHAPE_MARGIN_MM}mm`, ...box }}>
           <Shape {...props} />
           {shape.cutLine && !png ? (

@@ -11,6 +11,8 @@ import { getSettings } from '@/server/settings/service';
 import type { ArtworkSide } from '@/components/print/ArtworkCard';
 import { CARD_LOCALES, PARAGRAPH_MAX, READY_MAX, readyParagraphs, type CardLocale } from '@/catalog/extra-cards';
 import { layerEdits, parseAssetEdits, type AssetEdits } from '@/lib/asset-edits';
+import { CARD_STYLE_KEYS, isCardStyle, type CardStyleKey } from '@/catalog/card-styles';
+import { suggestedParagraphs } from '@/catalog/suggested-paragraphs';
 
 export type ExtraCardRow = typeof extraCards.$inferSelect;
 
@@ -26,6 +28,8 @@ export const extraCardInput = z.object({
   name: i18nContent(80),
   priceIqd: z.coerce.number().int().min(0).max(100_000_000),
   sortOrder: z.coerce.number().int().min(-1000).max(1000).default(0),
+  /** The card style (src/catalog/card-styles.ts); null = the plain artwork layout; left out = unchanged. */
+  style: z.enum(CARD_STYLE_KEYS).nullable().optional(),
 });
 
 const paragraphList = z.array(z.string().trim().min(1).max(PARAGRAPH_MAX)).max(READY_MAX);
@@ -70,18 +74,26 @@ export async function cardOnSale(db: DbOrTx, id: string): Promise<ResolvedExtraC
 async function resolve(db: DbOrTx, rows: ExtraCardRow[]): Promise<ResolvedExtraCard[]> {
   const ids = rows.flatMap((r) => [r.front?.assetId, r.back?.assetId]).filter((x): x is string => !!x);
   const keys = ids.length ? new Map((await db.select({ id: assets.id, key: assets.storageKey }).from(assets).where(inArray(assets.id, ids))).map((a) => [a.id, a.key])) : new Map<string, string>();
-  const side = (d: CardSideDesign | null): ArtworkSide | null => {
+  const side = (d: CardSideDesign | null, style: CardStyleKey | undefined): ArtworkSide | null => {
     const key = d?.assetId ? keys.get(d.assetId) : undefined;
     if (!d || !key) return null;
-    return { src: publicMediaUrl(key), ink: d.ink, accent: d.accent, headingFont: d.headingFont, bodyFont: d.bodyFont, align: d.align, insetMm: d.insetMm, scale: d.scale };
+    return { src: publicMediaUrl(key), ink: d.ink, accent: d.accent, headingFont: d.headingFont, bodyFont: d.bodyFont, align: d.align, insetMm: d.insetMm, scale: d.scale, ...(style ? { style } : {}) };
   };
-  return rows.map((r) => ({ ...r, front: side(r.front), back: side(r.back), stored: { front: r.front, back: r.back } }));
+  return rows.map((r) => {
+    // A styled card always has its back in its style: on the front's artwork when it has none of its own.
+    const style = isCardStyle(r.style) ? r.style : undefined;
+    const front = side(r.front, style);
+    return { ...r, front, back: side(r.back, style) ?? (style ? front : null), stored: { front: r.front, back: r.back } };
+  });
 }
 
 /** The ready paragraphs offered with a card in one language (the general ones and/or the card's own). */
-export async function cardParagraphs(db: DbOrTx, card: Pick<ExtraCardRow, 'paragraphs'>, locale: CardLocale): Promise<string[]> {
+export async function cardParagraphs(db: DbOrTx, card: Pick<ExtraCardRow, 'paragraphs'>, locale: CardLocale, occasion?: string | null): Promise<string[]> {
   const general = (await getSettings(db)).extraCards.paragraphs;
-  return readyParagraphs(Object.fromEntries(Object.entries(general).filter(([, v]) => v)) as Record<CardLocale, string[]>, card.paragraphs, locale);
+  const ready = readyParagraphs(Object.fromEntries(Object.entries(general).filter(([, v]) => v)) as Record<CardLocale, string[]>, card.paragraphs, locale);
+  // The owner's suggested paragraphs for a card's back (owner, 2026-12-18: on every card), after the ready ones so a
+  // choice made by its number keeps pointing at the same paragraph; a newborn's order gets the newborn ones.
+  return [...ready, ...suggestedParagraphs(occasion, 'card', locale, PARAGRAPH_MAX).filter((p) => !ready.includes(p))];
 }
 
 /**
@@ -105,8 +117,8 @@ export const OWN_PREFIX = 'xcard:';
 export async function createExtraCard(db: DbOrTx, input: z.input<typeof extraCardInput>, actor: Actor) {
   const data = extraCardInput.parse(input);
   return db.transaction(async (tx) => {
-    const [row] = await tx.insert(extraCards).values({ name: data.name, priceIqd: data.priceIqd, sortOrder: data.sortOrder, status: 'HIDDEN' }).returning();
-    await recordAudit(tx, { ...auditActor(actor), action: 'extra_card.created', objectType: 'extra_card', objectId: row!.id, after: { number: row!.number, name: data.name, priceIqd: data.priceIqd } });
+    const [row] = await tx.insert(extraCards).values({ name: data.name, priceIqd: data.priceIqd, sortOrder: data.sortOrder, style: data.style ?? null, status: 'HIDDEN' }).returning();
+    await recordAudit(tx, { ...auditActor(actor), action: 'extra_card.created', objectType: 'extra_card', objectId: row!.id, after: { number: row!.number, name: data.name, priceIqd: data.priceIqd, style: data.style ?? null } });
     return row!;
   });
 }
@@ -121,7 +133,7 @@ export async function updateExtraCard(db: DbOrTx, id: string, input: z.input<typ
       action: 'extra_card.updated',
       objectType: 'extra_card',
       objectId: id,
-      before: { name: before.name, priceIqd: before.priceIqd, sortOrder: before.sortOrder },
+      before: { name: before.name, priceIqd: before.priceIqd, sortOrder: before.sortOrder, ...(data.style !== undefined ? { style: before.style } : {}) },
       after: data,
     });
   });

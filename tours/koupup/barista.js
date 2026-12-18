@@ -34,12 +34,15 @@ export async function barista() {
     skin: '#dcae90',
     shirt: NAVY,
     jeans: '#454b57',
-    hair: 'model',
+    hair: 'crop',
     hairColour: '#2a1d16',
     eyes: '#6e6b45',
     beard: '#2b1e16',
+    beardStyle: 'boxed',
     mole: true,
     prints: ['models/shirt_front.jpg', 'models/shirt_back.jpg'],
+    // the boss's visit (owner, 2026-12-15): he laughs while the waiter is knocked down
+    clips: { laugh: ['Laughing', false] },
   });
 
   // where he works: the coffee machine (facing it) and the cookie pile on the back counter; the steam's place
@@ -85,13 +88,17 @@ export async function cleaner() {
     skin: '#b9805e',
     shirt: '#5e6842',
     jeans: '#2f3138',
-    hair: 'buzz',
+    hair: 'quiff',
     hairColour: '#16110e',
     eyes: '#3a2416',
-    beard: null,
+    beard: '#17120f',
+    beardStyle: 'full',
     prints: ['models/shirt_front_olive.jpg', 'models/shirt_back_olive.jpg'],
     height: 0.97,
     build: 1.05,
+    // the boss's visit (owner, 2026-12-15): knocked down by a punch (falls back) or a kick (swept off his feet), gets
+    // up, and cries a little; the falls and getting up move his body (the tour moves him to where he lies)
+    clips: { fall: ['Fall_Over', true], sweep: ['Sweep_Fall', true], getup: ['Getting_Up', true], cry: ['Crying', false] },
   });
   // his cloth, in his right hand (light blue)
   // his cloth, folded in his right palm (light blue): under the palm's face, so it is between his hand and a table

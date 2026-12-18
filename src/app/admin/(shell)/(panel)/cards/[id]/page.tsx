@@ -12,6 +12,7 @@ import { Badge, Card } from '@/components/admin/bits';
 import { SideForm } from '@/app/admin/(shell)/(panel)/themes/[id]/CardDesignSection';
 import { extraCardParagraphsAction, extraCardSideAction, extraCardStatusAction, updateExtraCardAction } from '@/app/admin/_actions/extra-cards';
 import { ParagraphBoxes } from '../ParagraphBoxes';
+import { CARD_STYLES, CARD_STYLE_KEYS, cardSidesMm } from '@/catalog/card-styles';
 
 /** One separate card (Admin → Cards → the card): its artwork per side, name and price, on sale, ready paragraphs, Move texts. */
 export default async function ExtraCardPage({ params }: PageProps<'/admin/cards/[id]'>) {
@@ -26,6 +27,17 @@ export default async function ExtraCardPage({ params }: PageProps<'/admin/cards/
   const stamp = card.updatedAt.getTime();
   const src = (side: 'front' | 'back', qr = '1') => `/admin/preview/${locale}/xcard/${card.id}?side=${side}&qr=${qr}&t=${stamp}`;
   const langs = { ar: t('lang.ar'), en: t('lang.en'), ckb: t('lang.ckb'), bdn: t('lang.bdn') };
+  // Each side's preview at half its print size (96 px per inch): a style's own size, its back upright.
+  const sides = cardSidesMm(card.style);
+  const px = (v: number) => Math.round((v * 96) / 25.4);
+  const frame = (side: 'front' | 'back', qr: string, title: string) => {
+    const [w, h] = sides[side];
+    return (
+      <div className="overflow-hidden rounded-md border border-line bg-white" style={{ width: px(w) / 2, height: px(h) / 2 }}>
+        <iframe title={title} src={src(side, qr)} style={{ width: px(w), height: px(h), border: 0, transform: 'scale(0.5)', transformOrigin: '0 0' }} />
+      </div>
+    );
+  };
 
   return (
     <div className="max-w-4xl space-y-6">
@@ -42,15 +54,11 @@ export default async function ExtraCardPage({ params }: PageProps<'/admin/cards/
       <Card className="space-y-4">
         <div className="flex flex-wrap items-start gap-4" dir="ltr" data-admin-card-preview>
           <figure className="space-y-1">
-            <div className="overflow-hidden rounded-md border border-line bg-white" style={{ width: 280, height: 397 }}>
-              <iframe title={tc('front')} src={src('front')} style={{ width: 560, height: 794, border: 0, transform: 'scale(0.5)', transformOrigin: '0 0' }} />
-            </div>
+            {frame('front', '1', tc('front'))}
             <figcaption className="text-center text-xs text-muted">{tc('front')}</figcaption>
           </figure>
           <figure className="space-y-1">
-            <div className="overflow-hidden rounded-md border border-line bg-white" style={{ width: 397, height: 280 }}>
-              <iframe title={tc('back')} src={src('back', '2')} style={{ width: 794, height: 560, border: 0, transform: 'scale(0.5)', transformOrigin: '0 0' }} />
-            </div>
+            {frame('back', '2', tc('back'))}
             <figcaption className="text-center text-xs text-muted">{t('backWithPhotos')}</figcaption>
           </figure>
         </div>
@@ -78,6 +86,18 @@ export default async function ExtraCardPage({ params }: PageProps<'/admin/cards/
               <I18nInputs name="name" label={t('name')} defaultValue={card.name} maxLength={80} />
               <Field label={t('price')} name="priceIqd" type="number" dir="ltr" inputMode="numeric" defaultValue={String(card.priceIqd)} />
               <Field label={t('sortOrder')} name="sortOrder" type="number" dir="ltr" defaultValue={String(card.sortOrder)} />
+              <label className="block">
+                <span className="mb-1 block text-sm font-medium">{t('style')}</span>
+                <select name="style" defaultValue={card.style ?? ''} className="w-full rounded-md border border-line bg-surface px-3 py-2" data-admin-card-style>
+                  <option value="">{t('stylePlain')}</option>
+                  {CARD_STYLE_KEYS.map((k) => (
+                    <option key={k} value={k}>
+                      {localized(CARD_STYLES[k].name, locale)}
+                    </option>
+                  ))}
+                </select>
+                <span className="mt-1 block text-xs text-muted">{t('styleHint')}</span>
+              </label>
               <SubmitButton>{t('save')}</SubmitButton>
             </ActionForm>
           </Card>

@@ -3,7 +3,8 @@ import type { DbOrTx } from '@/server/db/client';
 import type { ExtrasLook, invitations } from '@/server/db/schema';
 import type { Locale } from '@/i18n/config';
 import { buildThemeProps, sampleValues } from '@/server/invitation/theme-props';
-import { cardData, guestPhotosUrl, invitationUrl, printTheme } from '@/server/documents/data';
+import { cardData, guestPhotosUrl, invitationUrl, printTheme, type CardSource } from '@/server/documents/data';
+import { CARD_STYLES, isCardStyle } from '@/catalog/card-styles';
 import { manifestByCodeRef } from '@/theme-registry';
 import type { ResolvedExtraCard } from './cards';
 
@@ -11,6 +12,17 @@ type InvitationRow = typeof invitations.$inferSelect;
 
 /** The fields a separate card writes on its front (and the card-only order form asks for). */
 export const EXTRA_CARD_FIELDS = ['person_1_name', 'person_2_name', 'event_date', 'event_time', 'venue_name'] as const;
+
+/**
+ * A styled card's print spec (src/catalog/card-styles.ts): its own size, the back upright like the front, the QR codes
+ * in its ink (on a light tile on dark paper). Undefined for the plain artwork layout (A5, landscape back).
+ */
+export function styleSource(style: string | null | undefined): CardSource | undefined {
+  if (!isCardStyle(style)) return undefined;
+  const s = CARD_STYLES[style];
+  const qrColors = s.qrTile ? { dark: s.qrTile.dark, light: s.qrTile.light } : { dark: s.ink, light: '#ffffff00' };
+  return { print: { card: { size: 'A5', sizeMm: s.sizeMm, bleedMm: 3, qr: true, back: 'portrait', qrColors } } };
+}
 
 /** Its plain back (without back artwork) and the colours of its QR captions: the card's own colours. */
 function lookOf(card: ResolvedExtraCard): ExtrasLook | null {
@@ -22,7 +34,7 @@ function lookOf(card: ResolvedExtraCard): ExtrasLook | null {
  * A separate card with sample names (Admin → Cards, and the order form's preview before a draft has names): `qr` 0, 1
  * (the invitation's) or 2 (with the guests' photo QR), the paragraph as given.
  */
-export async function extraCardSample(card: ResolvedExtraCard, locale: Locale, opts: { paragraph: string; qr: { invitation: boolean; photos: boolean }; values?: Record<string, string>; kind?: 'card' | 'cardBleed' }) {
+export async function extraCardSample(card: ResolvedExtraCard, locale: Locale, opts: { paragraph: string; qr: { invitation: boolean; photos: boolean }; values?: Record<string, string>; kind?: 'card' | 'cardBleed'; occasion?: { key: string | null; eventKind?: string | null; eventName?: string | null } }) {
   const theme = buildThemeProps({
     mode: 'sample',
     locale,
@@ -31,10 +43,14 @@ export async function extraCardSample(card: ResolvedExtraCard, locale: Locale, o
     // Once the customer has typed their details, only theirs (an empty optional part is left out, not filled with a sample).
     values: opts.values && Object.keys(opts.values).length ? opts.values : sampleValues(locale, 'short', { seed: card.number }),
     musicSrc: null,
+    // The order's occasion (and its Nishani / henna night / own words), for the cards that name it (White roses).
+    occasion: opts.occasion?.key ?? null,
+    eventKind: opts.occasion?.eventKind ?? null,
+    eventName: opts.occasion?.eventName ?? null,
   });
   return cardData(
     theme,
-    undefined,
+    styleSource(card.style),
     opts.kind ?? 'card',
     { backMessage: opts.paragraph },
     opts.qr.invitation ? 'https://bahjaaa.com/i/sample' : null,
@@ -55,7 +71,7 @@ export async function extraCardData(db: DbOrTx, inv: InvitationRow, card: Resolv
   const online = manifestByCodeRef(codeRef)?.onlineInvitation !== false;
   return cardData(
     theme,
-    undefined,
+    styleSource(card.style),
     kind,
     { backMessage: choice?.paragraph ?? '' },
     choice?.qr.invitation && online ? invitationUrl(inv) : null,
