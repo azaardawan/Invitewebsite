@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { welcomeWords } from '@/catalog/card-styles';
+import { occasionLines, welcomeWords } from '@/catalog/card-styles';
 import { occasionEventWords } from '@/catalog/occasion-wording';
 
 describe('White roses: the welcome follows the occasion (owner, 2026-12-17)', () => {
@@ -24,5 +24,31 @@ describe('White roses: the welcome follows the occasion (owner, 2026-12-17)', ()
   it('has every language for every occasion', () => {
     for (const o of ['wedding', 'engagement', 'graduation', 'birthday', 'newborn', 'couples'])
       for (const l of ['ar', 'en', 'ckb', 'bdn'] as const) expect(welcomeWords(l, o, null).every((w) => w.trim().length > 0)).toBe(true);
+  });
+});
+
+describe("The references' fixed words follow the occasion (owner, 2026-12-18)", () => {
+  it('blue sprig: «invite you to celebrate their wedding», by occasion', () => {
+    expect(occasionLines('invite', 'en', 'wedding', null)).toEqual(['invite you to celebrate', 'their wedding']);
+    expect(occasionLines('invite', 'en', 'engagement', null)[1]).toBe('their engagement');
+    expect(occasionLines('invite', 'en', 'wedding', occasionEventWords('wedding', 'henna', null, 'en'))).toEqual(['invite you to celebrate', 'their henna night']);
+    expect(occasionLines('invite', 'ar', 'wedding', null)).toEqual(['يتشرّفون بدعوتكم لحضور', 'حفل زفافهما']);
+  });
+
+  it('«The wedding of», «We invite you to the wedding of», «We invite you to our wedding»', () => {
+    expect(occasionLines('of', 'en', 'wedding', null)).toEqual(['The', 'wedding of']);
+    expect(occasionLines('of', 'en', 'wedding', occasionEventWords('wedding', 'henna', null, 'en'))).toEqual(['The', 'henna night of']);
+    expect(occasionLines('of', 'ar', 'newborn', null)).toEqual(['حفل قدوم']);
+    expect(occasionLines('we-invite-of', 'en', 'engagement', null)).toEqual(['We invite you to', 'the engagement of']);
+    expect(occasionLines('we-invite-of', 'ar', 'wedding', null)).toEqual(['ندعوكم لحضور', 'حفل زفاف']);
+    expect(occasionLines('ours', 'en', 'wedding', null)).toEqual(['We invite you', 'to our wedding']);
+    expect(occasionLines('ours', 'ar', 'wedding', null)).toEqual(['ندعوكم', 'لحضور حفل زفافنا']);
+    expect(occasionLines('ours', 'en', 'wedding', occasionEventWords('wedding', 'custom', 'Jegr & Rand’s night', 'en'))).toEqual(['We invite you', 'to Jegr & Rand’s night']);
+  });
+
+  it('has every language for every occasion and kind', () => {
+    for (const k of ['invite', 'of', 'we-invite-of', 'ours'] as const)
+      for (const o of ['wedding', 'engagement', 'graduation', 'birthday', 'newborn', 'couples'])
+        for (const l of ['ar', 'en', 'ckb', 'bdn'] as const) expect(occasionLines(k, l, o, null).length).toBeGreaterThan(0);
   });
 });

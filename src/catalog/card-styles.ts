@@ -175,6 +175,102 @@ export function welcomeWords(lang: Lang, occasion: string | null | undefined, ev
   return [base[0], WELCOME_TO[lang], eventWording.ours];
 }
 
+/**
+ * The references' fixed words (owner, 2026-12-18: «Together with their families», «invite you to celebrate their
+ * wedding», «The wedding of», …), each following the order's occasion and its Nishani / henna night / own words.
+ */
+
+/** Above the names (blue sprig): «Together with their families»; one name alone, its family. */
+export const TOGETHER_WORDS: Record<Lang, { two: string; one: string }> = {
+  en: { two: 'Together with their families', one: 'Together with their family' },
+  ar: { two: 'بمشاركة أهلهما', one: 'بمشاركة الأهل' },
+  ckb: { two: 'لەگەڵ هەردوو خێزانەکەیان', one: 'لەگەڵ خێزانەکەی' },
+  bdn: { two: 'دگەل هەردوو مالباتێن وان', one: 'دگەل مالباتا خۆ' },
+};
+
+/** Plum & gold's opening, blessing, «God willing, on» before the date and its closing line. */
+export const BISMILLAH: Record<Lang, readonly string[]> = {
+  en: ['In the name of Allah', 'the Most Gracious, the Most Merciful'],
+  ar: ['بسم الله الرحمن الرحيم'],
+  ckb: ['بسم الله الرحمن الرحيم'],
+  bdn: ['بسم الله الرحمن الرحيم'],
+};
+export const BLESSING: Record<Lang, string> = { en: 'With the blessings of Allah,', ar: 'على بركة الله', ckb: 'بە بەرەکەتی خودا', bdn: 'ب بەرەکەتا خودێ' };
+export const GOD_WILLING_ON: Record<Lang, string> = { en: 'Insha Allah on', ar: 'إن شاء الله يوم', ckb: 'ئینشائەڵڵا لە ڕۆژی', bdn: 'ئینشائەڵڵا ل ڕۆژا' };
+export const PRESENCE: Record<Lang, string> = {
+  en: 'Your gracious presence and duas would honour our joyous occasion',
+  ar: 'حضوركم ودعواتكم تزيد فرحتنا بهجة',
+  ckb: 'ئامادەبوون و دوعاکانتان خۆشییەکەمان زیاتر دەکەن',
+  bdn: 'ئامادەبوون و دوعایێن هەوە دلخۆشیا مە زێدەتر دکەن',
+};
+
+/** «The wedding of» by occasion: [the word before, the occasion's words] («The» / «wedding of»; Arabic one line). */
+const OF_BY_OCCASION: Record<string, Record<Lang, readonly [string, string]>> = {
+  wedding: { en: ['The', 'wedding of'], ar: ['', 'حفل زفاف'], ckb: ['', 'ئاهەنگی هاوسەرگیریی'], bdn: ['', 'ئاهەنگا هەڤژینیا'] },
+  engagement: { en: ['The', 'engagement of'], ar: ['', 'حفل خطوبة'], ckb: ['', 'ئاهەنگی دەستگیرانیی'], bdn: ['', 'ئاهەنگا دەزگرانیا'] },
+  graduation: { en: ['The', 'graduation of'], ar: ['', 'حفل تخرّج'], ckb: ['', 'ئاهەنگی دەرچوونی'], bdn: ['', 'ئاهەنگا دەرچوونا'] },
+  birthday: { en: ['The', 'birthday of'], ar: ['', 'حفل عيد ميلاد'], ckb: ['', 'ئاهەنگی ڕۆژی لەدایکبوونی'], bdn: ['', 'ئاهەنگا ڕۆژبوونا'] },
+  newborn: { en: ['The', 'birth of'], ar: ['', 'حفل قدوم'], ckb: ['', 'ئاهەنگی لەدایکبوونی'], bdn: ['', 'ئاهەنگا بوونا'] },
+  celebration: { en: ['The', 'celebration of'], ar: ['', 'حفل'], ckb: ['', 'ئاهەنگی'], bdn: ['', 'ئاهەنگا'] },
+};
+
+/** «We invite you to» before «the wedding of» (rose arch, plum & gold). */
+const WE_INVITE_TO: Record<Lang, string> = { en: 'We invite you to', ar: 'ندعوكم لحضور', ckb: 'بانگهێشتتان دەکەین بۆ', bdn: 'مە هوین داخواز کرینە بۆ' };
+/** «We invite you» before «to our wedding» (slim cornflowers). */
+const WE_INVITE: Record<Lang, string> = { en: 'We invite you', ar: 'ندعوكم', ckb: 'بانگهێشتتان دەکەین', bdn: 'مە هوین داخواز کرینە' };
+/** «invite you to celebrate» after the names (blue sprig): the families and the couple invite. */
+const THEY_INVITE: Record<Lang, { named: string; own: string }> = {
+  en: { named: 'invite you to celebrate', own: 'invite you to' },
+  ar: { named: 'يتشرّفون بدعوتكم لحضور', own: 'يتشرّفون بدعوتكم لحضور' },
+  ckb: { named: 'بانگهێشتتان دەکەن بۆ', own: 'بانگهێشتتان دەکەن بۆ' },
+  bdn: { named: 'داخوازا هەوە دکەن بۆ', own: 'داخوازا هەوە دکەن بۆ' },
+};
+/** What blue sprig's guests celebrate, by occasion. */
+const THEIR_BY_OCCASION: Record<string, Record<Lang, string>> = {
+  wedding: { en: 'their wedding', ar: 'حفل زفافهما', ckb: 'ئاهەنگی هاوسەرگیرییان', bdn: 'ئاهەنگا هەڤژینیا وان' },
+  engagement: { en: 'their engagement', ar: 'حفل خطوبتهما', ckb: 'ئاهەنگی دەستگیرانییان', bdn: 'ئاهەنگا دەزگرانیا وان' },
+  graduation: { en: 'the graduation', ar: 'حفل التخرّج', ckb: 'ئاهەنگی دەرچوون', bdn: 'ئاهەنگا دەرچوونێ' },
+  birthday: { en: 'the birthday', ar: 'حفل عيد الميلاد', ckb: 'ئاهەنگی ڕۆژی لەدایکبوون', bdn: 'ئاهەنگا ڕۆژبوونێ' },
+  newborn: { en: 'the birth of their baby', ar: 'حفل قدوم المولود', ckb: 'ئاهەنگی لەدایکبوونی کۆرپەکەیان', bdn: 'ئاهەنگا بوونا زارۆکێ وان' },
+  celebration: { en: 'with them', ar: 'الحفل', ckb: 'ئاهەنگەکەیان', bdn: 'ئاهەنگا وان' },
+};
+
+const pick = <T,>(table: Record<string, T>, occasion: string | null | undefined): T => table[occasion ?? ''] ?? table.celebration!;
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+/**
+ * A reference's fixed lines around the names, for an order (empty lines left out):
+ * - `invite` (blue sprig, after the names): «invite you to celebrate» / «their wedding»;
+ * - `of` (ivory poppy, cornflower frame, before the names): «The» / «wedding of»;
+ * - `we-invite-of` (rose arch, plum & gold): «We invite you to» / «the wedding of»;
+ * - `ours` (slim cornflowers): «We invite you» / «to our wedding».
+ */
+export function occasionLines(
+  kind: 'invite' | 'of' | 'we-invite-of' | 'ours',
+  lang: Lang,
+  occasion: string | null | undefined,
+  eventWording: EventWords | null | undefined,
+): string[] {
+  const own = !!eventWording && eventWording.ours === eventWording.name;
+  let lines: string[];
+  if (kind === 'invite') {
+    if (eventWording) lines = [THEY_INVITE[lang][own ? 'own' : 'named'], lang === 'en' && !own ? `their ${lowerFirst(eventWording.name)}` : eventWording.name];
+    else lines = [THEY_INVITE[lang].named, pick(THEIR_BY_OCCASION, occasion)[lang]];
+  } else if (kind === 'ours') {
+    const [, to, what] = welcomeWords(lang, occasion, eventWording);
+    const lead = lang === 'ar' ? to.replace('بكم في', 'لحضور') : to;
+    lines = [WE_INVITE[lang], `${lead} ${lang === 'en' && !own ? lowerFirst(what) : what}`];
+  } else {
+    let of: readonly [string, string];
+    if (eventWording) {
+      const m = lang === 'en' && !own ? /^The (.*)$/.exec(eventWording.ofThe) : null;
+      of = m ? ['The', m[1]!] : ['', eventWording.ofThe];
+    } else of = pick(OF_BY_OCCASION, occasion)[lang];
+    lines = kind === 'of' ? [...of] : [WE_INVITE_TO[lang], lang === 'en' ? `${of[0] ? 'the ' : ''}${of[1]}` : of[1]];
+  }
+  return lines.filter((x) => x.trim());
+}
+
 export const isCardStyle = (v: unknown): v is CardStyleKey => typeof v === 'string' && (CARD_STYLE_KEYS as readonly string[]).includes(v);
 
 /** «at» before the time, in the card's language (the time itself comes localized). */
