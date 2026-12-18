@@ -185,3 +185,107 @@ export function cardSidesMm(style: string | null | undefined): { front: readonly
   if (isCardStyle(style)) return { front: CARD_STYLES[style].sizeMm, back: CARD_STYLES[style].sizeMm };
   return { front: [148, 210], back: [210, 148] };
 }
+
+/**
+ * The references' fixed lines (owner, 2026-12-18: «add them all»; any can be hidden in the editor, Admin → Cards → Move
+ * texts → Hide piece). Each in the card's language, following the order's occasion and its Nishani / henna night / own
+ * words. Kurdish: docs/translations/KURDISH_REVIEW.md batch 105.
+ */
+type Occ = 'wedding' | 'engagement' | 'graduation' | 'birthday' | 'newborn' | 'celebration';
+const occOf = (o: string | null | undefined): Occ =>
+  o === 'wedding' || o === 'engagement' || o === 'graduation' || o === 'birthday' || o === 'newborn' ? o : o === 'nishan' ? 'wedding' : 'celebration';
+
+/** The event on its own: «the wedding» (English without «the»). */
+const NOUN: Record<Occ, Record<Lang, string>> = {
+  wedding: { en: 'wedding', ar: 'حفل الزفاف', ckb: 'ئاهەنگی هاوسەرگیری', bdn: 'ئاهەنگا هەڤژینیێ' },
+  engagement: { en: 'engagement', ar: 'حفل الخطوبة', ckb: 'ئاهەنگی دەستگیرانی', bdn: 'ئاهەنگا دەزگرانیێ' },
+  graduation: { en: 'graduation', ar: 'حفل التخرّج', ckb: 'ئاهەنگی دەرچوون', bdn: 'ئاهەنگا دەرچوونێ' },
+  birthday: { en: 'birthday', ar: 'حفل عيد الميلاد', ckb: 'ئاهەنگی ڕۆژی لەدایکبوون', bdn: 'ئاهەنگا ڕۆژبوونێ' },
+  newborn: { en: "baby's celebration", ar: 'حفل استقبال المولود', ckb: 'ئاهەنگی لەدایکبوونی منداڵ', bdn: 'ئاهەنگا زارۆکی' },
+  celebration: { en: 'celebration', ar: 'الحفل', ckb: 'ئاهەنگ', bdn: 'ئاهەنگ' },
+};
+/** Before the names: «The wedding of». */
+const OF_THE: Record<Occ, Record<Lang, string>> = {
+  wedding: { en: 'The wedding of', ar: 'حفل زفاف', ckb: 'ئاهەنگی هاوسەرگیریی', bdn: 'ئاهەنگا هەڤژینیا' },
+  engagement: { en: 'The engagement of', ar: 'حفل خطوبة', ckb: 'ئاهەنگی دەستگیرانیی', bdn: 'ئاهەنگا دەزگرانیا' },
+  graduation: { en: 'The graduation of', ar: 'حفل تخرّج', ckb: 'ئاهەنگی دەرچوونی', bdn: 'ئاهەنگا دەرچوونا' },
+  birthday: { en: 'The birthday of', ar: 'حفل عيد ميلاد', ckb: 'ئاهەنگی ڕۆژی لەدایکبوونی', bdn: 'ئاهەنگا ڕۆژبوونا' },
+  newborn: { en: 'Welcoming', ar: 'حفل استقبال المولود', ckb: 'ئاهەنگی لەدایکبوونی', bdn: 'ئاهەنگا زارۆکێ' },
+  celebration: { en: 'Celebrating', ar: 'احتفال', ckb: 'ئاهەنگی', bdn: 'ئاهەنگا' },
+};
+/** The hosts' own: «our wedding», «my birthday». */
+const OURS: Record<Occ, Record<Lang, string>> = {
+  wedding: { en: 'our wedding', ar: 'حفل زفافنا', ckb: 'ئاهەنگی هاوسەرگیریمان', bdn: 'ئاهەنگا هەڤژینیا مە' },
+  engagement: { en: 'our engagement', ar: 'حفل خطوبتنا', ckb: 'ئاهەنگی دەستگیرانیمان', bdn: 'ئاهەنگا دەزگرانیا مە' },
+  graduation: { en: 'my graduation', ar: 'حفل تخرّجي', ckb: 'ئاهەنگی دەرچوونم', bdn: 'ئاهەنگا دەرچوونا من' },
+  birthday: { en: 'my birthday', ar: 'حفل عيد ميلادي', ckb: 'ئاهەنگی ڕۆژی لەدایکبوونم', bdn: 'ئاهەنگا ڕۆژبوونا من' },
+  newborn: { en: "our baby's celebration", ar: 'حفل استقبال مولودنا', ckb: 'ئاهەنگی کۆرپەکەمان', bdn: 'ئاهەنگا زارۆکێ مە' },
+  celebration: { en: 'our celebration', ar: 'احتفالنا', ckb: 'ئاهەنگەکەمان', bdn: 'ئاهەنگا مە' },
+};
+
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+/** The lines a style adds; `null` where a line doesn't apply. `\n`: where a line breaks, as in the reference. */
+export type CardLines = {
+  /** blue sprig: over the names. */
+  families: string | null;
+  /** blue sprig: under the names. */
+  celebrate: string;
+  /** blue sprig: after the venue (in script). */
+  reception: string;
+  /** plum and gold: after the venue. */
+  followed: string;
+  /** blue sprig: «Kindly RSVP» and how (only with the invitation's QR code on the back, never for a newborn). */
+  rsvp: string | null;
+  rsvpHow: string | null;
+  /** plum and gold. */
+  basmala: string;
+  blessing: string;
+  /** plum and gold: the word between the names (English «with»). */
+  joined: string | null;
+  insha: string;
+  closing: string;
+  /** ivory poppies, cornflower frame: before the names. */
+  ofThe: string;
+  /** rose arch: over the names (two lines). */
+  inviteTo: string;
+  /** slim cornflowers: over the monogram, before the time, and the framed «Confirm attendance» (with the QR code only). */
+  inviteOurs: string;
+  gather: string;
+  confirm: string | null;
+  /** white roses: at the foot. */
+  thanks: string;
+};
+
+export function cardLines(lang: Lang, occasion: string | null | undefined, ew: EventWords | null | undefined, o: { couple: boolean; qr: boolean }): CardLines {
+  const occ = occOf(occasion);
+  const en = lang === 'en';
+  // The customer's own words are kept as written; the platform's own are lower-cased inside an English sentence.
+  const low = (t: string) => (en && ew && ew.ours !== ew.name ? lowerFirst(t) : t);
+  const noun = ew ? low(ew.name) : NOUN[occ][lang];
+  const ofThe = ew ? ew.ofThe : OF_THE[occ][lang];
+  const ours = ew ? low(ew.ours) : OURS[occ][lang];
+  const asks = o.qr && occ !== 'newborn';
+  const pick = (v: Record<Lang, string>) => v[lang];
+  return {
+    families: o.couple ? pick({ en: 'Together with their families', ar: 'بمباركة عائلتيهما', ckb: 'لەگەڵ بنەماڵەکانیان', bdn: 'دگەل مالباتێن خوە' }) : null,
+    celebrate: o.couple
+      ? pick({ en: `invite you to celebrate\ntheir ${noun}`, ar: `يتشرّفان بدعوتكم لحضور\n${noun}`, ckb: `بانگهێشتتان دەکەن بۆ\n${noun}`, bdn: `داخازا هەوە دکەن بۆ\n${noun}` })
+      : pick({ en: `invites you to celebrate\nthe ${noun}`, ar: `يتشرّف بدعوتكم لحضور\n${noun}`, ckb: `بانگهێشتتان دەکات بۆ\n${noun}`, bdn: `داخازا هەوە دکەت بۆ\n${noun}` }),
+    reception: pick({ en: 'reception to follow', ar: 'يليه حفل استقبال', ckb: 'دواتر پێشوازی دەکرێت', bdn: 'پشتی هنگێ پێشوازی دبیت' }),
+    followed: pick({ en: 'Followed by a reception', ar: 'يليه حفل استقبال', ckb: 'دواتر پێشوازی دەکرێت', bdn: 'پشتی هنگێ پێشوازی دبیت' }),
+    rsvp: asks ? pick({ en: 'Kindly RSVP', ar: 'نرجو تأكيد الحضور', ckb: 'تکایە ئامادەبوونتان دووپات بکەنەوە', bdn: 'هیڤییە ئامادەبوونا خوە پشتڕاست بکەن' }) : null,
+    rsvpHow: asks ? pick({ en: 'Scan the QR code on the back to RSVP', ar: 'امسحوا رمز QR على الظهر لتأكيد حضوركم', ckb: 'کۆدی QR لە پشتەوە سکان بکەن بۆ دووپاتکردنەوە', bdn: 'کۆدێ QR ل پشتێ سکان بکەن بۆ پشتڕاستکرنێ' }) : null,
+    basmala: pick({ en: 'In the name of Allah (SWT)\nThe Most Gracious, the Most Merciful', ar: 'بسم الله الرحمن الرحيم', ckb: 'بسم الله الرحمن الرحيم', bdn: 'بسم الله الرحمن الرحيم' }),
+    blessing: pick({ en: `With the blessings of Allah,\nwe invite you to the blessed ${noun} of`, ar: `بمباركة من الله تعالى\nندعوكم لحضور ${noun} المبارك`, ckb: `بە بەرەکەتی خوای گەورە\nبانگهێشتتان دەکەین بۆ ${noun}`, bdn: `ب بەرەکەتا خودێ مەزن\nداخازا هەوە دکەین بۆ ${noun}` }),
+    joined: en && o.couple ? 'with' : null,
+    insha: pick({ en: "Insha'Allah on", ar: 'إن شاء الله يوم', ckb: 'ئەگەر خوا حەز بکات لە ڕۆژی', bdn: 'ئەگەر خودێ حەز بکەت ڕۆژا' }),
+    closing: pick({ en: 'Your gracious presence and duas would\nhonour our joyous occasion', ar: 'حضوركم ودعواتكم\nتزيد فرحتنا بهجةً', ckb: 'ئامادەبوون و دوعاکانتان\nخۆشییەکەمان زیاتر دەکەن', bdn: 'ئامادەبوون و دوعایێن هەوە\nخوشیا مە زێدەتر دکەن' }),
+    ofThe,
+    inviteTo: pick({ en: `We invite you to\nthe ${noun} of`, ar: `ندعوكم لحضور\n${ofThe}`, ckb: `بانگهێشتتان دەکەین بۆ\n${ofThe}`, bdn: `داخازا هەوە دکەین بۆ\n${ofThe}` }),
+    inviteOurs: pick({ en: `We invite you\nto ${ours}`, ar: `ندعوكم لحضور\n${ours}`, ckb: `بانگهێشتتان دەکەین بۆ\n${ours}`, bdn: `داخازا هەوە دکەین بۆ\n${ours}` }),
+    gather: pick({ en: 'Guests gather at', ar: 'يبدأ استقبال الضيوف الساعة', ckb: 'پێشوازی میوانان کاتژمێر', bdn: 'پێشوازیا میڤانان دەمژمێر' }),
+    confirm: asks ? pick({ en: 'Confirm attendance →', ar: 'تأكيد الحضور ←', ckb: 'دووپاتکردنەوەی ئامادەبوون ←', bdn: 'پشتڕاستکرنا ئامادەبوونێ ←' }) : null,
+    thanks: pick({ en: 'Thank you for being here to celebrate this day with us', ar: 'شكراً لوجودكم معنا لنحتفل بهذا اليوم', ckb: 'سوپاس بۆ ئامادەبوونتان لەگەڵمان لەم ڕۆژەدا', bdn: 'سوپاس بۆ ئامادەبوونا هەوە دگەل مە د ڤی ڕۆژیدا' }),
+  };
+}

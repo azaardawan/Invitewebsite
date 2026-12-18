@@ -2834,3 +2834,32 @@ Line 1 stays «بەخێربێن» / «ب خێر بێن». A Nishani or henna nig
 | Newborn | بۆ ئاهەنگی · کۆرپەکەمان | بۆ ئاهەنگا · زارۆکێ مە |
 | Others (couples, friends, Add ons) | بۆ · ئاهەنگەکەمان | بۆ · ئاهەنگا مە |
 | Nishani / henna night / own words | بۆ · (the event's name) | بۆ · (the event's name) |
+
+## Batch 105 — The card styles: the references' own lines — ✅ AUTO-APPROVED (2026-12-18, owner checks in Admin → Cards)
+
+Every fixed line of the owner's reference cards, added back to the styled separate cards (owner, 2026-12-18: «add them
+all»; `cardLines` in `src/catalog/card-styles.ts`). Each one can be hidden in Admin → Cards → Move texts → Hide piece.
+The event follows the order's occasion (wedding shown; the others use the nouns below), or the Nishani / henna night /
+own words. «Kindly RSVP» and «Confirm attendance» appear only with the invitation's QR code, never for a newborn.
+
+| Line | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| Together with their families (Blue sprig) | لەگەڵ بنەماڵەکانیان | دگەل مالباتێن خوە |
+| invite you to celebrate their wedding (two names) | بانگهێشتتان دەکەن بۆ / ئاهەنگی هاوسەرگیری | داخازا هەوە دکەن بۆ / ئاهەنگا هەڤژینیێ |
+| … (one name) | بانگهێشتتان دەکات بۆ / … | داخازا هەوە دکەت بۆ / … |
+| reception to follow / Followed by a reception | دواتر پێشوازی دەکرێت | پشتی هنگێ پێشوازی دبیت |
+| Kindly RSVP | تکایە ئامادەبوونتان دووپات بکەنەوە | هیڤییە ئامادەبوونا خوە پشتڕاست بکەن |
+| Scan the QR code on the back to RSVP | کۆدی QR لە پشتەوە سکان بکەن بۆ دووپاتکردنەوە | کۆدێ QR ل پشتێ سکان بکەن بۆ پشتڕاستکرنێ |
+| With the blessings of Allah, we invite you to the blessed wedding of (Plum and gold) | بە بەرەکەتی خوای گەورە / بانگهێشتتان دەکەین بۆ ئاهەنگی هاوسەرگیری | ب بەرەکەتا خودێ مەزن / داخازا هەوە دکەین بۆ ئاهەنگا هەڤژینیێ |
+| Insha'Allah on | ئەگەر خوا حەز بکات لە ڕۆژی | ئەگەر خودێ حەز بکەت ڕۆژا |
+| Your presence and duas would honour our joyous occasion | ئامادەبوون و دوعاکانتان / خۆشییەکەمان زیاتر دەکەن | ئامادەبوون و دوعایێن هەوە / خوشیا مە زێدەتر دکەن |
+| The wedding of (Ivory poppies, Cornflower frame) | ئاهەنگی هاوسەرگیریی | ئاهەنگا هەڤژینیا |
+| We invite you to the wedding of (Rose arch) | بانگهێشتتان دەکەین بۆ / ئاهەنگی هاوسەرگیریی | داخازا هەوە دکەین بۆ / ئاهەنگا هەڤژینیا |
+| We invite you to our wedding (Slim cornflowers) | بانگهێشتتان دەکەین بۆ / ئاهەنگی هاوسەرگیریمان | داخازا هەوە دکەین بۆ / ئاهەنگا هەڤژینیا مە |
+| Guests gather at (time) | پێشوازی میوانان کاتژمێر | پێشوازیا میڤانان دەمژمێر |
+| Confirm attendance → | دووپاتکردنەوەی ئامادەبوون ← | پشتڕاستکرنا ئامادەبوونێ ← |
+| Thank you for being here to celebrate this day with us (White roses) | سوپاس بۆ ئامادەبوونتان لەگەڵمان لەم ڕۆژەدا | سوپاس بۆ ئامادەبوونا هەوە دگەل مە د ڤی ڕۆژیدا |
+
+Event nouns by occasion (Sorani · Badini): engagement ئاهەنگی دەستگیرانی · ئاهەنگا دەزگرانیێ; graduation ئاهەنگی دەرچوون ·
+ئاهەنگا دەرچوونێ; birthday ئاهەنگی ڕۆژی لەدایکبوون · ئاهەنگا ڕۆژبوونێ; newborn ئاهەنگی لەدایکبوونی منداڵ · ئاهەنگا زارۆکی;
+others ئاهەنگ · ئاهەنگ. «Our»: as batch 104's line 3, after «ئاهەنگی» / «ئاهەنگا».

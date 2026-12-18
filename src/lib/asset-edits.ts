@@ -47,6 +47,11 @@ export type AssetEdit = {
    */
   k?: string;
   g?: number;
+  /**
+   * Hidden (owner, 2026-12-18: «if I want to remove them I will have an option»): the piece isn't drawn, its room kept so
+   * nothing around it moves. The editor still shows it faded, to show it again.
+   */
+  h?: true;
 };
 export type HAlign = 'l' | 'c' | 'r';
 export type VAlign = 't' | 'm' | 'b';
@@ -178,6 +183,7 @@ export function parseAssetEdits(raw: unknown, { keepNeutral = false }: { keepNeu
       }
       if (v.ah === 'l' || v.ah === 'c' || v.ah === 'r') edit.ah = v.ah;
       if (v.av === 't' || v.av === 'm' || v.av === 'b') edit.av = v.av;
+      if (v.h === true) edit.h = true;
       const k = typeof v.k === 'string' && KEY.test(v.k) ? normalKey(v.k) : null;
       if (k && attachable(key) && attachable(k) && k !== key) {
         edit.k = k;
@@ -211,6 +217,7 @@ function parseAreas(raw: unknown): Record<string, Area> | undefined {
 
 /** Placement only: a piece where the design draws it (its area, if any, is not a move). */
 export const isNeutral = (e: AssetEdit) =>
+  !e.h &&
   !e.to &&
   !e.k &&
   !e.b &&
@@ -308,6 +315,7 @@ export function layerEdits(design: AssetEdits, own: AssetEdits): AssetEdits {
 
 /** Two placements alike (where, size, turn, letters, side, frame). */
 export const same = (a: AssetEdit, b: AssetEdit) =>
+  Boolean(a.h) === Boolean(b.h) &&
   a.to === b.to &&
   a.k === b.k &&
   Math.abs((a.g ?? 0) - (b.g ?? 0)) < 1e-4 &&
@@ -503,10 +511,18 @@ export function findPieces(surface: Element, qr: readonly (string | null)[] = []
 /** Controls and the like are never decorations to move. */
 const CONTROL = 'button, a, input, select, textarea, label, [role="button"], [role="slider"], [data-bahja-extra-qr]';
 
+/**
+ * Not drawn by the design. A piece the owner hid or sent to the other side still counts (it keeps its name, and the
+ * pieces after it keep theirs).
+ */
+function unseen(el: Element, cs: CSSStyleDeclaration) {
+  return cs.display === 'none' || Number(cs.opacity) === 0 || (cs.visibility === 'hidden' && !el.closest('[data-asset-hidden], [data-asset-sent]'));
+}
+
 /** Whether an element draws something itself: a line, a colour, or a drawn `::before` / `::after`. */
 function drawsItself(el: Element) {
   const cs = getComputedStyle(el);
-  if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+  if (unseen(el, cs)) return false;
   const line = (w: string, st: string) => parseFloat(w) > 0 && st !== 'none' && st !== 'hidden';
   if (line(cs.borderTopWidth, cs.borderTopStyle) || line(cs.borderBottomWidth, cs.borderBottomStyle) || line(cs.borderLeftWidth, cs.borderLeftStyle) || line(cs.borderRightWidth, cs.borderRightStyle)) return true;
   if (!/rgba\([^)]*,\s*0\)|transparent/.test(cs.backgroundColor)) return true;
@@ -548,7 +564,7 @@ function looseDecoration(el: Element, surface: Element, surfaceArea: number): st
   // A drawing may hold words (an arch's curved text): it moves as one.
   if (el.closest(CONTROL) || (!svg && (el.textContent?.trim() || el.querySelector('img, video, canvas, iframe, svg')))) return null;
   const cs = getComputedStyle(el);
-  if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0 || cs.position === 'fixed') return null;
+  if (unseen(el, cs) || cs.position === 'fixed') return null;
   const r = el.getBoundingClientRect();
   // Thin lines too (a 1px rule, across or down).
   if (Math.max(r.width, r.height) < 4 || Math.min(r.width, r.height) < 0.5 || r.width * r.height > 0.85 * surfaceArea) return null;
@@ -654,6 +670,22 @@ function setLetters(el: HTMLElement, f: number): boolean {
 
 /** Applies (or clears) one piece's change in place. `width`: the surface's width in px. */
 export function applyEdit(el: HTMLElement, edit: AssetEdit | undefined, width: number) {
+  place(el, edit, width);
+  hide(el, Boolean(edit?.h && !edit.to));
+}
+
+/** A hidden piece: not drawn, its room kept (the editor shows `[data-asset-hidden]` faded). */
+function hide(el: HTMLElement, on: boolean) {
+  if (on) {
+    el.style.visibility = 'hidden';
+    el.dataset.assetHidden = '1';
+  } else if (el.dataset.assetHidden) {
+    if (!el.dataset.assetSent) el.style.visibility = '';
+    delete el.dataset.assetHidden;
+  }
+}
+
+function place(el: HTMLElement, edit: AssetEdit | undefined, width: number) {
   clearBox(el);
   // Moved under the piece it is attached to last time: placed again from the owner's own place.
   if (el.dataset.assetFollowed !== undefined) {
@@ -754,7 +786,9 @@ export function placeCopy(el: HTMLElement, surfaceName: string, key: string, edi
   copyLook(el, copy, true);
   // The original's zoom is in its measured width; the copy is zoomed itself.
   if (f !== 1) copy.style.width = `${parseFloat(copy.style.width || '0') / f}px`;
-  copy.style.visibility = 'visible';
+  copy.style.visibility = edit.h ? 'hidden' : 'visible';
+  if (edit.h) copy.dataset.assetHidden = '1';
+  else delete copy.dataset.assetHidden;
   copy.dataset.assetClone = `${surfaceName}|${key}`;
   Object.assign(copy.style, {
     position: 'absolute',
@@ -1048,7 +1082,7 @@ export function applyAll(edits: AssetEdits, ctx: PlaceContext, root: ParentNode 
       }
     }
     // Pieces no longer changed go back to where the design put them.
-    for (const el of Array.from(surface.querySelectorAll<HTMLElement>('[data-asset-moved], [data-asset-sent], [data-asset-fitted], [data-asset-followed]'))) if (!touched.has(el)) applyEdit(el, undefined, width);
+    for (const el of Array.from(surface.querySelectorAll<HTMLElement>('[data-asset-moved], [data-asset-sent], [data-asset-fitted], [data-asset-followed], [data-asset-hidden]'))) if (!touched.has(el)) applyEdit(el, undefined, width);
     // Then the attached pieces go under theirs, now that every piece is where it will be drawn.
     follow(surface, mine, pieces);
   }

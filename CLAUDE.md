@@ -167,6 +167,10 @@ product spec's §74 business rules override assumptions.
   `e2e/all-editable.spec.ts` fails when anything visible on a card or shape can't be moved. Style names: `styleName` reads
   both `file-module__code__name` and Next.js 16.4's `code_name` (6 characters) as `name`; arrangements saved under 16.4's
   names (2026-12-17/18) are read as the plain ones by `normalKey` (the newer move wins).
+- Hide any piece (owner, 2026-12-18): the editor's «Hide piece» (`AssetEdit.h`) keeps a piece off the card or invitation,
+  its room kept (`data-asset-hidden`; still counted, so later pieces keep their names); the editor shows it faded to show
+  it again. The card styles carry every fixed line of the owner's references (`cardLines` in `src/catalog/card-styles.ts`,
+  classes `xc-<line>`, following the occasion and its Nishani / henna night / own words); the owner hides those not wanted.
 - Separate cards offer the owner's suggested card paragraphs (`suggestedParagraphs(occasion, 'card')`, a newborn's own)
   after their ready ones (`cardParagraphs`, given the order's occasion everywhere it is read).
 - One invitation only (owner, 2026-12-03): Admin → the invitation → «Move pieces on this invitation only» opens the same

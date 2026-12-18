@@ -26,3 +26,20 @@ describe('White roses: the welcome follows the occasion (owner, 2026-12-17)', ()
       for (const l of ['ar', 'en', 'ckb', 'bdn'] as const) expect(welcomeWords(l, o, null).every((w) => w.trim().length > 0)).toBe(true);
   });
 });
+
+describe("the card styles' fixed lines (owner, 2026-12-18)", () => {
+  it('follow the occasion, the names and the QR code', async () => {
+    const { cardLines } = await import('@/catalog/card-styles');
+    const w = cardLines('en', 'wedding', null, { couple: true, qr: true });
+    expect(w.celebrate).toBe('invite you to celebrate\ntheir wedding');
+    expect(w.rsvp).toBe('Kindly RSVP');
+    expect(w.joined).toBe('with');
+    expect(cardLines('en', 'birthday', null, { couple: false, qr: true }).families).toBeNull();
+    expect(cardLines('en', 'birthday', null, { couple: false, qr: true }).inviteOurs).toBe('We invite you\nto my birthday');
+    expect(cardLines('en', 'newborn', null, { couple: true, qr: true }).rsvp).toBeNull();
+    expect(cardLines('ar', 'wedding', null, { couple: true, qr: false }).confirm).toBeNull();
+    const henna = occasionEventWords('wedding', 'henna', null, 'en');
+    expect(cardLines('en', 'wedding', henna, { couple: true, qr: true }).ofThe).toBe(henna!.ofThe);
+    expect(cardLines('en', 'wedding', henna, { couple: true, qr: true }).inviteOurs).toBe(`We invite you\nto ${henna!.ours.charAt(0).toLowerCase()}${henna!.ours.slice(1)}`);
+  });
+});

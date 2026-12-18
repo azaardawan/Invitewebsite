@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { pieceGrip, signInAsNewOwner } from './helpers';
+import postgres from 'postgres';
+import { E2E_DATABASE_URL, pieceGrip, signInAsNewOwner } from './helpers';
 
 // Admin → the design → Move decorations (owner, 2026-12-02): the owner drags a decoration on a card side, saves, and
 // the card shows it moved; "Reset all" puts it back.
@@ -416,4 +417,43 @@ test('Sorani and Badini follow the Arabic arrangement until changed; English is 
   await reset('en');
   expect(await moved('ckb')).toBe(0);
   expect(await moved('en')).toBe(0);
+});
+
+// «If I want to remove them I will have an option in admin» (owner, 2026-12-18): the owner hides a piece (the styled card's
+// «Kindly RSVP» line), saves, and the card no longer shows it (its room kept); in the editor it stays, faded, to show again.
+test('the owner hides a piece and shows it again', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop');
+  test.setTimeout(120_000);
+  await signInAsNewOwner(page);
+  await page.setViewportSize({ width: 1000, height: 1400 });
+  const sql = postgres(E2E_DATABASE_URL, { max: 1 });
+  const [card] = await sql<{ id: string }[]>`select id from extra_cards where style = 'blue-sprig'`;
+  await sql.end();
+  const base = `/admin/preview/en/xcard/${card!.id}?qr=2&side=front`;
+  await page.goto(`${base}&arrange=1`, { waitUntil: 'networkidle' });
+  const piece = page.locator('[data-asset-arranger] [data-piece="t:xc-rsvp#0"]');
+  const grip = await pieceGrip(page, piece);
+  await page.mouse.click(grip.x, grip.y);
+  await expect(page.locator('[data-arranger-selected]')).toHaveAttribute('data-arranger-selected', 't:xc-rsvp#0');
+  await page.locator('[data-arranger-hide-piece]').click();
+  await expect(page.locator('.xc-rsvp')).toHaveAttribute('data-asset-hidden', '1');
+  // Still in sight in the editor, faded.
+  await expect(page.locator('.xc-rsvp')).toBeVisible();
+  await page.locator('[data-arranger-save]').click();
+  await expect(page.getByRole('status')).toContainText(/Saved|حُفظ/);
+
+  await page.goto(base, { waitUntil: 'networkidle' });
+  await expect(page.locator('.xc-rsvp')).toHaveAttribute('data-asset-hidden', '1');
+  await expect(page.locator('.xc-rsvp')).toBeHidden();
+  await expect(page.locator('.xc-rsvp-how')).toBeVisible();
+
+  // Shown again.
+  await page.goto(`${base}&arrange=1`, { waitUntil: 'networkidle' });
+  const again = await pieceGrip(page, piece);
+  await page.mouse.click(again.x, again.y);
+  await page.locator('[data-arranger-hide-piece]').click();
+  await page.locator('[data-arranger-save]').click();
+  await expect(page.getByRole('status')).toContainText(/Saved|حُفظ/);
+  await page.goto(base, { waitUntil: 'networkidle' });
+  await expect(page.locator('.xc-rsvp')).toBeVisible();
 });

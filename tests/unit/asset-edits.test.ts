@@ -318,3 +318,16 @@ describe('pieces saved under the Next.js 16.4 style names (2026-12-17/18)', () =
     expect(parseAssetEdits({ 'card:front': { 't:title#0': e(0.1), 't:ZANNmW_title#0': e(0) } })['card:front']?.['t:title#0']).toBeUndefined();
   });
 });
+
+describe('hidden pieces (owner, 2026-12-18)', () => {
+  it('keeps a hidden piece, even where it is not moved', () => {
+    const e = parseAssetEdits({ 'card:front': { 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0, h: true }, 't:xc-name#0': { x: 0, y: 0, s: 1, r: 0, h: 'yes' } } });
+    expect(e['card:front']).toEqual({ 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0, h: true } });
+    expect(isNeutral({ x: 0, y: 0, s: 1, r: 0, h: true })).toBe(false);
+  });
+  it('one invitation can show again a piece its design hides', () => {
+    const design = parseAssetEdits({ 'card:front': { 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0, h: true } } });
+    expect(ownChanges(design, 'card:front', { 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0 } })).toEqual({ 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0 } });
+    expect(ownChanges(design, 'card:front', { 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0, h: true } })).toEqual({});
+  });
+});
