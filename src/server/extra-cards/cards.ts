@@ -12,6 +12,7 @@ import type { ArtworkSide } from '@/components/print/ArtworkCard';
 import { CARD_LOCALES, PARAGRAPH_MAX, READY_MAX, readyParagraphs, type CardLocale } from '@/catalog/extra-cards';
 import { layerEdits, parseAssetEdits, type AssetEdits } from '@/lib/asset-edits';
 import { CARD_STYLE_KEYS, isCardStyle, type CardStyleKey } from '@/catalog/card-styles';
+import { suggestedParagraphs } from '@/catalog/suggested-paragraphs';
 
 export type ExtraCardRow = typeof extraCards.$inferSelect;
 
@@ -87,9 +88,12 @@ async function resolve(db: DbOrTx, rows: ExtraCardRow[]): Promise<ResolvedExtraC
 }
 
 /** The ready paragraphs offered with a card in one language (the general ones and/or the card's own). */
-export async function cardParagraphs(db: DbOrTx, card: Pick<ExtraCardRow, 'paragraphs'>, locale: CardLocale): Promise<string[]> {
+export async function cardParagraphs(db: DbOrTx, card: Pick<ExtraCardRow, 'paragraphs'>, locale: CardLocale, occasion?: string | null): Promise<string[]> {
   const general = (await getSettings(db)).extraCards.paragraphs;
-  return readyParagraphs(Object.fromEntries(Object.entries(general).filter(([, v]) => v)) as Record<CardLocale, string[]>, card.paragraphs, locale);
+  const ready = readyParagraphs(Object.fromEntries(Object.entries(general).filter(([, v]) => v)) as Record<CardLocale, string[]>, card.paragraphs, locale);
+  // The owner's suggested paragraphs for a card's back (owner, 2026-12-18: on every card), after the ready ones so a
+  // choice made by its number keeps pointing at the same paragraph; a newborn's order gets the newborn ones.
+  return [...ready, ...suggestedParagraphs(occasion, 'card', locale, PARAGRAPH_MAX).filter((p) => !ready.includes(p))];
 }
 
 /**

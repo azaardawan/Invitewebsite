@@ -222,8 +222,11 @@ export function AssetArranger({
       const add = (key: string, kind: Kind, el: Element | null) => {
         if (!el) return;
         const r = el.getBoundingClientRect();
-        if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.top > window.innerHeight) return;
-        next.push({ surface: name, key, kind, left: r.left, top: r.top, width: r.width, height: r.height });
+        if (Math.max(r.width, r.height) < 1 || r.bottom < 0 || r.top > window.innerHeight) return;
+        // A tiny piece (a thin line, the Arabic «و») gets a box big enough to grab, around its middle.
+        const w = Math.max(r.width, 12);
+        const h = Math.max(r.height, 12);
+        next.push({ surface: name, key, kind, left: r.left + (r.width - w) / 2, top: r.top + (r.height - h) / 2, width: w, height: h });
       };
       const sr = surface.getBoundingClientRect();
       for (const p of pieces) {
@@ -910,7 +913,8 @@ export function AssetArranger({
             </div>
             );
           })}
-          {(using ? [] : boxes).map((b) => {
+          {/* Bigger boxes under smaller ones: a frame around the side never hides the pieces inside it. */}
+          {(using ? [] : [...boxes].sort((p, q) => q.width * q.height - p.width * p.height)).map((b) => {
             const on = selected?.surface === b.surface && selected.key === b.key;
             const c = COLORS[b.kind];
             return (

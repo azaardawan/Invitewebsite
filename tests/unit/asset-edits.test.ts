@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areaFor, areaLang, areaLimit, artworkName, editsFor, slotKey, isNeutral, layerEdits, otherSide, ownChanges, parseAssetEdits, variantOnly, styleName, type Area } from '@/lib/asset-edits';
+import { areaFor, areaLang, areaLimit, artworkName, editsFor, slotKey, isNeutral, layerEdits, otherSide, ownChanges, parseAssetEdits, variantOnly, styleName, normalKey, type Area } from '@/lib/asset-edits';
 
 describe('decoration placement (owner, 2026-12-02)', () => {
   it('names a piece by its artwork file, without the build hash', () => {
@@ -65,6 +65,12 @@ describe('texts, QR codes and the card’s two sides (owner, 2026-12-03)', () =>
 
   it('names texts by their style, whatever the build', () => {
     expect(styleName('print-module__Q_Laba__cardThanks')).toBe('cardThanks');
+    // Next.js 16.4 writes `<6-character code>_<name>`; the code may hold `_` or `-` (owner's saved names must still match).
+    expect(styleName('Q_Laba_cardThanks')).toBe('cardThanks');
+    expect(styleName('ZANNmW_name')).toBe('name');
+    expect(styleName('lMY__G_appbar')).toBe('appbar');
+    expect(styleName('wO-mBq_backSignature')).toBe('backSignature');
+    expect(styleName('deco-a')).toBe('deco-a');
     expect(styleName('pdB')).toBe('pdB');
     expect(styleName('9x')).toBeNull();
   });
@@ -284,5 +290,31 @@ describe('a piece attached under another (owner, 2026-12-16)', () => {
     expect(ownChanges(design, 'card:back', { 't:names#0': { x: 0, y: 0, s: 1, r: 0, k: 't:message#0', g: 0.05 } })).toHaveProperty('t:names#0');
     // Detached on this invitation: back to where the design draws it, no longer attached.
     expect(ownChanges(design, 'card:back', {})).toEqual({ 't:names#0': { x: 0, y: 0, s: 1, r: 0 } });
+  });
+});
+
+describe('pieces saved under the Next.js 16.4 style names (2026-12-17/18)', () => {
+  it('are the same pieces as their plain names; pictures keep their file names', () => {
+    expect(normalKey('t:ZANNmW_name#0')).toBe('t:name#0');
+    expect(normalKey('t:ZANNmW_name~1v16fp#0')).toBe('t:name~1v16fp#0');
+    expect(normalKey('c.lMY__G_rule#2')).toBe('c.rule#2');
+    expect(normalKey('l.gU4xga_card>svg#0')).toBe('l.card>svg#0');
+    expect(normalKey('b:Q_Laba_backBlock#1')).toBe('b:backBlock#1');
+    expect(normalKey('t:xc-welcome#0')).toBe('t:xc-welcome#0');
+    expect(normalKey('flower_corner#0')).toBe('flower_corner#0');
+    expect(normalKey('qr:1')).toBe('qr:1');
+  });
+
+  it('the newer (16.4-named) move wins, and the attached-under name is converted too', () => {
+    const e = (x: number) => ({ x, y: 0, s: 1, r: 0 });
+    const parsed = parseAssetEdits({
+      'card:front': { 't:title#0': e(0.1), 't:ZANNmW_title#0': e(0.2), 't:ZANNmW_names#0': { ...e(0), k: 't:ZANNmW_message#0', g: 0.02 } },
+      'card:back': { 't:ZANNmW_title#0': e(0.3), 't:title#0': e(0.1) },
+    });
+    expect(parsed['card:front']?.['t:title#0']?.x).toBe(0.2);
+    expect(parsed['card:back']?.['t:title#0']?.x).toBe(0.3);
+    expect(parsed['card:front']?.['t:names#0']?.k).toBe('t:message#0');
+    // Put back in place under its newer name: the older move is dropped too.
+    expect(parseAssetEdits({ 'card:front': { 't:title#0': e(0.1), 't:ZANNmW_title#0': e(0) } })['card:front']?.['t:title#0']).toBeUndefined();
   });
 });

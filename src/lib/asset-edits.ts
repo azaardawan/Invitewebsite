@@ -119,7 +119,7 @@ export function slotChain(surface: string, lang: string | null | undefined, vari
 }
 const LANG = /^[a-z]{2,3}$/;
 // `~xxxx`: the place on the invitation a piece is in (see `findPieces`).
-const KEY = /^(?:[\w.-]{1,80}(?:~[a-z0-9]{1,8})?#\d{1,3}|[tb]:[\w.>-]{1,80}(?:~[a-z0-9]{1,8})?#\d{1,3}|qr:[01])$/;
+const KEY = /^(?:[\w.-]{1,80}(?:~[a-z0-9]{1,8})?#\d{1,3}|(?:[tb]:|l\.)[\w.>-]{1,80}(?:~[a-z0-9]{1,8})?#\d{1,3}|qr:[01])$/;
 
 const num = (v: unknown, lo: number, hi: number, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback);
 
@@ -134,15 +134,32 @@ export function otherSide(surface: string): string | null {
  * Stored data → clean edits (unknown or out-of-range values are dropped or clamped). `keepNeutral`: one invitation's own
  * layer, where "back where the design drew it" is a change too (it undoes the design's placement for that customer).
  */
+/**
+ * A piece's name with its style names as `styleName` gives them now: Next.js 16.4 (live 2026-12-17 18:23 UTC to
+ * 2026-12-18) named styles `<6-character code>_<name>`, and the editor saved pieces under those names (`t:ZANNmW_name#0`);
+ * they are the same pieces as `t:name#0`. Pictures' names (no prefix) are file names and stay as they are.
+ */
+export function normalKey(key: string): string {
+  const m = /^([tb]:|c\.|l\.|sig\.)([^~#]+)(.*)$/.exec(key);
+  if (!m) return key;
+  return m[1] + m[2]!.split('>').map((part) => (/^[\w-]{6}_[A-Za-z]/.test(part) ? part.slice(7) : part)).join('>') + m[3];
+}
+
 export function parseAssetEdits(raw: unknown, { keepNeutral = false }: { keepNeutral?: boolean } = {}): AssetEdits {
   const out: AssetEdits = {};
+  // Pieces saved under the 16.4 names are the newer moves: they win over the same piece's older entry.
+  const newer = new Set<string>();
   if (!raw || typeof raw !== 'object') return out;
   for (const [surface, pieces] of Object.entries(raw as Record<string, unknown>)) {
     if (!SLOT.test(surface) || !pieces || typeof pieces !== 'object') continue;
     // A two-QR, phone or language's own arrangement is kept even when empty: "nothing moved" there, not "as the other".
     if (/[~@]/.test(surface)) out[surface] ??= {};
-    for (const [key, e] of Object.entries(pieces as Record<string, unknown>)) {
-      if (!KEY.test(key) || !e || typeof e !== 'object') continue;
+    for (const [saved, e] of Object.entries(pieces as Record<string, unknown>)) {
+      if (!KEY.test(saved) || !e || typeof e !== 'object') continue;
+      const key = normalKey(saved);
+      const slotted = `${surface}|${key}`;
+      if (key !== saved) newer.add(slotted);
+      else if (newer.has(slotted)) continue;
       const v = e as Record<string, unknown>;
       const to = typeof v.to === 'string' && v.to === otherSide(surface) ? v.to : undefined;
       const f = num(v.f, LIMIT.f[0], LIMIT.f[1], 1);
@@ -161,13 +178,18 @@ export function parseAssetEdits(raw: unknown, { keepNeutral = false }: { keepNeu
       }
       if (v.ah === 'l' || v.ah === 'c' || v.ah === 'r') edit.ah = v.ah;
       if (v.av === 't' || v.av === 'm' || v.av === 'b') edit.av = v.av;
-      if (typeof v.k === 'string' && attachable(key) && attachable(v.k) && v.k !== key && KEY.test(v.k)) {
-        edit.k = v.k;
+      const k = typeof v.k === 'string' && KEY.test(v.k) ? normalKey(v.k) : null;
+      if (k && attachable(key) && attachable(k) && k !== key) {
+        edit.k = k;
         edit.g = num(v.g, -LIMIT.g, LIMIT.g, 0);
       }
       // A text's area is kept where the text itself isn't moved.
       // (On the two-QR card, a piece back where the design draws it is a move too: it no longer follows the one-QR card.)
-      if (isNeutral(edit) && !keepNeutral && !a && !surface.endsWith(`~${PHOTOS_VARIANT}`)) continue;
+      if (isNeutral(edit) && !keepNeutral && !a && !surface.endsWith(`~${PHOTOS_VARIANT}`)) {
+        // Put back in place under its newer name: the older move is gone too.
+        if (newer.has(slotted)) delete out[surface]?.[key];
+        continue;
+      }
       (out[surface] ??= {})[key] = edit;
     }
   }
@@ -325,9 +347,14 @@ export function artworkName(src: string): string | null {
   return clean || null;
 }
 
-/** An element's style name: `print-module__Q_Laba__cardThanks` → `cardThanks` (stable across builds). */
+/**
+ * An element's style name, stable across builds: `print-module__Q_Laba__cardThanks` → `cardThanks` (Next.js before
+ * 16.4), `Q_Laba_cardThanks` → `cardThanks` (from 16.4: a 6-character code, itself possibly with `_` or `-`, then `_`).
+ * The owner's arrangements are saved under these names, so both must give the same one.
+ */
 export function styleName(cls: string): string | null {
-  const last = cls.includes('__') ? cls.split('__').pop()! : cls;
+  const now = /^[\w-]{6}_([A-Za-z][\w-]*)$/.exec(cls);
+  const last = now ? now[1]! : cls.includes('__') ? cls.split('__').pop()! : cls;
   const name = /^[A-Za-z][\w-]*$/.test(last) ? last : null;
   return name ? name.slice(0, 60) : null;
 }
@@ -399,12 +426,22 @@ export function findPieces(surface: Element, qr: readonly (string | null)[] = []
   const box = surface.getBoundingClientRect();
   const surfaceArea = Math.max(1, box.width * box.height);
   const taken: Element[] = [];
+  // Lines and drawings found by `looseDecoration` come last (the editor's first piece stays as it was).
+  const later: Piece[] = [];
   const inside = (el: Element) => taken.some((t) => t.contains(el));
   for (const el of Array.from(surface.querySelectorAll<HTMLElement>('*'))) {
     if (el.closest(NOT_PIECE) || inside(el)) continue;
     if (el instanceof HTMLImageElement) {
       const src = el.currentSrc || el.src;
       if (!src) continue;
+      // The customer's signature (owner, 2026-12-18): one name for every customer's (their pictures' names differ).
+      const sig = signatureName(el, surface);
+      if (sig) {
+        const holder = (el.closest('[data-bahja-signature]') as HTMLElement | null) ?? el;
+        if (!out.some((p) => p.el === holder)) out.push(piece(holder, `sig.${sig}`, 'deco'));
+        taken.push(holder);
+        continue;
+      }
       if (src.startsWith('data:')) {
         const i = qr.findIndex((p) => p && src.endsWith(p));
         if (i < 0) continue;
@@ -438,6 +475,17 @@ export function findPieces(surface: Element, qr: readonly (string | null)[] = []
       taken.push(el);
       continue;
     }
+    // Every other line or drawing on a card or shape is a piece too (owner, 2026-12-18: «every single thing is
+    // editable, every line too»): a drawing (`<svg>`, e.g. a leafy rule or the swashes around «and»), a line or colour
+    // without a style name of its own, or a frame larger than half the side. Named after their nearest styled
+    // container (`l.<style>>svg#n`). Their own prefix, so no older piece changes name (`c.`'s count), and they don't take
+    // what is inside them (a frame's own decorations stay pieces of their own).
+    const loose = withPlace ? null : looseDecoration(el, surface, surfaceArea);
+    if (loose) {
+      later.push(piece(el as HTMLElement, `l.${loose}`, 'deco'));
+      if (el instanceof SVGSVGElement) taken.push(el);
+      continue;
+    }
     if (el instanceof SVGElement || !isTextBlock(el)) continue;
     const own = ownName(el);
     let name = own;
@@ -449,7 +497,7 @@ export function findPieces(surface: Element, qr: readonly (string | null)[] = []
     out.push(piece(el, `t:${name}`, 'text'));
     taken.push(el);
   }
-  return out;
+  return [...out, ...later];
 }
 
 /** Controls and the like are never decorations to move. */
@@ -486,6 +534,38 @@ function drawnDecoration(el: Element, surfaceArea: number): string | null {
   if (el.querySelector('svg')) return name;
   for (const c of Array.from(el.querySelectorAll('*')).slice(0, 12)) if (drawsItself(c)) return name;
   return null;
+}
+
+/**
+ * A line or drawing that `drawnDecoration` leaves out (printed cards and shapes): an `<svg>` drawing of its own (not
+ * inside another), or an element without words or pictures that draws a line or colour itself, with no style name or
+ * larger than half the side (a frame). Its name, or null. The page itself (almost the whole side) is never one.
+ */
+function looseDecoration(el: Element, surface: Element, surfaceArea: number): string | null {
+  const svg = el instanceof SVGSVGElement;
+  if (!svg && !(el instanceof HTMLElement)) return null;
+  if (svg && el.parentElement?.closest('svg')) return null;
+  // A drawing may hold words (an arch's curved text): it moves as one.
+  if (el.closest(CONTROL) || (!svg && (el.textContent?.trim() || el.querySelector('img, video, canvas, iframe, svg')))) return null;
+  const cs = getComputedStyle(el);
+  if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0 || cs.position === 'fixed') return null;
+  const r = el.getBoundingClientRect();
+  // Thin lines too (a 1px rule, across or down).
+  if (Math.max(r.width, r.height) < 4 || Math.min(r.width, r.height) < 0.5 || r.width * r.height > 0.85 * surfaceArea) return null;
+  if (!svg && !drawsItself(el)) return null;
+  const own = ownName(el);
+  if (own) return own;
+  const holder = el.parentElement?.closest('[class]');
+  const hn = holder && surface.contains(holder) ? ownName(holder) : null;
+  return `${hn ? `${hn}>` : ''}${el.tagName.toLowerCase()}`;
+}
+
+/** A customer's signature picture: the theme SDK's `<Signature>`, or a picture whose style is named for it. */
+function signatureName(img: HTMLImageElement, surface: Element): string | null {
+  const sdk = img.closest('[data-bahja-signature]');
+  if (sdk && surface.contains(sdk)) return 'signature';
+  const own = ownName(img);
+  return own && /signature/i.test(own) ? own : null;
 }
 
 /** The group around a piece (its nearest styled container inside the surface), named `b:<style>#n`, or null. */

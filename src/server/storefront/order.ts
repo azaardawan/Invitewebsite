@@ -358,7 +358,7 @@ export async function orderFormExtras(
     extras.signatureBoard = { priceIqd: board.priceIqd, perBoard: board.perBoard, current: current.signatureBoard ?? false };
   }
   // A separate printable card (owner, 2026-12-06): every design, while the owner sells cards and has one on sale.
-  const extraCards = addon === 'qr' ? null : await extraCardOffer(current.extraCard ?? null, current.online !== false && !addon);
+  const extraCards = addon === 'qr' ? null : await extraCardOffer(current.extraCard ?? null, current.online !== false && !addon, current.event?.occasion ?? (occasions.length === 1 ? occasions[0]! : null));
   if (extraCards) extras.extraCard = extraCards;
   return extras;
 }
@@ -367,7 +367,7 @@ export async function orderFormExtras(
  * The cards on sale for the order form's card picker: each with its picture, price and ready paragraphs in every
  * language (the form shows the invitation's language), what is chosen so far, and whether the invitation's QR can be on it.
  */
-export async function extraCardOffer(current: ExtraCardChoice | null, online: boolean): Promise<OrderFormExtras['extraCard'] | null> {
+export async function extraCardOffer(current: ExtraCardChoice | null, online: boolean, occasion: string | null = null): Promise<OrderFormExtras['extraCard'] | null> {
   const { extraCards: settings } = await getSettings(db());
   if (!settings.enabled) return null;
   const cards = await listExtraCards(db(), { onSale: true });
@@ -381,7 +381,7 @@ export async function extraCardOffer(current: ExtraCardChoice | null, online: bo
         priceIqd: c.priceIqd,
         src: c.front!.src,
         sides: cardSidesMm(c.style),
-        paragraphs: Object.fromEntries(await Promise.all(locales.map(async (l) => [l, await cardParagraphs(db(), c, l)] as const))) as Record<Locale, string[]>,
+        paragraphs: Object.fromEntries(await Promise.all(locales.map(async (l) => [l, await cardParagraphs(db(), c, l, occasion)] as const))) as Record<Locale, string[]>,
       })),
     ),
     current,

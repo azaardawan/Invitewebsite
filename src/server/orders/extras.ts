@@ -221,7 +221,8 @@ export async function extrasUpdate(
     else {
       const ready = /^ready:(\d+)$/.exec(x.choice);
       const own = x.text.replace(/\r\n/g, '\n').replace(/[ \t]+/g, ' ').trim();
-      const paragraph = ready ? (await cardParagraphs(db, card, cardLocale(inv.locale)))[Number(ready[1])] : x.choice === 'own' ? own : undefined;
+      const [section] = ready && inv.sectionId ? await db.select({ key: sections.key }).from(sections).where(eq(sections.id, inv.sectionId)) : [];
+      const paragraph = ready ? (await cardParagraphs(db, card, cardLocale(inv.locale), section?.key ?? null))[Number(ready[1])] : x.choice === 'own' ? own : undefined;
       // The guests' photo QR only with guest photo sharing (bought in this same step, or before).
       const photos = (set.guestPhotosCap !== undefined ? set.guestPhotosCap : inv.guestPhotosCap) != null;
       if (paragraph === undefined) errors.extraCardParagraph = 'invalidChoice';
