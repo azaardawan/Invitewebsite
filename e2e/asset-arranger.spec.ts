@@ -10,7 +10,8 @@ test('the owner moves a decoration on a printable card and saves it', async ({ p
   const base = '/admin/preview/en/card/bluebird-garden?side=front&v=8';
   await page.setViewportSize({ width: 700, height: 900 });
   await page.goto(`${base}&arrange=1`, { waitUntil: 'networkidle' });
-  const piece = page.locator('[data-asset-arranger] [data-piece]').first();
+  // A picture decoration (lines and frames, `l.`, are pieces too, drawn under the others).
+  const piece = page.locator('[data-asset-arranger] [data-piece-kind="deco"]:not([data-piece^="l."])').first();
   await expect(piece).toBeVisible();
   const key = (await piece.getAttribute('data-piece'))!;
   const before = (await piece.boundingBox())!;

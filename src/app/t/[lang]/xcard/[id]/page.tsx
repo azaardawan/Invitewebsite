@@ -44,7 +44,7 @@ export default async function ExtraCardSamplePage({ params, searchParams }: Page
   if (!(await getSettings(db())).extraCards.enabled) notFound();
   const card = await cardOnSale(db(), id);
   if (!card) notFound();
-  const ready = await cardParagraphs(db(), card, lang);
+  const ready = await cardParagraphs(db(), card, lang, q.data.o ?? null);
   const paragraph = q.data.p?.trim() || ready[q.data.r ?? 0] || '';
   const values = Object.fromEntries(
     Object.entries({ person_1_name: q.data.n1, person_2_name: q.data.n2, event_date: q.data.d, venue_name: q.data.v }).filter(([, v]) => v?.trim()),

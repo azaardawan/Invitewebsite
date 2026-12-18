@@ -17,7 +17,8 @@ import {
   updateExtraCardSide,
 } from '@/server/extra-cards/cards';
 import { extraCardSample } from '@/server/extra-cards/render';
-import { DEFAULT_READY_PARAGRAPHS, parseParagraphs } from '@/catalog/extra-cards';
+import { DEFAULT_READY_PARAGRAPHS, PARAGRAPH_MAX, parseParagraphs } from '@/catalog/extra-cards';
+import { suggestedParagraphs } from '@/catalog/suggested-paragraphs';
 import { makeAdmin, ctx } from '../helpers';
 import { activeTheme, weddingValues } from '../fixtures';
 import { createDraft } from '@/server/orders/drafts';
@@ -67,16 +68,21 @@ describe('separate printable cards (owner, 2026-12-06)', () => {
     expect(audits.map((x) => x.action).sort()).toEqual(['extra_card.created', 'extra_card.side_updated', 'extra_card.status_changed']);
   });
 
-  it('offers the general ready paragraphs plus the card’s own, or only its own', async () => {
+  it('offers the general ready paragraphs plus the card’s own, or only its own, then the suggested ones', async () => {
     const actor = { adminId: (await makeAdmin()).id, ipHash: null };
     const card = await createExtraCard(db(), { name, priceIqd: 5000 }, actor);
-    expect(await cardParagraphs(db(), card, 'en')).toEqual(DEFAULT_READY_PARAGRAPHS.en);
+    // The owner's suggested paragraphs for a card's back come after (owner, 2026-12-18); a newborn's are its own.
+    const tips = (l: 'en' | 'ar', occasion: string | null = null) => suggestedParagraphs(occasion, 'card', l, PARAGRAPH_MAX);
+    expect(tips('en').length).toBeGreaterThan(0);
+    expect(await cardParagraphs(db(), card, 'en')).toEqual([...DEFAULT_READY_PARAGRAPHS.en, ...tips('en')]);
+    expect(await cardParagraphs(db(), card, 'en', 'newborn')).toEqual([...DEFAULT_READY_PARAGRAPHS.en, ...tips('en', 'newborn')]);
+    expect(tips('en', 'newborn')).not.toEqual(tips('en'));
     await updateExtraCardParagraphs(db(), card.id, { replace: false, list: { en: ['Our own words.'] } }, actor);
     const added = (await getExtraCard(db(), card.id))!;
-    expect(await cardParagraphs(db(), added, 'en')).toEqual([...DEFAULT_READY_PARAGRAPHS.en, 'Our own words.']);
-    expect(await cardParagraphs(db(), added, 'ar')).toEqual(DEFAULT_READY_PARAGRAPHS.ar);
+    expect(await cardParagraphs(db(), added, 'en')).toEqual([...DEFAULT_READY_PARAGRAPHS.en, 'Our own words.', ...tips('en')]);
+    expect(await cardParagraphs(db(), added, 'ar')).toEqual([...DEFAULT_READY_PARAGRAPHS.ar, ...tips('ar')]);
     await updateExtraCardParagraphs(db(), card.id, { replace: true, list: { en: ['Only this.'] } }, actor);
-    expect(await cardParagraphs(db(), (await getExtraCard(db(), card.id))!, 'en')).toEqual(['Only this.']);
+    expect(await cardParagraphs(db(), (await getExtraCard(db(), card.id))!, 'en')).toEqual(['Only this.', ...tips('en')]);
     expect(parseParagraphs('One\nline.\n\n\nTwo.\n\n')).toEqual(['One line.', 'Two.']);
   });
 

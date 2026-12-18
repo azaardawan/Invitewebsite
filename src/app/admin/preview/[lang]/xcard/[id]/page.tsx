@@ -47,7 +47,7 @@ export default async function ExtraCardPreview({ params, searchParams }: PagePro
   const longest = arrange && q.data.texts !== 'usual';
   const words = TEST_WORDS[lang];
   const qr = { invitation: q.data.qr !== '0', photos: q.data.qr === '2' };
-  const paragraph = longest ? textOfLength(words.text.split(' '), PARAGRAPH_MAX) : ((await cardParagraphs(db(), card, lang))[0] ?? words.text);
+  const paragraph = longest ? textOfLength(words.text.split(' '), PARAGRAPH_MAX) : ((await cardParagraphs(db(), card, lang, q.data.o))[0] ?? words.text);
   const values = longest
     ? { ...sampleValues(lang, 'short', { seed: card.number }), person_1_name: textOfLength(words.names, NAME_CEILING.person_1_name!), person_2_name: textOfLength([...words.names].reverse(), NAME_CEILING.person_2_name!), venue_name: textOfLength(words.text.split(' '), 60) }
     : undefined;

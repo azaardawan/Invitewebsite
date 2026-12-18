@@ -160,6 +160,15 @@ product spec's §74 business rules override assumptions.
   Decorations drawn by a design's styles on cards/shapes (no picture or words, e.g. a «—◇—» rule) are pieces `c.<style>#n`.
   The platform's photo QR takes the card's own direction (`ExtraQr dir`), so it prints where the editor shows it.
   It is drawn in the design's own QR box (owner, 2026-12-13: `copyBox`, same light panel, margin, corners, border).
+- Everything on a card is a piece (owner, 2026-12-18: «every single thing is editable, every line too»): besides texts,
+  pictures and `c.` decorations, every drawing (`<svg>`), thin or unnamed line and frame is a piece `l.<style>[>tag]#n`
+  (listed after the others, so older names never change), and the customer's signature is `sig.<style>#n` (the same name
+  for every customer's). Tiny pieces get a box big enough to grab; bigger boxes lie under smaller ones.
+  `e2e/all-editable.spec.ts` fails when anything visible on a card or shape can't be moved. Style names: `styleName` reads
+  both `file-module__code__name` and Next.js 16.4's `code_name` (6 characters) as `name`; arrangements saved under 16.4's
+  names (2026-12-17/18) are read as the plain ones by `normalKey` (the newer move wins).
+- Separate cards offer the owner's suggested card paragraphs (`suggestedParagraphs(occasion, 'card')`, a newborn's own)
+  after their ready ones (`cardParagraphs`, given the order's occasion everywhere it is read).
 - One invitation only (owner, 2026-12-03): Admin → the invitation → «Move pieces on this invitation only» opens the same
   editor on the customer's own invitation and printed cards (`/admin/preview/<lang>/invitation/<id>[/card?card=]`); saved on
   `invitations.asset_edits` (only what differs from the design, `ownChanges`), laid over the design's by `layerEdits`
