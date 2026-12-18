@@ -7,7 +7,7 @@ import { AlbumHome, type AlbumDesign, type AlbumOccasion } from '@/components/st
 import { AddOns } from '@/components/storefront/home/Sections';
 import { addonsOffer } from '@/server/storefront/addons';
 import { publicContact } from '@/server/settings/public';
-import { socialLinks } from '@/lib/contact-links';
+import { socialLinks, whatsappHref } from '@/lib/contact-links';
 import { lookForRequest } from '@/server/looks/request';
 
 /**
@@ -73,6 +73,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   const site = (process.env.APP_URL ?? 'http://localhost:3000').replace(/\/$/, '');
   const common = await getTranslations({ locale: 'ar', namespace: 'common' });
   const english = await getTranslations({ locale: 'en', namespace: 'common' });
+  const contact = await publicContact();
   const structuredData = [
     { '@context': 'https://schema.org', '@type': 'WebSite', name: common('brand'), alternateName: [english('brand'), 'bahjaaa.com'], url: `${site}/` },
     {
@@ -82,7 +83,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
       alternateName: english('brand'),
       url: `${site}/`,
       logo: `${site}/logo.png`,
-      sameAs: socialLinks(await publicContact()).map((l) => l.href),
+      sameAs: socialLinks(contact).map((l) => l.href),
     },
   ];
 
@@ -99,6 +100,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
         lookPicture={lookPicture}
         lookColours={lookColours}
         addons={<AddOns offer={addons} />}
+        whatsapp={contact.whatsapp ? whatsappHref(contact.whatsapp) : undefined}
       />
     </>
   );

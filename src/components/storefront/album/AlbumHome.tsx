@@ -60,6 +60,44 @@ const Mark = () => (
   </svg>
 );
 
+/** A diamond between two gold hairlines, as on Bahja's posts. */
+const GoldRule = () => (
+  <span className="gold-rule" aria-hidden="true">
+    <i />
+  </span>
+);
+
+/** The satin ribbon that loops across the burgundy band. */
+const Ribbon = () => (
+  <svg className="ribbon" viewBox="0 0 1440 520" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="satin" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#5b0f19" />
+        <stop offset=".35" stopColor="#9b2a36" />
+        <stop offset=".5" stopColor="#c2505b" />
+        <stop offset=".65" stopColor="#8a1f2c" />
+        <stop offset="1" stopColor="#4b0b14" />
+      </linearGradient>
+    </defs>
+    <path d="M-40 90C180 10 300 200 470 170S700 20 820 120 760 330 940 360 1260 230 1480 300" stroke="url(#satin)" strokeWidth="34" opacity=".55" />
+    <path d="M-40 102C180 22 300 212 470 182S700 32 820 132 760 342 940 372 1260 242 1480 312" stroke="#e7a3a3" strokeWidth="2" opacity=".18" />
+  </svg>
+);
+
+/** The olive sprig over Bahja's name. */
+const Sprig = () => (
+  <svg className="sprig" viewBox="0 0 34 40" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round">
+    <path d="M8 39C14 28 20 16 28 2" />
+    <path d="M12 31c-5-1-8-4-9-8 5 0 8 3 9 8ZM16 24c-5-2-7-5-7-9 5 1 7 4 7 9ZM20 17c-4-2-6-6-5-10 4 2 6 5 5 10ZM14 28c5-2 9-1 12 2-4 2-8 1-12-2ZM18 21c4-3 8-3 12-1-3 3-8 3-12 1ZM22 13c4-3 7-4 10-3-2 3-6 4-10 3Z" />
+  </svg>
+);
+
+const Spark = () => (
+  <svg className="spark" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+    <path d="M12 0c.6 6.4 5.6 11.4 12 12-6.4.6-11.4 5.6-12 12-.6-6.4-5.6-11.4-12-12C6.4 11.4 11.4 6.4 12 0Z" />
+  </svg>
+);
+
 export function AlbumHome({
   lang,
   dir,
@@ -70,6 +108,7 @@ export function AlbumHome({
   lookPicture,
   lookColours,
   addons,
+  whatsapp,
 }: {
   /** A website look's top picture: the opening's backdrop while the look is on. */
   lookPicture?: { computer?: string; phone?: string };
@@ -77,6 +116,8 @@ export function AlbumHome({
   lookColours?: boolean;
   /** The Add ons tiles (cards and the photo QR sold alone). */
   addons?: ReactNode;
+  /** Bahja's WhatsApp link (Settings), for «At your service». */
+  whatsapp?: string;
   lang: string;
   dir: 'rtl' | 'ltr';
   designs: AlbumDesign[];
@@ -365,6 +406,28 @@ export function AlbumHome({
         </section>
       )}
 
+      <section className="meant" aria-labelledby="meant-heading">
+        <Ribbon />
+        <div className="page-width meant-inner">
+          <figure className="meant-photo">
+            {/* eslint-disable-next-line @next/next/no-img-element -- Bahja's own photograph */}
+            <img src="/album/promo-envelope.webp" alt={t('meantAlt')} loading="lazy" />
+          </figure>
+          <div className="meant-copy">
+            <p className="eyebrow light">{t('meantEyebrow')}</p>
+            <h2 id="meant-heading" className="gold-caps">
+              {t('meantTitle')}
+            </h2>
+            <GoldRule />
+            <p className="meant-sub">{t('meantSub')}</p>
+            <p className="meant-text">{t('meantText')}</p>
+            <a className="button gold" href="#collections">
+              {t('meantCta')}
+            </a>
+          </div>
+        </div>
+      </section>
+
       <section className="occasions-section" id="occasions" aria-labelledby="occasions-heading">
         <div className="page-width">
           <h2 id="occasions-heading">
@@ -624,6 +687,28 @@ export function AlbumHome({
 
       {addons ? <div className="album-addons">{addons}</div> : null}
 
+      <section className="service page-width" aria-labelledby="service-heading">
+        {/* eslint-disable-next-line @next/next/no-img-element -- Bahja's own photograph */}
+        <img src="/album/promo-bell.webp" alt="" loading="lazy" />
+        <div className="service-copy">
+          <Spark />
+          <h2 id="service-heading">{t('serviceTitle')}</h2>
+          <svg className="swash" viewBox="0 0 150 14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+            <path d="M2 9C40 2 80 14 148 4" />
+          </svg>
+          <p>{t('serviceText')}</p>
+          {whatsapp ? (
+            <a className="button gold" href={whatsapp} target="_blank" rel="noopener noreferrer">
+              {t('serviceCta')}
+            </a>
+          ) : (
+            <a className="button gold" href="#collections">
+              {t('browse')}
+            </a>
+          )}
+        </div>
+      </section>
+
       <section className="faq page-width" id="questions" aria-labelledby="faq-heading">
         <div className="paper-story" aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element -- the designer's photograph */}
@@ -668,7 +753,12 @@ export function AlbumHome({
         <div className="page-width">
           <div className="closing">
             <div className="farewell">
-              <a href="#">{t('brand')}</a>
+              <a href="#" className="lockup" aria-label={t('brand')}>
+                <Sprig />
+                <b lang="ar">بهجة</b>
+                <GoldRule />
+                <small lang="en">bahjaa</small>
+              </a>
               <p>{t('heroTitle')}</p>
             </div>
             <div className="lake" aria-hidden="true" />

@@ -2908,3 +2908,19 @@ The texts of the new album home page from the owner's designer (`album.*`), now 
 | From Bahja, with love | لە بەهجەوە، بە هەموو خۆشەویستییەوە | ژ بەهجە، ب هەمی ڤیانێ |
 | Bahja | بەهجە | بەهجە |
 | {count, plural, =0 {No designs} one {# design} other {# designs}} | {count, plural, =0 {هیچ دیزاینێک نییە} one {# دیزاین} other {# دیزاین}} | {count, plural, =0 {چ دیزاین نینن} one {# دیزاین} other {# دیزاین}} |
+
+## Batch 107 — The home page's second draft: the posts' burgundy band and «At your service» — ✅ AUTO-APPROVED (2026-12-18, owner checks in Admin → Translations)
+
+Words of the burgundy «meant for you» band and the bell's «At your service» band (`album.meant*`, `album.service*`).
+
+| English | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| Made with care | بە وردی بۆتان دروستکراوە | ب هویری بۆ هەوە هاتیە چێکرن |
+| Some things are meant for you | هەندێک شت بۆ تۆ دروستکراون | هندەک تشت بۆ تە هاتینە چێکرن |
+| And only you. | تەنها بۆ تۆ. | تنێ بۆ تە. |
+| Every invitation is made in your names and sealed with Bahja's seal, reaching your guests the way precious letters are delivered. | هەر بانگهێشتنامەیەک بە ناوی ئێوە دروست دەکرێت و بە مۆری بەهجە مۆر دەکرێت، تا وەک نامەیەکی بەنرخ بگاتە میوانەکانتان. | هەر داخوازنامەیەک ب ناڤێن هەوە دهێتە چێکرن و ب مۆرا بەهجە دهێتە مۆرکرن، دا وەکی نامەیەکا بها بگەهیتە میڤانێن هەوە. |
+| Find yours | بانگهێشتنامەکەتان هەڵبژێرن | داخوازناما خۆ هەلبژێرن |
+| A burgundy envelope sealed with Bahja's gold seal, held in a gloved hand | زەرفێکی سووری تاری مۆرکراو بە مۆری زێڕینی بەهجە، بە دەستێکی دەستکێشدار | زەرفەکێ سۆرێ تاری ب مۆرا زێڕینا بەهجە، ب دەستەکێ دەستکێشدار |
+| At your service | لە خزمەتتاندایین | د خزمەتا هەوە داینە |
+| Ring whenever you like: we'll help you choose a design and get your invitation and cards ready. | هەر کاتێک ویستتان زەنگەکە لێبدەن: یارمەتیتان دەدەین دیزاینێک هەڵبژێرن و بانگهێشتنامە و کارتەکانتان ئامادە دەکەین. | هەر دەمێ هەوە ڤیا زەنگلێ لێدەن: دێ هاریکاریا هەوە کەین دیزاینەکێ هەلبژێرن و داخوازنامە و کارتێن هەوە ئامادە کەین. |
+| Message us on WhatsApp | لە واتسئاپ نامەمان بۆ بنێرن | ل واتسئاپ نامەیەکێ بۆ مە بهنێرن |

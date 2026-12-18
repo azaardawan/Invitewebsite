@@ -2650,6 +2650,15 @@
     "close": "Close the preview",
     "dialogEyebrow": "From Bahja, with love",
     "brand": "Bahja",
-    "count": "{count, plural, =0 {No designs} one {# design} other {# designs}}"
+    "count": "{count, plural, =0 {No designs} one {# design} other {# designs}}",
+    "meantEyebrow": "Made with care",
+    "meantTitle": "Some things are meant for you",
+    "meantSub": "And only you.",
+    "meantText": "Every invitation is made in your names and sealed with Bahja's seal, reaching your guests the way precious letters are delivered.",
+    "meantCta": "Find yours",
+    "meantAlt": "A burgundy envelope sealed with Bahja's gold seal, held in a gloved hand",
+    "serviceTitle": "At your service",
+    "serviceText": "Ring whenever you like: we'll help you choose a design and get your invitation and cards ready.",
+    "serviceCta": "Message us on WhatsApp"
   }
 }
