@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { Price } from '../currency';
@@ -163,7 +163,7 @@ export function AlbumHome({
       meter: meterRef.current!,
       soft: hero.map((d) => d.soft),
       busy: () => previewOpen.current,
-      onActive: (i) => setLook(hero[i]!.key),
+      onActive: (i) => startTransition(() => setLook(hero[i]!.key)),
       onOpen: (i) => setPreview(hero[i]!),
       onPlaying: setPlaying,
       dir: dir === 'rtl' ? -1 : 1,

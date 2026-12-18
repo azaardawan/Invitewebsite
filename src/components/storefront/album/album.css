@@ -229,6 +229,8 @@ to{transform:scale(1.065) translate3d(.8%,.4%,0)}
 }
 .bh-album .backdrops{isolation:isolate}
 .bh-album .hero-landscape img{transition:none}
+/* Each scene on its own layer, so their cross-fade never repaints a full-screen picture (2026-12-18). */
+.bh-album .backdrops img{will-change:opacity}
 .bh-album .hero h1{position:relative}
 .bh-album .hero h1{
   grid-row:2;align-self:center;text-align:center;line-height:1.35;
@@ -256,6 +258,8 @@ to{transform:scale(1.065) translate3d(.8%,.4%,0)}
   transition:scale .6s ease;pointer-events:none;transform-origin:50% var(--crop,40%);
 }
 .bh-album .showcase-card > *{pointer-events:none}
+/* The cover and its caption are stretched every frame while the strip moves: their own layers, so the card isn't repainted. */
+.bh-album .showcase-card > img,.bh-album .showcase-card > .caption{will-change:transform,opacity}
 .bh-album .showcase-card .caption{
   position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;
   transform-origin:bottom;padding:0 7% 7%;color:white;text-shadow:0 1px 8px #0005;
@@ -267,6 +271,9 @@ to{transform:scale(1.065) translate3d(.8%,.4%,0)}
 .bh-album .cover-rule:before,.bh-album .cover-rule:after{content:"";height:1px;background:currentColor;flex:1;opacity:.85}
 .bh-album .cover-rule svg{height:calc(var(--cover-width)*.065);width:auto;fill:currentColor}
 .bh-album .showcase.dragging,.bh-album .showcase.dragging .showcase-card{cursor:grabbing}
+/* Until the strip has measured itself the covers have no place yet: they wait unseen, then the strip fades in. */
+.bh-album .showcase{transition:opacity .45s ease}
+.bh-album .showcase:not([data-ready]){opacity:0}
 .bh-album .hero-toolbar{
   grid-row:4;width:100%;display:grid;align-items:center;grid-template-columns:1fr auto 1fr;
   padding:0 var(--margin) min(1.5svh,20px);position:relative;

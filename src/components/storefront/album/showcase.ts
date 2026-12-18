@@ -60,7 +60,15 @@ export function startShowcase(p: ShowcaseParts): { cleanup: () => void; setPlayi
       else button.removeAttribute('aria-current');
     });
     if (keepFocus) parts[index]!.button.focus({ preventScroll: true });
-    p.onActive(index);
+    announce = true;
+  }
+  // The page around the opening (its colours, the album) follows the middle cover once the strip comes to rest, never
+  // mid-slide: restyling the page then cost a dropped frame at every turn (owner, 2026-12-18: «too buggy»).
+  let announce = false;
+  function rest() {
+    if (!announce || pointer?.drag || wheelInput || tween) return;
+    announce = false;
+    p.onActive(active);
   }
   function measure() {
     const w = stage.clientWidth, h = stage.clientHeight;
@@ -74,6 +82,7 @@ export function startShowcase(p: ShowcaseParts): { cleanup: () => void; setPlayi
     stage.style.setProperty('--cover-height', `${height}px`);
     stage.style.setProperty('--radius', `${clamp(width * 0.08, 14, 34)}px`);
     draw();
+    stage.dataset.ready = '';
   }
   // A layer's opacity is its share of the layers beneath it, so swiping back or wrapping never flashes.
   function paintScenes(dt: number) {
@@ -173,6 +182,7 @@ export function startShowcase(p: ShowcaseParts): { cleanup: () => void; setPlayi
     const fading = paintScenes(dt);
     if (more || fading) wake();
     else previousTime = 0;
+    if (!more) rest();
   }
   function goTo(next: number, manual = false, velocity = 0) {
     if (manual) setPlaying(false);
@@ -280,7 +290,11 @@ export function startShowcase(p: ShowcaseParts): { cleanup: () => void; setPlayi
   }
   on(window, 'pointerup', release);
   on(window, 'pointercancel', release);
-  on(stage, 'lostpointercapture', release);
+  // Only the strip's own capture ending ends a gesture: a touch starts captured by the cover under the finger, and that
+  // cover's «lost capture» (when the strip takes the finger over) bubbles here and used to end every swipe on phones.
+  on(stage, 'lostpointercapture', (e: PointerEvent) => {
+    if (e.target === stage) release(e);
+  });
   // Vertical swipes stay native; a sideways trackpad scrubs the strip and settles after its momentum ends.
   on(
     stage,
@@ -340,6 +354,7 @@ export function startShowcase(p: ShowcaseParts): { cleanup: () => void; setPlayi
       clearTimeout(timer);
       clearTimeout(wheelTimer);
       cancelAnimationFrame(frame);
+      delete stage.dataset.ready;
     },
     setPlaying,
     step: (by) => goTo(target + by, true),
