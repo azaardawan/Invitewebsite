@@ -169,8 +169,8 @@ product spec's §74 business rules override assumptions.
   names (2026-12-17/18) are read as the plain ones by `normalKey` (the newer move wins).
 - Hide any piece (owner, 2026-12-18): the editor's «Hide piece» (`AssetEdit.h`) keeps a piece off the card or invitation,
   its room kept (`data-asset-hidden`; still counted, so later pieces keep their names); the editor shows it faded to show
-  it again. The card styles carry every fixed line of the owner's references (`cardLines` in `src/catalog/card-styles.ts`,
-  classes `xc-<line>`, following the occasion and its Nishani / henna night / own words); the owner hides those not wanted.
+  it again. The card styles carry every fixed line of the owner's references (`occasionLines`, `cardLines`); the owner
+  hides those not wanted.
 - Separate cards offer the owner's suggested card paragraphs (`suggestedParagraphs(occasion, 'card')`, a newborn's own)
   after their ready ones (`cardParagraphs`, given the order's occasion everywhere it is read).
 - One invitation only (owner, 2026-12-03): Admin → the invitation → «Move pieces on this invitation only» opens the same
@@ -201,7 +201,9 @@ product spec's §74 business rules override assumptions.
   under the paragraph and the QR codes held at `qrTop`; own size (slim cornflowers 118 × 210 mm). The seed adds each once,
   hidden at price 0 (`applyOwnerCards`, artwork in `public/card-styles/`); Admin → Cards → the card picks a style.
   White roses' «Welcome to our …» follows the order's occasion and its Nishani / henna night / own words (`welcomeWords`,
-  owner 2026-12-17). `e2e/card-styles.spec.ts` checks the longest texts in every language.
+  owner 2026-12-17). Each front also prints its reference's own fixed words («Together with their families», «invite
+  you to celebrate their wedding», «The wedding of», …), following the occasion the same way (`occasionLines`, owner 2026-12-18);
+  the rest (RSVP, «reception to follow», «Guests gather at», «Confirm attendance», the thank-you) by `cardLines`; parents' names and the address stay out. `e2e/card-styles.spec.ts` checks the longest texts in every language.
 - The online invitation is arranged for computers and, separately, for phones (owner, 2026-12-08): the editor's
   Computer / Phone switch (`?screen=phone`) shows the invitation in a 390px phone frame (`PhoneStage`, the editor runs in
   it with `framed=1` and draws its toolbar on the page around it). Kept as `invitation~phone` (design and one invitation),

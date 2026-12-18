@@ -2835,31 +2835,39 @@ Line 1 stays «بەخێربێن» / «ب خێر بێن». A Nishani or henna nig
 | Others (couples, friends, Add ons) | بۆ · ئاهەنگەکەمان | بۆ · ئاهەنگا مە |
 | Nishani / henna night / own words | بۆ · (the event's name) | بۆ · (the event's name) |
 
-## Batch 105 — The card styles: the references' own lines — ✅ AUTO-APPROVED (2026-12-18, owner checks in Admin → Cards)
+## Batch 105 — The reference cards' own words, back on their fronts — ✅ AUTO-APPROVED (2026-12-18, owner checks in Admin → Cards)
 
-Every fixed line of the owner's reference cards, added back to the styled separate cards (owner, 2026-12-18: «add them
-all»; `cardLines` in `src/catalog/card-styles.ts`). Each one can be hidden in Admin → Cards → Move texts → Hide piece.
-The event follows the order's occasion (wedding shown; the others use the nouns below), or the Nishani / henna night /
-own words. «Kindly RSVP» and «Confirm attendance» appear only with the invitation's QR code, never for a newborn.
+The references' fixed lines (owner, 2026-12-18: «#C1 doesn't have "Together with their families" …»), following the
+order's occasion (`occasionLines`, `TOGETHER_WORDS`, … in `src/catalog/card-styles.ts`). A Nishani, henna night or own
+words is named with batch 81's phrases.
+
+| Where | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| #C1 above the names (two names / one) | لەگەڵ هەردوو خێزانەکەیان · لەگەڵ خێزانەکەی | دگەل هەردوو مالباتێن وان · دگەل مالباتا خۆ |
+| #C1 under the names, before the occasion | بانگهێشتتان دەکەن بۆ ئاهەنگی | داخوازا هەوە دکەن بۆ ئاهەنگا |
+| #C1 occasion: wedding · engagement | هاوسەرگیرییان · دەستگیرانییان | هەڤژینیا وان · دەزگرانیا وان |
+| #C1 occasion: graduation · birthday | دەرچوون · ڕۆژی لەدایکبوون | دەرچوونێ · ڕۆژبوونێ |
+| #C1 occasion: newborn · others | لەدایکبوونی کۆرپەکەیان · بانگهێشتتان دەکەن بۆ ئاهەنگەکەیان | بوونا زارۆکێ وان · داخوازا هەوە دکەن بۆ ئاهەنگا وان |
+| #C3 / #C6 «The wedding of» (wedding · engagement) | ئاهەنگی هاوسەرگیریی · ئاهەنگی دەستگیرانیی | ئاهەنگا هەڤژینیا · ئاهەنگا دەزگرانیا |
+| #C3 / #C6 (graduation · birthday · newborn · others) | ئاهەنگی دەرچوونی · ئاهەنگی ڕۆژی لەدایکبوونی · ئاهەنگی لەدایکبوونی · ئاهەنگی | ئاهەنگا دەرچوونا · ئاهەنگا ڕۆژبوونا · ئاهەنگا بوونا · ئاهەنگا |
+| #C2 / #C4 «We invite you to» (before the above) | بانگهێشتتان دەکەین بۆ | مە هوین داخواز کرینە بۆ |
+| #C5 «We invite you» / «to our wedding» (line 2 = the White roses welcome's lines 2 and 3, batch 104) | بانگهێشتتان دەکەین | مە هوین داخواز کرینە |
+| #C2 «With the blessings of God» | بە بەرەکەتی خودا | ب بەرەکەتا خودێ |
+| #C2 «God willing, on» before the date | ئینشائەڵڵا لە ڕۆژی | ئینشائەڵڵا ل ڕۆژا |
+| #C2 closing line | ئامادەبوون و دوعاکانتان خۆشییەکەمان زیاتر دەکەن | ئامادەبوون و دوعایێن هەوە دلخۆشیا مە زێدەتر دکەن |
+| #C2 opening (Arabic, as said in Kurdish too) | بسم الله الرحمن الرحيم | بسم الله الرحمن الرحيم |
+
+## Batch 106 — The card styles: the references' other lines — ✅ AUTO-APPROVED (2026-12-18, owner checks in Admin → Cards)
+
+The rest of the reference cards' fixed lines (owner, 2026-12-18: «add them all»; `cardLines` in
+`src/catalog/card-styles.ts`), after batch 105's. Any line can be hidden in Admin → Cards → Move texts → Hide piece.
+«Kindly RSVP» and «Confirm attendance» appear only with the invitation's QR code, never for a newborn.
 
 | Line | Sorani (ckb) | Badini (bdn) |
 | --- | --- | --- |
-| Together with their families (Blue sprig) | لەگەڵ بنەماڵەکانیان | دگەل مالباتێن خوە |
-| invite you to celebrate their wedding (two names) | بانگهێشتتان دەکەن بۆ / ئاهەنگی هاوسەرگیری | داخازا هەوە دکەن بۆ / ئاهەنگا هەڤژینیێ |
-| … (one name) | بانگهێشتتان دەکات بۆ / … | داخازا هەوە دکەت بۆ / … |
-| reception to follow / Followed by a reception | دواتر پێشوازی دەکرێت | پشتی هنگێ پێشوازی دبیت |
-| Kindly RSVP | تکایە ئامادەبوونتان دووپات بکەنەوە | هیڤییە ئامادەبوونا خوە پشتڕاست بکەن |
-| Scan the QR code on the back to RSVP | کۆدی QR لە پشتەوە سکان بکەن بۆ دووپاتکردنەوە | کۆدێ QR ل پشتێ سکان بکەن بۆ پشتڕاستکرنێ |
-| With the blessings of Allah, we invite you to the blessed wedding of (Plum and gold) | بە بەرەکەتی خوای گەورە / بانگهێشتتان دەکەین بۆ ئاهەنگی هاوسەرگیری | ب بەرەکەتا خودێ مەزن / داخازا هەوە دکەین بۆ ئاهەنگا هەڤژینیێ |
-| Insha'Allah on | ئەگەر خوا حەز بکات لە ڕۆژی | ئەگەر خودێ حەز بکەت ڕۆژا |
-| Your presence and duas would honour our joyous occasion | ئامادەبوون و دوعاکانتان / خۆشییەکەمان زیاتر دەکەن | ئامادەبوون و دوعایێن هەوە / خوشیا مە زێدەتر دکەن |
-| The wedding of (Ivory poppies, Cornflower frame) | ئاهەنگی هاوسەرگیریی | ئاهەنگا هەڤژینیا |
-| We invite you to the wedding of (Rose arch) | بانگهێشتتان دەکەین بۆ / ئاهەنگی هاوسەرگیریی | داخازا هەوە دکەین بۆ / ئاهەنگا هەڤژینیا |
-| We invite you to our wedding (Slim cornflowers) | بانگهێشتتان دەکەین بۆ / ئاهەنگی هاوسەرگیریمان | داخازا هەوە دکەین بۆ / ئاهەنگا هەڤژینیا مە |
-| Guests gather at (time) | پێشوازی میوانان کاتژمێر | پێشوازیا میڤانان دەمژمێر |
-| Confirm attendance → | دووپاتکردنەوەی ئامادەبوون ← | پشتڕاستکرنا ئامادەبوونێ ← |
-| Thank you for being here to celebrate this day with us (White roses) | سوپاس بۆ ئامادەبوونتان لەگەڵمان لەم ڕۆژەدا | سوپاس بۆ ئامادەبوونا هەوە دگەل مە د ڤی ڕۆژیدا |
-
-Event nouns by occasion (Sorani · Badini): engagement ئاهەنگی دەستگیرانی · ئاهەنگا دەزگرانیێ; graduation ئاهەنگی دەرچوون ·
-ئاهەنگا دەرچوونێ; birthday ئاهەنگی ڕۆژی لەدایکبوون · ئاهەنگا ڕۆژبوونێ; newborn ئاهەنگی لەدایکبوونی منداڵ · ئاهەنگا زارۆکی;
-others ئاهەنگ · ئاهەنگ. «Our»: as batch 104's line 3, after «ئاهەنگی» / «ئاهەنگا».
+| #C1 «reception to follow» / #C2 «Followed by a reception» | دواتر پێشوازی دەکرێت | پشتی هنگێ پێشوازی دبیت |
+| #C1 «Kindly RSVP» | تکایە ئامادەبوونتان دووپات بکەنەوە | هیڤییە ئامادەبوونا خوە پشتڕاست بکەن |
+| #C1 «Scan the QR code on the back to RSVP» | کۆدی QR لە پشتەوە سکان بکەن بۆ دووپاتکردنەوە | کۆدێ QR ل پشتێ سکان بکەن بۆ پشتڕاستکرنێ |
+| #C5 «Guests gather at» (time) | پێشوازی میوانان کاتژمێر | پێشوازیا میڤانان دەمژمێر |
+| #C5 «Confirm attendance →» | دووپاتکردنەوەی ئامادەبوون ← | پشتڕاستکرنا ئامادەبوونێ ← |
+| #C7 «Thank you for being here to celebrate this day with us» | سوپاس بۆ ئامادەبوونتان لەگەڵمان لەم ڕۆژەدا | سوپاس بۆ ئامادەبوونا هەوە دگەل مە د ڤی ڕۆژیدا |

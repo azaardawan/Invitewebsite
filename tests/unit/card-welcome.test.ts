@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { welcomeWords } from '@/catalog/card-styles';
+import { occasionLines, welcomeWords } from '@/catalog/card-styles';
 import { occasionEventWords } from '@/catalog/occasion-wording';
 
 describe('White roses: the welcome follows the occasion (owner, 2026-12-17)', () => {
@@ -27,19 +27,41 @@ describe('White roses: the welcome follows the occasion (owner, 2026-12-17)', ()
   });
 });
 
-describe("the card styles' fixed lines (owner, 2026-12-18)", () => {
-  it('follow the occasion, the names and the QR code', async () => {
+describe("The references' fixed words follow the occasion (owner, 2026-12-18)", () => {
+  it('blue sprig: «invite you to celebrate their wedding», by occasion', () => {
+    expect(occasionLines('invite', 'en', 'wedding', null)).toEqual(['invite you to celebrate', 'their wedding']);
+    expect(occasionLines('invite', 'en', 'engagement', null)[1]).toBe('their engagement');
+    expect(occasionLines('invite', 'en', 'wedding', occasionEventWords('wedding', 'henna', null, 'en'))).toEqual(['invite you to celebrate', 'their henna night']);
+    expect(occasionLines('invite', 'ar', 'wedding', null)).toEqual(['يتشرّفون بدعوتكم لحضور', 'حفل زفافهما']);
+  });
+
+  it('«The wedding of», «We invite you to the wedding of», «We invite you to our wedding»', () => {
+    expect(occasionLines('of', 'en', 'wedding', null)).toEqual(['The', 'wedding of']);
+    expect(occasionLines('of', 'en', 'wedding', occasionEventWords('wedding', 'henna', null, 'en'))).toEqual(['The', 'henna night of']);
+    expect(occasionLines('of', 'ar', 'newborn', null)).toEqual(['حفل قدوم']);
+    expect(occasionLines('we-invite-of', 'en', 'engagement', null)).toEqual(['We invite you to', 'the engagement of']);
+    expect(occasionLines('we-invite-of', 'ar', 'wedding', null)).toEqual(['ندعوكم لحضور', 'حفل زفاف']);
+    expect(occasionLines('ours', 'en', 'wedding', null)).toEqual(['We invite you', 'to our wedding']);
+    expect(occasionLines('ours', 'ar', 'wedding', null)).toEqual(['ندعوكم', 'لحضور حفل زفافنا']);
+    expect(occasionLines('ours', 'en', 'wedding', occasionEventWords('wedding', 'custom', 'Jegr & Rand’s night', 'en'))).toEqual(['We invite you', 'to Jegr & Rand’s night']);
+  });
+
+  it('has every language for every occasion and kind', () => {
+    for (const k of ['invite', 'of', 'we-invite-of', 'ours'] as const)
+      for (const o of ['wedding', 'engagement', 'graduation', 'birthday', 'newborn', 'couples'])
+        for (const l of ['ar', 'en', 'ckb', 'bdn'] as const) expect(occasionLines(k, l, o, null).length).toBeGreaterThan(0);
+  });
+});
+
+describe("the card styles' other fixed lines (owner, 2026-12-18)", () => {
+  it('follow the names, the occasion and the QR code', async () => {
     const { cardLines } = await import('@/catalog/card-styles');
-    const w = cardLines('en', 'wedding', null, { couple: true, qr: true });
-    expect(w.celebrate).toBe('invite you to celebrate\ntheir wedding');
+    const w = cardLines('en', 'wedding', { couple: true, qr: true });
     expect(w.rsvp).toBe('Kindly RSVP');
     expect(w.joined).toBe('with');
-    expect(cardLines('en', 'birthday', null, { couple: false, qr: true }).families).toBeNull();
-    expect(cardLines('en', 'birthday', null, { couple: false, qr: true }).inviteOurs).toBe('We invite you\nto my birthday');
-    expect(cardLines('en', 'newborn', null, { couple: true, qr: true }).rsvp).toBeNull();
-    expect(cardLines('ar', 'wedding', null, { couple: true, qr: false }).confirm).toBeNull();
-    const henna = occasionEventWords('wedding', 'henna', null, 'en');
-    expect(cardLines('en', 'wedding', henna, { couple: true, qr: true }).ofThe).toBe(henna!.ofThe);
-    expect(cardLines('en', 'wedding', henna, { couple: true, qr: true }).inviteOurs).toBe(`We invite you\nto ${henna!.ours.charAt(0).toLowerCase()}${henna!.ours.slice(1)}`);
+    expect(cardLines('en', 'birthday', { couple: false, qr: true }).joined).toBeNull();
+    expect(cardLines('en', 'newborn', { couple: true, qr: true }).rsvp).toBeNull();
+    expect(cardLines('ar', 'wedding', { couple: true, qr: false }).confirm).toBeNull();
+    expect(cardLines('ckb', 'wedding', { couple: true, qr: true }).confirm).toBe('دووپاتکردنەوەی ئامادەبوون ←');
   });
 });
