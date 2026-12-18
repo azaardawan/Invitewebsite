@@ -2835,9 +2835,9 @@ Line 1 stays «بەخێربێن» / «ب خێر بێن». A Nishani or henna nig
 | Others (couples, friends, Add ons) | بۆ · ئاهەنگەکەمان | بۆ · ئاهەنگا مە |
 | Nishani / henna night / own words | بۆ · (the event's name) | بۆ · (the event's name) |
 
-## Batch 105 — The album home page (draft) — ✅ AUTO-APPROVED (2026-12-18, owner checks in Admin → Translations)
+## Batch 105 — The album home page — ✅ AUTO-APPROVED (2026-12-18, owner checks in Admin → Translations)
 
-The texts of the new album home page from the owner's designer (`album.*`), shown as a draft at `/album`.
+The texts of the new album home page from the owner's designer (`album.*`), now the home page (owner approved it, 2026-12-18).
 
 | English | Sorani (ckb) | Badini (bdn) |
 | --- | --- | --- |

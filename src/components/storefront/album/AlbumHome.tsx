@@ -8,7 +8,7 @@ import { startShowcase } from './showcase';
 import './album.css';
 
 /**
- * DRAFT (owner, 2026-12-18): the album home page from the owner's designer, on the real catalogue. The opening's covers
+ * The home page (owner, 2026-12-18): the album home page from the owner's designer, on the real catalogue. The opening's covers
  * are the designs' own covers; the scenes and desks are the designer's, the closest set per design
  * (`src/catalog/album-scenes.ts`). Previews open the design's real invitation (`/t/<lang>/<key>`), and «Design your
  * invitation» goes to its real order form. Favourites stay in this browser.
@@ -67,7 +67,16 @@ export function AlbumHome({
   featured,
   occasions,
   faq,
+  lookPicture,
+  lookColours,
+  addons,
 }: {
+  /** A website look's top picture: the opening's backdrop while the look is on. */
+  lookPicture?: { computer?: string; phone?: string };
+  /** A website look changes colours: the album then wears the site's colours instead of each design's. */
+  lookColours?: boolean;
+  /** The Add ons tiles (cards and the photo QR sold alone). */
+  addons?: ReactNode;
   lang: string;
   dir: 'rtl' | 'ltr';
   designs: AlbumDesign[];
@@ -76,6 +85,7 @@ export function AlbumHome({
   faq: { q: string; a: string }[];
 }) {
   const t = useTranslations('album');
+  const th = useTranslations('home');
   const byKey = useMemo(() => new Map(designs.map((d) => [d.key, d])), [designs]);
   const hero = useMemo(() => featured.map((k) => byKey.get(k)!).filter(Boolean), [featured, byKey]);
 
@@ -237,7 +247,7 @@ export function AlbumHome({
   const studioDesign = byKey.get(studio) ?? designs[0];
 
   return (
-    <div className="bh-album" dir={dir} data-look={lookDesign?.scene}>
+    <div className="bh-album" dir={dir} data-look={lookDesign?.scene} data-site-look={lookColours ? '' : undefined}>
       {hero.length ? (
         <section className="hero" ref={heroRef} aria-labelledby="hero-heading" aria-roledescription={t('showcase')}>
           <div className="hero-landscape" aria-hidden="true">
@@ -254,6 +264,12 @@ export function AlbumHome({
                 />
               ))}
             </div>
+            {lookPicture ? (
+              <picture data-look-hero className="look-hero">
+                {lookPicture.computer ? <source media="(min-width: 1024px)" srcSet={lookPicture.computer} /> : null}
+                <img src={lookPicture.phone ?? lookPicture.computer} alt="" />
+              </picture>
+            ) : null}
             <div className="scene-ink" ref={inkRef} />
           </div>
           <h1 id="hero-heading">{t('heroTitle')}</h1>
@@ -273,6 +289,11 @@ export function AlbumHome({
                   <span className="cover-rule">
                     <Mark />
                   </span>
+                  {d.rank ? (
+                    <span className="rank" data-rank={d.rank}>
+                      {d.rank === 1 ? th('bestSeller') : th('topPick')}
+                    </span>
+                  ) : null}
                   <span className="occasion">{d.occasionName}</span>
                   <strong>{d.name}</strong>
                 </span>
@@ -325,7 +346,24 @@ export function AlbumHome({
             {!playing && lookDesign ? `${lookDesign.name}، ${lookDesign.occasionName}` : ''}
           </span>
         </section>
-      ) : null}
+      ) : (
+        // No design on sale yet: the opening keeps its words and a way into the collection.
+        <section className="hero hero-empty" aria-labelledby="hero-heading">
+          <div className="hero-landscape" aria-hidden="true">
+            <div className="backdrops">
+              {/* eslint-disable-next-line @next/next/no-img-element -- the designer's scene */}
+              <img src="/album/scene-ivory.webp" alt="" style={{ opacity: 1 }} />
+            </div>
+            <div className="scene-ink" />
+          </div>
+          <h1 id="hero-heading">{t('heroTitle')}</h1>
+          <div className="hero-toolbar">
+            <a className="explore" href="#collections">
+              {t('browse')}
+            </a>
+          </div>
+        </section>
+      )}
 
       <section className="occasions-section" id="occasions" aria-labelledby="occasions-heading">
         <div className="page-width">
@@ -583,6 +621,8 @@ export function AlbumHome({
           </div>
         </section>
       ) : null}
+
+      {addons ? <div className="album-addons">{addons}</div> : null}
 
       <section className="faq page-width" id="questions" aria-labelledby="faq-heading">
         <div className="paper-story" aria-hidden="true">

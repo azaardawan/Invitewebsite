@@ -1132,3 +1132,17 @@ to{translate:0 0}
 /* The engraved lake meets the site's footer (which keeps its usual gap on other pages). */
 .bh-album{margin-bottom:-7rem}
 @media (min-width:64rem){.bh-album{margin-bottom:-10rem}}
+/* A website look (Admin → Website looks) that changes colours: the album wears the site's colours, not each design's. */
+.bh-album[data-site-look],.bh-album[data-site-look][data-look]{
+  --burgundy:var(--color-accent);--wine:var(--color-accent);--deep:var(--color-accent-deep);
+  --paper:var(--color-paper);--cream:var(--color-canvas);--ink:var(--color-ink);--muted:var(--color-muted);
+  --line:var(--color-line);--gold:var(--color-gold);--pale-gold:var(--color-gold-soft);--stage:var(--color-sand);
+}
+/* A website look's top picture covers the scenes. */
+.bh-album .look-hero{position:absolute;inset:0;z-index:1}
+.bh-album .look-hero img{width:100%;height:100%;object-fit:cover}
+/* The owner's top picks: a quiet badge over the name. */
+.bh-album .caption .rank{display:inline-block;font-size:11px;letter-spacing:.02em;padding:1px 10px;margin-bottom:4px;border:1px solid currentColor;border-radius:99px;opacity:.9}
+/* Add ons (the site's own tiles) between the writing desk and the questions. */
+.bh-album .album-addons{padding-bottom:clamp(40px,6vw,90px)}
+.bh-album .album-addons h2{font-size:inherit}
