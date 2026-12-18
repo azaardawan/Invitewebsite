@@ -669,7 +669,7 @@
     radial-gradient(ellipse 62% 34% at 50% 61%, rgb(255 214 170 / .16), transparent 70%),
     radial-gradient(ellipse 70% 30% at 50% 26%, rgb(255 214 170 / .08), transparent 70%),
     radial-gradient(ellipse 120% 90% at 50% 50%, transparent 52%, rgb(20 3 3 / .55)),
-    linear-gradient(rgb(60 12 10 / .38), rgb(60 12 10 / .38)),
+    linear-gradient(rgb(60 12 10 / .26), rgb(60 12 10 / .26)),
     url(./assets/fleur-brocade.webp) center top / 30cqw auto repeat,
     var(--wine);
   transition: opacity 1.2s ease .9s;
@@ -713,7 +713,7 @@
 .page {
   background:
     radial-gradient(ellipse 120% 90% at 50% 40%, transparent 50%, rgb(20 3 3 / .5)),
-    linear-gradient(rgb(60 12 10 / .38), rgb(60 12 10 / .38)),
+    linear-gradient(rgb(60 12 10 / .26), rgb(60 12 10 / .26)),
     url(./assets/fleur-brocade.webp) center top / 120px auto repeat,
     var(--wine);
 }
