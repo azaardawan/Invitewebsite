@@ -658,7 +658,7 @@
 #frame .root.si-long[data-script=latin] .si-intro .si-signature {font-size:7.8cqw!important}
 
 /* ================================================================ v8 (owner, 2026-12-14): a cover with depth.
-   The envelope lies on a lace damask table in candlelight; the swans of the painting show faintly behind it (they
+   The envelope lies on a fleur-de-lis brocade (owner, 2026-12-18: richer than the first line damask) in candlelight; the swans of the painting show faintly behind it (they
    become the painting as it opens) and two of the owner's rose branches are laid across its corners. */
 #frame .root .bl8-ground {
   position: absolute;
@@ -669,7 +669,8 @@
     radial-gradient(ellipse 62% 34% at 50% 61%, rgb(255 214 170 / .16), transparent 70%),
     radial-gradient(ellipse 70% 30% at 50% 26%, rgb(255 214 170 / .08), transparent 70%),
     radial-gradient(ellipse 120% 90% at 50% 50%, transparent 52%, rgb(20 3 3 / .55)),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 96'%3E%3Cg fill='none' stroke='%23f6e4cd' stroke-width='.8'%3E%3Cg stroke-opacity='.12'%3E%3Cpath d='M40 8c-9 10-9 22 0 32 9-10 9-22 0-32z'/%3E%3Cpath d='M40 40c-12 4-20 12-22 24M40 40c12 4 20 12 22 24'/%3E%3Ccircle cx='40' cy='56' r='3'/%3E%3Cpath d='M18 64c2 9 10 14 22 16 12-2 20-7 22-16'/%3E%3Cpath d='M40 80v16M40 0v8'/%3E%3C/g%3E%3Cg stroke-opacity='.08'%3E%3Cpath d='M0 48c8-6 14-6 18 0-4 6-10 6-18 0zM80 48c-8-6-14-6-18 0 4 6 10 6 18 0z'/%3E%3Ccircle cx='0' cy='0' r='6'/%3E%3Ccircle cx='80' cy='0' r='6'/%3E%3Ccircle cx='0' cy='96' r='6'/%3E%3Ccircle cx='80' cy='96' r='6'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") center top / 19cqw auto repeat,
+    linear-gradient(rgb(60 12 10 / .38), rgb(60 12 10 / .38)),
+    url(./assets/fleur-brocade.webp) center top / 30cqw auto repeat,
     var(--wine);
   transition: opacity 1.2s ease .9s;
 }
@@ -712,6 +713,7 @@
 .page {
   background:
     radial-gradient(ellipse 120% 90% at 50% 40%, transparent 50%, rgb(20 3 3 / .5)),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 96'%3E%3Cg fill='none' stroke='%23f6e4cd' stroke-width='.8' stroke-opacity='.1'%3E%3Cpath d='M40 8c-9 10-9 22 0 32 9-10 9-22 0-32z'/%3E%3Cpath d='M40 40c-12 4-20 12-22 24M40 40c12 4 20 12 22 24'/%3E%3Ccircle cx='40' cy='56' r='3'/%3E%3Cpath d='M18 64c2 9 10 14 22 16 12-2 20-7 22-16'/%3E%3C/g%3E%3C/svg%3E") center top / 110px auto repeat,
+    linear-gradient(rgb(60 12 10 / .38), rgb(60 12 10 / .38)),
+    url(./assets/fleur-brocade.webp) center top / 120px auto repeat,
     var(--wine);
 }
