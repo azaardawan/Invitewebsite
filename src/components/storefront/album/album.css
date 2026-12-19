@@ -1153,3 +1153,63 @@ to{translate:0 0}
 /* Add ons (the site's own tiles) between the writing desk and the questions. */
 .bh-album .album-addons{padding-bottom:clamp(40px,6vw,90px)}
 .bh-album .album-addons h2{font-size:inherit}
+
+/* ---------------------------------------------------------------- seams (owner, 2026-12-19: «no sudden stops»)
+   Each seam sits on the top line of its section and reaches up into the one above, so the ornaments belong to both.
+   The sections clip sideways only, so what rises above them still shows. */
+.bh-album :is(.occasions-section,.collections,.atelier){overflow:visible;overflow-x:clip;overflow-y:visible}
+.bh-album .occasions-section,.bh-album .collections,.bh-album .atelier{position:relative;z-index:2}
+.bh-album .collections{z-index:3}
+.bh-album .atelier{z-index:4}
+.bh-album .seam{position:absolute;inset:0 0 auto;height:0;z-index:4;pointer-events:none}
+.bh-album .seam > *{position:absolute}
+.bh-album .seam-deckle{left:0;width:100%;height:clamp(40px,4.4vw,66px);bottom:-2px}
+.bh-album .seam-paper{color:#f4e6d3}
+.bh-album .seam-paper .seam-deckle{filter:drop-shadow(0 -6px 10px #1b0a1240)}
+.bh-album .seam-ribbon{left:0;width:100%;height:clamp(96px,10vw,150px);top:clamp(-104px,-7.6vw,-64px);filter:drop-shadow(0 6px 8px #2a0a1240)}
+.bh-album .seam-gyp{width:clamp(96px,11vw,170px);height:auto;filter:drop-shadow(0 3px 4px #3b1a1030)}
+.bh-album .seam-paper .g1{left:2%;top:clamp(-62px,-4vw,-40px);rotate:-14deg}
+.bh-album .seam-paper .g2{right:3%;top:clamp(-54px,-3.4vw,-34px);rotate:18deg;scale:-1 1}
+.bh-album .seam-spark{color:#e9cf98;filter:drop-shadow(0 0 6px #fff3cf)}
+.bh-album .seam-spark.s1{width:18px;inset-inline-start:22%;top:-58px;animation:twinkle 3.6s ease-in-out infinite}
+.bh-album .seam-spark.s2{width:12px;inset-inline-end:28%;top:-34px;animation:twinkle 4.4s 1.2s ease-in-out infinite}
+.bh-album .seam-spark.s3{width:10px;left:51%;top:-80px;animation:twinkle 5s .5s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:.35;scale:.7}50%{opacity:1;scale:1}}
+
+/* paper → burgundy: lace in the collection's own colour, the gold seal on the line */
+.bh-album .seam-seal{color:var(--deep);transition:color .65s ease}
+.bh-album .seam-lace.lace-edge{position:absolute;inset-inline:0;height:26px;top:-25px;-webkit-mask-size:52px 26px;mask-size:52px 26px;filter:drop-shadow(0 -3px 4px #4a141c33)}
+.bh-album .seam-hairline{inset-inline:0;top:6px;height:1px;background:linear-gradient(90deg,transparent,#d9be8e99 15% 85%,transparent)}
+.bh-album .seam-seal-mark{width:clamp(96px,9vw,128px);left:50%;translate:-50% -54%;top:0;filter:drop-shadow(0 8px 14px #1a050b66)}
+.bh-album .seam-tail{width:clamp(120px,12vw,180px);height:auto;top:-10px}
+.bh-album .seam-tail.t1{right:50%;margin-right:clamp(-6px,-.4vw,-2px)}
+.bh-album .seam-tail.t2{left:50%;margin-left:clamp(-6px,-.4vw,-2px)}
+.bh-album .collections > .page-width{position:relative;z-index:1}
+.bh-album .collections{padding-top:clamp(84px,7vw,112px)}
+
+/* burgundy → the atelier's paper */
+.bh-album .seam-atelier{color:var(--paper)}
+.bh-album .seam-atelier .seam-deckle{filter:drop-shadow(0 -6px 10px #10040830)}
+.bh-album .seam-atelier .g1{inset-inline-end:4%;top:clamp(-104px,-7.5vw,-66px);rotate:12deg}
+.bh-album .seam-atelier .g2{inset-inline-start:7%;top:clamp(-86px,-6vw,-54px);rotate:-20deg;scale:-1 1;width:clamp(76px,8vw,120px)}
+.bh-album .seam-atelier .s1{inset-inline-start:30%;top:-40px}
+.bh-album .seam-atelier .s2{inset-inline-end:24%;top:-64px}
+
+/* between paper sections */
+.bh-album .seam-rule{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--gold);padding-top:clamp(18px,2vw,30px)}
+.bh-album .seam-rule .gold-rule{color:var(--gold)}
+.bh-album .seam-rule .gold-rule::before,.bh-album .seam-rule .gold-rule::after{width:min(220px,26vw)}
+.bh-album .seam-rule-spark{width:11px}
+
+@media (max-width:540px){
+  .bh-album .seam-ribbon{height:96px;top:-58px}
+  .bh-album .seam-gyp{width:84px}
+  .bh-album .seam-paper .g1{top:-26px;left:-2%}.bh-album .seam-paper .g2{top:-20px;right:-2%}
+  .bh-album .seam-paper .s2,.bh-album .seam-paper .s3{display:none}.bh-album .seam-spark.s1{top:-20px}
+  .bh-album .seam-atelier .seam-spark{display:none}
+  .bh-album .seam-atelier .g1{top:-62px}.bh-album .seam-atelier .g2{width:64px;top:-50px}
+  .bh-album .collections{padding-top:76px}
+  .bh-album .occasions-section{padding-bottom:78px}
+}
+@media (prefers-reduced-motion:reduce){.bh-album .seam-spark{animation:none}}
+.bh-album .seam-rule + .faq:before{display:none}

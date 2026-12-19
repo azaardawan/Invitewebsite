@@ -14,7 +14,8 @@ export async function SiteFooter({ contact, newbornTerms = false }: { contact: C
   const locale = await getLocale();
   const social = socialLinks(contact);
   return (
-    <footer className="mt-28 bg-heading text-[#eed9d1] lg:mt-40">
+    <footer className="velvet-footer relative mt-28 bg-heading text-[#eed9d1] lg:mt-40">
+      <span className="lace-edge lace-up" aria-hidden="true" />
       <div className="mx-auto grid max-w-[1440px] gap-10 px-6 py-14 text-center lg:grid-cols-3 lg:px-[110px] lg:text-start">
         <div className="flex flex-col items-center gap-2 lg:items-start">
           <span className="font-display text-[40px] leading-none">{common('brand')}</span>

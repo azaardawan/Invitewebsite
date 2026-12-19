@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { Price } from '../currency';
 import { startShowcase } from './showcase';
+import { SeamAtelier, SeamPaper, SeamRule, SeamSeal } from './ornaments';
 import './album.css';
 
 /**
@@ -366,6 +367,7 @@ export function AlbumHome({
       )}
 
       <section className="occasions-section" id="occasions" aria-labelledby="occasions-heading">
+        <SeamPaper />
         <div className="page-width">
           <h2 id="occasions-heading">
             {t('occasionsTitle')} <em>{t('occasionsTitleEm')}</em>
@@ -399,6 +401,7 @@ export function AlbumHome({
       </section>
 
       <section className="collections" id="collections" aria-labelledby="collection-heading">
+        <SeamSeal />
         <div className="page-width">
           <div className="section-top">
             <h2 id="collection-heading">
@@ -562,6 +565,7 @@ export function AlbumHome({
 
       {studioDesign ? (
         <section id="atelier" className="atelier" aria-labelledby="atelier-heading">
+          <SeamAtelier />
           <div className="page-width">
             <div className="section-top">
               <h2 id="atelier-heading">
@@ -624,6 +628,7 @@ export function AlbumHome({
 
       {addons ? <div className="album-addons">{addons}</div> : null}
 
+      <SeamRule />
       <section className="faq page-width" id="questions" aria-labelledby="faq-heading">
         <div className="paper-story" aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element -- the designer's photograph */}
