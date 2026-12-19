@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { PHONE_VARIANT, PHOTOS_VARIANT, attachable, followShift, gapBetween, inkBox, same, variantOnly, applyAll, type HAlign, type VAlign, editsFor, slotChain, slotKey, areaFor, areaLang, areaLimit, blockAround, findPieces, isNeutral, measureArea, otherSide, pinned, resolvePiece, upgradeNames, type Area, type AssetEdit, type AssetEdits, type Piece, type Screen } from '@/lib/asset-edits';
+import { useRouter } from 'next/navigation';
+import { PHONE_VARIANT, PHOTOS_VARIANT, attachable, followShift, gapBetween, inkBox, same, applyAll, type HAlign, type VAlign, editsFor, langLevels, slotKey, areaFor, areaLang, areaLimit, blockAround, findPieces, isNeutral, measureArea, otherSide, pinned, resolvePiece, upgradeNames, type Area, type AssetEdit, type AssetEdits, type Piece, type Screen } from '@/lib/asset-edits';
 
 export type ArrangerLabels = {
   title: string;
@@ -38,18 +39,15 @@ export type ArrangerLabels = {
   lettersSmaller: string;
   lettersBigger: string;
   snapHint: string;
-  textsLongest: string;
-  textsUsual: string;
   areaLegend: string;
-  areaMeasure: string;
-  areaMissing: string;
+  liveHint: string;
   screenComputer: string;
   screenPhone: string;
   phoneFrame: string;
-  langMain: string;
-  langFollows: string;
-  langOwn: string;
-  langSeparate: string;
+  langEn: string;
+  langAr: string;
+  langCkb: string;
+  langBdn: string;
   frame: string;
   frameRight: string;
   frameCenter: string;
@@ -80,6 +78,14 @@ const SNAP = 6;
 
 type Kind = Piece['kind'];
 type Box = { surface: string; key: string; kind: Kind; left: number; top: number; width: number; height: number };
+
+/**
+ * A customer's text to try in place (owner, 2026-12-19): its key (a field's, or `@title` / `@message`: the card back's
+ * own), what the card shows now and its limit; `long`: a paragraph (several lines).
+ */
+export type LiveField = { key: string; value: string; max: number; long?: boolean };
+/** Where a text to try is on the page now (one box per place it shows). */
+type LiveBox = { key: string; left: number; top: number; width: number; height: number };
 const NEUTRAL: AssetEdit = { x: 0, y: 0, s: 1, r: 0 };
 const COLORS: Record<Kind, string> = { deco: '110,31,51', text: '30,90,170', qr: '20,130,80', block: '200,110,0' };
 
@@ -104,7 +110,7 @@ export function AssetArranger({
   variant = null,
   states = [],
   lang = null,
-  texts = null,
+  live = [],
   screen = null,
   note = null,
 }: {
@@ -120,10 +126,10 @@ export function AssetArranger({
   /** The page's language: texts' areas are kept per language. */
   lang?: string | null;
   /**
-   * The texts shown (owner, 2026-12-05): `longest` (every text at its limit) measures each text's area, saved with the
-   * placement; `usual` shows the areas measured and keeps each text inside its own, as customers' pages do.
+   * The customer's texts to try in place (owner, 2026-12-19): each with what the card shows now and its limit. The page
+   * is drawn again with what the owner types (`try`), exactly as it prints; nothing typed is saved.
    */
-  texts?: 'longest' | 'usual' | null;
+  live?: LiveField[];
   /**
    * The invitation's arrangement being edited (owner, 2026-12-08): `phone` is kept as `invitation~phone` and starts as a
    * copy of the computer one. In the phone view this editor runs inside a phone-sized frame (`PhoneStage`) and draws its
@@ -141,12 +147,14 @@ export function AssetArranger({
   // What a surface shows until it is changed here: its own arrangement, else the one it follows (the one-QR card, the
   // computer's, the Arabic one: `slotChain`). The first change makes this language's (and state's) own, from it.
   const view = useCallback((all: AssetEdits, surface: string) => editsFor(all, surface, stateOf(surface), areaKey) ?? {}, [areaKey, stateOf]);
-  // Where a text's measured area is kept: the arrangement shown (so measuring alone makes no language its own).
-  const source = useCallback(
-    (all: AssetEdits, surface: string) => {
-      const chain = slotChain(surface, areaKey, stateOf(surface));
-      // Nothing yet: the plainest key this language reads (Arabic's for Sorani and Badini, English's own for English).
-      return chain.find((k) => all[k]) ?? chain[chain.length - 1]!;
+  // The slot whose entry a piece shows here: this language's (and state's) own, else the nearest language above with
+  // one, else English's (the top).
+  const holder = useCallback(
+    (all: AssetEdits, surface: string, key: string) => {
+      const state = stateOf(surface);
+      const levels = langLevels(areaKey).reverse();
+      for (const v of state ? [state, null] : [null]) for (const l of levels) if (all[slotKey(surface, l, v)]?.[key]) return slotKey(surface, l, v);
+      return slotKey(surface, 'en', null);
     },
     [areaKey, stateOf],
   );
@@ -174,6 +182,13 @@ export function AssetArranger({
   // «Hide the editor» (owner, 2026-12-11: it sometimes hides what is under it): the panel folds into a small button;
   // pieces can still be picked, dragged and moved with the keys. H folds and unfolds it.
   const [folded, setFolded] = useState(false);
+  // The texts being tried (owner, 2026-12-19): typed in place, the page drawn again with them; never saved.
+  const router = useRouter();
+  const [typed, setTyped] = useState<Record<string, string>>(() => Object.fromEntries(live.map((f) => [f.key, f.value])));
+  const typedRef = useRef(typed);
+  const [liveBoxes, setLiveBoxes] = useState<LiveBox[]>([]);
+  const [typing, setTyping] = useState<LiveBox | null>(null);
+  const liveKey = live.map((f) => `${f.key}:${f.max}`).join('|');
   const upgraded = useRef(false);
   const editsRef = useRef(edits);
   const boxesRef = useRef<Box[]>([]);
@@ -206,12 +221,12 @@ export function AssetArranger({
         setDirty((d) => new Set(d).add('invitation'));
       }
     }
-    // The applier reads `surface~variant` itself. In «Longest texts» the texts take the room they need (measured here).
-    applyAll(all, { qr: qrKey.split('|').map((x) => x || null), variant, lang: areaKey, fit: texts !== 'longest', screen: screen === 'phone' ? 'phone' : 'computer' });
+    // The applier reads `surface~variant` itself; a text larger than its frame gets smaller letters, as printed.
+    applyAll(all, { qr: qrKey.split('|').map((x) => x || null), variant, lang: areaKey, fit: true, screen: screen === 'phone' ? 'phone' : 'computer' });
     const next: Box[] = [];
     const nextFrames: Frame[] = [];
     const nextLinks: Link[] = [];
-    // Areas measured now that differ from those kept (`longest` only), by slot.
+    // QR codes' places measured now, by the slot that keeps them.
     const measured: Record<string, Record<string, Area>> = {};
     const sel = selectedRef.current;
     for (const surface of Array.from(document.querySelectorAll<HTMLElement>('[data-asset-surface]'))) {
@@ -236,17 +251,16 @@ export function AssetArranger({
           const el = e.to ? document.querySelector(`[data-asset-clone="${CSS.escape(`${name}|${p.key}`)}"]`) : p.el;
           if (el) nextFrames.push(ownFrame(name, p.key, el, e, e.to ? (surfaceEl(e.to)?.getBoundingClientRect() ?? sr) : sr));
         }
-        // Texts' areas, and where a card's QR codes are (held there on every card, `pinInPlace`).
-        else if (texts && (p.kind === 'text' || pinned(name, p.kind)) && !e?.to) {
-          let area = areaFor(e, areaKey);
-          // A QR code's place is recorded once (it is then held there in every language).
-          if (texts === 'longest' && areaKey && (p.kind === 'text' || !e?.a) && !e?.b) {
-            const now = measureArea(p.el, surface, e);
-            const kept = e?.a?.[areaKey];
-            if (now && (!kept || now.some((n, i) => Math.abs(n - kept[i]!) > (i === 4 ? 1e-3 : 0.002)))) (measured[source(all, name)] ??= {})[p.key] = now;
-            area = now ?? area;
-          }
-          if (area && p.kind === 'text') {
+        // A card's QR code: where it is drawn is recorded once, and it is held there on every card whatever the
+        // texts' length and language (`pinInPlace`; owner, 2026-12-07).
+        else if (pinned(name, p.kind) && !e?.to && !e?.a && areaKey) {
+          const now = measureArea(p.el, surface, e);
+          if (now) (measured[holder(all, name, p.key)] ??= {})[p.key] = now;
+        }
+        // Texts' areas (the room each has).
+        else if (p.kind === 'text' && !e?.to) {
+          const area = areaFor(e, areaKey);
+          if (area) {
             const lim = areaLimit(area, e);
             const s = e?.s ?? 1;
             nextFrames.push({
@@ -261,6 +275,12 @@ export function AssetArranger({
               height: lim.h * s * sr.width,
               r: e?.r ?? 0,
             });
+          } else {
+            // Never measured (owner, 2026-12-19: no «Longest texts»): the room it takes now, a frame to drag into its box.
+            const r = p.el.getBoundingClientRect();
+            const s = e?.s ?? 1;
+            if (r.width > 1 && r.height > 1)
+              nextFrames.push({ id: `${name}|${p.key}`, surface: name, key: p.key, s, sw: sr.width, cx: r.left + r.width / 2, cy: r.top + r.height / 2, width: r.width, height: r.height, r: 0 });
           }
         }
         // A piece sent to the other side is shown (and moved) where it now is.
@@ -303,25 +323,27 @@ export function AssetArranger({
     next.sort((a, b) => b.width * b.height - a.width * a.height || order.indexOf(a.kind) - order.indexOf(b.kind));
     boxesRef.current = next;
     setBoxes(next);
+    if (live.length) setLiveBoxes(findLive(live.map((f) => ({ key: f.key, text: typedRef.current[f.key] ?? f.value }))));
     setFrames(nextFrames);
     setLinks(nextLinks);
-    // Areas measured in «Longest texts» are kept with the placement (saved with it).
+    // A QR code's place is kept with the slot that holds it (so recording it makes no language its own).
     const at = Object.keys(measured);
     if (at.length) {
       const merged: AssetEdits = { ...editsRef.current };
-      for (const s of at) {
-        const pieces = { ...(merged[s] ?? {}) };
-        for (const [key, area] of Object.entries(measured[s]!)) {
+      for (const k of at) {
+        const pieces = { ...(merged[k] ?? {}) };
+        for (const [key, area] of Object.entries(measured[k]!)) {
           const e = pieces[key] ?? NEUTRAL;
           pieces[key] = { ...e, a: { ...(e.a ?? {}), [areaKey!]: area } };
         }
-        merged[s] = pieces;
+        merged[k] = pieces;
       }
       editsRef.current = merged;
       setEdits(merged);
       setDirty((d) => new Set([...d, ...at]));
     }
-  }, [qrKey, slot, view, source, variant, areaKey, texts, screen]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `live` is read through `liveKey`
+  }, [qrKey, slot, view, holder, variant, areaKey, screen, liveKey]);
 
   useEffect(() => {
     editsRef.current = edits;
@@ -376,13 +398,17 @@ export function AssetArranger({
         const shown = view(all, surface);
         const was = shown[key] ?? NEUTRAL;
         const now = f(was);
-        // The first change here starts this language's own arrangement from what is showing (on the two-QR card:
-        // from the moves it already makes).
-        const pieces = two ? { ...(all[at] ?? variantOnly(all, surface, PHOTOS_VARIANT, areaKey)) } : { ...(all[at] ?? shown) };
+        // Piece by piece (owner, 2026-12-19): this language (and state) keeps only the pieces moved in it; the others
+        // follow the languages above it (and the one-QR card). A piece placed as it would show without its own entry
+        // here follows them again.
+        const pieces = { ...(all[at] ?? {}) };
         const size = Math.round((now.f ?? 1) * 1000) / 1000;
-        // A text's area stays with it (placement changes don't measure it again; «Longest texts» does).
+        // A text's area stays with it.
         const a = now.a ?? was.a;
-        if (isNeutral(now) && !a && !two) delete pieces[key];
+        const rest = { ...pieces };
+        delete rest[key];
+        const follows = view({ ...all, [at]: rest }, surface)[key] ?? NEUTRAL;
+        if (same(now, follows) && JSON.stringify(a ?? null) === JSON.stringify(follows.a ?? null)) delete pieces[key];
         else pieces[key] = { x: round(now.x), y: round(now.y), s: Math.round(now.s * 1000) / 1000, r: Math.round(now.r * 10) / 10, ...(size !== 1 ? { f: size } : {}), ...(now.to ? { to: now.to } : {}), ...(a ? { a } : {}), ...(now.b ? { b: [round(now.b[0]), round(now.b[1])] as [number, number] } : {}), ...(now.ah ? { ah: now.ah } : {}), ...(now.av ? { av: now.av } : {}), ...(now.k ? { k: now.k, g: round(now.g ?? 0) } : {}) };
         const next = { ...all, [at]: pieces };
         // Moved on the one-QR card: the two-QR card's copy of it (placed as it was here) follows it again.
@@ -440,7 +466,7 @@ export function AssetArranger({
         setAttaching(null);
         return;
       }
-      if (!selected || using || (e.target as HTMLElement).closest('input, textarea')) return;
+      if (!selected || using || (e.target as HTMLElement).closest('input, textarea, [contenteditable]')) return;
       const step = e.shiftKey ? 0.01 : 0.002;
       const map: Record<string, (x: AssetEdit) => AssetEdit> = {
         ArrowLeft: (x) => ({ ...x, x: x.x - step }),
@@ -478,6 +504,38 @@ export function AssetArranger({
       for (const w of wins) w.removeEventListener('keydown', onKey);
     };
   }, [host]);
+
+  // Typing in a text: the page is drawn again with it a moment after the last key (exactly as it prints).
+  useEffect(() => {
+    typedRef.current = typed;
+    if (!live.length) return;
+    const changed = live.some((f) => (typed[f.key] ?? f.value) !== f.value);
+    const t = window.setTimeout(() => {
+      const url = new URL(window.location.href);
+      const values: Record<string, string> = {};
+      const probe: { values?: Record<string, string>; title?: string; message?: string } = {};
+      for (const f of live) {
+        const v = typed[f.key] ?? f.value;
+        if (f.key === '@title') probe.title = v;
+        else if (f.key === '@message') probe.message = v;
+        else values[f.key] = v;
+      }
+      if (Object.keys(values).length) probe.values = values;
+      const next = JSON.stringify(probe);
+      if (url.searchParams.get('try') === next || (!changed && !url.searchParams.has('try'))) return;
+      url.searchParams.set('try', next);
+      router.replace(`${url.pathname}${url.search}`, { scroll: false });
+    }, 350);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `live` is read through `liveKey`
+  }, [typed, liveKey, router]);
+
+  /** Opens the text box over a text to try: at the place double-clicked, or its first place. */
+  const openTyping = (key: string, at?: { x: number; y: number }) => {
+    const places = liveBoxes.filter((b) => b.key === key);
+    const box = (at && places.find((b) => at.x >= b.left && at.x <= b.left + b.width && at.y >= b.top && at.y <= b.top + b.height)) ?? places[0];
+    if (box) setTyping(box);
+  };
 
   const startDrag = (e: React.PointerEvent<HTMLButtonElement>, picked: Box) => {
     e.preventDefault();
@@ -841,9 +899,12 @@ export function AssetArranger({
           </span>
         ) : null}
         {labels.legend} {labels.snapHint} {labels.frameHint} {labels.attachHint}
-        {texts ? (
-          <span data-arranger-area-note="" style={{ display: 'block', color: '#9a6400' }}>
-            {labels.areaLegend} {texts === 'longest' ? labels.areaMeasure : frames.length ? '' : labels.areaMissing}
+        <span data-arranger-area-note="" style={{ display: 'block', color: '#9a6400' }}>
+          {labels.areaLegend}
+        </span>
+        {live.length ? (
+          <span data-arranger-live-note="" style={{ display: 'block', color: '#a0175a' }}>
+            {labels.liveHint}
           </span>
         ) : null}
       </span>
@@ -927,6 +988,11 @@ export function AssetArranger({
                 data-piece={b.key}
                 data-piece-kind={b.kind}
                 onPointerDown={(e) => startDrag(e, b)}
+                onDoubleClick={(e) => {
+                  // Double-click a customer's text to type in it.
+                  const hit = liveBoxes.find((l) => e.clientX >= l.left && e.clientX <= l.left + l.width && e.clientY >= l.top && e.clientY <= l.top + l.height);
+                  if (hit) openTyping(hit.key, { x: e.clientX, y: e.clientY });
+                }}
                 style={{
                   position: 'fixed',
                   left: b.left,
@@ -950,6 +1016,56 @@ export function AssetArranger({
               style={{ position: 'fixed', left: l.x - 1, top: Math.min(l.y1, l.y2), height: Math.max(2, Math.abs(l.y2 - l.y1)), width: 0, borderLeft: '2px dashed #e0559a', zIndex: 2147483080, pointerEvents: 'none' }}
             />
           ))}
+          {(using ? [] : liveBoxes).map((l, i) => {
+            const f = live.find((x) => x.key === l.key);
+            if (!f) return null;
+            const n = [...(typed[l.key] ?? f.value)].length;
+            const first = liveBoxes.findIndex((x) => x.key === l.key) === i;
+            return (
+              <div key={`${l.key}|${i}`} data-live-text={l.key} style={{ position: 'fixed', left: l.left - 2, top: l.top - 2, width: l.width + 4, height: l.height + 4, border: '1.5px dotted #c2185b', borderRadius: 3, zIndex: 2147483020, pointerEvents: 'none' }}>
+                {first ? (
+                  <button
+                    type="button"
+                    data-live-count={l.key}
+                    onClick={() => openTyping(l.key)}
+                    style={{ position: 'absolute', insetInlineEnd: -2, top: -17, height: 16, padding: '0 5px', borderRadius: 8, border: 0, background: n >= f.max ? '#c2185b' : '#fce4ec', color: n >= f.max ? '#fff' : '#a0175a', fontSize: 10, fontWeight: 700, lineHeight: '16px', pointerEvents: 'auto', cursor: 'text', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}
+                  >
+                    {n}/{f.max}
+                  </button>
+                ) : null}
+              </div>
+            );
+          })}
+          {typing && !using
+            ? (() => {
+                const f = live.find((x) => x.key === typing.key);
+                if (!f) return null;
+                const value = typed[f.key] ?? f.value;
+                const width = Math.max(240, typing.width + 16);
+                const set = (v: string) => setTyped((t) => ({ ...t, [f.key]: [...v].slice(0, f.max).join('') }));
+                const common = {
+                  autoFocus: true,
+                  value,
+                  maxLength: f.max,
+                  dir: 'auto' as const,
+                  'data-live-input': f.key,
+                  onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(e.target.value),
+                  onKeyDown: (e: React.KeyboardEvent) => {
+                    if (e.key === 'Escape' || (e.key === 'Enter' && !f.long)) setTyping(null);
+                  },
+                  onBlur: () => setTyping(null),
+                  style: { width: '100%', boxSizing: 'border-box' as const, padding: '6px 8px', border: '2px solid #c2185b', borderRadius: 6, fontSize: 15, lineHeight: 1.4, background: '#fff', color: '#222', resize: 'vertical' as const },
+                };
+                return (
+                  <div data-live-typing={f.key} style={{ position: 'fixed', left: Math.max(8, Math.min(typing.left + typing.width / 2 - width / 2, window.innerWidth - width - 8)), top: typing.top + typing.height + 6, width, zIndex: 2147483500, filter: 'drop-shadow(0 6px 14px rgba(0,0,0,.2))' }}>
+                    {f.long ? <textarea rows={5} {...common} /> : <input type="text" {...common} />}
+                    <div style={{ marginTop: 2, textAlign: 'end', fontSize: 11, fontWeight: 700, color: [...value].length >= f.max ? '#c2185b' : '#6b5a52', fontVariantNumeric: 'tabular-nums', textShadow: '0 0 3px #fff' }}>
+                      {[...value].length} / {f.max}
+                    </div>
+                  </div>
+                );
+              })()
+            : null}
           {guide ? (
             <>
               {guide.x !== null ? <div data-arranger-guide="x" style={{ position: 'fixed', left: guide.x - 0.5, top: guide.area.top, width: 1, height: guide.area.height, background: '#e0287a', zIndex: 2147483100, pointerEvents: 'none' }} /> : null}
@@ -984,3 +1100,41 @@ const round = (n: number) => Math.round(n * 10000) / 10000;
 /** Up or down: an attached piece's gap under the piece above it, any other piece's own place. */
 const down = (x: AssetEdit, d: number): AssetEdit => (x.k ? { ...x, g: (x.g ?? 0) + d } : { ...x, y: x.y + d });
 const clamp = (n: number, lo: number, hi: number) => Math.min(Math.max(n, lo), Math.max(lo, hi));
+
+/**
+ * Where each text to try shows on the card now: every place its words are written (a text written whole in its own
+ * place first, else inside a longer one), longest texts first so a shorter one never takes a longer one's words. The
+ * editor's own copies and the page outside the card's sides are left out.
+ */
+function findLive(texts: { key: string; text: string }[]): LiveBox[] {
+  const out: LiveBox[] = [];
+  const nodes: Text[] = [];
+  for (const surface of Array.from(document.querySelectorAll('[data-asset-surface]'))) {
+    if (surface.closest('[data-asset-offpage]')) continue;
+    const walk = document.createTreeWalker(surface, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) if (!(n.parentElement?.closest('[data-asset-clone], [data-asset-arranger]')) && n.nodeValue?.trim()) nodes.push(n as Text);
+  }
+  const taken = new Map<Text, [number, number][]>();
+  const free = (n: Text, a: number, b: number) => !(taken.get(n) ?? []).some(([x, y]) => a < y && b > x);
+  for (const { key, text } of [...texts].sort((p, q) => q.text.length - p.text.length)) {
+    const want = text.trim();
+    if (!want) continue;
+    const hits: [Text, number][] = [];
+    // Every place it's written (a name on the front and again on the back): whole texts first, then inside longer
+    // ones (not for one or two letters, which would be found in any word).
+    for (const n of nodes) if (n.nodeValue!.trim() === want) hits.push([n, n.nodeValue!.indexOf(want)]);
+    if (!hits.length || want.length >= 3)
+      for (const n of nodes) for (let i = n.nodeValue!.indexOf(want); i >= 0; i = n.nodeValue!.indexOf(want, i + want.length)) hits.push([n, i]);
+    for (const [n, i] of hits) {
+      if (!free(n, i, i + want.length)) continue;
+      taken.set(n, [...(taken.get(n) ?? []), [i, i + want.length]]);
+      const range = document.createRange();
+      range.setStart(n, i);
+      range.setEnd(n, i + want.length);
+      const r = range.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) continue;
+      out.push({ key, left: r.left, top: r.top, width: r.width, height: r.height });
+    }
+  }
+  return out;
+}

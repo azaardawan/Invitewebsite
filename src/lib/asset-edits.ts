@@ -90,12 +90,22 @@ export const attachable = (key: string) => !key.startsWith('qr:');
 const SLOT = /^([a-z0-9:-]{1,60})(?:@(en|ckb|bdn))?(?:~(photos|phone))?$/;
 
 /**
- * Arabic is the main arrangement: Sorani and Badini follow it until the owner changes something in them. English is
- * separate (owner, 2026-12-08: "english is separate from the other 3 languages"): it never follows Arabic.
+ * Arrangements by language (owner, 2026-12-19, replacing 2026-12-08's): a hierarchy, English → Arabic → Sorani →
+ * Badini. A change in English applies to all four; in Arabic to Arabic, Sorani and Badini; in Sorani to Sorani and
+ * Badini; in Badini to Badini alone. Piece by piece: a language keeps only the pieces moved in it, and follows the
+ * languages above it for the rest. Arabic's arrangement is kept under the plain key (`card:front`), the others under
+ * `@en`, `@ckb`, `@bdn`.
  */
 export const MAIN_LANG = 'ar';
 export const ARRANGE_LANGS = ['ar', 'en', 'ckb', 'bdn'] as const;
-export const SEPARATE_LANGS: readonly string[] = ['en'];
+/** The hierarchy, top first. */
+export const LANG_ORDER = ['en', 'ar', 'ckb', 'bdn'] as const;
+/**
+ * Stored arrangements carry this mark once kept in the hierarchy's way (`storedEdits`); those without it were saved
+ * under the 2026-12-08 rules (Arabic main, English separate, a language's arrangement whole) and are read as they
+ * showed then (`fromLegacy`), so nothing moves.
+ */
+export const EDITS_FORMAT = '@chain';
 
 export function parseSlot(key: string): { surface: string; lang: string | null; variant: string | null } | null {
   const m = SLOT.exec(key);
@@ -108,13 +118,10 @@ export function slotKey(surface: string, lang: string | null | undefined, varian
   return `${surface}${l && l !== MAIN_LANG && (ARRANGE_LANGS as readonly string[]).includes(l) ? `@${l}` : ''}${variant ? `~${variant}` : ''}`;
 }
 
-/**
- * The keys tried for a surface, in order: this language's own arrangement (its state's, then its plain one), then the
- * main (Arabic) one's. Sorani and Badini follow Arabic until the owner changes something in them; English never does.
- */
-export function slotChain(surface: string, lang: string | null | undefined, variant: string | null | undefined): string[] {
+/** The 2026-12-08 rules' keys for a surface, in order (whole arrangements; English separate): only to read old data. */
+function legacyChain(surface: string, lang: string | null | undefined, variant: string | null | undefined): string[] {
   const own = [slotKey(surface, lang, variant), slotKey(surface, lang, null)];
-  const keys = SEPARATE_LANGS.includes(areaLang(lang) ?? '') ? own : [...own, slotKey(surface, null, variant), slotKey(surface, null, null)];
+  const keys = areaLang(lang) === 'en' ? own : [...own, slotKey(surface, null, variant), slotKey(surface, null, null)];
   return keys.filter((k, i) => keys.indexOf(k) === i);
 }
 const LANG = /^[a-z]{2,3}$/;
@@ -147,6 +154,9 @@ export function normalKey(key: string): string {
 
 export function parseAssetEdits(raw: unknown, { keepNeutral = false }: { keepNeutral?: boolean } = {}): AssetEdits {
   const out: AssetEdits = {};
+  // Kept in the hierarchy's way (`storedEdits`), or under the 2026-12-08 rules (converted below, so nothing moves).
+  // One invitation's own changes (`keepNeutral`) are what differs from its design per language: read as they are.
+  const chain = !!raw && typeof raw === 'object' && EDITS_FORMAT in (raw as object);
   // Pieces saved under the 16.4 names are the newer moves: they win over the same piece's older entry.
   const newer = new Set<string>();
   if (!raw || typeof raw !== 'object') return out;
@@ -185,7 +195,9 @@ export function parseAssetEdits(raw: unknown, { keepNeutral = false }: { keepNeu
       }
       // A text's area is kept where the text itself isn't moved.
       // (On the two-QR card, a piece back where the design draws it is a move too: it no longer follows the one-QR card.)
-      if (isNeutral(edit) && !keepNeutral && !a && !surface.endsWith(`~${PHOTOS_VARIANT}`)) {
+      // In the hierarchy, a piece in place in a language below English or in a state is a move too: it no longer
+      // follows the language above (or the plain arrangement).
+      if (isNeutral(edit) && !keepNeutral && !a && !surface.endsWith(`~${PHOTOS_VARIANT}`) && (!chain || /@en$/.test(surface))) {
         // Put back in place under its newer name: the older move is gone too.
         if (newer.has(slotted)) delete out[surface]?.[key];
         continue;
@@ -193,7 +205,20 @@ export function parseAssetEdits(raw: unknown, { keepNeutral = false }: { keepNeu
       (out[surface] ??= {})[key] = edit;
     }
   }
-  return out;
+  if (chain && !keepNeutral) dropUnneeded(out);
+  return chain || keepNeutral || !Object.keys(out).length ? out : fromLegacy(out);
+}
+
+/** A piece in place in a language's own arrangement where the language above has it in place too says nothing: dropped. */
+function dropUnneeded(all: AssetEdits) {
+  for (const [slot, pieces] of Object.entries(all)) {
+    const at = parseSlot(slot);
+    if (!at || at.variant || at.lang === 'en') continue;
+    const above = parentEdits(all, at.surface, null, at.lang ?? MAIN_LANG);
+    for (const [key, e] of Object.entries(pieces))
+      if (isNeutral(e) && !e.a && (!above[key] || isNeutral(above[key]!))) delete pieces[key];
+    if (!at.lang && !Object.keys(pieces).length) delete all[slot];
+  }
 }
 
 /** Stored areas → clean ones (by language; each a centre, a size and the letters' size it was measured at). */
@@ -217,32 +242,105 @@ export const isNeutral = (e: AssetEdit) =>
   !e.ah &&
   !e.av && Math.abs(e.x) < 1e-4 && Math.abs(e.y) < 1e-4 && Math.abs(e.s - 1) < 1e-3 && Math.abs(e.r) < 0.05 && Math.abs((e.f ?? 1) - 1) < 1e-3;
 
+/** The slot languages a page in `lang` reads, top first (`null`: Arabic's plain key). An unknown language reads as Arabic. */
+export function langLevels(lang: string | null | undefined): (string | null)[] {
+  const l = areaLang(lang);
+  const at = (LANG_ORDER as readonly string[]).indexOf(l ?? '');
+  // An unknown language (or none) reads as Arabic, the main one.
+  const i = at < 0 ? LANG_ORDER.indexOf(MAIN_LANG) : at;
+  return LANG_ORDER.slice(0, i + 1).map((x) => (x === MAIN_LANG ? null : x));
+}
+
+/** The language above this one in the hierarchy (its slot language), or `undefined` for English (the top). */
+export function parentLang(lang: string | null | undefined): string | null | undefined {
+  const levels = langLevels(lang);
+  return levels.length > 1 ? levels[levels.length - 2] : undefined;
+}
+
+/** The pieces of a state's slots down the hierarchy to this language, each language's over those above it. */
+function mergeDown(all: AssetEdits, surface: string, variant: string | null, levels: (string | null)[]): Record<string, AssetEdit> | undefined {
+  let out: Record<string, AssetEdit> | undefined;
+  for (const l of levels) {
+    const p = all[slotKey(surface, l, variant)];
+    if (p) out = { ...out, ...p };
+  }
+  return out;
+}
+
 /**
- * A surface's edits for this page: its language's own (else Arabic's), its state's own (two QR codes, phone) when one
- * was made, else the plain one (`slotChain`).
+ * A surface's edits for this page: down the language hierarchy, piece by piece (English, then Arabic, Sorani,
+ * Badini to the page's language); in a state (two QR codes, phone), the plain arrangement with the state's own moves
+ * over it.
  */
 export function editsFor(all: AssetEdits, surface: string, variant: string | null | undefined, lang: string | null = null): Record<string, AssetEdit> | undefined {
+  const levels = langLevels(lang);
+  const plain = mergeDown(all, surface, null, levels);
+  const own = variant ? mergeDown(all, surface, variant, levels) : undefined;
+  return plain || own ? { ...plain, ...own } : undefined;
+}
+
+/** Only the pieces moved in a state (the two-QR card), down the language hierarchy to this language. */
+export function variantOnly(all: AssetEdits, surface: string, variant: string, lang: string | null = null): Record<string, AssetEdit> {
+  return mergeDown(all, surface, variant, langLevels(lang)) ?? {};
+}
+
+/** What the language above shows on a surface (in its state): what a language's own pieces are measured against. */
+export function parentEdits(all: AssetEdits, surface: string, variant: string | null | undefined, lang: string | null | undefined): Record<string, AssetEdit> {
+  const up = parentLang(lang);
+  return up === undefined ? {} : (editsFor(all, surface, variant, up ?? MAIN_LANG) ?? {});
+}
+
+/** The 2026-12-08 rules: a language's own arrangement whole, else Arabic's (but for English); the two-QR card per piece. */
+function legacyEditsFor(all: AssetEdits, surface: string, variant: string | null, lang: string): Record<string, AssetEdit> | undefined {
   if (variant === PHOTOS_VARIANT) {
-    // The two-QR card: the one-QR arrangement with the pieces moved on the two-QR card over it, each the language's
-    // own or else the main language's (Sorani and Badini follow Arabic until changed; English never does).
-    const levels = langLevels(lang);
-    const plain = levels.map((l) => all[slotKey(surface, l, null)]).find(Boolean);
-    const own = levels.map((l) => all[slotKey(surface, l, variant)]).find(Boolean);
+    const l = areaLang(lang);
+    const levels = l === 'en' ? ['en'] : l === MAIN_LANG ? [null] : [l, null];
+    const plain = levels.map((x) => all[slotKey(surface, x, null)]).find(Boolean);
+    const own = levels.map((x) => all[slotKey(surface, x, variant)]).find(Boolean);
     return plain || own ? { ...plain, ...own } : undefined;
   }
-  for (const key of slotChain(surface, lang, variant)) if (all[key]) return all[key];
+  for (const key of legacyChain(surface, lang, variant)) if (all[key]) return all[key];
   return undefined;
 }
 
-/** The languages a surface's arrangement is looked for in: its own, then (but for English) the main one's. */
-function langLevels(lang: string | null | undefined): (string | null)[] {
-  const l = areaLang(lang);
-  return SEPARATE_LANGS.includes(l ?? '') || !l || l === MAIN_LANG ? [l === MAIN_LANG ? null : l] : [l, null];
+const NEUTRAL_EDIT: AssetEdit = { x: 0, y: 0, s: 1, r: 0 };
+const areasOf = (e: AssetEdit | undefined) => JSON.stringify(e?.a ?? null);
+
+/**
+ * Arrangements saved under the 2026-12-08 rules, kept in the hierarchy's way so every language shows exactly what it
+ * showed: each language keeps only the pieces that differ from what the languages above it now give (a piece it
+ * didn't have that a language above moves is kept in place, as it showed).
+ */
+export function fromLegacy(legacy: AssetEdits): AssetEdits {
+  const out: AssetEdits = {};
+  const surfaces = new Map<string, Set<string | null>>();
+  for (const key of Object.keys(legacy)) {
+    const at = parseSlot(key);
+    if (!at) continue;
+    const v = surfaces.get(at.surface) ?? new Set<string | null>([null]);
+    if (at.variant) v.add(at.variant);
+    surfaces.set(at.surface, v);
+  }
+  for (const [surface, variants] of surfaces)
+    for (const variant of [null, ...[...variants].filter(Boolean)] as (string | null)[])
+      for (const lang of LANG_ORDER) {
+        const want = legacyEditsFor(legacy, surface, variant, lang) ?? {};
+        const have = editsFor(out, surface, variant, lang) ?? {};
+        const own: Record<string, AssetEdit> = {};
+        for (const key of new Set([...Object.keys(want), ...Object.keys(have)])) {
+          const w = want[key] ?? NEUTRAL_EDIT;
+          const h = have[key] ?? NEUTRAL_EDIT;
+          if (!same(w, h) || areasOf(w) !== areasOf(h)) own[key] = w;
+        }
+        if (Object.keys(own).length) out[slotKey(surface, lang, variant)] = own;
+      }
+  return out;
 }
 
-/** Only the pieces moved on the two-QR card (not those it takes from the one-QR card), in the language read. */
-export function variantOnly(all: AssetEdits, surface: string, variant: string, lang: string | null = null): Record<string, AssetEdit> {
-  return langLevels(lang).map((l) => all[slotKey(surface, l, variant)]).find(Boolean) ?? {};
+/** Arrangements as stored: marked as kept in the hierarchy's way (see `EDITS_FORMAT`). */
+export function storedEdits(edits: AssetEdits): AssetEdits {
+  // The mark is not a slot (`SLOT`), so readers skip it.
+  return { ...edits, [EDITS_FORMAT]: 1 } as unknown as AssetEdits;
 }
 
 /** A text's area in a language: that language's, else any measured (the owner arranged in another language). */

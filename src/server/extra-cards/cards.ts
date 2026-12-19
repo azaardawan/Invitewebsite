@@ -10,7 +10,7 @@ import { cardSideInput } from '@/server/catalog/card-design';
 import { getSettings } from '@/server/settings/service';
 import type { ArtworkSide } from '@/components/print/ArtworkCard';
 import { CARD_LOCALES, PARAGRAPH_MAX, READY_MAX, readyParagraphs, type CardLocale } from '@/catalog/extra-cards';
-import { layerEdits, parseAssetEdits, type AssetEdits } from '@/lib/asset-edits';
+import { layerEdits, parseAssetEdits, storedEdits, type AssetEdits } from '@/lib/asset-edits';
 import { CARD_STYLE_KEYS, isCardStyle, type CardStyleKey } from '@/catalog/card-styles';
 import { suggestedParagraphs } from '@/catalog/suggested-paragraphs';
 
@@ -178,14 +178,17 @@ export async function updateExtraCardParagraphs(db: DbOrTx, id: string, input: z
 /** Saves the owner's placement of one side's texts (Move texts), for every customer of the card. Audited. */
 export async function saveExtraCardEdits(db: DbOrTx, id: string, surface: string, edits: unknown, actor: Actor) {
   if (!/^card:(front|back)(?:@(?:en|ckb|bdn))?(?:~photos)?$/.test(surface)) throw new CatalogError('notFound');
-  const clean = parseAssetEdits({ [surface]: edits })[surface] ?? {};
+  // Read with the languages above it (a piece put back in place here may stand against one moved above).
+  const only = parseAssetEdits(storedEdits({ [surface]: edits as AssetEdits[string] }), { keepNeutral: true })[surface] ?? {};
   await db.transaction(async (tx) => {
     const row = await lock(tx, id);
     const before = parseAssetEdits(row.assetEdits);
-    const next: AssetEdits = { ...before };
+    const next: AssetEdits = parseAssetEdits(storedEdits({ ...before, [surface]: only }));
+    const clean = next[surface] ?? {};
+    // A two-QR, phone or language's own arrangement is kept even empty ("nothing moved there", not "as the other").
     if (Object.keys(clean).length || /[~@]/.test(surface)) next[surface] = clean;
     else delete next[surface];
-    await tx.update(extraCards).set({ assetEdits: next }).where(eq(extraCards.id, id));
+    await tx.update(extraCards).set({ assetEdits: storedEdits(next) }).where(eq(extraCards.id, id));
     await recordAudit(tx, { ...auditActor(actor), action: 'extra_card.asset_edits_updated', objectType: 'extra_card', objectId: id, before: { surface, pieces: before[surface] ?? {} }, after: { surface, pieces: clean } });
   });
 }

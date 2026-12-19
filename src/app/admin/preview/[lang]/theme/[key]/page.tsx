@@ -1,7 +1,7 @@
 import { assetEditsFor } from '@/server/catalog/asset-edits';
 import { AssetArranger } from '@/components/admin/AssetArranger';
 import { saveAssetEditsAction } from '@/app/admin/_actions/asset-edits';
-import { arrangerLabels, langStates, ownLangs, screenStates, textsStates } from '@/app/admin/preview/arranger-labels';
+import { arrangerLabels, langStates, ownLangs, screenStates } from '@/app/admin/preview/arranger-labels';
 import { PhoneStage, framedSrc } from '@/components/admin/PhoneStage';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
@@ -32,8 +32,6 @@ const query = z.object({
   try: z.string().max(8000).optional(),
   /** `1`: move the design's decorations (Admin → the design → Move decorations). */
   arrange: z.literal('1').optional(),
-  /** While arranging: `usual` shows the sample's texts instead of every text at its limit. */
-  texts: z.literal('usual').optional(),
   /** While arranging: the invitation's phone arrangement (in a phone-sized frame, `PhoneStage`). */
   screen: z.literal('phone').optional(),
   /** The page inside that frame. */
@@ -56,8 +54,6 @@ export default async function ThemeSamplePreview({ params, searchParams }: PageP
   const phone = arrange && q.data?.screen === 'phone';
   // The phone view: this page again, in a phone-sized frame (the editor's toolbar is drawn under it).
   if (phone && !q.data?.framed) return <PhoneStage src={framedSrc(`/admin/preview/${lang}/theme/${key}`, await searchParams)} caption={(await arrangerLabels()).phoneFrame} />;
-  // Arranging: every text at its limit first (each text's area is measured there), the sample's texts on request.
-  const longest = arrange && q.data?.texts !== 'usual';
   const sample = await resolveSample(db(), {
     themeKey: key,
     locale: lang,
@@ -68,7 +64,6 @@ export default async function ThemeSamplePreview({ params, searchParams }: PageP
     names: q.data?.names,
     occasion: q.data?.occasion,
     values: probe.values,
-    longest,
     wording: probe.wording,
     colors: q.data?.palette ? (await db().select({ colors: themePalettes.colors }).from(themePalettes).where(eq(themePalettes.id, q.data.palette)))[0]?.colors : undefined,
   });
@@ -97,9 +92,8 @@ export default async function ThemeSamplePreview({ params, searchParams }: PageP
           save={saveAssetEditsAction.bind(null, sample.version.codeRef)}
           labels={labels}
           lang={lang}
-          texts={longest ? 'longest' : 'usual'}
           screen={phone ? 'phone' : 'computer'}
-          states={[langs!.states, screenStates(await searchParams, phone, labels), textsStates(await searchParams, longest, labels)]}
+          states={[langs!.states, screenStates(await searchParams, phone, labels)]}
           note={langs!.note}
         />
       ) : null}

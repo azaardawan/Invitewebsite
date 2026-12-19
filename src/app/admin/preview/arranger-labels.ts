@@ -1,11 +1,11 @@
 import { getTranslations } from 'next-intl/server';
 import type { ArrangerLabels } from '@/components/admin/AssetArranger';
-import { ARRANGE_LANGS, MAIN_LANG, SEPARATE_LANGS, parseSlot, type AssetEdits } from '@/lib/asset-edits';
+import { ARRANGE_LANGS, LANG_ORDER, MAIN_LANG, parseSlot, type AssetEdits } from '@/lib/asset-edits';
 
 /** The decoration editor's words (Admin language). */
 export async function arrangerLabels(): Promise<ArrangerLabels> {
   const t = await getTranslations('admin.arranger');
-  const keys = ['title', 'hint', 'none', 'selected', 'left', 'right', 'up', 'down', 'smaller', 'bigger', 'turnLeft', 'turnRight', 'reset', 'resetAll', 'hideEditor', 'showEditor', 'save', 'saving', 'saved', 'failed', 'unsaved', 'otherSide', 'group', 'stateOne', 'stateTwo', 'legend', 'use', 'arrange', 'useHint', 'letters', 'lettersSmaller', 'lettersBigger', 'snapHint', 'textsLongest', 'textsUsual', 'areaLegend', 'areaMeasure', 'areaMissing', 'screenComputer', 'screenPhone', 'phoneFrame', 'langMain', 'langFollows', 'langOwn', 'langSeparate', 'frame', 'frameRight', 'frameCenter', 'frameLeft', 'frameTop', 'frameMiddle', 'frameBottom', 'frameReset', 'frameHint', 'attach', 'attachPick', 'attached', 'detach', 'attachHint'] as const;
+  const keys = ['title', 'hint', 'none', 'selected', 'left', 'right', 'up', 'down', 'smaller', 'bigger', 'turnLeft', 'turnRight', 'reset', 'resetAll', 'hideEditor', 'showEditor', 'save', 'saving', 'saved', 'failed', 'unsaved', 'otherSide', 'group', 'stateOne', 'stateTwo', 'legend', 'use', 'arrange', 'useHint', 'letters', 'lettersSmaller', 'lettersBigger', 'snapHint', 'areaLegend', 'liveHint', 'screenComputer', 'screenPhone', 'phoneFrame', 'langEn', 'langAr', 'langCkb', 'langBdn', 'frame', 'frameRight', 'frameCenter', 'frameLeft', 'frameTop', 'frameMiddle', 'frameBottom', 'frameReset', 'frameHint', 'attach', 'attachPick', 'attached', 'detach', 'attachHint'] as const;
   return Object.fromEntries(keys.map((k) => [k, k === 'selected' || k === 'attachPick' || k === 'attached' ? (t.raw(k) as string) : t(k)])) as ArrangerLabels;
 }
 
@@ -40,9 +40,9 @@ export function screenStates(search: Record<string, string | string[] | undefine
 const LANG_NAMES: Record<string, string> = { ar: 'العربية', en: 'English', ckb: 'سۆرانی', bdn: 'بادینی' };
 
 /**
- * The arrangement's languages (owner, 2026-12-08): Arabic is the main one; Sorani and Badini follow it until the owner
- * changes something in them (then they have their own); English is separate. `own`: the languages with their own arrangement here
- * (marked ✎). `path(l)`: this page in language `l`. Also the line saying which this one is.
+ * The arrangement's languages (owner, 2026-12-19): a hierarchy, English → Arabic → Sorani → Badini; a change applies to
+ * its language and those below it, piece by piece. `own`: the languages below English with pieces of their own here
+ * (marked ✎). `path(l)`: this page in language `l`. Also the line saying what a change here reaches.
  */
 export function langStates(
   path: (l: string) => string,
@@ -52,31 +52,19 @@ export function langStates(
   labels: ArrangerLabels,
 ) {
   const q = params(search).toString();
-  const follows = (l: string) => l !== MAIN_LANG && !SEPARATE_LANGS.includes(l);
-  const states = ARRANGE_LANGS.map((l) => ({ label: `${LANG_NAMES[l]}${follows(l) && own.includes(l) ? ' ✎' : ''}`, href: `${path(l)}${q ? `?${q}` : ''}`, active: l === current }));
-  const note = current === MAIN_LANG ? labels.langMain : SEPARATE_LANGS.includes(current) ? labels.langSeparate : own.includes(current) ? labels.langOwn : labels.langFollows;
+  const states = LANG_ORDER.map((l) => ({ label: `${LANG_NAMES[l]}${l !== 'en' && own.includes(l) ? ' ✎' : ''}`, href: `${path(l)}${q ? `?${q}` : ''}`, active: l === current }));
+  const note = { en: labels.langEn, ar: labels.langAr, ckb: labels.langCkb, bdn: labels.langBdn }[current as (typeof ARRANGE_LANGS)[number]] ?? labels.langAr;
   return { states, note };
 }
 
-/** The languages that have their own arrangement of these surfaces (`surfaces(name)`). */
+/** The languages with pieces of their own on these surfaces (`surfaces(name)`; Arabic's are under the plain keys). */
 export function ownLangs(edits: AssetEdits, surfaces: (name: string) => boolean): string[] {
-  return [...new Set(Object.keys(edits).flatMap((k) => { const at = parseSlot(k); return at?.lang && surfaces(at.surface) ? [at.lang] : []; }))];
-}
-
-/**
- * The editor's views of the texts (owner, 2026-12-05): «Longest texts» (every text at its limit, where each text's area
- * is measured; the editor's first view) and «Usual texts» (the sample's), as links keeping the page's other choices.
- */
-export function textsStates(search: Record<string, string | string[] | undefined>, longest: boolean, labels: ArrangerLabels) {
-  const sp = params(search);
-  const link = (usual: boolean) => {
-    const u = new URLSearchParams(sp);
-    if (usual) u.set('texts', 'usual');
-    else u.delete('texts');
-    return `?${u}`;
-  };
   return [
-    { label: labels.textsLongest, href: link(false), active: longest },
-    { label: labels.textsUsual, href: link(true), active: !longest },
+    ...new Set(
+      Object.entries(edits).flatMap(([k, pieces]) => {
+        const at = parseSlot(k);
+        return at && surfaces(at.surface) && Object.keys(pieces).length ? [at.lang ?? MAIN_LANG] : [];
+      }),
+    ),
   ];
 }
