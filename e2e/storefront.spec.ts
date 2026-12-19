@@ -5,13 +5,13 @@ test.describe('storefront languages', () => {
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     await expect(page.locator('html')).toHaveAttribute('lang', 'ar-IQ');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('دعوات صُممت');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('لكلّ فرحة، دعوة تُشبهها');
   });
 
   test('English is left-to-right under /en', async ({ page }) => {
     await page.goto('/en');
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Invitations designed');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('An invitation for every joy');
   });
 
   test('Kurdish routes are right-to-left with the right language tags', async ({ page }) => {
@@ -33,11 +33,11 @@ test.describe('storefront languages', () => {
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
   });
 
-  test('home page sections link to the catalog', async ({ page }) => {
+  test('home page sections link to the collection', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('#themes')).toBeAttached();
-    await page.locator('main').getByRole('link', { name: 'تصفّح التصاميم' }).first().click();
-    await expect(page).toHaveURL(/#themes$/);
+    await expect(page.locator('#collections')).toBeAttached();
+    await page.locator('main').getByRole('link', { name: 'تصفّح المجموعة' }).first().click();
+    await expect(page).toHaveURL(/#collections$/);
   });
 
   test('no horizontal scrolling on the home page', async ({ page }) => {
