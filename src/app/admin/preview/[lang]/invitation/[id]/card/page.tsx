@@ -43,7 +43,6 @@ export default async function InvitationCardArrangePage({ params, searchParams }
         // This card's own state: two QR codes when the customer bought guest photo sharing.
         variant={data.props.photoQrDataUrl ? PHOTOS_VARIANT : null}
         lang={lang}
-        texts="usual"
       />
     </>
   );

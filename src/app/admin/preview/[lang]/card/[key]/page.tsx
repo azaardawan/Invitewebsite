@@ -1,7 +1,9 @@
 import { AssetArranger } from '@/components/admin/AssetArranger';
 import { saveAssetEditsAction } from '@/app/admin/_actions/asset-edits';
-import { arrangerLabels, langStates, ownLangs, textsStates } from '@/app/admin/preview/arranger-labels';
-import { TEST_WORDS, textOfLength } from '@/catalog/test-orders';
+import { arrangerLabels, langStates, ownLangs } from '@/app/admin/preview/arranger-labels';
+import { TEST_WORDS, textUpTo } from '@/catalog/test-orders';
+import { fieldDefs } from '@/server/orders/common';
+import type { LiveField } from '@/components/admin/AssetArranger';
 import { cardBackLimits } from '@/catalog/text-limits';
 import { CARD_BACK_LIMITS } from '@/server/orders/extras';
 import { assetEditsFor } from '@/server/catalog/asset-edits';
@@ -37,8 +39,6 @@ const query = z.object({
   try: z.string().max(8000).optional(),
   /** `1`: move the design's decorations on this side (Admin → the design → Move decorations). */
   arrange: z.literal('1').optional(),
-  /** While arranging: `usual` shows the sample's texts instead of every text at its limit. */
-  texts: z.literal('usual').optional(),
 });
 
 /**
@@ -53,9 +53,7 @@ export default async function CardSamplePreview({ params, searchParams }: PagePr
   const q = query.safeParse(await searchParams);
   if (!q.success) notFound();
   const probe = parseTextProbe(q.data.try);
-  // Arranging: every text at its limit first (each text's area is measured there), the sample's texts on request.
-  const longest = arrange && q.data.texts !== 'usual';
-  const sample = await resolveSample(db(), { themeKey: key, locale: lang, version: q.data.v, names: q.data.names, values: probe.values, wording: probe.wording, longest });
+  const sample = await resolveSample(db(), { themeKey: key, locale: lang, version: q.data.v, names: q.data.names, values: probe.values, wording: probe.wording });
   if (!sample) notFound();
   const manifest = manifestByCodeRef(sample.version.codeRef);
   if (!manifest) notFound();
@@ -65,8 +63,8 @@ export default async function CardSamplePreview({ params, searchParams }: PagePr
     sample.props,
     manifest,
     q.data.cut ? 'cardBleed' : 'card',
-    longest
-      ? longestBack(key, lang)
+    arrange
+      ? editorBack(key, lang, probe)
       : probe.title !== undefined || probe.message !== undefined
       ? { backTitle: probe.title, backMessage: probe.message }
       : q.data.msg && sample.props.fields.invitation_message
@@ -105,10 +103,9 @@ export default async function CardSamplePreview({ params, searchParams }: PagePr
         qr={[qrPrint(data.props.qrDataUrl), qrPrint(data.props.photoQrDataUrl)]}
         variant={q.data.photos ? PHOTOS_VARIANT : null}
         lang={lang}
-        texts={longest ? 'longest' : 'usual'}
+        live={await liveFields(sample, data.back, key)}
         states={[
           langs.states,
-          textsStates(await searchParams, longest, labels),
           ...(data.props.qrDataUrl
             ? [
                 [
@@ -123,9 +120,27 @@ export default async function CardSamplePreview({ params, searchParams }: PagePr
   );
 }
 
-/** The card back's own title and message at the most the design takes (the editor's «Longest texts»). */
-function longestBack(themeKey: string, lang: keyof typeof TEST_WORDS) {
+/**
+ * The card back's title and message in the editor (owner, 2026-12-19): what the owner typed to try, else the design's
+ * title and a sample message (about 60% of its limit, room to type more or less), so both can be typed in.
+ */
+function editorBack(themeKey: string, lang: keyof typeof TEST_WORDS, probe: { title?: string; message?: string }) {
   const limits = cardBackLimits(themeKey, CARD_BACK_LIMITS);
-  const words = TEST_WORDS[lang].text.split(' ');
-  return { backTitle: textOfLength(words, limits.title), backMessage: textOfLength(words, limits.message) };
+  return { backTitle: probe.title, backMessage: probe.message ?? textUpTo(TEST_WORDS[lang].text.split(' '), Math.round(limits.message * 0.6)) };
+}
+
+/** The customer's texts on the card to try in place, each with its limit for this design. */
+async function liveFields(sample: NonNullable<Awaited<ReturnType<typeof resolveSample>>>, back: { title: string | null; message: string | null }, themeKey: string): Promise<LiveField[]> {
+  const fields = sample.props.fields as Record<string, string | null | undefined>;
+  const defs = await fieldDefs(db(), Object.keys(fields), sample.version.id);
+  const out: LiveField[] = [];
+  for (const [k, v] of Object.entries(fields)) {
+    const def = defs.get(k);
+    if (!v || !def || (def.type !== 'text' && def.type !== 'longtext') || def.maxLength == null) continue;
+    out.push({ key: k, value: v, max: def.maxLength, long: def.type === 'longtext' });
+  }
+  const limits = cardBackLimits(themeKey, CARD_BACK_LIMITS);
+  if (back.title) out.push({ key: '@title', value: back.title, max: limits.title });
+  if (back.message) out.push({ key: '@message', value: back.message, max: limits.message, long: true });
+  return out;
 }
