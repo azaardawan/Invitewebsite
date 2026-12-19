@@ -2834,3 +2834,25 @@ Line 1 stays «بەخێربێن» / «ب خێر بێن». A Nishani or henna nig
 | Newborn | بۆ ئاهەنگی · کۆرپەکەمان | بۆ ئاهەنگا · زارۆکێ مە |
 | Others (couples, friends, Add ons) | بۆ · ئاهەنگەکەمان | بۆ · ئاهەنگا مە |
 | Nishani / henna night / own words | بۆ · (the event's name) | بۆ · (the event's name) |
+
+## Batch 105 — The reference cards' own words, back on their fronts — ✅ AUTO-APPROVED (2026-12-18, owner checks in Admin → Cards)
+
+The references' fixed lines (owner, 2026-12-18: «#C1 doesn't have "Together with their families" …»), following the
+order's occasion (`occasionLines`, `TOGETHER_WORDS`, … in `src/catalog/card-styles.ts`). A Nishani, henna night or own
+words is named with batch 81's phrases.
+
+| Where | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| #C1 above the names (two names / one) | لەگەڵ هەردوو خێزانەکەیان · لەگەڵ خێزانەکەی | دگەل هەردوو مالباتێن وان · دگەل مالباتا خۆ |
+| #C1 under the names, before the occasion | بانگهێشتتان دەکەن بۆ ئاهەنگی | داخوازا هەوە دکەن بۆ ئاهەنگا |
+| #C1 occasion: wedding · engagement | هاوسەرگیرییان · دەستگیرانییان | هەڤژینیا وان · دەزگرانیا وان |
+| #C1 occasion: graduation · birthday | دەرچوون · ڕۆژی لەدایکبوون | دەرچوونێ · ڕۆژبوونێ |
+| #C1 occasion: newborn · others | لەدایکبوونی کۆرپەکەیان · بانگهێشتتان دەکەن بۆ ئاهەنگەکەیان | بوونا زارۆکێ وان · داخوازا هەوە دکەن بۆ ئاهەنگا وان |
+| #C3 / #C6 «The wedding of» (wedding · engagement) | ئاهەنگی هاوسەرگیریی · ئاهەنگی دەستگیرانیی | ئاهەنگا هەڤژینیا · ئاهەنگا دەزگرانیا |
+| #C3 / #C6 (graduation · birthday · newborn · others) | ئاهەنگی دەرچوونی · ئاهەنگی ڕۆژی لەدایکبوونی · ئاهەنگی لەدایکبوونی · ئاهەنگی | ئاهەنگا دەرچوونا · ئاهەنگا ڕۆژبوونا · ئاهەنگا بوونا · ئاهەنگا |
+| #C2 / #C4 «We invite you to» (before the above) | بانگهێشتتان دەکەین بۆ | مە هوین داخواز کرینە بۆ |
+| #C5 «We invite you» / «to our wedding» (line 2 = the White roses welcome's lines 2 and 3, batch 104) | بانگهێشتتان دەکەین | مە هوین داخواز کرینە |
+| #C2 «With the blessings of God» | بە بەرەکەتی خودا | ب بەرەکەتا خودێ |
+| #C2 «God willing, on» before the date | ئینشائەڵڵا لە ڕۆژی | ئینشائەڵڵا ل ڕۆژا |
+| #C2 closing line | ئامادەبوون و دوعاکانتان خۆشییەکەمان زیاتر دەکەن | ئامادەبوون و دوعایێن هەوە دلخۆشیا مە زێدەتر دکەن |
+| #C2 opening (Arabic, as said in Kurdish too) | بسم الله الرحمن الرحيم | بسم الله الرحمن الرحيم |
