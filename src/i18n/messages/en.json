@@ -1566,7 +1566,10 @@
         "en": "English",
         "ckb": "Kurdish (Sorani)",
         "bdn": "Kurdish (Badini)"
-      }
+      },
+      "paragraphLimit": "Each paragraph: at most {max} characters (a customer's own paragraph too).",
+      "paragraphCount": "Paragraph {n}:",
+      "cardLimit": "Paragraph: up to {max} characters"
     },
     "looks": {
       "heading": "Website looks",
