@@ -266,7 +266,7 @@ const FRONTS: Record<Exclude<CardStyleKey, 'blue-sprig' | 'rose-arch' | 'white-r
       lines: occasionLines('of', l, p.occasion, p.eventWording),
       s: latinOr(l, { fontFamily: F.garamond, fontWeight: 500, fontSize: '4mm', lineHeight: 1.5, marginBottom: '4mm', ...caps('.3em') }, { fontFamily: F.reem, fontWeight: 500, fontSize: '5.4mm', lineHeight: 1.4, marginBottom: '3mm' }),
     }),
-    name: (l, t) => latinOr(l, { fontFamily: F.garamond, fontSize: sized(10.5, t, 7), ...caps('.32em') }, { fontFamily: F.reem, fontWeight: 700, fontSize: sized(14, t, 7), lineHeight: 1.2 }),
+    name: (l, t) => latinOr(l, { fontFamily: F.garamond, fontSize: sized(8.6, t, 6), ...caps('.26em') }, { fontFamily: F.reem, fontWeight: 700, fontSize: sized(14, t, 7), lineHeight: 1.2 }),
     and: (l) => latinOr(l, { fontFamily: F.pinyon, fontSize: '6mm', lineHeight: 1.3 }, { fontFamily: F.amiri, fontSize: '6mm', lineHeight: 1.2 }),
     date: (l, p) => {
       const t = numericDate(p, l === 'en' ? ' · ' : ' / ');

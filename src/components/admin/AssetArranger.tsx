@@ -408,16 +408,11 @@ export function AssetArranger({
         const size = Math.round((now.f ?? 1) * 1000) / 1000;
         // A text's area stays with it.
         const a = now.a ?? was.a;
-<<<<<<< HEAD
-        if (isNeutral(now) && !a && !two) delete pieces[key];
-        else pieces[key] = { x: round(now.x), y: round(now.y), s: Math.round(now.s * 1000) / 1000, r: Math.round(now.r * 10) / 10, ...(size !== 1 ? { f: size } : {}), ...(now.to ? { to: now.to } : {}), ...(a ? { a } : {}), ...(now.b ? { b: [round(now.b[0]), round(now.b[1])] as [number, number] } : {}), ...(now.ah ? { ah: now.ah } : {}), ...(now.av ? { av: now.av } : {}), ...(now.k ? { k: now.k, g: round(now.g ?? 0) } : {}), ...(now.h ? { h: true as const } : {}) };
-=======
         const rest = { ...pieces };
         delete rest[key];
         const follows = view({ ...all, [at]: rest }, surface)[key] ?? NEUTRAL;
         if (same(now, follows) && JSON.stringify(a ?? null) === JSON.stringify(follows.a ?? null)) delete pieces[key];
-        else pieces[key] = { x: round(now.x), y: round(now.y), s: Math.round(now.s * 1000) / 1000, r: Math.round(now.r * 10) / 10, ...(size !== 1 ? { f: size } : {}), ...(now.to ? { to: now.to } : {}), ...(a ? { a } : {}), ...(now.b ? { b: [round(now.b[0]), round(now.b[1])] as [number, number] } : {}), ...(now.ah ? { ah: now.ah } : {}), ...(now.av ? { av: now.av } : {}), ...(now.k ? { k: now.k, g: round(now.g ?? 0) } : {}) };
->>>>>>> origin/main
+        else pieces[key] = { x: round(now.x), y: round(now.y), s: Math.round(now.s * 1000) / 1000, r: Math.round(now.r * 10) / 10, ...(size !== 1 ? { f: size } : {}), ...(now.to ? { to: now.to } : {}), ...(a ? { a } : {}), ...(now.b ? { b: [round(now.b[0]), round(now.b[1])] as [number, number] } : {}), ...(now.ah ? { ah: now.ah } : {}), ...(now.av ? { av: now.av } : {}), ...(now.k ? { k: now.k, g: round(now.g ?? 0) } : {}), ...(now.h ? { h: true as const } : {}) };
         const next = { ...all, [at]: pieces };
         // Moved on the one-QR card: the two-QR card's copy of it (placed as it was here) follows it again.
         const copy = twoKey ? all[twoKey]?.[key] : undefined;

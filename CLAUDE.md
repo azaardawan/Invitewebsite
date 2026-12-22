@@ -198,7 +198,8 @@ product spec's §74 business rules override assumptions.
   `src/catalog/card-styles.ts`), drawn by `src/components/print/StyledCard.tsx` on the card's artwork in their own layout
   and typefaces (Latin in English; Reem Kufi + Amiri for Arabic and Kurdish): front without QR, back upright with the names
   under the paragraph and the QR codes held at `qrTop`; own size (slim cornflowers 118 × 210 mm). The seed adds each once,
-  hidden at price 0 (`applyOwnerCards`, artwork in `public/card-styles/`); Admin → Cards → the card picks a style.
+  hidden at price 0 (`applyOwnerCards`, artwork in `public/card-styles/`; a style's `frontArt` is its front's own when the
+  reference's front differs, e.g. C3's big poppies, given once to a card already added, `applyFrontArt`); Admin → Cards → the card picks a style.
   White roses' «Welcome to our …» follows the order's occasion and its Nishani / henna night / own words (`welcomeWords`,
   owner 2026-12-17). Each front also prints its reference's own fixed words («Together with their families», «invite
   you to celebrate their wedding», «The wedding of», …), following the occasion the same way (`occasionLines`, owner 2026-12-18);

@@ -19,6 +19,11 @@ export type CardStyle = {
   sizeMm: readonly [number, number];
   /** The artwork the card starts with (public/card-styles/, both sides); the owner can replace it in Admin. */
   art: string;
+  /**
+   * The front's own artwork when the reference's front differs from its back (public/card-styles/; owner, 2026-12-22:
+   * C3's poppies take more room on the front); the back keeps `art`.
+   */
+  frontArt?: string;
   /** Text colour; the QR codes are drawn in it. */
   ink: string;
   /** Dark paper: the QR codes on a light tile (`light`), in `dark`. */
@@ -61,8 +66,11 @@ export const CARD_STYLES: Record<CardStyleKey, CardStyle> = {
     name: { ar: 'شقائق عاجية', en: 'Ivory poppies', ckb: 'گوڵاڵەی عاجی', bdn: 'گولالێن عاجی' },
     sizeMm: [148, 210],
     art: 'art-ivory-poppy.jpg',
+    // The front as the reference draws it: tall poppies down the left and a large one at the bottom right; the words
+    // sit in the paper beside them.
+    frontArt: 'art-ivory-poppy-front.jpg',
     ink: '#9a7a4c',
-    frontBox: [0.2, 0.2, 0.17, 0.17],
+    frontBox: [0.17, 0.33, 0.43, 0.17],
     backBox: [0.2, 0.17, 0.17],
     qrTop: 0.6,
     ornament: { src: 'orn-3.png', widthMm: 26 },

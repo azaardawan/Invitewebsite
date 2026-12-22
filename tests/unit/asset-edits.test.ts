@@ -321,18 +321,6 @@ describe('pieces saved under the Next.js 16.4 style names (2026-12-17/18)', () =
   });
 });
 
-<<<<<<< HEAD
-describe('hidden pieces (owner, 2026-12-18)', () => {
-  it('keeps a hidden piece, even where it is not moved', () => {
-    const e = parseAssetEdits({ 'card:front': { 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0, h: true }, 't:xc-name#0': { x: 0, y: 0, s: 1, r: 0, h: 'yes' } } });
-    expect(e['card:front']).toEqual({ 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0, h: true } });
-    expect(isNeutral({ x: 0, y: 0, s: 1, r: 0, h: true })).toBe(false);
-  });
-  it('one invitation can show again a piece its design hides', () => {
-    const design = parseAssetEdits({ 'card:front': { 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0, h: true } } });
-    expect(ownChanges(design, 'card:front', { 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0 } })).toEqual({ 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0 } });
-    expect(ownChanges(design, 'card:front', { 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0, h: true } })).toEqual({});
-=======
 describe('the arrangement’s language hierarchy (owner, 2026-12-19)', () => {
   const m = (x: number) => ({ x, y: 0, s: 1, r: 0 });
   const views = (all: ReturnType<typeof parseAssetEdits>, variant: string | null = null) =>
@@ -384,6 +372,18 @@ describe('the arrangement’s language hierarchy (owner, 2026-12-19)', () => {
     });
     // Saved again, it reads the same.
     expect(views(parseAssetEdits(storedEdits(all)))).toEqual(views(all));
->>>>>>> origin/main
+  });
+});
+
+describe('hidden pieces (owner, 2026-12-18)', () => {
+  it('keeps a hidden piece, even where it is not moved', () => {
+    const e = parseAssetEdits({ 'card:front': { 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0, h: true }, 't:xc-name#0': { x: 0, y: 0, s: 1, r: 0, h: 'yes' } } });
+    expect(e['card:front']).toEqual({ 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0, h: true } });
+    expect(isNeutral({ x: 0, y: 0, s: 1, r: 0, h: true })).toBe(false);
+  });
+  it('one invitation can show again a piece its design hides', () => {
+    const design = parseAssetEdits({ 'card:front': { 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0, h: true } } });
+    expect(ownChanges(design, 'card:front', { 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0 } })).toEqual({ 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0 } });
+    expect(ownChanges(design, 'card:front', { 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0, h: true } })).toEqual({});
   });
 });
