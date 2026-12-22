@@ -3,7 +3,8 @@ import type { DbOrTx } from '@/server/db/client';
 import type { ExtrasLook, invitations } from '@/server/db/schema';
 import type { Locale } from '@/i18n/config';
 import { buildThemeProps, sampleValues } from '@/server/invitation/theme-props';
-import { cardData, guestPhotosUrl, invitationUrl, printTheme, type CardSource } from '@/server/documents/data';
+import { cardData, guestPhotosUrl, invitationUrl, previewQrUrl, printTheme, type CardSource } from '@/server/documents/data';
+import { isPaid } from '@/server/products/data';
 import { CARD_STYLES, isCardStyle } from '@/catalog/card-styles';
 import { manifestByCodeRef } from '@/theme-registry';
 import type { ResolvedExtraCard } from './cards';
@@ -74,10 +75,11 @@ export async function extraCardData(db: DbOrTx, inv: InvitationRow, card: Resolv
     styleSource(card.style),
     kind,
     { backMessage: choice?.paragraph ?? '' },
-    choice?.qr.invitation && online ? invitationUrl(inv) : null,
+    // Before payment, made-up QR codes (`previewQrUrl`): the real ones only once paid.
+    previewQrUrl(choice?.qr.invitation && online ? invitationUrl(inv) : null, isPaid(inv)),
     { front: card.front, back: card.back },
     lookOf(card),
     null,
-    choice?.qr.photos ? guestPhotosUrl(inv) : null,
+    previewQrUrl(choice?.qr.photos ? guestPhotosUrl(inv) : null, isPaid(inv)),
   );
 }

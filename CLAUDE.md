@@ -220,6 +220,10 @@ product spec's §74 business rules override assumptions.
 - A card's QR codes are held where the owner placed them (owner, 2026-12-07): the editor records each QR's place once
   (`AssetEdit.a`, `heldArea`), and every card/shape draws it there whatever the texts' length and the language
   (`pinInPlace`; a design's QR under its texts would otherwise move, and the platform's photo QR flips sides in RTL).
+- A card's QR codes before payment are made up (owner, 2026-12-22): every preview of a customer's printed card (design
+  card, shapes, separate card, the receipt's pictures) encodes `previewQrUrl` (a link of the same length that opens
+  nothing); the real invitation and guest-photo links only once the order is paid (`isPaid`). Done in `printData` and
+  `extraCardData`; a new card render must go through them.
 - Website looks (owner, 2026-12-12): seasonal looks for the customer pages only (storefront under `[locale]`, the receipt:
   colours, fonts and background there), never Admin, invitations or print. Admin → Website looks (`settings.manage`,
   `site_looks`, `src/server/looks/*`, pure logic in `src/lib/site-looks.ts`): colours (the `--color-*` tokens; only changed

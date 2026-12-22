@@ -8,7 +8,8 @@ import { createPackage } from '@/server/catalog/packages';
 import { listPalettes, savePalette, setPaletteStatus } from '@/server/catalog/palettes';
 import { createDraft, DRAFT_EDIT_LIMITS, updateDraft } from '@/server/orders/drafts';
 import { invitationRenderData } from '@/server/invitation/load';
-import { invitationCards, printData, shapeSheet } from '@/server/documents/data';
+import { invitationCards, invitationUrl, previewQrUrl, printData, shapeSheet } from '@/server/documents/data';
+import QRCode from 'qrcode';
 import { updateCardOptions } from '@/server/documents/documents';
 import { manifestSchema } from '@/theme-sdk/manifest';
 import { deleteOrphanSignatures, storeImage } from '@/server/media/assets';
@@ -449,5 +450,26 @@ describe('draft edits and their signatures', () => {
     expect(await db().select().from(assets).where(eq(assets.id, first))).toEqual([]);
     // The one in use stays.
     expect(await db().select().from(assets).where(eq(assets.id, second))).toHaveLength(1);
+  });
+});
+
+describe('the card’s QR codes before payment (owner, 2026-12-22)', () => {
+  it('previews carry a made-up QR code of the same length; the real one only once paid', async () => {
+    const d = await draft({});
+    const inv = await row(d.invitationId);
+    const real = invitationUrl(inv);
+    const fake = previewQrUrl(real, false)!;
+    expect(fake).not.toBe(real);
+    expect(fake).toHaveLength(real.length);
+    expect(fake).not.toContain(inv.publicId);
+    expect(previewQrUrl(real, true)).toBe(real);
+    expect(previewQrUrl(null, false)).toBeNull();
+
+    const qr = (url: string) => QRCode.toDataURL(url, { margin: 0, width: 384, errorCorrectionLevel: 'M' });
+    const before = await printData(db(), inv, 'card');
+    expect(before.kind === 'card' && before.props.qrDataUrl).toBe(await qr(fake));
+    await db().update(invitations).set({ status: 'PAID' }).where(eq(invitations.id, inv.id));
+    const after = await printData(db(), await row(inv.id), 'card');
+    expect(after.kind === 'card' && after.props.qrDataUrl).toBe(await qr(real));
   });
 });
