@@ -2,9 +2,10 @@ import 'server-only';
 import type { DbOrTx } from '@/server/db/client';
 import type { ExtrasLook, invitations } from '@/server/db/schema';
 import type { Locale } from '@/i18n/config';
-import { buildThemeProps, sampleValues } from '@/server/invitation/theme-props';
+import { buildThemeProps, SAMPLE_SIGNATURE, sampleValues } from '@/server/invitation/theme-props';
 import { cardData, guestPhotosUrl, invitationUrl, previewQrUrl, printTheme, type CardSource } from '@/server/documents/data';
 import { isPaid } from '@/server/products/data';
+import { signatureUrls } from '@/server/invitation/load';
 import { CARD_STYLES, isCardStyle } from '@/catalog/card-styles';
 import { manifestByCodeRef } from '@/theme-registry';
 import type { ResolvedExtraCard } from './cards';
@@ -35,7 +36,7 @@ function lookOf(card: ResolvedExtraCard): ExtrasLook | null {
  * A separate card with sample names (Admin → Cards, and the order form's preview before a draft has names): `qr` 0, 1
  * (the invitation's) or 2 (with the guests' photo QR), the paragraph as given.
  */
-export async function extraCardSample(card: ResolvedExtraCard, locale: Locale, opts: { paragraph: string; qr: { invitation: boolean; photos: boolean }; values?: Record<string, string>; kind?: 'card' | 'cardBleed'; occasion?: { key: string | null; eventKind?: string | null; eventName?: string | null } }) {
+export async function extraCardSample(card: ResolvedExtraCard, locale: Locale, opts: { paragraph: string; qr: { invitation: boolean; photos: boolean }; values?: Record<string, string>; /** Sample signatures in place of the names (the customer drew 1 or 2). */ signatures?: number; kind?: 'card' | 'cardBleed'; occasion?: { key: string | null; eventKind?: string | null; eventName?: string | null } }) {
   const theme = buildThemeProps({
     mode: 'sample',
     locale,
@@ -50,7 +51,7 @@ export async function extraCardSample(card: ResolvedExtraCard, locale: Locale, o
     eventName: opts.occasion?.eventName ?? null,
   });
   return cardData(
-    theme,
+    opts.signatures ? { ...theme, signatures: Array.from({ length: Math.min(2, opts.signatures) }, () => ({ src: SAMPLE_SIGNATURE })) } : theme,
     styleSource(card.style),
     opts.kind ?? 'card',
     { backMessage: opts.paragraph },
@@ -68,7 +69,10 @@ export async function extraCardSample(card: ResolvedExtraCard, locale: Locale, o
  */
 export async function extraCardData(db: DbOrTx, inv: InvitationRow, card: ResolvedExtraCard, kind: 'card' | 'cardBleed' = 'card') {
   const choice = inv.extraCard;
-  const { codeRef, theme } = await printTheme(db, inv);
+  const { codeRef, theme: designTheme } = await printTheme(db, inv);
+  // Their signatures on the back in place of the names (owner, 2026-12-22), drawn for the card even when the package
+  // didn't include them for the invitation.
+  const theme = designTheme.signatures.length ? designTheme : { ...designTheme, signatures: (await signatureUrls(db, inv)).map((src) => ({ src })) };
   const online = manifestByCodeRef(codeRef)?.onlineInvitation !== false;
   return cardData(
     theme,

@@ -81,6 +81,14 @@ function cleanLine(text: string) {
   return text.replace(/\s+/g, ' ').trim();
 }
 
+/**
+ * Whether the customer may draw signatures: the package includes them, or the order has a separate card, whose back
+ * then shows them in place of the names (owner, 2026-12-22; the invitation and the design's own card only with the feature).
+ */
+export function maySign(featureKeys: readonly string[], cardOn: boolean) {
+  return featureKeys.includes('signature') || cardOn;
+}
+
 /** New signatures already processed and stored (by prestoreSignatures): the asset, or 'invalid'. */
 export type StoredSignatures = Partial<Record<'signature' | 'signature2', { id: string } | null | 'invalid'>>;
 
@@ -88,9 +96,15 @@ export type StoredSignatures = Partial<Record<'signature' | 'signature2', { id: 
  * Decodes, re-encodes and stores the new signatures in `extras` *before* the caller opens its transaction: that work
  * takes seconds for a big drawing and must never hold a database connection and a row lock while it runs.
  */
-export async function prestoreSignatures(db: DbOrTx, featureKeys: readonly string[], extras: Pick<OrderExtras, 'signature' | 'signature2'>): Promise<StoredSignatures> {
+export async function prestoreSignatures(
+  db: DbOrTx,
+  featureKeys: readonly string[],
+  extras: Pick<OrderExtras, 'signature' | 'signature2'>,
+  /** The order has (or is choosing) a separate card: its back takes their signatures in place of the names. */
+  cardOn = false,
+): Promise<StoredSignatures> {
   const stored: StoredSignatures = {};
-  if (!featureKeys.includes('signature')) return stored;
+  if (!maySign(featureKeys, cardOn)) return stored;
   for (const key of ['signature', 'signature2'] as const) {
     const input = extras[key];
     if (input === undefined || input === 'keep' || input === 'none' || input === '') continue;
@@ -109,7 +123,7 @@ export async function prestoreSignatures(db: DbOrTx, featureKeys: readonly strin
 export async function extrasUpdate(
   db: DbOrTx,
   inv: Pick<InvitationRow, 'themeId' | 'featureKeys' | 'cardOptions' | 'signatureAssetId' | 'signature2AssetId' | 'colors'> & { sectionId?: string | null } &
-    Partial<Pick<InvitationRow, 'signatureStrokes' | 'signature2Strokes' | 'paletteIds' | 'guestPhotosToken' | 'guestPhotosCap'>> & {
+    Partial<Pick<InvitationRow, 'signatureStrokes' | 'signature2Strokes' | 'paletteIds' | 'guestPhotosToken' | 'guestPhotosCap' | 'extraCard'>> & {
     /** For `extraCard`: whether the design has an online invitation (its QR code can be on the card). */
     online?: boolean;
     fieldKeys?: readonly string[];
@@ -254,11 +268,13 @@ export async function extrasUpdate(
     set.cardOptions = next;
   }
 
+  // Signatures: with the feature, or for the separate card's back (chosen now or before).
+  const signs = maySign(inv.featureKeys, set.extraCard !== undefined ? set.extraCard !== null : Boolean(inv.extraCard));
   for (const [key, input, column, strokesColumn, strokes] of [
     ['signature', extras.signature, 'signatureAssetId', 'signatureStrokes', extras.signatureStrokes],
     ['signature2', extras.signature2, 'signature2AssetId', 'signature2Strokes', extras.signature2Strokes],
   ] as const) {
-    if (input === undefined || input === 'keep' || !inv.featureKeys.includes('signature')) continue;
+    if (input === undefined || input === 'keep' || !signs) continue;
     if (input === 'none' || input === '') {
       set[column] = null;
       set[strokesColumn] = null;

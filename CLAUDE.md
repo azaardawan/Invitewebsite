@@ -139,6 +139,8 @@ product spec's §74 business rules override assumptions.
   `deco-c#0`, `t:<style>#n`, `b:<style>#n`, `qr:0|1`; a piece sent to the other side is copied there, the side printed
   alone keeps the other side off the page). Surfaces are marked `data-asset-surface`; a new design needs nothing for it.
   A design that doesn't print the guests' photo QR gets the platform's on the back (`ExtraQr`).
+- The editor opens small (owner, 2026-12-22): one thin strip of buttons; «?» shows the help text (remembered in the
+  browser, `bahja.arranger.compact`); the language note is the language switch's tooltip.
 - Editor extras (owner, 2026-12-04): pieces snap to the side's edges and middle and to other pieces (pink guide; Alt =
   free); a text's letters change size (`AssetEdit.f`, applied with CSS `zoom`: same width, rewrapped; shifts divided by it;
   on a QR code only its caption's words). The platform's second QR is as big as the design's own, its caption on one line.
@@ -166,6 +168,11 @@ product spec's §74 business rules override assumptions.
   `e2e/all-editable.spec.ts` fails when anything visible on a card or shape can't be moved. Style names: `styleName` reads
   both `file-module__code__name` and Next.js 16.4's `code_name` (6 characters) as `name`; arrangements saved under 16.4's
   names (2026-12-17/18) are read as the plain ones by `normalKey` (the newer move wins).
+- Signatures on the separate card (owner, 2026-12-22): the customer's signatures go on its back in place of the names
+  (`ArtworkCardBack`; `StyledCardBack` draws them in the card's ink with a CSS mask). With a separate card the customer
+  may sign even when the package has no signature pads (`maySign`; the add-on's own step 4 then, `signs: 'here'`; the
+  form's own pads otherwise, `'above'`); the invitation and the design's card still show them only with `signature`.
+  The order form's preview shows sample signatures (`/t/.../xcard?sg=1|2`).
 - Separate cards offer the owner's suggested card paragraphs (`suggestedParagraphs(occasion, 'card')`, a newborn's own)
   after their ready ones (`cardParagraphs`, given the order's occasion everywhere it is read).
 - One invitation only (owner, 2026-12-03): Admin → the invitation → «Move pieces on this invitation only» opens the same

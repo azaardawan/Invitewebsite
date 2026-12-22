@@ -71,6 +71,10 @@ export type OrderFormExtras = {
     current: { cardId: string; choice: string; paragraph: string; qr: { invitation: boolean; photos: boolean } } | null;
     online: boolean;
     max: number;
+    /** Signatures on the card's back in place of the names: drawn on the form's own pads (`above`), or here. */
+    signs?: 'above' | 'here';
+    /** `here`: the signatures drawn so far. */
+    signatures?: string[];
   };
 };
 type State = { error?: string; fieldErrors?: Record<string, string>; values?: Record<string, string> };
@@ -475,7 +479,7 @@ export function OrderForm({
         <SignatureBoardAddon priceIqd={extras.signatureBoard.priceIqd} perBoard={extras.signatureBoard.perBoard} current={extras.signatureBoard.current} error={errors.signatureBoard} />
       ) : null}
       {extras.extraCard ? (
-        <ExtraCardAddon offer={extras.extraCard} lang={lang} photosOn={photosOn} occasion={occasion} required={extras.addon === 'card'} error={errors.extraCard || errors.extraCardParagraph ? { card: errors.extraCard, paragraph: errors.extraCardParagraph } : undefined} />
+        <ExtraCardAddon offer={extras.extraCard} lang={lang} photosOn={photosOn} occasion={occasion} required={extras.addon === 'card'} error={errors.extraCard || errors.extraCardParagraph || (errors.signature && !extras.signature) ? { card: errors.extraCard, paragraph: errors.extraCardParagraph, signature: extras.signature ? undefined : errors.signature } : undefined} />
       ) : null}
 
       <button

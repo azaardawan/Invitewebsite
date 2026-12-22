@@ -45,12 +45,12 @@ export async function customerEditInvitation(
   if (input.ipHash && !(await consumeRateLimit(db, `self-edit:${input.ipHash}`, 20, 3600, now))) return { ok: false, error: 'rateLimited' };
   // New signatures are processed and stored before the transaction (see prestoreSignatures), for a real receipt only.
   const [found] = await db
-    .select({ status: orders.status, featureKeys: invitations.featureKeys })
+    .select({ status: orders.status, featureKeys: invitations.featureKeys, extraCard: invitations.extraCard })
     .from(orders)
     .innerJoin(invitations, eq(invitations.id, orders.invitationId))
     .where(eq(orders.receiptTokenHash, receiptTokenHash(input.receiptToken)));
   if (!found || found.status !== 'PAID') return { ok: false, error: 'notFound' };
-  const stored = await prestoreSignatures(db, found.featureKeys, { signature: input.signature, signature2: input.signature2 });
+  const stored = await prestoreSignatures(db, found.featureKeys, { signature: input.signature, signature2: input.signature2 }, found.extraCard !== null);
   return db.transaction(async (tx) => {
     await tx.execute(sql`set local lock_timeout = '5s'`);
     const [row] = await tx

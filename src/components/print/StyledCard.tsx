@@ -491,8 +491,33 @@ export function StyledCardBack({ styleKey, src, ...p }: PrintCardBackProps & { s
         {p.title ? <T c="xc-title" as="h2" s={spec.title(l)}>{p.title}</T> : null}
         {orn}
         {p.message ? <T c="xc-message" s={{ whiteSpace: 'pre-line', ...spec.message(l, p.message) }}>{p.message}</T> : null}
-        {names ? <T c="xc-names" s={spec.names(l, [a, b].filter(Boolean).join(' & '))}>{names}</T> : null}
-        {spec.ornamentAfterNames && names ? <Ornament style={style} width={spec.ornament} margin="3mm 0 0" /> : null}
+        {/* Their signatures in place of the names when they drew them (owner, 2026-12-22), in the card's own ink. */}
+        {p.signatures.length ? (
+          <div className="xc-signatures" style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-end', gap: '6mm', marginTop: '4mm', width: '100%' }}>
+            {p.signatures.map((sig, i) => (
+              <span
+                key={i}
+                style={{
+                  display: 'block',
+                  width: p.signatures.length > 1 ? '34mm' : '48mm',
+                  height: '16mm',
+                  backgroundColor: style.ink,
+                  WebkitMaskImage: `url("${sig.src}")`,
+                  maskImage: `url("${sig.src}")`,
+                  WebkitMaskSize: 'contain',
+                  maskSize: 'contain',
+                  WebkitMaskRepeat: 'no-repeat',
+                  maskRepeat: 'no-repeat',
+                  WebkitMaskPosition: 'center',
+                  maskPosition: 'center',
+                }}
+              />
+            ))}
+          </div>
+        ) : names ? (
+          <T c="xc-names" s={spec.names(l, [a, b].filter(Boolean).join(' & '))}>{names}</T>
+        ) : null}
+        {spec.ornamentAfterNames && (names || p.signatures.length) ? <Ornament style={style} width={spec.ornament} margin="3mm 0 0" /> : null}
       </Box>
       {/* The QR codes, held where they are whatever the paragraph's length. */}
       {codes.length ? (

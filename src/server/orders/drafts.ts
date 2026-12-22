@@ -134,7 +134,7 @@ export async function updateDraft(
     throw new OrderError('rateLimited');
   }
   // New signatures are processed and stored first, outside the transaction (see prestoreSignatures).
-  const stored = await prestoreSignatures(db, found.featureKeys, input.extras ?? {});
+  const stored = await prestoreSignatures(db, found.featureKeys, input.extras ?? {}, input.extras?.extraCard ? input.extras.extraCard.on : found.extraCard !== null);
 
   return db.transaction(async (tx) => {
     // Never wait long for another edit of the same draft while holding a connection.
