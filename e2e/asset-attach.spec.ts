@@ -33,6 +33,8 @@ test('the owner attaches the names under the message; a shorter message brings t
   test.setTimeout(120_000);
   await signInAsNewOwner(page);
   await page.setViewportSize({ width: 1100, height: 2400 });
+  // The full toolbar (the editor opens small since 2026-12-22): its line says what the piece is attached under.
+  await page.addInitScript(() => localStorage.setItem('bahja.arranger.compact', '0'));
   await page.goto(`${base}&arrange=1`, { waitUntil: 'networkidle' });
 
   // The message in its own frame, its text at the top: a shorter text leaves room under it inside the frame.

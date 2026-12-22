@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { and, eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import { db } from '@/server/db/client';
-import { auditLogs } from '@/server/db/schema';
+import { auditLogs, extraCards } from '@/server/db/schema';
 import { storeImage } from '@/server/media/assets';
 import {
   cardOnSale,
@@ -166,7 +166,7 @@ describe('card styles (owner, 2026-12-16: the six references as separate cards)'
     await expect(updateExtraCard(db(), card.id, { name, priceIqd: 9000, style: 'not-a-style' as never }, actor)).rejects.toThrow();
   });
 
-  it('adds each styled card once, hidden at price 0, each with its artwork on both sides', async () => {
+  it('adds each styled card once, hidden at price 0, each with its artwork (C3\'s front its own)', async () => {
     const { applyOwnerCards } = await import('@/server/extra-cards/owner-cards');
     await applyOwnerCards(db());
     expect(await applyOwnerCards(db())).toEqual([]);
@@ -175,7 +175,25 @@ describe('card styles (owner, 2026-12-16: the six references as separate cards)'
       const mine = styled.filter((c) => c.style === key);
       expect(mine.length, key).toBe(1);
       expect(mine[0]).toMatchObject({ status: 'HIDDEN', priceIqd: 0 });
-      expect(mine[0]!.stored.back?.assetId).toBe(mine[0]!.stored.front?.assetId);
+      // Both sides the same artwork, but a style with its front's own (C3's big poppies, owner 2026-12-22).
+      if (key === 'ivory-poppy') expect(mine[0]!.stored.front?.assetId).not.toBe(mine[0]!.stored.back?.assetId);
+      else expect(mine[0]!.stored.back?.assetId).toBe(mine[0]!.stored.front?.assetId);
     }
+  });
+
+  it('gives a card added before its front had its own artwork that artwork, once, unless the owner changed its front', async () => {
+    const { applyOwnerCards } = await import('@/server/extra-cards/owner-cards');
+    await applyOwnerCards(db());
+    const card = (await listExtraCards(db())).find((c) => c.style === 'ivory-poppy')!;
+    const back = card.stored.back!;
+    // As added on 2026-12-16: the back's artwork on both sides, before the front's own existed.
+    await db().update(extraCards).set({ front: back }).where(eq(extraCards.id, card.id));
+    await db().delete(auditLogs).where(and(eq(auditLogs.action, 'extra_card.style_front_art'), eq(auditLogs.objectId, card.id)));
+    expect((await applyOwnerCards(db())).join()).toContain("front's own artwork");
+    const after = (await listExtraCards(db())).find((c) => c.id === card.id)!;
+    expect(after.stored.front?.assetId).not.toBe(back.assetId);
+    // Once: the owner putting the back's picture on the front again is kept.
+    await db().update(extraCards).set({ front: back }).where(eq(extraCards.id, card.id));
+    expect(await applyOwnerCards(db())).toEqual([]);
   });
 });

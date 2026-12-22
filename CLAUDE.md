@@ -168,6 +168,10 @@ product spec's §74 business rules override assumptions.
   `e2e/all-editable.spec.ts` fails when anything visible on a card or shape can't be moved. Style names: `styleName` reads
   both `file-module__code__name` and Next.js 16.4's `code_name` (6 characters) as `name`; arrangements saved under 16.4's
   names (2026-12-17/18) are read as the plain ones by `normalKey` (the newer move wins).
+- Hide any piece (owner, 2026-12-18): the editor's «Hide piece» (`AssetEdit.h`) keeps a piece off the card or invitation,
+  its room kept (`data-asset-hidden`; still counted, so later pieces keep their names); the editor shows it faded to show
+  it again. The card styles carry every fixed line of the owner's references (`occasionLines`, `cardLines`); the owner
+  hides those not wanted.
 - Signatures on the separate card (owner, 2026-12-22): the customer's signatures go on its back in place of the names
   (`ArtworkCardBack`; `StyledCardBack` draws them in the card's ink with a CSS mask). With a separate card the customer
   may sign even when the package has no signature pads (`maySign`; the add-on's own step 4 then, `signs: 'here'`; the
@@ -201,11 +205,12 @@ product spec's §74 business rules override assumptions.
   `src/catalog/card-styles.ts`), drawn by `src/components/print/StyledCard.tsx` on the card's artwork in their own layout
   and typefaces (Latin in English; Reem Kufi + Amiri for Arabic and Kurdish): front without QR, back upright with the names
   under the paragraph and the QR codes held at `qrTop`; own size (slim cornflowers 118 × 210 mm). The seed adds each once,
-  hidden at price 0 (`applyOwnerCards`, artwork in `public/card-styles/`); Admin → Cards → the card picks a style.
+  hidden at price 0 (`applyOwnerCards`, artwork in `public/card-styles/`; a style's `frontArt` is its front's own when the
+  reference's front differs, e.g. C3's big poppies, given once to a card already added, `applyFrontArt`); Admin → Cards → the card picks a style.
   White roses' «Welcome to our …» follows the order's occasion and its Nishani / henna night / own words (`welcomeWords`,
   owner 2026-12-17). Each front also prints its reference's own fixed words («Together with their families», «invite
   you to celebrate their wedding», «The wedding of», …), following the occasion the same way (`occasionLines`, owner 2026-12-18);
-  only the customer-specific ones (RSVP, «reception to follow», parents, address) stay out. `e2e/card-styles.spec.ts` checks the longest texts in every language.
+  the rest (RSVP, «reception to follow», «Guests gather at», «Confirm attendance», the thank-you) by `cardLines`; parents' names and the address stay out. `e2e/card-styles.spec.ts` checks the longest texts in every language.
 - The online invitation is arranged for computers and, separately, for phones (owner, 2026-12-08): the editor's
   Computer / Phone switch (`?screen=phone`) shows the invitation in a 390px phone frame (`PhoneStage`, the editor runs in
   it with `framed=1` and draws its toolbar on the page around it). Kept as `invitation~phone` (design and one invitation),

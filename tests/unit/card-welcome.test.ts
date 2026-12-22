@@ -52,3 +52,16 @@ describe("The references' fixed words follow the occasion (owner, 2026-12-18)", 
         for (const l of ['ar', 'en', 'ckb', 'bdn'] as const) expect(occasionLines(k, l, o, null).length).toBeGreaterThan(0);
   });
 });
+
+describe("the card styles' other fixed lines (owner, 2026-12-18)", () => {
+  it('follow the names, the occasion and the QR code', async () => {
+    const { cardLines } = await import('@/catalog/card-styles');
+    const w = cardLines('en', 'wedding', { couple: true, qr: true });
+    expect(w.rsvp).toBe('Kindly RSVP');
+    expect(w.joined).toBe('with');
+    expect(cardLines('en', 'birthday', { couple: false, qr: true }).joined).toBeNull();
+    expect(cardLines('en', 'newborn', { couple: true, qr: true }).rsvp).toBeNull();
+    expect(cardLines('ar', 'wedding', { couple: true, qr: false }).confirm).toBeNull();
+    expect(cardLines('ckb', 'wedding', { couple: true, qr: true }).confirm).toBe('دووپاتکردنەوەی ئامادەبوون ←');
+  });
+});

@@ -29,6 +29,9 @@ export type ArrangerLabels = {
   failed: string;
   unsaved: string;
   otherSide: string;
+  hidePiece: string;
+  showPiece: string;
+  hiddenMark: string;
   group: string;
   stateOne: string;
   stateTwo: string;
@@ -424,7 +427,7 @@ export function AssetArranger({
         delete rest[key];
         const follows = view({ ...all, [at]: rest }, surface)[key] ?? NEUTRAL;
         if (same(now, follows) && JSON.stringify(a ?? null) === JSON.stringify(follows.a ?? null)) delete pieces[key];
-        else pieces[key] = { x: round(now.x), y: round(now.y), s: Math.round(now.s * 1000) / 1000, r: Math.round(now.r * 10) / 10, ...(size !== 1 ? { f: size } : {}), ...(now.to ? { to: now.to } : {}), ...(a ? { a } : {}), ...(now.b ? { b: [round(now.b[0]), round(now.b[1])] as [number, number] } : {}), ...(now.ah ? { ah: now.ah } : {}), ...(now.av ? { av: now.av } : {}), ...(now.k ? { k: now.k, g: round(now.g ?? 0) } : {}) };
+        else pieces[key] = { x: round(now.x), y: round(now.y), s: Math.round(now.s * 1000) / 1000, r: Math.round(now.r * 10) / 10, ...(size !== 1 ? { f: size } : {}), ...(now.to ? { to: now.to } : {}), ...(a ? { a } : {}), ...(now.b ? { b: [round(now.b[0]), round(now.b[1])] as [number, number] } : {}), ...(now.ah ? { ah: now.ah } : {}), ...(now.av ? { av: now.av } : {}), ...(now.k ? { k: now.k, g: round(now.g ?? 0) } : {}), ...(now.h ? { h: true as const } : {}) };
         const next = { ...all, [at]: pieces };
         // Moved on the one-QR card: the two-QR card's copy of it (placed as it was here) follows it again.
         const copy = twoKey ? all[twoKey]?.[key] : undefined;
@@ -806,7 +809,7 @@ export function AssetArranger({
             : selected
               ? compact
                 ? selected.key
-                : `${labels.selected.replace('{name}', `${selected.key} (${selected.surface})`)}${current?.k ? ` · ${labels.attached.replace('{name}', current.k)}` : ''}`
+                : `${labels.selected.replace('{name}', `${selected.key} (${selected.surface})`)}${current?.k ? ` · ${labels.attached.replace('{name}', current.k)}` : ''}${current?.h ? ` · ${labels.hiddenMark}` : ''}`
               : compact
                 ? ''
                 : boxes.length
@@ -892,6 +895,18 @@ export function AssetArranger({
       </button>
       <button type="button" className={btn} disabled={!selected || !otherSide(selected.surface)} onClick={() => selected && flip(selected.surface, selected.key)} data-arranger-flip="">
         {labels.otherSide}
+      </button>
+      {/* Hide or show the piece (owner, 2026-12-18): hidden, it isn't printed or shown; here it stays faded, to show it again. */}
+      <button
+        type="button"
+        className={btn}
+        disabled={!current}
+        aria-pressed={Boolean(current?.h)}
+        onClick={() => nudge(({ h, ...x }) => (h ? x : { ...x, h: true }))}
+        data-arranger-hide-piece=""
+        style={current?.h ? { background: '#6e1f33', color: '#fff', borderColor: '#6e1f33' } : undefined}
+      >
+        {current?.h ? `👁 ${labels.showPiece}` : `⦸ ${labels.hidePiece}`}
       </button>
       <button type="button" className={btn} disabled={!current} onClick={() => nudge(() => NEUTRAL)}>{labels.reset}</button>
       <button
@@ -999,6 +1014,8 @@ export function AssetArranger({
             </div>
             );
           })}
+          {/* Hidden pieces stay in sight here, faded, so the owner can pick them and show them again. */}
+          {using ? null : <style>{'[data-asset-hidden]{visibility:visible!important;opacity:.28!important}'}</style>}
           {/* Bigger boxes under smaller ones: a frame around the side never hides the pieces inside it. */}
           {(using ? [] : [...boxes].sort((p, q) => q.width * q.height - p.width * p.height)).map((b) => {
             const on = selected?.surface === b.surface && selected.key === b.key;

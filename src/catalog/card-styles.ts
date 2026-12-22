@@ -19,6 +19,11 @@ export type CardStyle = {
   sizeMm: readonly [number, number];
   /** The artwork the card starts with (public/card-styles/, both sides); the owner can replace it in Admin. */
   art: string;
+  /**
+   * The front's own artwork when the reference's front differs from its back (public/card-styles/; owner, 2026-12-22:
+   * C3's poppies take more room on the front); the back keeps `art`.
+   */
+  frontArt?: string;
   /** Text colour; the QR codes are drawn in it. */
   ink: string;
   /** Dark paper: the QR codes on a light tile (`light`), in `dark`. */
@@ -61,8 +66,11 @@ export const CARD_STYLES: Record<CardStyleKey, CardStyle> = {
     name: { ar: 'شقائق عاجية', en: 'Ivory poppies', ckb: 'گوڵاڵەی عاجی', bdn: 'گولالێن عاجی' },
     sizeMm: [148, 210],
     art: 'art-ivory-poppy.jpg',
+    // The front as the reference draws it: tall poppies down the left and a large one at the bottom right; the words
+    // sit in the paper beside them.
+    frontArt: 'art-ivory-poppy-front.jpg',
     ink: '#9a7a4c',
-    frontBox: [0.2, 0.2, 0.17, 0.17],
+    frontBox: [0.17, 0.33, 0.43, 0.17],
     backBox: [0.2, 0.17, 0.17],
     qrTop: 0.6,
     ornament: { src: 'orn-3.png', widthMm: 26 },
@@ -280,4 +288,41 @@ export const AT_WORD: Record<Lang, string> = { ar: 'الساعة', en: 'at', ckb
 export function cardSidesMm(style: string | null | undefined): { front: readonly [number, number]; back: readonly [number, number] } {
   if (isCardStyle(style)) return { front: CARD_STYLES[style].sizeMm, back: CARD_STYLES[style].sizeMm };
   return { front: [148, 210], back: [210, 148] };
+}
+
+/**
+ * The references' other fixed lines (owner, 2026-12-18: «add them all», after `occasionLines`): the ones tied to the
+ * customer's day (RSVP, a reception, guests gathering, a thank-you). Any can be hidden in the editor (Admin → Cards →
+ * Move texts → Hide piece). Kurdish: docs/translations/KURDISH_REVIEW.md batch 108.
+ */
+export type CardLines = {
+  /** blue sprig: after the venue (in script). */
+  reception: string;
+  /** plum and gold: after the venue. */
+  followed: string;
+  /** blue sprig: «Kindly RSVP» and how (only with the invitation's QR code on the back, never for a newborn). */
+  rsvp: string | null;
+  rsvpHow: string | null;
+  /** plum and gold: the word between the names in English («with»). */
+  joined: string | null;
+  /** slim cornflowers: before the time, and the framed «Confirm attendance» (with the QR code only, never for a newborn). */
+  gather: string;
+  confirm: string | null;
+  /** white roses: at the foot. */
+  thanks: string;
+};
+
+export function cardLines(lang: Lang, occasion: string | null | undefined, o: { couple: boolean; qr: boolean }): CardLines {
+  const asks = o.qr && occasion !== 'newborn';
+  const pick = (v: Record<Lang, string>) => v[lang];
+  return {
+    reception: pick({ en: 'reception to follow', ar: 'يليه حفل استقبال', ckb: 'دواتر پێشوازی دەکرێت', bdn: 'پشتی هنگێ پێشوازی دبیت' }),
+    followed: pick({ en: 'Followed by a reception', ar: 'يليه حفل استقبال', ckb: 'دواتر پێشوازی دەکرێت', bdn: 'پشتی هنگێ پێشوازی دبیت' }),
+    rsvp: asks ? pick({ en: 'Kindly RSVP', ar: 'نرجو تأكيد الحضور', ckb: 'تکایە ئامادەبوونتان دووپات بکەنەوە', bdn: 'هیڤییە ئامادەبوونا خوە پشتڕاست بکەن' }) : null,
+    rsvpHow: asks ? pick({ en: 'Scan the QR code on the back to RSVP', ar: 'امسحوا رمز QR على الظهر لتأكيد حضوركم', ckb: 'کۆدی QR لە پشتەوە سکان بکەن بۆ دووپاتکردنەوە', bdn: 'کۆدێ QR ل پشتێ سکان بکەن بۆ پشتڕاستکرنێ' }) : null,
+    joined: lang === 'en' && o.couple ? 'with' : null,
+    gather: pick({ en: 'Guests gather at', ar: 'يبدأ استقبال الضيوف الساعة', ckb: 'پێشوازی میوانان کاتژمێر', bdn: 'پێشوازیا میڤانان دەمژمێر' }),
+    confirm: asks ? pick({ en: 'Confirm attendance →', ar: 'تأكيد الحضور ←', ckb: 'دووپاتکردنەوەی ئامادەبوون ←', bdn: 'پشتڕاستکرنا ئامادەبوونێ ←' }) : null,
+    thanks: pick({ en: 'Thank you for being here to celebrate this day with us', ar: 'شكراً لوجودكم معنا لنحتفل بهذا اليوم', ckb: 'سوپاس بۆ ئامادەبوونتان لەگەڵمان لەم ڕۆژەدا', bdn: 'سوپاس بۆ ئامادەبوونا هەوە دگەل مە د ڤی ڕۆژیدا' }),
+  };
 }

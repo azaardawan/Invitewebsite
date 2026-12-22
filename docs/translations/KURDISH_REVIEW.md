@@ -2920,3 +2920,18 @@ The separate card's signature step (`store.extraCard.*`): signatures go on the c
 | The signatures you drew above are written on the back of the card in place of your names. | ئەو واژۆیانەی لە سەرەوە کێشاتان لە پشتی کارتەکە لە جیاتی ناوەکانتان دەنووسرێن. | ئەو ئیمزایێن هەوە ل سەری کێشاین ل پشتا کارتێ ل جهێ ناڤێن هەوە دهێنە نڤیسین. |
 | Put my signature(s) on the card | واژۆکان بخەنە سەر کارتەکە | ئیمزایان بێخنە سەر کارتێ |
 | With your names as you type them. The watermark is removed and the real QR codes are added after payment. | بە ناوەکانتان وەک دەینووسن. دوای پارەدان نیشانەی ئاوی لادەبرێت و کۆدە QRە ڕاستەقینەکان زیاد دەکرێن. | ب ناڤێن هەوە وەکی هوین دنڤیسن. پشتی پارەدانێ نیشانا ئاڤێ دهێتە ڕاکرن و کۆدێن QR یێن ڕاستەقینە دهێنە زێدەکرن. |
+
+## Batch 108 — The card styles: the references' other lines — ✅ AUTO-APPROVED (2026-12-18, owner checks in Admin → Cards)
+
+The rest of the reference cards' fixed lines (owner, 2026-12-18: «add them all»; `cardLines` in
+`src/catalog/card-styles.ts`), after batch 105's. Any line can be hidden in Admin → Cards → Move texts → Hide piece.
+«Kindly RSVP» and «Confirm attendance» appear only with the invitation's QR code, never for a newborn.
+
+| Line | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| #C1 «reception to follow» / #C2 «Followed by a reception» | دواتر پێشوازی دەکرێت | پشتی هنگێ پێشوازی دبیت |
+| #C1 «Kindly RSVP» | تکایە ئامادەبوونتان دووپات بکەنەوە | هیڤییە ئامادەبوونا خوە پشتڕاست بکەن |
+| #C1 «Scan the QR code on the back to RSVP» | کۆدی QR لە پشتەوە سکان بکەن بۆ دووپاتکردنەوە | کۆدێ QR ل پشتێ سکان بکەن بۆ پشتڕاستکرنێ |
+| #C5 «Guests gather at» (time) | پێشوازی میوانان کاتژمێر | پێشوازیا میڤانان دەمژمێر |
+| #C5 «Confirm attendance →» | دووپاتکردنەوەی ئامادەبوون ← | پشتڕاستکرنا ئامادەبوونێ ← |
+| #C7 «Thank you for being here to celebrate this day with us» | سوپاس بۆ ئامادەبوونتان لەگەڵمان لەم ڕۆژەدا | سوپاس بۆ ئامادەبوونا هەوە دگەل مە د ڤی ڕۆژیدا |

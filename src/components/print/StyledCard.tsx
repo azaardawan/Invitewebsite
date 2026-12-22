@@ -15,7 +15,7 @@ import '@fontsource/reem-kufi/700.css';
 import type React from 'react';
 import type { PrintCardBackProps, PrintCardProps } from '@/theme-sdk/print';
 import { invitationNames } from '@/catalog/fields';
-import { AT_WORD, BISMILLAH, BLESSING, CARD_STYLES, GOD_WILLING_ON, occasionLines, PRESENCE, TOGETHER_WORDS, welcomeWords, type CardStyle, type CardStyleKey } from '@/catalog/card-styles';
+import { AT_WORD, BISMILLAH, BLESSING, CARD_STYLES, cardLines, GOD_WILLING_ON, occasionLines, PRESENCE, TOGETHER_WORDS, welcomeWords, type CardStyle, type CardStyleKey } from '@/catalog/card-styles';
 
 /**
  * The card styles built from the owner's references (src/catalog/card-styles.ts), written on the card's artwork:
@@ -240,6 +240,12 @@ type FrontSpec = {
 
 const latinOr = (l: Locale, latin: Css, arabic: Css): Css => (l === 'en' ? latin : arabic);
 
+/** The references' small lines: tiny capitals in English, Amiri in Arabic and Kurdish. */
+const tiny = (l: Locale, en = 2.1, ar = 3.5, s: Css = {}): Css => ({
+  ...latinOr(l, { fontFamily: F.garamond, fontWeight: 600, fontSize: mm(en), lineHeight: 1.65, ...caps('.2em') }, { fontFamily: F.amiri, fontSize: mm(ar), lineHeight: 1.5 }),
+  ...s,
+});
+
 const FRONTS: Record<Exclude<CardStyleKey, 'blue-sprig' | 'rose-arch' | 'white-roses'>, FrontSpec> = {
   'plum-gold': {
     intro: (l, p) => ({
@@ -260,7 +266,7 @@ const FRONTS: Record<Exclude<CardStyleKey, 'blue-sprig' | 'rose-arch' | 'white-r
       lines: occasionLines('of', l, p.occasion, p.eventWording),
       s: latinOr(l, { fontFamily: F.garamond, fontWeight: 500, fontSize: '4mm', lineHeight: 1.5, marginBottom: '4mm', ...caps('.3em') }, { fontFamily: F.reem, fontWeight: 500, fontSize: '5.4mm', lineHeight: 1.4, marginBottom: '3mm' }),
     }),
-    name: (l, t) => latinOr(l, { fontFamily: F.garamond, fontSize: sized(10.5, t, 7), ...caps('.32em') }, { fontFamily: F.reem, fontWeight: 700, fontSize: sized(14, t, 7), lineHeight: 1.2 }),
+    name: (l, t) => latinOr(l, { fontFamily: F.garamond, fontSize: sized(8.6, t, 6), ...caps('.26em') }, { fontFamily: F.reem, fontWeight: 700, fontSize: sized(14, t, 7), lineHeight: 1.2 }),
     and: (l) => latinOr(l, { fontFamily: F.pinyon, fontSize: '6mm', lineHeight: 1.3 }, { fontFamily: F.amiri, fontSize: '6mm', lineHeight: 1.2 }),
     date: (l, p) => {
       const t = numericDate(p, l === 'en' ? ' · ' : ' / ');
@@ -307,6 +313,8 @@ export function StyledCardFront({ styleKey, src, ...p }: PrintCardProps & { styl
   const venue = p.fields.venue_name || null;
   const [top, bottom, left, right] = style.frontBox;
   const box = { top, bottom, left, right };
+  // The references' other lines (owner, 2026-12-18: «add them all»), each its own piece the owner can move or hide.
+  const ln = cardLines(l, p.occasion, { couple: Boolean(a && b), qr: Boolean(p.qrDataUrl) });
   let body: React.ReactNode;
 
   if (styleKey === 'blue-sprig') {
@@ -322,7 +330,10 @@ export function StyledCardFront({ styleKey, src, ...p }: PrintCardProps & { styl
         {a ? <T c="xc-invite" s={{ ...line, marginTop: '4mm' }}><Lines lines={invite} /></T> : null}
         <DateRow p={p} l={l} ink={style.ink} />
         {venue ? <T c="xc-venue" s={latinOr(l, { fontFamily: F.garamond, fontWeight: 600, fontSize: '3mm', marginTop: '6mm', ...caps('.16em') }, { fontFamily: F.reem, fontWeight: 600, fontSize: '5mm', marginTop: '6mm' })}>{venue}</T> : null}
+        <T c="xc-reception" s={latinOr(l, { fontFamily: F.pinyon, fontSize: '5mm', marginTop: '3mm' }, { fontFamily: F.amiri, fontSize: '4mm', marginTop: '2.5mm' })}>{ln.reception}</T>
         <Rule ink={style.ink} width={26} />
+        {ln.rsvp ? <T c="xc-rsvp" s={tiny(l, 2, 3.6, { marginTop: '4mm' })}>{ln.rsvp}</T> : null}
+        {ln.rsvpHow ? <T c="xc-rsvp-how" s={tiny(l, 1.9, 3.3)}>{ln.rsvpHow}</T> : null}
       </>
     );
   } else if (styleKey === 'white-roses') {
@@ -341,6 +352,7 @@ export function StyledCardFront({ styleKey, src, ...p }: PrintCardProps & { styl
         {atTime(p, l) ? <T c="xc-time" s={{ ...small, marginTop: '2mm' }}>{atTime(p, l)}</T> : null}
         {venue ? <T c="xc-venue" s={{ ...small, marginTop: '1.5mm' }}>{venue}</T> : null}
         <LeafRule ink={style.ink} />
+        <T c="xc-thanks" s={latinOr(l, { fontFamily: F.garamond, fontStyle: 'italic', fontWeight: 500, fontSize: '3.8mm', marginTop: '4mm', maxWidth: '84mm', textWrap: 'balance' }, { fontFamily: F.amiri, fontSize: '4.2mm', marginTop: '3mm', maxWidth: '84mm', textWrap: 'balance' })}>{ln.thanks}</T>
       </>
     );
   } else if (styleKey === 'rose-arch') {
@@ -367,6 +379,7 @@ export function StyledCardFront({ styleKey, src, ...p }: PrintCardProps & { styl
     const time = atTime(p, l);
     const orn = <Ornament style={style} margin={styleKey === 'plum-gold' ? '3mm 0' : '5mm 0'} />;
     const plum = styleKey === 'plum-gold';
+    const slim = styleKey === 'cornflower-slim';
     // The reference's own words before the names: «The wedding of», «We invite you to our wedding», …
     const intro = a ? spec.intro?.(l, p) ?? null : null;
     body = (
@@ -375,15 +388,19 @@ export function StyledCardFront({ styleKey, src, ...p }: PrintCardProps & { styl
         {styleKey === 'cornflower-slim' && a && b ? <Monogram ink={style.ink} a={[...a][0]!} b={[...b][0]!} font={l === 'en' ? F.pinyon : F.reem} and={l === 'en' ? null : andWord(p, l)} /> : null}
         {intro ? <T c="xc-intro" s={intro.s}><Lines lines={intro.lines} /></T> : null}
         {a ? <T c="xc-name" as="h1" s={{ ...spec.name(l, a), marginTop: styleKey === 'cornflower-slim' && !intro ? '5mm' : undefined }}>{a}</T> : null}
-        {a && b ? <T c="xc-and" s={spec.and(l)}>{andWord(p, l)}</T> : null}
+        {a && b ? <T c="xc-and" s={spec.and(l)}>{plum && ln.joined ? ln.joined : andWord(p, l)}</T> : null}
         {b ? <T c="xc-name" as="h1" s={spec.name(l, b)}>{b}</T> : null}
         {orn}
         {plum && date ? <T c="xc-on" s={latinOr(l, { fontFamily: F.garamond, fontWeight: 600, fontSize: '3.4mm', marginBottom: '1mm' }, { fontFamily: F.amiri, fontWeight: 700, fontSize: '4.4mm' })}>{GOD_WILLING_ON[l]}</T> : null}
         {date ? <T c="xc-date" s={date.s}>{date.text}</T> : null}
-        {time && spec.time ? <T c="xc-time" s={spec.time(l)}>{time}</T> : null}
+        {time && spec.time ? <T c="xc-time" s={spec.time(l)}>{slim ? `${ln.gather} ${p.event.time}` : time}</T> : null}
         {venue ? <T c="xc-venue" s={spec.venue(l)}>{venue}</T> : null}
+        {plum ? <T c="xc-followed" s={tiny(l, 2.4, 3.8, { textTransform: 'none', letterSpacing: '.04em', marginInlineEnd: 0, marginTop: '1mm' })}>{ln.followed}</T> : null}
         {plum ? orn : null}
         {plum ? <T c="xc-presence" s={latinOr(l, { fontFamily: F.garamond, fontWeight: 700, fontSize: '2.6mm', lineHeight: 1.6, maxWidth: '84mm', textWrap: 'balance', ...caps('.1em') }, { fontFamily: F.amiri, fontWeight: 700, fontSize: '4.2mm', lineHeight: 1.5 })}>{PRESENCE[l]}</T> : null}
+        {slim && ln.confirm ? (
+          <T c="xc-confirm" s={tiny(l, 1.9, 3.4, { marginTop: '6mm', padding: '1.6mm 5mm', border: `.25mm solid ${style.ink}`, borderRadius: '6mm' })}>{ln.confirm}</T>
+        ) : null}
       </>
     );
   }
