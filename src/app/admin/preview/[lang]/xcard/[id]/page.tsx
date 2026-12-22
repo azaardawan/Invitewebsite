@@ -64,7 +64,7 @@ export default async function ExtraCardPreview({ params, searchParams }: PagePro
   const link = (n: '0' | '1' | '2') => `?${new URLSearchParams({ ...Object.fromEntries(Object.entries(search).flatMap(([k, v]) => (typeof v === 'string' ? [[k, v]] : []))), qr: n })}`;
   return (
     <>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 24, alignItems: 'flex-start', paddingBottom: 160 }}>
+      <div data-arranger-sides="" style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start', paddingBottom: 160 }}>
         <CardPages codeRef="extra-card" data={data} placeAssets={false} edits={edits} />
       </div>
       <AssetArranger
