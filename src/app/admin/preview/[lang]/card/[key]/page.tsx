@@ -92,7 +92,7 @@ export default async function CardSamplePreview({ params, searchParams }: PagePr
   const langs = langStates((l) => `/admin/preview/${l}/card/${key}`, await searchParams, lang, ownLangs(edits, (s) => s !== 'invitation'), labels);
   return (
     <>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 24, alignItems: 'flex-start', paddingBottom: 160 }}>
+      <div data-arranger-sides="" style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start', paddingBottom: 160 }}>
         <CardPages codeRef={sample.version.codeRef} data={data} placeAssets={false} />
       </div>
       <AssetArranger

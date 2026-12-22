@@ -31,7 +31,7 @@ export default async function InvitationCardArrangePage({ params, searchParams }
   if (data.kind !== 'card') notFound();
   return (
     <>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 24, alignItems: 'flex-start', paddingBottom: 160 }}>
+      <div data-arranger-sides="" style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start', paddingBottom: 160 }}>
         <CardPages codeRef={data.codeRef} data={data} placeAssets={false} />
       </div>
       <TextOverrides overrides={inv.textOverrides} />
