@@ -2857,7 +2857,59 @@ words is named with batch 81's phrases.
 | #C2 closing line | ئامادەبوون و دوعاکانتان خۆشییەکەمان زیاتر دەکەن | ئامادەبوون و دوعایێن هەوە دلخۆشیا مە زێدەتر دکەن |
 | #C2 opening (Arabic, as said in Kurdish too) | بسم الله الرحمن الرحيم | بسم الله الرحمن الرحيم |
 
-## Batch 106 — The card styles: the references' other lines — ✅ AUTO-APPROVED (2026-12-18, owner checks in Admin → Cards)
+## Batch 106 — The album home page — ✅ AUTO-APPROVED (2026-12-18, owner checks in Admin → Translations)
+
+The texts of the new album home page from the owner's designer (`album.*`), now the home page (owner approved it, 2026-12-18).
+
+| English | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| An invitation for every joy | بۆ هەر خۆشییەک، بانگهێشتێک لە خۆی بچێت | بۆ هەر خۆشییەکێ، داخوازنامەیەک وەکی وێ |
+| Invitation designs | دیزاینی بانگهێشتنامەکان | دیزاینێن داخوازنامان |
+| Explore the designs | دیزاینەکان ببینە | دیزاینان ببینە |
+| Previous design | دیزاینی پێشوو | دیزاینێ بەری |
+| Next design | دیزاینی دواتر | دیزاینێ پاشتر |
+| Preview the invitation | پێشبینینی بانگهێشتنامە | پێشدیتنا داخوازنامێ |
+| Pause the slideshow | ڕاگرتنی پیشاندانی خۆکار | ڕاوەستاندنا نیشاندانا خۆکار |
+| Play the slideshow | دەستپێکردنی پیشاندانی خۆکار | دەستپێکرنا نیشاندانا خۆکار |
+| What are we | چی | ئەم چ |
+| celebrating? | ئاهەنگ دەگێڕین؟ | ئاهەنگ دگێڕین؟ |
+| All designs | هەموو دیزاینەکان | هەمی دیزاین |
+| The | کۆمەڵەی | کۆمەلا |
+| Bahja collection | بەهجە | بەهجە |
+| How to show the designs | شێوازی پیشاندانی دیزاینەکان | شێوازێ نیشاندانا دیزاینان |
+| Album | ئەلبوم | ئەلبوم |
+| Invitations | بانگهێشتنامەکان | داخوازنامە |
+| Covers | بەرگەکان | بەرگ |
+| Filter the designs | پاڵاوتنی دیزاینەکان | پاڵاوتنا دیزاینان |
+| All | هەموو | هەمی |
+| Favourites | دڵخوازەکان | دلخواز |
+| Previous | پێشوو | بەری |
+| Next | دواتر | پاشتر |
+| Album pages | لاپەڕەکانی ئەلبوم | لاپەرێن ئەلبومێ |
+| Design your invitation | بانگهێشتنامەکەت دیزاین بکە | داخوازناما خۆ دیزاین بکە |
+| Design page | لاپەڕەی دیزاین | لاپەرێ دیزاینی |
+| From | لە | ژ |
+| Save {name} to favourites | {name} لە دڵخوازەکان پاشەکەوت بکە | {name} د دلخوازان دا پاشەکەفت بکە |
+| Remove {name} from favourites | {name} لە دڵخوازەکان لابەرە | {name} ژ دلخوازان لابە |
+| Added to favourites | دیزاینەکە زیادکرا بۆ دڵخوازەکان | دیزاین هاتە زێدەکرن بۆ دلخوازان |
+| Removed from favourites | دیزاینەکە لە دڵخوازەکان لابرا | دیزاین ژ دلخوازان هاتە لابرن |
+| Keep the designs you love | ئەو دیزاینانەی حەزت لێیانە هەڵیانبگرە | وان دیزاینێن تە حەز ژێ کرین بپارێزە |
+| Tap the heart beside any design to find it here. | دڵەکەی تەنیشت هەر دیزاینێک دابگرە بۆ ئەوەی لێرە بیدۆزیتەوە. | دلێ ل تەنیشت هەر دیزاینەکێ بگرە دا ل ڤێرە ببینی. |
+| Explore the designs | دیزاینەکان ببینە | دیزاینان ببینە |
+| Add your | دەستی خۆتی | دەستێ خۆ |
+| touch | لێ بدە | لێ بدە |
+| Choose a design and see its real invitation here. Next, you write your names and details and see your whole invitation before you pay. | دیزاینێک هەڵبژێرە و بانگهێشتنامە ڕاستەقینەکەی لێرە ببینە. لە هەنگاوی دواتردا ناو و وردەکارییەکان دەنووسن و پێش پارەدان هەموو بانگهێشتنامەکەتان دەبینن. | دیزاینەکێ هەلبژێرە و داخوازناما وێ یا ڕاستەقینە ل ڤێرە ببینە. د پێنگاڤا پاشتر دا هوین ناڤ و هویربینیان دنڤیسن و بەری پارەدانێ هەمی داخوازناما خۆ دبینن. |
+| Choose the design | دیزاین هەڵبژێرە | دیزاینی هەلبژێرە |
+| Browse the collection | سەیری کۆمەڵەکە بکە | بەرێ خۆ بدە کۆمەلێ |
+| Live preview | پێشبینینی ڕاستەوخۆ | پێشدیتنا ڕاستەوخۆ |
+| Frequently asked | پرسیارە | پسیارێن |
+| questions | باوەکان | بەربەلاڤ |
+| Close the preview | داخستنی پێشبینین | گرتنا پێشدیتنێ |
+| From Bahja, with love | لە بەهجەوە، بە هەموو خۆشەویستییەوە | ژ بەهجە، ب هەمی ڤیانێ |
+| Bahja | بەهجە | بەهجە |
+| {count, plural, =0 {No designs} one {# design} other {# designs}} | {count, plural, =0 {هیچ دیزاینێک نییە} one {# دیزاین} other {# دیزاین}} | {count, plural, =0 {چ دیزاین نینن} one {# دیزاین} other {# دیزاین}} |
+
+## Batch 107 — The card styles: the references' other lines — ✅ AUTO-APPROVED (2026-12-18, owner checks in Admin → Cards)
 
 The rest of the reference cards' fixed lines (owner, 2026-12-18: «add them all»; `cardLines` in
 `src/catalog/card-styles.ts`), after batch 105's. Any line can be hidden in Admin → Cards → Move texts → Hide piece.

@@ -142,9 +142,8 @@ product spec's §74 business rules override assumptions.
 - Editor extras (owner, 2026-12-04): pieces snap to the side's edges and middle and to other pieces (pink guide; Alt =
   free); a text's letters change size (`AssetEdit.f`, applied with CSS `zoom`: same width, rewrapped; shifts divided by it;
   on a QR code only its caption's words). The platform's second QR is as big as the design's own, its caption on one line.
-- Texts' areas (owner, 2026-12-05; replaces the short/long names arrangements): the editor opens on «Longest texts»
-  (every text at its limit, `resolveSample({ longest })` = the test orders' `max` values, card back at its caps) and
-  measures each text's area (`AssetEdit.a`, by language: centre without the owner's shift, size before `s`, at letters
+- Texts' areas (owner, 2026-12-05; since 2026-12-19 no «Longest texts» view: areas measured before are kept, new
+  texts are given a frame): each text's area (`AssetEdit.a`, by language: centre without the owner's shift, size before `s`, at letters
   `f`; saved with the placement); amber frames show them in both views. Everywhere a design is drawn, a text larger
   than its area gets smaller letters (`fitInto`, `data-asset-fitted`; the pages pass `lang`), so whatever the customer
   writes, the owner's arrangement holds.
@@ -208,13 +207,21 @@ product spec's §74 business rules override assumptions.
   Computer / Phone switch (`?screen=phone`) shows the invitation in a 390px phone frame (`PhoneStage`, the editor runs in
   it with `framed=1` and draws its toolbar on the page around it). Kept as `invitation~phone` (design and one invitation),
   starting as a copy of the computer one; `applyAll` uses it on windows narrower than `PHONE_MAX` (768px).
-- Arrangements by language (owner, 2026-12-08): Arabic is the main one (plain keys); Sorani and Badini follow it until the
-  owner changes something in them, then they have their own (`card:front@ckb~photos`, …; `slotKey`, `slotChain`:
-  language's state → language → Arabic's state → Arabic). English is separate (`SEPARATE_LANGS`: never follows Arabic;
-  migration 0077 gave it a copy of the arrangements made before). The editor's language switch
-  (`langStates`, ✎ = own) links the same page in each language; measuring areas alone never makes a language its own.
-  One invitation's changes are kept under its own language (legacy plain keys still lie over every language, `layerEdits`).
-- A card's QR codes are held where the owner placed them (owner, 2026-12-07): «Longest texts» records each QR's place once
+- Arrangements by language, a hierarchy piece by piece (owner, 2026-12-19; replaces 2026-12-08's): English → Arabic →
+  Sorani → Badini (`LANG_ORDER`, `langLevels`). A piece moved in English moves in every language; in Arabic, in Arabic,
+  Sorani and Badini; in Sorani, in Sorani and Badini; in Badini, only there; unless a lower language moved that piece
+  itself (a piece put back in place there stays in place). Slots: `@en`, plain = Arabic, `@ckb`, `@bdn`; `editsFor` merges
+  them down. Stored arrangements are marked `'@chain': 1` (`storedEdits`); unmarked ones were saved under the old rules
+  and are read by `fromLegacy` so each language looks as before. The editor's language switch (`langStates`, ✎ = own)
+  links the same page in each language. One invitation's changes are kept under its own language (legacy plain keys
+  still lie over every language, `layerEdits`).
+- Live texts in the editor (owner, 2026-12-19; replaces «Longest texts»): the card editors (a design's card/shapes,
+  Admin → Cards) open with sample texts; each text the customer writes has a dotted outline and its count/limit
+  (`live` fields: the design's field limits, the back's title/message `cardBackLimits`, a separate card's names, venue
+  and paragraph). Clicking it (or double-clicking the piece) types in it up to its limit; the page is drawn again by the
+  server with `try` (`parseTextProbe`), so the card shows exactly what prints; nothing typed is saved. The design's own
+  words, dates and times can't be typed in. A text larger than its frame or area gets smaller letters as it's typed.
+- A card's QR codes are held where the owner placed them (owner, 2026-12-07): the editor records each QR's place once
   (`AssetEdit.a`, `heldArea`), and every card/shape draws it there whatever the texts' length and the language
   (`pinInPlace`; a design's QR under its texts would otherwise move, and the platform's photo QR flips sides in RTL).
 - Website looks (owner, 2026-12-12): seasonal looks for the customer pages only (storefront under `[locale]`, the receipt:

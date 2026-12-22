@@ -5,11 +5,14 @@ import { db } from '@/server/db/client';
 import { requireAdmin } from '@/server/auth/guard';
 import { isLocale } from '@/i18n/config';
 import { AssetArranger } from '@/components/admin/AssetArranger';
-import { arrangerLabels, langStates, ownLangs, textsStates } from '@/app/admin/preview/arranger-labels';
+import { arrangerLabels, langStates, ownLangs } from '@/app/admin/preview/arranger-labels';
 import { saveExtraCardEditsAction } from '@/app/admin/_actions/extra-cards';
 import { CardPages } from '@/app/print/CardPages';
-import { TEST_WORDS, textOfLength } from '@/catalog/test-orders';
+import { TEST_WORDS } from '@/catalog/test-orders';
 import { NAME_CEILING } from '@/catalog/text-limits';
+import { STANDARD_FIELDS } from '@/catalog/fields';
+import { parseTextProbe } from '@/server/invitation/probe';
+import type { LiveField } from '@/components/admin/AssetArranger';
 import { PARAGRAPH_MAX } from '@/catalog/extra-cards';
 import { EVENT_KINDS, EVENT_NAME_MAX } from '@/catalog/occasion-wording';
 import { PHOTOS_VARIANT, qrPrint } from '@/lib/asset-edits';
@@ -21,7 +24,8 @@ const query = z.object({
   /** QR codes on the card: none, the invitation's, or both (with the guests' photo QR). */
   qr: z.enum(['0', '1', '2']).default('1'),
   arrange: z.literal('1').optional(),
-  texts: z.literal('usual').optional(),
+  /** Texts the owner types to try in the editor (JSON, `parseTextProbe`): names, venue, the paragraph. Never saved. */
+  try: z.string().max(4000).optional(),
   /** The occasion its wording follows (White roses' welcome): a wedding unless asked. */
   o: z.string().regex(/^[a-z_-]{1,40}$/).default('wedding').catch('wedding'),
   ek: z.enum(EVENT_KINDS).optional().catch(undefined),
@@ -44,15 +48,13 @@ export default async function ExtraCardPreview({ params, searchParams }: PagePro
   if (!q.success) notFound();
   const card = await getExtraCard(db(), id);
   if (!card) notFound();
-  const longest = arrange && q.data.texts !== 'usual';
   const words = TEST_WORDS[lang];
   const qr = { invitation: q.data.qr !== '0', photos: q.data.qr === '2' };
-  const paragraph = longest ? textOfLength(words.text.split(' '), PARAGRAPH_MAX) : ((await cardParagraphs(db(), card, lang, q.data.o))[0] ?? words.text);
-  const values = longest
-    ? { ...sampleValues(lang, 'short', { seed: card.number }), person_1_name: textOfLength(words.names, NAME_CEILING.person_1_name!), person_2_name: textOfLength([...words.names].reverse(), NAME_CEILING.person_2_name!), venue_name: textOfLength(words.text.split(' '), 60) }
-    : undefined;
-  // Longest texts: a wedding in the customer's own words at their limit (the longest welcome).
-  const occasion = longest ? { key: 'wedding', eventKind: 'custom', eventName: textOfLength(words.text.split(' '), EVENT_NAME_MAX) } : { key: q.data.o, eventKind: q.data.ek ?? null, eventName: q.data.ew ?? null };
+  const probe = parseTextProbe(q.data.try);
+  const paragraph = probe.message ?? (await cardParagraphs(db(), card, lang, q.data.o))[0] ?? words.text;
+  const tried = Object.fromEntries(Object.entries(probe.values ?? {}).filter(([k]) => k in LIMITS));
+  const values = Object.keys(tried).length ? { ...sampleValues(lang, 'short', { seed: card.number }), ...tried } : undefined;
+  const occasion = { key: q.data.o, eventKind: q.data.ek ?? null, eventName: q.data.ew ?? null };
   const data = await extraCardSample(card, lang, { paragraph, qr, values, occasion });
   const edits = extraCardEdits(card);
   if (!arrange) return <CardPages codeRef="extra-card" data={data} view={q.data.side} edits={edits} />;
@@ -72,11 +74,10 @@ export default async function ExtraCardPreview({ params, searchParams }: PagePro
         qr={[qrPrint(data.props.qrDataUrl), qrPrint(data.props.photoQrDataUrl)]}
         variant={qr.photos ? PHOTOS_VARIANT : null}
         lang={lang}
-        texts={longest ? 'longest' : 'usual'}
+        live={live(data.props.fields as Record<string, unknown>, paragraph)}
         note={langs.note}
         states={[
           langs.states,
-          textsStates(search, longest, labels),
           [
             { label: labels.stateOne, href: link('1'), active: q.data.qr === '1' },
             { label: labels.stateTwo, href: link('2'), active: q.data.qr === '2' },
@@ -85,4 +86,21 @@ export default async function ExtraCardPreview({ params, searchParams }: PagePro
       />
     </>
   );
+}
+
+/** The customer's texts on a separate card, with their limits (owner, 2026-12-19: typed in the editor to try). */
+const LIMITS: Record<string, number> = {
+  person_1_name: NAME_CEILING.person_1_name!,
+  person_2_name: NAME_CEILING.person_2_name!,
+  venue_name: STANDARD_FIELDS.venue_name.maxLength,
+};
+
+function live(fields: Record<string, unknown>, paragraph: string): LiveField[] {
+  const out: LiveField[] = [];
+  for (const [key, max] of Object.entries(LIMITS)) {
+    const v = fields[key];
+    if (typeof v === 'string' && v) out.push({ key, value: v, max });
+  }
+  if (paragraph) out.push({ key: '@message', value: paragraph, max: PARAGRAPH_MAX, long: true });
+  return out;
 }

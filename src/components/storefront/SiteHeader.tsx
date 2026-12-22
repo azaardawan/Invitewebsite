@@ -12,7 +12,7 @@ export async function SiteHeader({ logo }: { logo?: string } = {}) {
     { href: '/', label: n('home') },
     { href: '/themes', label: n('themes') },
     { href: '/#occasions', label: n('occasions') },
-    { href: '/#how', label: n('how') },
+    { href: '/#atelier', label: n('how') },
     { href: '/contact', label: n('contact') },
   ];
   return (

@@ -13,94 +13,75 @@ function designOnSale() {
 // (run before this file) needs still unconfigured; the phone projects all run before the desktop one.
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-const offset = (page: Page) =>
-  page.locator('[data-design-row] > div').evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m41);
+/** The opening's centre design (the album home page, owner 2026-12-18). */
+const centre = (page: Page) => page.locator('.hero .showcase-card[aria-current="true"]').getAttribute('aria-label');
+/** The scenes' opacities behind the covers. */
+const scenes = (page: Page) => page.locator('.hero .backdrops img').evaluateAll((els) => els.map((el) => Number((el as HTMLElement).style.opacity || 0)));
 
-test('the homepage designs drift on their own in an endless row, pause while swiped and open on a tap', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'desktop', 'runs once');
-  test.setTimeout(90_000);
-  designOnSale();
-  await page.goto('/');
-  const row = page.locator('[data-design-row]');
-  await row.scrollIntoViewIfNeeded();
-  await expect(row.locator('[data-carousel-card]').first()).toBeVisible();
-  await expect(page.getByText('اسحبوا لتتصفحوا التصاميم')).toBeVisible();
-  // The cards fill the row on screen.
-  const onScreen = () =>
-    row.evaluate((el) => {
-      const box = el.getBoundingClientRect();
-      return [...el.querySelectorAll('a')].filter((a) => {
-        const r = a.getBoundingClientRect();
-        return r.right > box.left && r.left < box.right;
-      }).length;
-    });
-  expect(await onScreen()).toBeGreaterThanOrEqual(2);
-
-  // It moves by itself, to the right in Arabic (new designs come in from the left).
-  const a = await offset(page);
-  await page.waitForTimeout(1500);
-  const b = await offset(page);
-  expect(b).not.toBe(a);
-  await testInfo.attach('designs-row.png', { body: await row.screenshot(), contentType: 'image/png' });
-
-  // A swipe moves it and pauses the drift…
-  const box = (await row.boundingBox())!;
-  const y = box.y + box.height / 2;
-  await page.mouse.move(box.x + box.width * 0.7, y);
-  await page.mouse.down();
-  for (let i = 1; i <= 10; i++) await page.mouse.move(box.x + box.width * 0.7 - i * 15, y);
-  await page.waitForTimeout(150); // a pause before letting go: no fling
-  await page.mouse.up();
-  const held = await offset(page);
-  await page.waitForTimeout(1200);
-  expect(Math.abs((await offset(page)) - held)).toBeLessThan(1);
-  // …and it drifts again a moment later.
-  await page.waitForTimeout(2500);
-  expect(Math.abs((await offset(page)) - held)).toBeGreaterThan(1);
-
-  // A tap on a card opens its design.
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.4);
-  await expect(page).toHaveURL(/\/themes\/[\w-]+$/);
-});
-
-test('no drift for visitors who asked for less motion', async ({ browser }, testInfo) => {
-  test.skip(testInfo.project.name !== 'desktop', 'runs once');
-  const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
-  const page = await context.newPage();
-  await page.goto('/');
-  await page.locator('[data-design-row]').scrollIntoViewIfNeeded();
-  const a = await offset(page);
-  await page.waitForTimeout(1200);
-  expect(await offset(page)).toBe(a);
-  await context.close();
-});
-
-test('«Quick look» shows a whole design and what comes with it, from the carousel and the design list (owner, 2026-12-02)', async ({ page }, testInfo) => {
+test('the album home page: the opening turns, its scenes dissolve, and a design opens its real invitation', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'runs once');
   test.setTimeout(90_000);
   designOnSale();
   await page.goto('/', { waitUntil: 'networkidle' });
-  const row = page.locator('[data-design-row]');
-  await row.scrollIntoViewIfNeeded();
-  // A tap on the button opens the window over the page, without leaving it.
-  // The row drifts: tap where the button is, as a visitor does.
-  // The row loops, so take a button fully on screen (any copy), as a visitor would.
-  const width = page.viewportSize()!.width;
-  const boxes = await row.locator('[data-quick-look]').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
-  const box = boxes.find((b) => b.left > 40 && b.right < width - 40)!;
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const covers = page.locator('.hero .showcase-card');
+  await expect(covers.first()).toBeVisible();
+  // Every cover is a design's own cover from the catalogue.
+  await expect(covers.first().locator('img')).toHaveAttribute('src', /\/media\//);
+  const first = await centre(page);
+
+  // The arrow turns the strip; the next scene takes over without a hard swap.
+  if ((await covers.count()) > 1) {
+    await page.locator('.hero [data-step="1"]').click();
+    await expect.poll(() => centre(page)).not.toBe(first);
+    await expect.poll(async () => (await scenes(page)).filter((o) => o > 0.99).length).toBeGreaterThanOrEqual(1);
+  }
+  await testInfo.attach('opening.png', { body: await page.locator('.hero').screenshot(), contentType: 'image/png' });
+
+  // «Preview the invitation» opens the design's real invitation, over the page.
+  await page.locator('.preview-current').click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('link', { name: 'اختيار باقة' })).toBeVisible();
+  await expect(dialog.locator('iframe')).toHaveAttribute('src', /^\/t\/ar\/[\w-]+$/);
   await expect(page).toHaveURL(/\/$/);
-  // The real invitation, in the fullest package, and the packages with their prices.
-  await expect(dialog.locator('iframe')).toHaveAttribute('src', /^\/t\/ar\/[\w-]+\?pkg=/);
-  await expect(dialog.getByText('الباقات')).toBeVisible();
+  await expect(dialog.getByRole('link', { name: 'صمّم دعوتك' })).toHaveAttribute('href', /\/themes\/[\w-]+\/order$/);
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 
+  // An occasion stamp filters the collection; the album's page goes to the design's order form.
+  await page.locator('#occasions .occasion-button').first().click();
+  await expect(page.locator('#occasions .occasion-button').first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#album .edit-design')).toHaveAttribute('href', /\/themes\/[\w-]+\/order$/);
+
+  // Favourites stay in this browser.
+  await page.locator('#album .book-actions .favorite').click();
+  await page.getByRole('button', { name: 'المفضّلة', exact: true }).click();
+  await expect(page.locator('.result-count')).toHaveText('تصميم واحد');
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test('no autoplay for visitors who asked for less motion', async ({ browser }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'runs once');
+  const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await page.goto('/');
+  await expect(page.locator('.hero')).toHaveClass(/still/);
+  const a = await centre(page);
+  await page.waitForTimeout(7500);
+  expect(await centre(page)).toBe(a);
+  await context.close();
+});
+
+test('«Quick look» shows a whole design and what comes with it, from the design list (owner, 2026-12-02)', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'runs once');
+  test.setTimeout(90_000);
+  designOnSale();
   await page.goto('/themes', { waitUntil: 'networkidle' });
   await page.locator('[data-quick-look]').first().click();
-  await expect(page.getByRole('dialog').getByRole('link', { name: 'اختيار باقة' })).toBeVisible();
-  await page.getByRole('dialog').getByRole('link', { name: 'اختيار باقة' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('link', { name: 'اختيار باقة' })).toBeVisible();
+  // The real invitation, in the fullest package, and the packages with their prices.
+  await expect(dialog.locator('iframe')).toHaveAttribute('src', /^\/t\/ar\/[\w-]+\?pkg=/);
+  await expect(dialog.getByText('الباقات')).toBeVisible();
+  await dialog.getByRole('link', { name: 'اختيار باقة' }).click();
   await expect(page).toHaveURL(/\/themes\/[\w-]+$/);
 });

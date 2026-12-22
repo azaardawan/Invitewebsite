@@ -40,7 +40,6 @@ export default async function InvitationExtraCardArrangePage({ params }: PagePro
         qr={[qrPrint(data.props.qrDataUrl), qrPrint(data.props.photoQrDataUrl)]}
         variant={data.props.photoQrDataUrl ? PHOTOS_VARIANT : null}
         lang={lang}
-        texts="usual"
       />
     </>
   );

@@ -23,7 +23,7 @@ export async function SiteFooter({ contact, newbornTerms = false }: { contact: C
         <nav aria-label={nav('menu')} className="flex flex-col items-center gap-2 text-sm lg:items-start">
           <Link href="/themes" className="hover:underline">{nav('themes')}</Link>
           <Link href="/#occasions" className="hover:underline">{nav('occasions')}</Link>
-          <Link href="/#how" className="hover:underline">{nav('how')}</Link>
+          <Link href="/#atelier" className="hover:underline">{nav('how')}</Link>
           <Link href="/contact" className="hover:underline">{nav('contact')}</Link>
           <Link href="/access" className="hover:underline">{t('access')}</Link>
           <Link href="/rewards" className="hover:underline">{t('rewards')}</Link>

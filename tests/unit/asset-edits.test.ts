@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { storedEdits, type AssetEdit } from '@/lib/asset-edits';
+
+/** The pieces a view moves (a piece in place shows as the design draws it). */
+const moved = (e: Record<string, AssetEdit> | undefined) => Object.fromEntries(Object.entries(e ?? {}).filter(([, v]) => !isNeutral(v)));
 import { areaFor, areaLang, areaLimit, artworkName, editsFor, slotKey, isNeutral, layerEdits, otherSide, ownChanges, parseAssetEdits, variantOnly, styleName, normalKey, type Area } from '@/lib/asset-edits';
 
 describe('decoration placement (owner, 2026-12-02)', () => {
@@ -57,9 +61,8 @@ describe('texts, QR codes and the card’s two sides (owner, 2026-12-03)', () =>
 
   it('arranges the two-QR card on its own, falling back to the one-QR arrangement', () => {
     const all = parseAssetEdits({ 'card:front': { 'qr:0': { x: 0.1, y: 0, s: 1, r: 0 } }, 'card:back~photos': {} });
-    expect(all['card:back~photos']).toEqual({});
     expect(editsFor(all, 'card:front', 'photos')).toEqual({ 'qr:0': { x: 0.1, y: 0, s: 1, r: 0 } });
-    expect(editsFor(all, 'card:back', 'photos')).toEqual({});
+    expect(editsFor(all, 'card:back', 'photos') ?? {}).toEqual({});
     expect(editsFor(all, 'card:front', null)).toEqual({ 'qr:0': { x: 0.1, y: 0, s: 1, r: 0 } });
   });
 
@@ -134,7 +137,7 @@ describe('the two-QR card follows the one-QR card piece by piece (owner, 2026-12
 
   it('by language: Sorani’s own one-QR card with Arabic’s two-QR moves; English on its own', () => {
     const all = { ...design, 'card:back@ckb': { 'qr:0': { x: 0.4, y: 0, s: 1, r: 0 } } };
-    expect(editsFor(all, 'card:back', 'photos', 'ckb')).toEqual({ 'qr:0': { x: 0.4, y: 0, s: 1, r: 0 }, 'qr:1': qr1 });
+    expect(moved(editsFor(parseAssetEdits(all), 'card:back', 'photos', 'ckb'))).toEqual({ 'qr:0': { x: 0.4, y: 0, s: 1, r: 0 }, 'qr:1': qr1 });
     expect(editsFor(all, 'card:back', 'photos', 'en')).toBeUndefined();
     expect(variantOnly(all, 'card:back', 'photos', 'bdn')).toEqual({ 'qr:1': qr1 });
   });
@@ -222,7 +225,7 @@ describe('the invitation arranged for phones (owner, 2026-12-08)', () => {
 
 describe('arrangements by language (owner, 2026-12-08)', () => {
   const m = (x: number) => ({ x, y: 0, s: 1, r: 0 });
-  it('Sorani and Badini follow the Arabic arrangement until they have their own; English never does', () => {
+  it('saved before 2026-12-19: Sorani and Badini followed Arabic until they had their own; English never did', () => {
     expect(editsFor(parseAssetEdits({ invitation: { 'deco-a#0': m(0.1) } }), 'invitation', null, 'en')).toBeUndefined();
     expect(editsFor(parseAssetEdits({ invitation: { 'deco-a#0': m(0.1) } }), 'invitation', 'phone', 'bdn')!['deco-a#0']!.x).toBe(0.1);
     const all = parseAssetEdits({ invitation: { 'deco-a#0': m(0.1) }, 'invitation~phone': { 'deco-a#0': m(0.2) }, 'invitation@en': { 'deco-a#0': m(0.3) }, 'card:front@ckb~photos': {} });
@@ -232,7 +235,6 @@ describe('arrangements by language (owner, 2026-12-08)', () => {
     expect(editsFor(all, 'invitation', null, 'en')!['deco-a#0']!.x).toBe(0.3);
     expect(editsFor(all, 'invitation', 'phone', 'en')!['deco-a#0']!.x).toBe(0.3);
     expect(editsFor(all, 'invitation', null, 'ar-IQ')!['deco-a#0']!.x).toBe(0.1);
-    expect(all['card:front@ckb~photos']).toEqual({});
     expect(parseAssetEdits({ 'invitation@fr': { 'deco-a#0': m(1) }, 'invitation@ar': { 'deco-a#0': m(1) } })).toEqual({});
     expect(slotKey('invitation', 'ar', null)).toBe('invitation');
     expect(slotKey('card:back', 'en', 'photos')).toBe('card:back@en~photos');
@@ -319,6 +321,7 @@ describe('pieces saved under the Next.js 16.4 style names (2026-12-17/18)', () =
   });
 });
 
+<<<<<<< HEAD
 describe('hidden pieces (owner, 2026-12-18)', () => {
   it('keeps a hidden piece, even where it is not moved', () => {
     const e = parseAssetEdits({ 'card:front': { 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0, h: true }, 't:xc-name#0': { x: 0, y: 0, s: 1, r: 0, h: 'yes' } } });
@@ -329,5 +332,58 @@ describe('hidden pieces (owner, 2026-12-18)', () => {
     const design = parseAssetEdits({ 'card:front': { 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0, h: true } } });
     expect(ownChanges(design, 'card:front', { 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0 } })).toEqual({ 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0 } });
     expect(ownChanges(design, 'card:front', { 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0, h: true } })).toEqual({});
+=======
+describe('the arrangement’s language hierarchy (owner, 2026-12-19)', () => {
+  const m = (x: number) => ({ x, y: 0, s: 1, r: 0 });
+  const views = (all: ReturnType<typeof parseAssetEdits>, variant: string | null = null) =>
+    Object.fromEntries(['en', 'ar', 'ckb', 'bdn'].map((l) => [l, moved(editsFor(all, 'card:front', variant, l))]));
+
+  it('English applies to all, Arabic to Arabic, Sorani and Badini, Sorani to Sorani and Badini, Badini to itself', () => {
+    const all = parseAssetEdits(
+      storedEdits({
+        'card:front@en': { 'deco-a#0': m(0.1), 'deco-b#0': m(0.1), 'deco-c#0': m(0.1), 'deco-d#0': m(0.1) },
+        'card:front': { 'deco-b#0': m(0.2), 'deco-c#0': m(0.2), 'deco-d#0': m(0.2) },
+        'card:front@ckb': { 'deco-c#0': m(0.3), 'deco-d#0': m(0.3) },
+        'card:front@bdn': { 'deco-d#0': m(0.4) },
+      }),
+    );
+    const v = views(all);
+    expect(v.en).toEqual({ 'deco-a#0': m(0.1), 'deco-b#0': m(0.1), 'deco-c#0': m(0.1), 'deco-d#0': m(0.1) });
+    expect(v.ar).toEqual({ 'deco-a#0': m(0.1), 'deco-b#0': m(0.2), 'deco-c#0': m(0.2), 'deco-d#0': m(0.2) });
+    expect(v.ckb).toEqual({ 'deco-a#0': m(0.1), 'deco-b#0': m(0.2), 'deco-c#0': m(0.3), 'deco-d#0': m(0.3) });
+    expect(v.bdn).toEqual({ 'deco-a#0': m(0.1), 'deco-b#0': m(0.2), 'deco-c#0': m(0.3), 'deco-d#0': m(0.4) });
+  });
+
+  it('a piece put back in place in a lower language stays in place there, whatever the language above does', () => {
+    const all = parseAssetEdits(storedEdits({ 'card:front@en': { 'deco-a#0': m(0.1) }, 'card:front@ckb': { 'deco-a#0': m(0) } }));
+    expect(views(all)).toEqual({ en: { 'deco-a#0': m(0.1) }, ar: { 'deco-a#0': m(0.1) }, ckb: {}, bdn: {} });
+    // …and one that says nothing (in place under a language that has it in place too) is dropped.
+    expect(parseAssetEdits(storedEdits({ 'card:front@ckb': { 'deco-a#0': m(0) } }))['card:front@ckb']).toEqual({});
+  });
+
+  it('reads arrangements saved before the hierarchy exactly as they looked', () => {
+    const legacy = {
+      'card:front': { 'deco-a#0': m(0.2), 'deco-b#0': m(0.2) },
+      'card:front@en': { 'deco-a#0': m(0.1) },
+      'card:front@ckb': { 'deco-b#0': m(0.3) },
+      'card:front~photos': { 'qr:1': m(0.5) },
+    };
+    const all = parseAssetEdits(legacy);
+    // English was separate; Sorani had its own whole arrangement (Arabic's deco-a not in it); Badini followed Arabic.
+    expect(views(all)).toEqual({
+      en: { 'deco-a#0': m(0.1) },
+      ar: { 'deco-a#0': m(0.2), 'deco-b#0': m(0.2) },
+      ckb: { 'deco-b#0': m(0.3) },
+      bdn: { 'deco-a#0': m(0.2), 'deco-b#0': m(0.2) },
+    });
+    expect(views(all, 'photos')).toEqual({
+      en: { 'deco-a#0': m(0.1) },
+      ar: { 'deco-a#0': m(0.2), 'deco-b#0': m(0.2), 'qr:1': m(0.5) },
+      ckb: { 'deco-b#0': m(0.3), 'qr:1': m(0.5) },
+      bdn: { 'deco-a#0': m(0.2), 'deco-b#0': m(0.2), 'qr:1': m(0.5) },
+    });
+    // Saved again, it reads the same.
+    expect(views(parseAssetEdits(storedEdits(all)))).toEqual(views(all));
+>>>>>>> origin/main
   });
 });

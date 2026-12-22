@@ -285,7 +285,7 @@ export function cardSidesMm(style: string | null | undefined): { front: readonly
 /**
  * The references' other fixed lines (owner, 2026-12-18: «add them all», after `occasionLines`): the ones tied to the
  * customer's day (RSVP, a reception, guests gathering, a thank-you). Any can be hidden in the editor (Admin → Cards →
- * Move texts → Hide piece). Kurdish: docs/translations/KURDISH_REVIEW.md batch 106.
+ * Move texts → Hide piece). Kurdish: docs/translations/KURDISH_REVIEW.md batch 107.
  */
 export type CardLines = {
   /** blue sprig: after the venue (in script). */

@@ -1,24 +1,73 @@
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { Link } from '@/i18n/navigation';
-import { localized, occasionsLabel } from '@/lib/localized';
-import { storefrontSections, storefrontThemes, storefrontTopPicks } from '@/server/storefront/catalog';
-import { TopPicks } from '@/components/storefront/home/TopPicks';
-import { Hero } from '@/components/storefront/home/Hero';
-import { ThemeCarousel } from '@/components/storefront/home/ThemeCarousel';
-import { AddOns, CtaBand, Faq, Features, HowItWorks, Occasions, SectionTitle } from '@/components/storefront/home/Sections';
+import { localized } from '@/lib/localized';
+import { localeMeta, type Locale } from '@/i18n/config';
+import { storefrontSections, storefrontThemes } from '@/server/storefront/catalog';
+import { OCCASION_PHOTOS, SCENE_SETS, sceneSetFor } from '@/catalog/album-scenes';
+import { AlbumHome, type AlbumDesign, type AlbumOccasion } from '@/components/storefront/album/AlbumHome';
+import { AddOns } from '@/components/storefront/home/Sections';
 import { addonsOffer } from '@/server/storefront/addons';
 import { publicContact } from '@/server/settings/public';
 import { socialLinks } from '@/lib/contact-links';
 import { lookForRequest } from '@/server/looks/request';
 
+/**
+ * The home page (owner, 2026-12-18: the designer's album home page, on the real catalogue). The opening's covers are the
+ * designs' own (top picks first); scenes and desks are the designer's, the closest set per design
+ * (`src/catalog/album-scenes.ts`). Below: occasion stamps, the album and grids, «Add your touch» (the design's real
+ * invitation live), Add ons, questions and the engraved lake. A website look's colours and top picture apply here too.
+ */
+const FEATURED = 8;
+
 export default async function HomePage({ params }: PageProps<'/[locale]'>) {
-  const { locale } = await params;
+  const { locale } = (await params) as { locale: Locale };
   setRequestLocale(locale);
-  const t = await getTranslations('home');
-  const [sections, themes, top, addons, look] = await Promise.all([storefrontSections(), storefrontThemes(), storefrontTopPicks(), addonsOffer(), lookForRequest()]);
-  // A website look's top picture (Admin → Website looks).
+  const home = await getTranslations('home');
+  const [sections, themes, addons, look] = await Promise.all([storefrontSections(), storefrontThemes(), addonsOffer(), lookForRequest()]);
+  // A website look's top picture (Admin → Website looks) is the opening's backdrop while the look is on.
   const art = look?.design.art;
-  const heroPicture = art?.hero || art?.heroPhone ? { computer: art.hero && look!.urls[art.hero], phone: art.heroPhone && look!.urls[art.heroPhone], replace: art.heroMode === 'replace' } : undefined;
+  const lookPicture = art?.hero || art?.heroPhone ? { computer: art.hero ? look!.urls[art.hero] : undefined, phone: art.heroPhone ? look!.urls[art.heroPhone] : undefined } : undefined;
+  const lookColours = !!look && Object.keys(look.design.colors ?? {}).length > 0;
+
+  const designs: AlbumDesign[] = themes
+    .filter((th) => th.coverUrl)
+    .map((th) => {
+      const set = sceneSetFor(th.key, th.sectionKey);
+      return {
+        key: th.key,
+        name: localized(th.name, locale),
+        description: th.description ? localized(th.description, locale) : '',
+        occasion: th.sectionKey,
+        occasionName: localized(th.sectionName, locale),
+        occasions: th.occasions.map((o) => o.key),
+        coverUrl: th.coverUrl!,
+        focus: th.coverFocus ? `${th.coverFocus.x}% ${th.coverFocus.y}%` : '50% 50%',
+        minPriceIqd: th.minPriceIqd,
+        rank: th.rank,
+        scene: set,
+        shade: SCENE_SETS[set].shade,
+        focal: SCENE_SETS[set].focal,
+        soft: SCENE_SETS[set].tone === 'soft',
+      };
+    });
+
+  // The opening: the owner's top picks first, then one design of each occasion in turn, up to eight.
+  const ranked = [...designs].filter((d) => d.rank).sort((a, b) => a.rank! - b.rank!);
+  const featured: AlbumDesign[] = [...ranked];
+  const byOccasion = sections.map((s) => designs.filter((d) => d.occasion === s.key && !featured.includes(d)));
+  for (let round = 0; featured.length < FEATURED && byOccasion.some((l) => l.length > round); round++)
+    for (const list of byOccasion) if (list[round] && featured.length < FEATURED) featured.push(list[round]!);
+
+  const occasions: AlbumOccasion[] = sections
+    .filter((s) => s.themeCount > 0)
+    .map((s) => ({
+      key: s.key,
+      name: localized(s.name, locale),
+      count: designs.filter((d) => d.occasions.includes(s.key)).length,
+      photo: OCCASION_PHOTOS[s.key] ?? s.imageUrl ?? `/occasion-art/${s.key}.webp`,
+      art: !OCCASION_PHOTOS[s.key],
+    }));
+
+  const faq = [1, 2, 3, 4].map((i) => ({ q: home(`faq${i}q` as 'faq1q'), a: home(`faq${i}a` as 'faq1a') }));
 
   // What search engines show for the site: its name (بهجه, also known as Bahja) and its logo.
   const site = (process.env.APP_URL ?? 'http://localhost:3000').replace(/\/$/, '');
@@ -40,53 +89,17 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
-      <Hero picture={heroPicture} />
-      <Occasions sections={sections} />
-      <TopPicks
-        picks={top.map((th) => ({
-          key: th.key,
-          name: localized(th.name, locale),
-          section: occasionsLabel(th.occasions, locale),
-          coverUrl: th.coverUrl,
-          coverFocus: th.coverFocus,
-          minPriceIqd: th.minPriceIqd,
-          rank: th.rank!,
-        }))}
+      <AlbumHome
+        lang={locale}
+        dir={localeMeta[locale].dir}
+        designs={designs}
+        featured={featured.map((d) => d.key)}
+        occasions={occasions}
+        faq={faq}
+        lookPicture={lookPicture}
+        lookColours={lookColours}
+        addons={<AddOns offer={addons} />}
       />
-      <section id="themes" aria-labelledby="themes-title" className="mx-auto max-w-[1440px] scroll-mt-6 pt-28 lg:pt-40">
-        <SectionTitle id="themes-title" title={t('themesTitle')} subtitle={t('themesSubtitle')} />
-        <div className="mt-8 lg:mt-12">
-          {themes.length ? (
-            <ThemeCarousel
-              // Every design on sale, the owner's top picks first.
-              themes={[...themes].sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity)).map((th) => ({
-                key: th.key,
-                name: localized(th.name, locale),
-                section: occasionsLabel(th.occasions, locale),
-                coverUrl: th.coverUrl,
-                coverFocus: th.coverFocus,
-                minPriceIqd: th.minPriceIqd,
-                rank: th.rank,
-              }))}
-              labels={{ bestSeller: t('bestSeller'), topPick: t('topPick'), hint: t('swipeHint') }}
-            />
-          ) : (
-            <p className="px-6 text-center text-muted">{t('noThemes')}</p>
-          )}
-        </div>
-        {themes.length ? (
-          <div className="mt-6 flex justify-center">
-            <Link href="/themes" className="text-base font-semibold text-accent underline decoration-gold-soft underline-offset-8">
-              {t('allThemes')}
-            </Link>
-          </div>
-        ) : null}
-      </section>
-      <AddOns offer={addons} />
-      <HowItWorks />
-      <Features />
-      <Faq />
-      <CtaBand />
     </>
   );
 }

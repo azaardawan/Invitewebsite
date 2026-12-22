@@ -5,7 +5,7 @@ import { E2E_DATABASE_URL, signInAsNewOwner } from './helpers';
 
 /**
  * The styled separate cards from the owner's references (owner, 2026-12-16; src/catalog/card-styles.ts), added by the
- * seed: in every language and with every text at its limit (the editor's «Longest texts»), the front has no QR code,
+ * seed: in every language and with every text at its limit (typed in the editor to try, `try`), the front has no QR code,
  * the back has both; every text stays on the card, inside the artwork's frame, and the back's paragraph and names end
  * above the QR codes. Each side prints as one page.
  */
@@ -20,7 +20,7 @@ test('the styled separate cards hold the longest texts in every language', async
   await page.setViewportSize({ width: 1400, height: 2400 });
   for (const card of cards)
     for (const lang of ['ar', 'en', 'ckb', 'bdn']) {
-      await page.goto(`/admin/preview/${lang}/xcard/${card.id}?qr=2&arrange=1`);
+      await page.goto(`/admin/preview/${lang}/xcard/${card.id}?qr=2&arrange=1&ek=custom&ew=${encodeURIComponent(upTo(lang, 40))}&try=${longest(lang)}`);
       await page.evaluate(() => document.fonts.ready);
       const report = await page.evaluate(() => {
         const out: string[] = [];
@@ -63,3 +63,17 @@ test('the styled separate cards hold the longest texts in every language', async
       expect(Math.round((height / 72) * 25.4)).toBe(210);
     }
 });
+
+const upTo = (lang: string, n: number) => {
+  const words = lang === 'en' ? ['Alexandra', 'Montgomery', 'celebrate', 'together'] : ['عبدالرحمن', 'المحترمين', 'بمناسبة', 'السعيدة'];
+  let s = '';
+  for (let i = 0; ; i++) {
+    const next = (s ? `${s} ` : '') + words[i % words.length];
+    if (next.length > n) return s;
+    s = next;
+  }
+};
+
+/** Every text the customer writes on a separate card at (about) its limit: names 30, venue 80, paragraph 350. */
+const longest = (lang: string) =>
+  encodeURIComponent(JSON.stringify({ values: { person_1_name: upTo(lang, 30), person_2_name: upTo(lang, 30), venue_name: upTo(lang, 80) }, message: upTo(lang, 350) }));

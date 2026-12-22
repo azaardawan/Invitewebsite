@@ -361,5 +361,19 @@
     "en: on-drawing:div2>div1>div1>div1>div1>p6",
     "en: on-drawing:div2>div1>div1>div3>footer1>div2>p1>span1",
     "en: over-picture:div2>div1>div1>div1>div1>p6|div2>div1>div1>div1>div1>img5"
+  ],
+  "royal-olive-crest@6": [
+    "en: cover/on-drawing:div2>div1>main1>div1>div1>footer1>span1>span1>b1",
+    "en: cover/on-drawing:div2>div1>main1>div1>div1>footer1>span1>span1>b2",
+    "en: cover/on-drawing:div2>div1>main1>div1>div1>section1>span1>span1>b1",
+    "en: cover/on-drawing:div2>div1>main1>div1>div1>section1>span1>span1>b2",
+    "en: cover/on-drawing:div2>div1>main1>div1>section2>span1>b1",
+    "en: cover/on-drawing:div2>div1>main1>div1>section2>span1>b2",
+    "en: on-drawing:div2>div1>main1>div1>div1>footer1>span1>span1>b1",
+    "en: on-drawing:div2>div1>main1>div1>div1>footer1>span1>span1>b2",
+    "en: on-drawing:div2>div1>main1>div1>div1>section1>span1>span1>b1",
+    "en: on-drawing:div2>div1>main1>div1>div1>section1>span1>span1>b2",
+    "en: on-drawing:div2>div1>main1>div1>section2>span1>b1",
+    "en: on-drawing:div2>div1>main1>div1>section2>span1>b2"
   ]
 }

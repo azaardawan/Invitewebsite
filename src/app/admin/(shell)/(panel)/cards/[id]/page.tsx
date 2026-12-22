@@ -13,6 +13,7 @@ import { SideForm } from '@/app/admin/(shell)/(panel)/themes/[id]/CardDesignSect
 import { extraCardParagraphsAction, extraCardSideAction, extraCardStatusAction, updateExtraCardAction } from '@/app/admin/_actions/extra-cards';
 import { ParagraphBoxes } from '../ParagraphBoxes';
 import { CARD_STYLES, CARD_STYLE_KEYS, cardSidesMm } from '@/catalog/card-styles';
+import { PARAGRAPH_MAX } from '@/catalog/extra-cards';
 
 /** One separate card (Admin → Cards → the card): its artwork per side, name and price, on sale, ready paragraphs, Move texts. */
 export default async function ExtraCardPage({ params }: PageProps<'/admin/cards/[id]'>) {
@@ -49,6 +50,9 @@ export default async function ExtraCardPage({ params }: PageProps<'/admin/cards/
           #C{card.number} · {localized(card.name, locale)}
           <Badge status={card.status === 'ACTIVE' ? 'ACTIVE' : 'DEVELOPMENT'}>{t(card.status === 'ACTIVE' ? 'onSale' : 'hidden')}</Badge>
         </h1>
+        <p className="text-sm text-muted" data-admin-card-limit>
+          {t('cardLimit', { max: PARAGRAPH_MAX })}
+        </p>
       </header>
 
       <Card className="space-y-4">

@@ -5,7 +5,7 @@ import { requireAdmin } from '@/server/auth/guard';
 import { can } from '@/server/rbac/authz';
 import { getSettings } from '@/server/settings/service';
 import { listExtraCards } from '@/server/extra-cards/cards';
-import { DEFAULT_READY_PARAGRAPHS, CARD_LOCALES } from '@/catalog/extra-cards';
+import { DEFAULT_READY_PARAGRAPHS, CARD_LOCALES, PARAGRAPH_MAX } from '@/catalog/extra-cards';
 import { localized } from '@/lib/localized';
 import { ActionForm, Field, SubmitButton } from '@/components/admin/forms';
 import { I18nInputs } from '@/components/admin/I18nInputs';
@@ -56,6 +56,9 @@ export default async function ExtraCardsPage() {
                 <Badge status={card.status === 'ACTIVE' ? 'ACTIVE' : 'DEVELOPMENT'}>{t(card.status === 'ACTIVE' ? 'onSale' : 'hidden')}</Badge>
               </div>
               <p className="text-sm text-muted">{formatIqd(card.priceIqd, locale)}</p>
+              <p className="text-xs text-muted" data-admin-card-limit>
+                {t('cardLimit', { max: PARAGRAPH_MAX })}
+              </p>
             </Card>
           </li>
         ))}

@@ -205,39 +205,42 @@ test('the owner snaps a text to the middle and changes its letters', async ({ pa
   await expect(page.getByRole('status')).toContainText(/Saved|حُفظ|تم/);
 });
 
-// Owner, 2026-12-05: the editor shows each text's area (the room it takes with every text at its limit, measured in
-// «Longest texts», its first view); a text never grows past it on a customer's card: its letters get smaller.
-test('the owner sees each text’s area, and a longer text stays inside it', async ({ page }, info) => {
+// Owner, 2026-12-19: no «Longest texts» any more: the owner types in the card's own texts to see how they move, each
+// text showing its count and limit; the design's fixed words can't be typed in; a text longer than its frame gets
+// smaller letters as it is typed.
+test('the owner types in a card’s texts, up to each one’s limit, and sees the card change', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop');
   test.setTimeout(180_000);
   await signInAsNewOwner(page);
   const base = '/admin/preview/en/card/bluebird-garden?side=front&v=8';
-  await page.setViewportSize({ width: 700, height: 900 });
+  await page.setViewportSize({ width: 900, height: 1100 });
   await page.goto(`${base}&arrange=1`, { waitUntil: 'load' });
   await expect(page.locator('[data-asset-arranger] [data-piece^="t:"]').first()).toBeVisible({ timeout: 20_000 });
+  // Each text the customer writes shows its count and limit; frames show each text's room.
+  const counts = page.locator('[data-live-count]');
+  await expect.poll(() => counts.count(), { timeout: 15_000 }).toBeGreaterThan(0);
+  await expect(counts.first()).toHaveText(/^\d+\/\d+$/);
   await expect.poll(() => page.locator('[data-text-area]').count()).toBeGreaterThan(0);
-  await expect(page.locator('[data-arranger-area-note]')).toContainText(/Longest texts|أطول النصوص/);
-  // The areas are measured here; saving keeps them.
-  const save = page.locator('[data-arranger-save]');
-  if (await save.isEnabled()) {
-    await save.click();
-    await expect(page.getByRole('status')).toContainText(/Saved|حُفظ|تم/);
-  }
-  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/areas-longest.png` });
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/live-counts.png` });
 
-  // With the sample's own texts the frames still show, and nothing is made smaller.
-  await page.getByRole('link', { name: /Usual texts|النصوص العادية/ }).click();
-  await page.waitForURL(/texts=usual/);
-  await expect.poll(() => page.locator('[data-text-area]').count()).toBeGreaterThan(0);
-  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/areas-usual.png` });
-  await page.goto(base, { waitUntil: 'load' });
-  await expect(page.locator('[data-asset-surface="card:front"] [data-asset-fitted]')).toHaveCount(0);
-
-  // Names far longer (and wider) than the longest sample: their letters get smaller, so they stay in their areas.
-  const long = 'WMWMWMWMWM WMWMWMWMWM WMWMWMWMWM';
-  await page.goto(`${base}&try=${encodeURIComponent(JSON.stringify({ values: { person_1_name: long, person_2_name: long, baby_name: long } }))}`, { waitUntil: 'load' });
-  await expect.poll(() => page.locator('[data-asset-surface="card:front"] [data-asset-fitted]').count(), { timeout: 15_000 }).toBeGreaterThan(0);
-  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/areas-fitted.png` });
+  // A text (the baby's name), typed longer: the card is drawn again with it, never past its limit.
+  // The front's first one (the back's title and message lie under the editor's toolbar at this size).
+  const key = (await counts.evaluateAll((els) => els.map((e) => e.getAttribute('data-live-count')!).find((k) => !k.startsWith('@'))))!;
+  const name = page.locator(`[data-live-count="${key}"]`);
+  await name.click();
+  const input = page.locator('[data-live-input]');
+  await expect(input).toBeVisible();
+  const max = Number(await input.getAttribute('maxlength'));
+  expect(max).toBeGreaterThan(0);
+  await input.fill('');
+  await input.pressSequentially('WMWMWMWMWM WMWMWMWMWM WMWMWMWMWM WMWMWMWMWM', { delay: 5 });
+  expect((await input.inputValue()).length).toBeLessThanOrEqual(max);
+  await page.waitForURL(/try=/, { timeout: 15_000 });
+  const typed = await input.inputValue();
+  expect(typed).toBe('WMWMWMWMWM WMWMWMWMWM WMWMWMWMWM WMWMWMWMWM'.slice(0, max));
+  await expect(page.locator('[data-asset-surface="card:front"]').first()).toContainText(typed.trim());
+  await expect(name).toHaveText(`${(await input.inputValue()).length}/${max}`);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/live-typed.png` });
 });
 
 // Owner, 2026-12-05: a QR code's caption changes size with «Letters»; the code itself keeps its size.
@@ -285,7 +288,7 @@ test('a card’s two QR codes stay where the owner placed them, whatever the tex
   const short = (lang: string) =>
     encodeURIComponent(JSON.stringify(lang === 'en' ? { title: 'With love', message: 'Welcome' } : { title: 'بكل حب', message: 'أهلاً بكم' }));
 
-  // Placed with every text at its longest, in Arabic: the places are recorded with the arrangement, saved.
+  // Placed in Arabic: the places are recorded with the arrangement, saved.
   await page.goto(`${base('ar')}&arrange=1`, { waitUntil: 'networkidle' });
   await expect(page.locator('[data-asset-arranger] [data-piece="qr:1"]')).toBeAttached({ timeout: 20_000 });
   const save = page.locator('[data-arranger-save]');
@@ -294,8 +297,8 @@ test('a card’s two QR codes stay where the owner placed them, whatever the tex
   await expect(page.getByRole('status')).toContainText(/Saved|حُفظ|تم/);
   const placed = await places();
 
-  // A customer's short texts, in Arabic and in Sorani (which follows the Arabic arrangement; English is arranged on its
-  // own): both QR codes exactly where they were placed.
+  // A customer's short texts, in Arabic and in Sorani (which follows the Arabic arrangement): both QR codes exactly
+  // where they were placed.
   for (const lang of ['ar', 'ckb']) {
     await page.goto(`${base(lang)}&try=${short(lang)}`, { waitUntil: 'networkidle' });
     await expect(page.locator('[data-bahja-extra-qr]:not([hidden]) img')).toBeVisible();
@@ -354,9 +357,9 @@ test('the owner arranges the invitation for phones separately', async ({ page },
   expect(await moved(390)).toBe(0);
 });
 
-// Owner, 2026-12-08: arrangements by language. Arabic is the main one; Sorani and Badini follow it until the owner
-// changes something in them, then they have their own. English is separate from the start.
-test('Sorani and Badini follow the Arabic arrangement until changed; English is separate', async ({ page }, info) => {
+// Owner, 2026-12-19: arrangements by language are a hierarchy, piece by piece: English applies to all, Arabic to
+// Arabic, Sorani and Badini, Sorani to Sorani and Badini, Badini to itself.
+test('a move in English reaches every language; a move in Sorani reaches Sorani and Badini only', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop');
   test.setTimeout(180_000);
   await signInAsNewOwner(page);
@@ -386,37 +389,29 @@ test('Sorani and Badini follow the Arabic arrangement until changed; English is 
     await save();
   };
 
-  // Arabic, the main arrangement: Sorani follows it, English doesn't.
-  await page.goto(`${at('ar')}?arrange=1`, { waitUntil: 'networkidle' });
-  await expect(page.locator('[data-arranger-note]')).toContainText('Arabic is the main arrangement');
+  // English, the top: every language moves with it.
+  await page.goto(`${at('en')}?arrange=1`, { waitUntil: 'networkidle' });
+  await expect(page.locator('[data-arranger-note]')).toContainText('a change here applies to every language');
   await moveFirst('Up');
   await save();
-  expect(await moved('ckb')).toBeGreaterThan(0);
-  expect(await moved('en')).toBe(0);
+  for (const l of ['en', 'ar', 'ckb', 'bdn']) expect(await moved(l), l).toBeGreaterThan(0);
 
-  // English: its own.
-  await page.goto(`${at('en')}?arrange=1`, { waitUntil: 'networkidle' });
-  await expect(page.locator('[data-arranger-note]')).toContainText('English has its own arrangement');
-  await moveFirst('Down');
-  await save();
-  expect(await moved('en')).toBeGreaterThan(0);
-
-  // Sorani changed: now its own (✎), and Arabic put back no longer reaches it; Badini still follows Arabic.
+  // Sorani: its own move of that piece (✎), which Badini follows; English put back doesn't reach either.
   await page.goto(`${at('ckb')}?arrange=1`, { waitUntil: 'networkidle' });
-  await expect(page.locator('[data-arranger-note]')).toContainText('follows the Arabic arrangement');
+  await expect(page.locator('[data-arranger-note]')).toContainText('applies to Sorani and Badini');
   await moveFirst('Up');
   await save();
   await page.goto(`${at('ckb')}?arrange=1`, { waitUntil: 'networkidle' });
   await expect(page.getByRole('link', { name: 'سۆرانی ✎' })).toBeVisible();
-  await reset('ar');
-  expect(await moved('bdn')).toBe(0);
+  await reset('en');
+  expect(await moved('en')).toBe(0);
+  expect(await moved('ar')).toBe(0);
   expect(await moved('ckb')).toBeGreaterThan(0);
-  expect(await moved('en')).toBeGreaterThan(0);
+  expect(await moved('bdn')).toBeGreaterThan(0);
 
   await reset('ckb');
-  await reset('en');
   expect(await moved('ckb')).toBe(0);
-  expect(await moved('en')).toBe(0);
+  expect(await moved('bdn')).toBe(0);
 });
 
 // «If I want to remove them I will have an option in admin» (owner, 2026-12-18): the owner hides a piece (the styled card's
