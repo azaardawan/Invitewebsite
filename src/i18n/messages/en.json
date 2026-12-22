@@ -1527,7 +1527,9 @@
       "langAr": "A change here applies to Arabic, Sorani and Badini (except pieces moved in Sorani or Badini). Pieces not moved here follow English.",
       "langCkb": "A change here applies to Sorani and Badini (except pieces moved in Badini). Pieces not moved here follow Arabic, then English.",
       "langBdn": "A change here applies to Badini only. Pieces not moved here follow Sorani, then Arabic, then English.",
-      "help": "Show or hide the help text"
+      "help": "Show or hide the help text",
+      "copyPiece": "Copy piece",
+      "deleteCopy": "Delete copy"
     },
     "cards": {
       "heading": "Cards",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { storedEdits, type AssetEdit } from '@/lib/asset-edits';
+import { copyOf, nextCopyKey, storedEdits, type AssetEdit } from '@/lib/asset-edits';
 
 /** The pieces a view moves (a piece in place shows as the design draws it). */
 const moved = (e: Record<string, AssetEdit> | undefined) => Object.fromEntries(Object.entries(e ?? {}).filter(([, v]) => !isNeutral(v)));
@@ -385,5 +385,33 @@ describe('hidden pieces (owner, 2026-12-18)', () => {
     const design = parseAssetEdits({ 'card:front': { 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0, h: true } } });
     expect(ownChanges(design, 'card:front', { 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0 } })).toEqual({ 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0 } });
     expect(ownChanges(design, 'card:front', { 't:xc-rsvp#0': { x: 0, y: 0, s: 1, r: 0, h: true } })).toEqual({});
+  });
+});
+
+describe('copies of pieces (owner, 2026-12-22)', () => {
+  it('names each copy after its original, never reusing a number in any language', () => {
+    expect(copyOf('t:name#0*2')).toBe('t:name#0');
+    expect(copyOf('qr:1*1')).toBe('qr:1');
+    expect(copyOf('t:name#0')).toBeNull();
+    const edits = { 'card:front': { 't:name#0*1': { x: 0.1, y: 0.1, s: 1, r: 0, to: 'card:front' } }, 'card:front@ckb': { 't:name#0*2': { x: 0.1, y: 0.1, s: 1, r: 0, to: 'card:back' } } };
+    expect(nextCopyKey(edits, 'card:front', 't:name#0')).toBe('t:name#0*3');
+    expect(nextCopyKey(edits, 'card:front', 't:name#0*1')).toBe('t:name#0*3');
+    expect(nextCopyKey(edits, 'card:back', 't:name#0')).toBe('t:name#0*1');
+  });
+
+  it('keeps a copy on its own side or the other, and drops one going anywhere else', () => {
+    const parsed = parseAssetEdits({
+      'card:front': {
+        'qr:0*1': { x: 0.2, y: 0.3, s: 1.2, r: 0, to: 'card:front' },
+        'deco-c#0*1': { x: 0.2, y: 0.3, s: 1, r: 0, to: 'card:back' },
+        'deco-c#0*2': { x: 0.2, y: 0.3, s: 1, r: 0, to: 'shape:x:front' },
+        'deco-c#0': { x: 0.2, y: 0.3, s: 1, r: 0, to: 'card:front' },
+      },
+    });
+    expect(parsed['card:front']!['qr:0*1']).toMatchObject({ to: 'card:front', s: 1.2 });
+    expect(parsed['card:front']!['deco-c#0*1']).toMatchObject({ to: 'card:back' });
+    expect(parsed['card:front']!['deco-c#0*2']?.to).toBeUndefined();
+    // Only a copy may stay on its own side as a copy.
+    expect(parsed['card:front']!['deco-c#0']?.to).toBeUndefined();
   });
 });

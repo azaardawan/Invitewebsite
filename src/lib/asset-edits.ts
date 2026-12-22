@@ -131,11 +131,34 @@ function legacyChain(surface: string, lang: string | null | undefined, variant: 
 }
 const LANG = /^[a-z]{2,3}$/;
 // `~xxxx`: the place on the invitation a piece is in (see `findPieces`).
-const KEY = /^(?:[\w.-]{1,80}(?:~[a-z0-9]{1,8})?#\d{1,3}|(?:[tb]:|l\.)[\w.>-]{1,80}(?:~[a-z0-9]{1,8})?#\d{1,3}|qr:[01])$/;
+const KEY = /^(?:[\w.-]{1,80}(?:~[a-z0-9]{1,8})?#\d{1,3}|(?:[tb]:|l\.)[\w.>-]{1,80}(?:~[a-z0-9]{1,8})?#\d{1,3}|qr:[01])(?:\*\d{1,2})?$/;
 
 const num = (v: unknown, lo: number, hi: number, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback);
 
 /** The card side a piece may be sent to from this one (front ↔ back), or null (the invitation). */
+/**
+ * A copy of a piece (owner, 2026-12-22: «copy asset»): its own name is the original's with `*<n>` (`t:name#0*1`); it is
+ * drawn as a copy of the original (`placeCopy`) on its side `to` (this side or the other), placed by its top-left
+ * corner, and moved, sized, turned, hidden like any piece. Removing its entry removes it. The original stays as it is.
+ */
+export function copyOf(key: string): string | null {
+  const i = key.lastIndexOf('*');
+  return i > 0 ? key.slice(0, i) : null;
+}
+
+/** The next free copy name of a piece on a surface (every slot of it counted, so no language reuses another's copy). */
+export function nextCopyKey(edits: AssetEdits, surface: string, key: string): string {
+  const base = copyOf(key) ?? key;
+  const used = new Set<number>();
+  for (const [slot, pieces] of Object.entries(edits)) {
+    if (slot.split(/[~@]/)[0] !== surface.split(/[~@]/)[0]) continue;
+    for (const k of Object.keys(pieces)) if (copyOf(k) === base) used.add(Number(k.slice(base.length + 1)));
+  }
+  let n = 1;
+  while (used.has(n)) n++;
+  return `${base}*${n}`;
+}
+
 export function otherSide(surface: string): string | null {
   const base = surface.split(/[~@]/)[0]!;
   const m = /^(card|shape:[a-z0-9-]+):(front|back)$/.exec(base);
@@ -176,7 +199,7 @@ export function parseAssetEdits(raw: unknown, { keepNeutral = false }: { keepNeu
       if (key !== saved) newer.add(slotted);
       else if (newer.has(slotted)) continue;
       const v = e as Record<string, unknown>;
-      const to = typeof v.to === 'string' && v.to === otherSide(surface) ? v.to : undefined;
+      const to = typeof v.to === 'string' && (v.to === otherSide(surface) || (copyOf(key) !== null && v.to === surface.split(/[~@]/)[0])) ? v.to : undefined;
       const f = num(v.f, LIMIT.f[0], LIMIT.f[1], 1);
       const edit: AssetEdit = {
         x: num(v.x, to ? 0 : -LIMIT.x, LIMIT.x, 0),
@@ -705,6 +728,8 @@ function blocksNamed(surface: Element, name: string, place?: string) {
 
 /** The element a piece's name points at on a surface (pieces, then groups), or null. Older invitation names still work. */
 export function resolvePiece(surface: Element, key: string, pieces: Piece[]): HTMLElement | null {
+  const base = copyOf(key);
+  if (base) return resolvePiece(surface, base, pieces);
   const hit = pieces.find((p) => p.key === key) ?? (key.includes('~') ? undefined : pieces.find((p) => p.legacy === key));
   if (hit) return hit.el;
   const m = /^b:([\w.-]+)(?:~([a-z0-9]+))?#(\d+)$/.exec(key);
@@ -1161,6 +1186,12 @@ export function applyAll(edits: AssetEdits, ctx: PlaceContext, root: ParentNode 
     for (const [key, edit] of Object.entries(mine)) {
       const el = resolvePiece(surface, key, pieces);
       if (!el) continue;
+      // A copy: drawn from its original where the owner put it; the original itself is left as it is.
+      if (copyOf(key)) {
+        const target = edit.to ? byName.get(edit.to) : undefined;
+        if (target && !target.closest('[data-asset-offpage]')) copies.push(placeCopy(el, name, key, edit, target));
+        continue;
+      }
       touched.add(el);
       applyEdit(el, edit, width);
       // A text stays inside its area (its letters smaller when it would outgrow it).
