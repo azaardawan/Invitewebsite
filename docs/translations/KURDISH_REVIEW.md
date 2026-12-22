@@ -2909,7 +2909,19 @@ The texts of the new album home page from the owner's designer (`album.*`), now 
 | Bahja | بەهجە | بەهجە |
 | {count, plural, =0 {No designs} one {# design} other {# designs}} | {count, plural, =0 {هیچ دیزاینێک نییە} one {# دیزاین} other {# دیزاین}} | {count, plural, =0 {چ دیزاین نینن} one {# دیزاین} other {# دیزاین}} |
 
-## Batch 107 — The card styles: the references' other lines — ✅ AUTO-APPROVED (2026-12-18, owner checks in Admin → Cards)
+## Batch 107 — Signatures on the separate card's back; real QR codes after payment — ✅ AUTO-APPROVED (2026-12-22, owner checks in Admin → Translations)
+
+The separate card's signature step (`store.extraCard.*`): signatures go on the card's back in place of the names; the preview note says the real QR codes come after payment.
+
+| English | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| 4. Sign the card (optional) | ٤. کارتەکە واژۆ بکەن (ئارەزوومەندانە) | ٤. کارتێ ئیمزا بکەن (ب دلێ خۆ) |
+| Draw your signature, or both of yours: it's written on the back of the card in place of your names. Leave it empty to keep the names. | واژۆکەت یان هەردوو واژۆکەتان بکێشن: لە پشتی کارتەکە لە جیاتی ناوەکانتان دەنووسرێت. بەتاڵی بهێڵنەوە بۆ ئەوەی ناوەکان بمێننەوە. | ئیمزایا خۆ یان هەردوو ئیمزایێن خۆ بکێشن: ل پشتا کارتێ ل جهێ ناڤێن هەوە دهێتە نڤیسین. ڤالا بهێلن دا ناڤ بمینن. |
+| The signatures you drew above are written on the back of the card in place of your names. | ئەو واژۆیانەی لە سەرەوە کێشاتان لە پشتی کارتەکە لە جیاتی ناوەکانتان دەنووسرێن. | ئەو ئیمزایێن هەوە ل سەری کێشاین ل پشتا کارتێ ل جهێ ناڤێن هەوە دهێنە نڤیسین. |
+| Put my signature(s) on the card | واژۆکان بخەنە سەر کارتەکە | ئیمزایان بێخنە سەر کارتێ |
+| With your names as you type them. The watermark is removed and the real QR codes are added after payment. | بە ناوەکانتان وەک دەینووسن. دوای پارەدان نیشانەی ئاوی لادەبرێت و کۆدە QRە ڕاستەقینەکان زیاد دەکرێن. | ب ناڤێن هەوە وەکی هوین دنڤیسن. پشتی پارەدانێ نیشانا ئاڤێ دهێتە ڕاکرن و کۆدێن QR یێن ڕاستەقینە دهێنە زێدەکرن. |
+
+## Batch 108 — The card styles: the references' other lines — ✅ AUTO-APPROVED (2026-12-18, owner checks in Admin → Cards)
 
 The rest of the reference cards' fixed lines (owner, 2026-12-18: «add them all»; `cardLines` in
 `src/catalog/card-styles.ts`), after batch 105's. Any line can be hidden in Admin → Cards → Move texts → Hide piece.

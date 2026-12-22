@@ -1526,7 +1526,8 @@
       "langEn": "English is the top: a change here applies to every language (Arabic, Sorani, Badini), except pieces moved in that language (✎).",
       "langAr": "A change here applies to Arabic, Sorani and Badini (except pieces moved in Sorani or Badini). Pieces not moved here follow English.",
       "langCkb": "A change here applies to Sorani and Badini (except pieces moved in Badini). Pieces not moved here follow Arabic, then English.",
-      "langBdn": "A change here applies to Badini only. Pieces not moved here follow Sorani, then Arabic, then English."
+      "langBdn": "A change here applies to Badini only. Pieces not moved here follow Sorani, then Arabic, then English.",
+      "help": "Show or hide the help text"
     },
     "cards": {
       "heading": "Cards",
@@ -2426,7 +2427,7 @@
       "qrInvitation": "The online invitation’s QR code",
       "qrPhotos": "The guests’ photos QR code",
       "preview": "Preview",
-      "previewNote": "With your names as you type them. The watermark is removed after payment.",
+      "previewNote": "With your names as you type them. The watermark is removed and the real QR codes are added after payment.",
       "front": "Front",
       "back": "Back",
       "cardError": "This card isn’t available any more. Please choose another.",
@@ -2434,7 +2435,11 @@
         "required": "Choose a paragraph or write your own.",
         "tooLong": "The paragraph is too long for the card."
       },
-      "helpAlone": "Choose one of our card designs, the paragraph on its back and whether the guests’ photo QR code is on it. You get it as a PDF and PNG to print."
+      "helpAlone": "Choose one of our card designs, the paragraph on its back and whether the guests’ photo QR code is on it. You get it as a PDF and PNG to print.",
+      "step4": "4. Sign the card (optional)",
+      "signHelp": "Draw your signature, or both of yours: it's written on the back of the card in place of your names. Leave it empty to keep the names.",
+      "signAbove": "The signatures you drew above are written on the back of the card in place of your names.",
+      "signInclude": "Put my signature(s) on the card"
     },
     "addonOrder": {
       "continue": "Continue",

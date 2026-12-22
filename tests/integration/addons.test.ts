@@ -8,7 +8,8 @@ import { syncThemesFromRegistry } from '@/server/catalog/themes';
 import { addonPackages, ensureAddons } from '@/server/catalog/addons';
 import { themeManifests } from '@/theme-registry';
 import { storeImage } from '@/server/media/assets';
-import { createExtraCard, setExtraCardStatus, updateExtraCardSide } from '@/server/extra-cards/cards';
+import { createExtraCard, getExtraCard, setExtraCardStatus, updateExtraCardSide } from '@/server/extra-cards/cards';
+import { extraCardData } from '@/server/extra-cards/render';
 import { createDraft } from '@/server/orders/drafts';
 import { createOrder } from '@/server/orders/checkout';
 import { markOrderPaid } from '@/server/orders/payment';
@@ -120,5 +121,28 @@ describe('the photos in the basic price are the owner’s (owner, 2026-12-06)', 
     } finally {
       await updateGuestPhotoSettings(db(), before, actor);
     }
+  });
+});
+
+describe('signatures on the separate card (owner, 2026-12-22)', () => {
+  const sig = async () =>
+    `data:image/png;base64,${(await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="200"><path d="M20 150 C 120 20, 220 20, 320 150" stroke="#111" stroke-width="6" fill="none"/></svg>')).png().toBuffer()).toString('base64')}`;
+  const cardOn = { on: true, cardId: '', choice: 'ready:0', text: '', qr: { invitation: false, photos: false } };
+
+  it('stores the signatures drawn for the card (no signature pads in the package) and writes them on its back', async () => {
+    const values = { person_1_name: 'Sara', person_2_name: 'Omar', event_date: '2027-05-01' };
+    const d = await createDraft(db(), { themeKey: 'addons', packageId: pkg('card'), locale: 'en', values, extras: { signature: await sig(), signature2: await sig(), extraCard: { ...cardOn, cardId: card.id } } }, visitor());
+    const [inv] = await db().select().from(invitations).where(eq(invitations.id, d.invitationId));
+    expect(inv!.signatureAssetId).not.toBeNull();
+    expect(inv!.signature2AssetId).not.toBeNull();
+    const data = await extraCardData(db(), inv!, (await getExtraCard(db(), card.id))!);
+    expect(data.back.signatures).toHaveLength(2);
+  });
+
+  it('leaves the names when nothing is drawn', async () => {
+    const d = await createDraft(db(), { themeKey: 'addons', packageId: pkg('card'), locale: 'en', values: { person_1_name: 'Sara', event_date: '2027-05-01' }, extras: { signature: 'none', signature2: 'none', extraCard: { ...cardOn, cardId: card.id } } }, visitor());
+    const [inv] = await db().select().from(invitations).where(eq(invitations.id, d.invitationId));
+    expect(inv!.signatureAssetId).toBeNull();
+    expect((await extraCardData(db(), inv!, (await getExtraCard(db(), card.id))!)).back.signatures).toEqual([]);
   });
 });

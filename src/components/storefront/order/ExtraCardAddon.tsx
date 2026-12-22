@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { Locale } from '@/i18n/config';
 import { Price } from '../currency';
 import type { OrderFormExtras } from './OrderForm';
+import { SignaturePad } from './SignaturePad';
 
 type Offer = NonNullable<OrderFormExtras['extraCard']>;
 
@@ -16,7 +17,9 @@ function typed(form: HTMLFormElement | null | undefined): Record<string, string>
   const get = (k: string) => (typeof data.get(`f.${k}`) === 'string' ? String(data.get(`f.${k}`)).trim() : '');
   const plain = (k: string) => (typeof data.get(k) === 'string' ? String(data.get(k)).trim() : '');
   // The occasion picked on the form (a design sold in several) and a wedding's Nishani / henna night / own words.
-  return { n1: get('person_1_name'), n2: get('person_2_name'), d: get('event_date'), v: get('venue_name'), o: plain('occasion'), ek: plain('eventKind'), ew: plain('eventName') };
+  // How many signatures are drawn (or kept): they go on the back in place of the names.
+  const sg = ['signature', 'signature2'].filter((k) => /^(data:|keep$)/.test(plain(k))).length;
+  return { n1: get('person_1_name'), n2: get('person_2_name'), d: get('event_date'), v: get('venue_name'), o: plain('occasion'), ek: plain('eventKind'), ew: plain('eventName'), sg: sg ? String(sg) : '' };
 }
 
 /**
@@ -36,13 +39,14 @@ export function ExtraCardAddon({
   offer: Offer;
   lang: Locale;
   photosOn: boolean;
-  error?: { card?: string; paragraph?: string };
+  error?: { card?: string; paragraph?: string; signature?: string };
   /** The order itself (Add ons → Card): always open, no tick box. */
   required?: boolean;
   /** The occasion the invitation is for, when known (the card's welcome follows it). */
   occasion?: string | null;
 }) {
   const t = useTranslations('store.extraCard');
+  const ts = useTranslations('store.signature');
   const site = useLocale() as Locale;
   const cur = offer.current;
   const [on, setOn] = useState(Boolean(cur) || required);
@@ -69,9 +73,14 @@ export function ExtraCardAddon({
       timer = setTimeout(read, 700);
     };
     form.addEventListener('input', onInput);
+    // A signature drawn on a pad (no input event: the pad sets its hidden field when the finger lifts).
+    form.addEventListener('pointerup', onInput);
+    form.addEventListener('click', onInput);
     return () => {
       clearTimeout(timer);
       form.removeEventListener('input', onInput);
+      form.removeEventListener('pointerup', onInput);
+      form.removeEventListener('click', onInput);
     };
   }, [on]);
 
@@ -182,6 +191,36 @@ export function ExtraCardAddon({
                   {t('qrPhotos')}
                 </label>
               ) : null}
+            </div>
+          ) : null}
+
+          {offer.signs ? (
+            <div className="flex flex-col gap-2" data-extra-card-sign={offer.signs}>
+              {offer.signs === 'above' ? (
+                <>
+                  <p className="text-[15px] font-semibold text-heading">{t('step4')}</p>
+                  <p className="text-sm text-muted">{t('signAbove')}</p>
+                </>
+              ) : (
+                <SignaturePad
+                  current={offer.signatures ?? []}
+                  labels={{
+                    heading: t('step4'),
+                    help: t('signHelp'),
+                    pad: ts('pad'),
+                    clear: ts('clear'),
+                    include: t('signInclude'),
+                    count: ts('count'),
+                    one: ts('one'),
+                    two: ts('two'),
+                    first: ts('first'),
+                    second: ts('second'),
+                    current: ts('current'),
+                    redraw: ts('redraw'),
+                  }}
+                  error={error?.signature ? ts('invalid') : undefined}
+                />
+              )}
             </div>
           ) : null}
 

@@ -21,6 +21,7 @@ export type ArrangerLabels = {
   reset: string;
   resetAll: string;
   hideEditor: string;
+  help: string;
   showEditor: string;
   save: string;
   saving: string;
@@ -185,6 +186,20 @@ export function AssetArranger({
   // «Hide the editor» (owner, 2026-12-11: it sometimes hides what is under it): the panel folds into a small button;
   // pieces can still be picked, dragged and moved with the keys. H folds and unfolds it.
   const [folded, setFolded] = useState(false);
+  // The small editor (owner, 2026-12-22): one thin strip of buttons, the help text only on «?». Remembered per browser.
+  const [compact, setCompactState] = useState(() => {
+    try {
+      return typeof window === 'undefined' || localStorage.getItem('bahja.arranger.compact') !== '0';
+    } catch {
+      return true;
+    }
+  });
+  const setCompact = (on: boolean) => {
+    setCompactState(on);
+    try {
+      localStorage.setItem('bahja.arranger.compact', on ? '1' : '0');
+    } catch {}
+  };
   // The texts being tried (owner, 2026-12-19): typed in place, the page drawn again with them; never saved.
   const router = useRouter();
   const [typed, setTyped] = useState<Record<string, string>>(() => Object.fromEntries(live.map((f) => [f.key, f.value])));
@@ -742,7 +757,9 @@ export function AssetArranger({
       delete rest.av;
       return rest;
     });
-  const btn = 'h-9 min-w-9 rounded-md border border-[#d9cfc6] bg-white px-2 text-sm text-[#3b2a22] disabled:opacity-40';
+  const btn = compact
+    ? 'h-7 min-w-7 rounded-md border border-[#d9cfc6] bg-white px-1.5 text-xs text-[#3b2a22] disabled:opacity-40'
+    : 'h-9 min-w-9 rounded-md border border-[#d9cfc6] bg-white px-2 text-sm text-[#3b2a22] disabled:opacity-40';
   const mineHere = (s: string) => Object.entries(view(edits, s)).filter(([, e]) => !isNeutral(e));
 
   if (!hydrated || !host) return null;
@@ -751,45 +768,53 @@ export function AssetArranger({
     <div
       role="toolbar"
       aria-label={labels.title}
-      style={{ position: 'fixed', insetInline: 12, bottom: 12, zIndex: 2147483600, background: '#fffdf9', border: '1px solid #d9cfc6', borderRadius: 14, boxShadow: '0 10px 30px rgba(0,0,0,.18)', padding: 10, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', color: '#3b2a22', fontSize: 13 }}
+      data-arranger-compact={compact ? '' : undefined}
+      style={{ position: 'fixed', insetInline: compact ? 8 : 12, bottom: compact ? 8 : 12, zIndex: 2147483600, background: '#fffdf9', border: '1px solid #d9cfc6', borderRadius: compact ? 10 : 14, boxShadow: '0 10px 30px rgba(0,0,0,.18)', padding: compact ? '4px 6px' : 10, display: 'flex', flexWrap: 'wrap', gap: compact ? 3 : 6, alignItems: 'center', color: '#3b2a22', fontSize: compact ? 11.5 : 13 }}
     >
-      <strong style={{ marginInlineEnd: 6 }}>{labels.title}</strong>
-      <button type="button" onClick={() => setFolded(true)} className={btn} data-arranger-hide="" title={labels.hideEditor}>
-        ▾ {labels.hideEditor}
+      {compact ? null : <strong style={{ marginInlineEnd: 6 }}>{labels.title}</strong>}
+      <button type="button" onClick={() => setFolded(true)} className={btn} data-arranger-hide="" title={labels.hideEditor} aria-label={labels.hideEditor}>
+        {compact ? '▾' : `▾ ${labels.hideEditor}`}
+      </button>
+      <button type="button" onClick={() => setCompact(!compact)} className={btn} aria-pressed={!compact} data-arranger-help="" title={labels.help} aria-label={labels.help}>
+        ?
       </button>
       <button
         type="button"
         onClick={() => setUsing((u) => !u)}
         aria-pressed={using}
         data-arranger-use=""
-        style={{ height: 36, padding: '0 12px', borderRadius: 8, border: '1.5px solid #6e1f33', fontSize: 14, fontWeight: 600, background: using ? '#6e1f33' : '#fff', color: using ? '#fff' : '#6e1f33', cursor: 'pointer' }}
+        style={{ height: compact ? 28 : 36, padding: compact ? '0 8px' : '0 12px', borderRadius: 8, border: '1.5px solid #6e1f33', fontSize: compact ? 12 : 14, fontWeight: 600, background: using ? '#6e1f33' : '#fff', color: using ? '#fff' : '#6e1f33', cursor: 'pointer' }}
       >
         {using ? labels.arrange : labels.use}
       </button>
       {states.map((group, i) => (
-        <span key={i} style={{ display: 'inline-flex', border: '1px solid #d9cfc6', borderRadius: 999, overflow: 'hidden' }} data-arranger-states="">
+        <span key={i} style={{ display: 'inline-flex', border: '1px solid #d9cfc6', borderRadius: 999, overflow: 'hidden' }} data-arranger-states="" title={i === 0 && note ? note : undefined}>
           {group.map((s) => (
             <a
               key={s.href}
               href={s.href}
               aria-current={s.active ? 'page' : undefined}
-              style={{ padding: '6px 12px', background: s.active ? '#6e1f33' : '#fff', color: s.active ? '#fff' : '#3b2a22', textDecoration: 'none' }}
+              style={{ padding: compact ? '3px 8px' : '6px 12px', background: s.active ? '#6e1f33' : '#fff', color: s.active ? '#fff' : '#3b2a22', textDecoration: 'none' }}
             >
               {s.label}
             </a>
           ))}
         </span>
       ))}
-      <span style={{ flex: '1 1 160px', color: '#6b5a4f' }} data-arranger-selected={selected?.key ?? ''}>
+      <span style={{ flex: compact ? '1 1 60px' : '1 1 160px', color: '#6b5a4f', ...(compact ? { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } : {}) }} data-arranger-selected={selected?.key ?? ''}>
         {using
           ? labels.useHint
           : attaching
             ? labels.attachPick.replace('{name}', attaching.key)
             : selected
-              ? `${labels.selected.replace('{name}', `${selected.key} (${selected.surface})`)}${current?.k ? ` · ${labels.attached.replace('{name}', current.k)}` : ''}${current?.h ? ` · ${labels.hiddenMark}` : ''}`
-              : boxes.length
-                ? labels.hint
-                : labels.none}
+              ? compact
+                ? selected.key
+                : `${labels.selected.replace('{name}', `${selected.key} (${selected.surface})`)}${current?.k ? ` · ${labels.attached.replace('{name}', current.k)}` : ''}${current?.h ? ` · ${labels.hiddenMark}` : ''}`
+              : compact
+                ? ''
+                : boxes.length
+                  ? labels.hint
+                  : labels.none}
       </span>
       <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, x: x.x - 0.002 }))} aria-label={labels.left}>←</button>
       <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => down(x, -0.002))} aria-label={labels.up}>↑</button>
@@ -800,7 +825,7 @@ export function AssetArranger({
       <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, r: x.r - 1 }))} aria-label={labels.turnLeft}>⟲</button>
       <button type="button" className={btn} disabled={!current} onClick={() => nudge((x) => ({ ...x, r: x.r + 1 }))} aria-label={labels.turnRight}>⟳</button>
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }} data-arranger-letters="">
-        <span style={{ color: '#6b5a4f' }}>{labels.letters}</span>
+        <span style={{ color: '#6b5a4f' }} title={labels.letters}>{compact ? 'Aa' : labels.letters}</span>
         <button type="button" className={btn} disabled={!wordy} onClick={() => letters((current?.f ?? 1) - 0.05)} aria-label={labels.lettersSmaller} data-arranger-letters-down="">
           A−
         </button>
@@ -814,7 +839,7 @@ export function AssetArranger({
           onChange={(e) => Number.isFinite(e.target.valueAsNumber) && letters(e.target.valueAsNumber / 100)}
           aria-label={labels.letters}
           data-arranger-letters-value=""
-          style={{ width: 58, height: 36, border: '1px solid #d9cfc6', borderRadius: 6, padding: '0 4px', textAlign: 'center' }}
+          style={{ width: compact ? 46 : 58, height: compact ? 28 : 36, border: '1px solid #d9cfc6', borderRadius: 6, padding: '0 4px', textAlign: 'center' }}
         />
         <span style={{ color: '#6b5a4f' }}>%</span>
         <button type="button" className={btn} disabled={!wordy} onClick={() => letters((current?.f ?? 1) + 0.05)} aria-label={labels.lettersBigger} data-arranger-letters-up="">
@@ -822,7 +847,7 @@ export function AssetArranger({
         </button>
       </span>
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }} data-arranger-frame="">
-        <span style={{ color: '#6b5a4f' }}>{labels.frame}</span>
+        {compact ? null : <span style={{ color: '#6b5a4f' }}>{labels.frame}</span>}
         {(
           [
             ['r', labels.frameRight],
@@ -901,13 +926,13 @@ export function AssetArranger({
       >
         {labels.resetAll}
       </button>
-      <button type="button" onClick={saveAll} disabled={!dirty.size || status === 'saving'} className="h-9 rounded-md bg-[#6e1f33] px-4 text-sm font-semibold text-white disabled:opacity-50" data-arranger-save="">
+      <button type="button" onClick={saveAll} disabled={!dirty.size || status === 'saving'} className={`${compact ? 'h-7 px-3 text-xs' : 'h-9 px-4 text-sm'} rounded-md bg-[#6e1f33] font-semibold text-white disabled:opacity-50`} data-arranger-save="">
         {status === 'saving' ? labels.saving : labels.save}
       </button>
-      <span role="status" style={{ minWidth: 70, color: status === 'failed' ? '#a3242a' : '#2f7a55' }}>
+      <span role="status" style={{ minWidth: compact ? 0 : 70, color: status === 'failed' ? '#a3242a' : '#2f7a55' }}>
         {status === 'saved' ? labels.saved : status === 'failed' ? labels.failed : dirty.size ? labels.unsaved : ''}
       </span>
-      <span style={{ flexBasis: '100%', color: '#8a7a70', fontSize: 12 }}>
+      <span style={{ flexBasis: '100%', color: '#8a7a70', fontSize: 12, display: compact ? 'none' : undefined }} data-arranger-help-text="">
         {note ? (
           <span data-arranger-note="" style={{ display: 'block', color: '#6e1f33', fontWeight: 600 }}>
             {note}

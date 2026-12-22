@@ -139,6 +139,8 @@ product spec's §74 business rules override assumptions.
   `deco-c#0`, `t:<style>#n`, `b:<style>#n`, `qr:0|1`; a piece sent to the other side is copied there, the side printed
   alone keeps the other side off the page). Surfaces are marked `data-asset-surface`; a new design needs nothing for it.
   A design that doesn't print the guests' photo QR gets the platform's on the back (`ExtraQr`).
+- The editor opens small (owner, 2026-12-22): one thin strip of buttons; «?» shows the help text (remembered in the
+  browser, `bahja.arranger.compact`); the language note is the language switch's tooltip.
 - Editor extras (owner, 2026-12-04): pieces snap to the side's edges and middle and to other pieces (pink guide; Alt =
   free); a text's letters change size (`AssetEdit.f`, applied with CSS `zoom`: same width, rewrapped; shifts divided by it;
   on a QR code only its caption's words). The platform's second QR is as big as the design's own, its caption on one line.
@@ -170,6 +172,11 @@ product spec's §74 business rules override assumptions.
   its room kept (`data-asset-hidden`; still counted, so later pieces keep their names); the editor shows it faded to show
   it again. The card styles carry every fixed line of the owner's references (`occasionLines`, `cardLines`); the owner
   hides those not wanted.
+- Signatures on the separate card (owner, 2026-12-22): the customer's signatures go on its back in place of the names
+  (`ArtworkCardBack`; `StyledCardBack` draws them in the card's ink with a CSS mask). With a separate card the customer
+  may sign even when the package has no signature pads (`maySign`; the add-on's own step 4 then, `signs: 'here'`; the
+  form's own pads otherwise, `'above'`); the invitation and the design's card still show them only with `signature`.
+  The order form's preview shows sample signatures (`/t/.../xcard?sg=1|2`).
 - Separate cards offer the owner's suggested card paragraphs (`suggestedParagraphs(occasion, 'card')`, a newborn's own)
   after their ready ones (`cardParagraphs`, given the order's occasion everywhere it is read).
 - One invitation only (owner, 2026-12-03): Admin → the invitation → «Move pieces on this invitation only» opens the same
@@ -225,6 +232,10 @@ product spec's §74 business rules override assumptions.
 - A card's QR codes are held where the owner placed them (owner, 2026-12-07): the editor records each QR's place once
   (`AssetEdit.a`, `heldArea`), and every card/shape draws it there whatever the texts' length and the language
   (`pinInPlace`; a design's QR under its texts would otherwise move, and the platform's photo QR flips sides in RTL).
+- A card's QR codes before payment are made up (owner, 2026-12-22): every preview of a customer's printed card (design
+  card, shapes, separate card, the receipt's pictures) encodes `previewQrUrl` (a link of the same length that opens
+  nothing); the real invitation and guest-photo links only once the order is paid (`isPaid`). Done in `printData` and
+  `extraCardData`; a new card render must go through them.
 - Website looks (owner, 2026-12-12): seasonal looks for the customer pages only (storefront under `[locale]`, the receipt:
   colours, fonts and background there), never Admin, invitations or print. Admin → Website looks (`settings.manage`,
   `site_looks`, `src/server/looks/*`, pure logic in `src/lib/site-looks.ts`): colours (the `--color-*` tokens; only changed

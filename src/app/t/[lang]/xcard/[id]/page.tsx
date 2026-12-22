@@ -29,6 +29,8 @@ const query = z.object({
   o: z.string().regex(/^[a-z_-]{1,40}$/).optional().catch(undefined),
   ek: z.enum(EVENT_KINDS).optional().catch(undefined),
   ew: line(EVENT_NAME_MAX),
+  /** How many signatures the customer drew (they go on the back in place of the names): sample ones are shown. */
+  sg: z.enum(['0', '1', '2']).default('0').catch('0'),
 });
 
 /**
@@ -54,6 +56,7 @@ export default async function ExtraCardSamplePage({ params, searchParams }: Page
     qr: { invitation: q.data.qi === '1', photos: q.data.qp === '1' },
     values,
     occasion: { key: q.data.o ?? null, eventKind: q.data.ek ?? null, eventName: q.data.ew ?? null },
+    signatures: Number(q.data.sg),
   });
   const { print } = invitationMessages(lang) as unknown as { print: { watermark: string; watermarkNote: string } };
   return <CardPages codeRef="extra-card" data={data} view={q.data.side} edits={extraCardEdits(card)} watermark={{ watermark: print.watermark, watermarkNote: print.watermarkNote }} />;
