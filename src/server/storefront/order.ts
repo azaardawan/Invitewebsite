@@ -359,7 +359,9 @@ export async function orderFormExtras(
   }
   // A separate printable card (owner, 2026-12-06): every design, while the owner sells cards and has one on sale.
   const extraCards = addon === 'qr' ? null : await extraCardOffer(current.extraCard ?? null, current.online !== false && !addon, current.event?.occasion ?? (occasions.length === 1 ? occasions[0]! : null));
-  if (extraCards) extras.extraCard = extraCards;
+  // Their signatures go on the card's back in place of the names (owner, 2026-12-22): drawn in the card's own section
+  // when the package has no signature pads of its own.
+  if (extraCards) extras.extraCard = featureKeys.includes('signature') ? { ...extraCards, signs: 'above' } : { ...extraCards, signs: 'here', signatures: current.signatureSrcs ?? [] };
   return extras;
 }
 

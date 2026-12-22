@@ -228,7 +228,7 @@ export function colorVariables(colors: Record<string, string>): Record<string, s
 }
 
 /** An example signature (dark ink, transparent) for samples and theme previews. */
-const SAMPLE_SIGNATURE = `data:image/svg+xml;utf8,${encodeURIComponent(
+export const SAMPLE_SIGNATURE = `data:image/svg+xml;utf8,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 90"><path d="M12 62c18-30 34-46 42-40s-14 44-6 46 26-40 34-38-8 34 0 34 22-26 30-24-4 22 4 22 18-14 26-14 10 10 22 8 30-10 40-12" fill="none" stroke="#1d1d1f" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 )}`;
 

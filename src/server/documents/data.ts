@@ -21,6 +21,7 @@ import { formatNumber, type ThemeProps } from '@/theme-sdk/types';
 import { defaultLook, themeArtwork, type ResolvedCardDesign } from '@/server/catalog/card-design';
 import type { ExtrasLook } from '@/server/db/schema';
 import { tintedLook } from '@/components/print/look';
+import { isPaid } from '@/server/products/data';
 
 type InvitationRow = typeof invitations.$inferSelect;
 type PrintMessages = { scanToOpen: string; scanToSharePhotos: string; keepsakeTitle: string; keepsakeEmpty: string; cardBackTitle: string; watermark: string; watermarkNote: string };
@@ -35,6 +36,19 @@ const CARD_SIZES = { A5: [148, 210], '5x7': [127, 178] } as const;
 
 export function invitationUrl(inv: Pick<InvitationRow, 'slug' | 'publicId'>): string {
   return `${env().APP_URL.replace(/\/$/, '')}${invitationPath(inv.slug, inv.publicId)}`;
+}
+
+/**
+ * What a card's QR code holds before payment (owner, 2026-12-22): a made-up link of the same length on the site's own
+ * address, so the preview's QR codes look like the real ones but open nothing; the real links only once paid.
+ */
+export function previewQrUrl(url: string | null, paid: boolean): string | null {
+  if (!url || paid) return url;
+  const origin = env().APP_URL.replace(/\/$/, '');
+  const fill = 'preview-only-not-a-real-link-';
+  let path = '/x/';
+  for (let i = 0; path.length < Math.max(url.length - origin.length, 8); i++) path += fill[i % fill.length];
+  return `${origin}${path}`;
 }
 
 /** The guests' photo upload page, when the customer bought guest photo sharing; null otherwise. */
@@ -128,7 +142,9 @@ export async function printData(db: DbOrTx, inv: InvitationRow, kind: RenderKind
     const shape = card === MAIN_CARD ? null : (shapes.find((x) => x.key === card) ?? null);
     // The second QR code (owner, 2026-11-25): guests send the couple their photos, when the customer bought it.
     const photoQrUrl = opts.showQr !== false ? guestPhotosUrl(inv) : null;
-    return { codeRef, ...(await cardData(theme, manifest, kind, opts, qrUrl, { front: artwork.front, back: artwork.back }, artwork.look, shape, photoQrUrl)) };
+    // Before payment the previews carry made-up QR codes (`previewQrUrl`).
+    const paid = isPaid(inv);
+    return { codeRef, ...(await cardData(theme, manifest, kind, opts, previewQrUrl(qrUrl, paid), { front: artwork.front, back: artwork.back }, artwork.look, shape, previewQrUrl(photoQrUrl, paid))) };
   }
   const { base } = printBase(theme);
   const props: KeepsakeProps = { ...base, messages: await visibleMessages(db, inv.id, inv.locale) };
