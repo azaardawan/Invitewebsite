@@ -172,6 +172,9 @@ product spec's §74 business rules override assumptions.
   its room kept (`data-asset-hidden`; still counted, so later pieces keep their names); the editor shows it faded to show
   it again. The card styles carry every fixed line of the owner's references (`occasionLines`, `cardLines`); the owner
   hides those not wanted.
+- Copy a piece (owner, 2026-12-22): the editor's «Copy piece» makes a piece of its own, named after its original with
+  `*<n>` (`t:name#0*1`, `copyOf`, `nextCopyKey`), drawn as a copy (`placeCopy`) on this side or the other (`to`, placed by
+  its corner), moved, sized, turned, hidden or sent across like any piece; «Delete copy» removes it. The original stays.
 - Signatures on the separate card (owner, 2026-12-22): the customer's signatures go on its back in place of the names
   (`ArtworkCardBack`; `StyledCardBack` draws them in the card's ink with a CSS mask). With a separate card the customer
   may sign even when the package has no signature pads (`maySign`; the add-on's own step 4 then, `signs: 'here'`; the

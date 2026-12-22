@@ -452,3 +452,62 @@ test('the owner hides a piece and shows it again', async ({ page }, info) => {
   await page.goto(base, { waitUntil: 'networkidle' });
   await expect(page.locator('.xc-rsvp')).toBeVisible();
 });
+
+// «Copy asset» (owner, 2026-12-22): the owner copies a piece, moves the copy, sends it to the other side, saves; the card
+// shows the original where it was and the copy where it was put; «Delete copy» removes it.
+test('the owner copies a piece, moves the copy to the other side, and deletes it', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop');
+  test.setTimeout(150_000);
+  await signInAsNewOwner(page);
+  await page.setViewportSize({ width: 1600, height: 1200 });
+  const sql = postgres(E2E_DATABASE_URL, { max: 1 });
+  const [card] = await sql<{ id: string }[]>`select id from extra_cards where style = 'rose-arch'`;
+  await sql.end();
+  const base = `/admin/preview/en/xcard/${card!.id}?qr=1`;
+  await page.goto(`${base}&arrange=1`, { waitUntil: 'networkidle' });
+  const front = page.locator('[data-asset-surface="card:front"]').first();
+  // The first text on the front.
+  const keys = await page.locator('[data-asset-arranger] [data-piece^="t:"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-piece')!));
+  const fb = (await front.boundingBox())!;
+  let key = '';
+  for (const k of keys) {
+    const b = (await page.locator(`[data-asset-arranger] [data-piece="${k}"]`).boundingBox())!;
+    if (b.x >= fb.x && b.x <= fb.x + fb.width) {
+      key = k;
+      break;
+    }
+  }
+  expect(key).not.toBe('');
+  const grip = await pieceGrip(page, page.locator(`[data-asset-arranger] [data-piece="${key}"]`));
+  await page.mouse.click(grip.x, grip.y);
+  await page.locator('[data-arranger-copy]').click();
+  const copy = `${key}*1`;
+  await expect(page.locator('[data-arranger-selected]')).toHaveAttribute('data-arranger-selected', copy);
+  await expect(page.locator(`[data-asset-clone="card:front|${copy}"]`)).toBeVisible();
+  // Then to the back.
+  await page.locator('[data-arranger-flip]').click();
+  await expect(page.locator(`[data-asset-clone="card:front|${copy}"]`)).toBeVisible();
+  const back = page.locator('[data-asset-surface="card:back"]').first();
+  const bb = (await back.boundingBox())!;
+  const cb = (await page.locator(`[data-asset-clone="card:front|${copy}"]`).boundingBox())!;
+  expect(cb.x).toBeGreaterThanOrEqual(bb.x - 1);
+  await page.locator('[data-arranger-save]').click();
+  await expect(page.getByRole('status')).toContainText(/Saved|حُفظ/);
+
+  // The card: the original still on the front, the copy on the back; printing the back alone has it too.
+  await page.goto(`${base}&side=back`, { waitUntil: 'networkidle' });
+  await expect(page.locator(`[data-asset-clone="card:front|${copy}"]`)).toBeVisible();
+  await page.goto(`${base}&side=front`, { waitUntil: 'networkidle' });
+  await expect(page.locator(`[data-asset-clone="card:front|${copy}"]`)).toHaveCount(0);
+
+  // Deleted.
+  await page.goto(`${base}&arrange=1`, { waitUntil: 'networkidle' });
+  const again = await pieceGrip(page, page.locator(`[data-asset-arranger] [data-piece="${copy}"]`));
+  await page.mouse.click(again.x, again.y);
+  await page.locator('[data-arranger-delete-copy]').click();
+  await expect(page.locator(`[data-asset-clone="card:front|${copy}"]`)).toHaveCount(0);
+  await page.locator('[data-arranger-save]').click();
+  await expect(page.getByRole('status')).toContainText(/Saved|حُفظ/);
+  await page.goto(`${base}&side=back`, { waitUntil: 'networkidle' });
+  await expect(page.locator(`[data-asset-clone="card:front|${copy}"]`)).toHaveCount(0);
+});

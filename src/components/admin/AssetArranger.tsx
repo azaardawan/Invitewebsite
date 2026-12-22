@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
-import { PHONE_VARIANT, PHOTOS_VARIANT, attachable, followShift, gapBetween, inkBox, same, applyAll, type HAlign, type VAlign, editsFor, langLevels, slotKey, areaFor, areaLang, areaLimit, blockAround, findPieces, isNeutral, measureArea, otherSide, pinned, resolvePiece, upgradeNames, type Area, type AssetEdit, type AssetEdits, type Piece, type Screen } from '@/lib/asset-edits';
+import { copyOf, nextCopyKey, PHONE_VARIANT, PHOTOS_VARIANT, attachable, followShift, gapBetween, inkBox, same, applyAll, type HAlign, type VAlign, editsFor, langLevels, slotKey, areaFor, areaLang, areaLimit, blockAround, findPieces, isNeutral, measureArea, otherSide, pinned, resolvePiece, upgradeNames, type Area, type AssetEdit, type AssetEdits, type Piece, type Screen } from '@/lib/asset-edits';
 
 export type ArrangerLabels = {
   title: string;
@@ -30,6 +30,8 @@ export type ArrangerLabels = {
   unsaved: string;
   otherSide: string;
   hidePiece: string;
+  copyPiece: string;
+  deleteCopy: string;
   showPiece: string;
   hiddenMark: string;
   group: string;
@@ -311,6 +313,14 @@ export function AssetArranger({
         const e = mine[key];
         if (el && e?.b) nextFrames.push(ownFrame(name, key, el, e, e.to ? (surfaceEl(e.to)?.getBoundingClientRect() ?? sr) : sr));
       }
+      // Copies (owner, 2026-12-22): shown, and moved, where they are drawn.
+      for (const [key, e] of Object.entries(mine)) {
+        if (!copyOf(key) || !e.to) continue;
+        const el = document.querySelector(`[data-asset-clone="${CSS.escape(`${name}|${key}`)}"]`);
+        const base = copyOf(key)!;
+        add(key, pieces.find((p) => p.key === base)?.kind ?? (base.startsWith('b:') ? 'block' : 'deco'), el);
+        if (el && e.b) nextFrames.push(ownFrame(name, key, el, e, surfaceEl(e.to)?.getBoundingClientRect() ?? sr));
+      }
       // Attached pieces: a line from the piece above's last line to theirs.
       for (const [key, e] of Object.entries(mine)) {
         if (!e.k || e.to) continue;
@@ -449,9 +459,26 @@ export function AssetArranger({
   );
 
   /** Sends a piece to the card's other side (at the same spot there), or brings it back where the design put it. */
-  const flip = (surface: string, key: string, at?: { left: number; top: number }) => {
+  const flip = (surface: string, key: string, at?: { left: number; top: number }, dest?: string) => {
     const other = otherSide(surface);
     const home = surfaceEl(surface);
+    // A copy goes to the side it is dropped on, or the button takes it to the side it isn't on; placed by its corner.
+    if (copyOf(key)) {
+      const e = view(editsRef.current, surface)[key];
+      const to = dest ?? (e?.to === other ? surface : other);
+      const from = e?.to ? surfaceEl(e.to) : null;
+      const target = to ? surfaceEl(to) : null;
+      const el = document.querySelector(`[data-asset-clone="${CSS.escape(`${surface}|${key}`)}"]`);
+      if (!e?.to || !to || !from || !target || !el) return;
+      const r = at ?? el.getBoundingClientRect();
+      const t = target.getBoundingClientRect();
+      const f = from.getBoundingClientRect();
+      const left = at ? r.left - t.left : ((r.left - f.left) / f.width) * t.width;
+      const top = at ? r.top - t.top : ((r.top - f.top) / f.height) * t.height;
+      const w = el.getBoundingClientRect().width;
+      change(surface, key, (x) => ({ ...x, to, x: clamp(left, 0, t.width - Math.min(w, t.width)) / t.width, y: clamp(top, 0, t.height - 8) / t.width }));
+      return;
+    }
     if (!other || !home) return;
     const target = surfaceEl(other);
     const e = view(editsRef.current, surface)[key] ?? NEUTRAL;
@@ -474,6 +501,43 @@ export function AssetArranger({
       const w = home.getBoundingClientRect().width;
       change(surface, key, (x) => (at ? { s: x.s, r: x.r, x: (at.left - natural.left) / w, y: (at.top - natural.top) / w } : { ...NEUTRAL, s: x.s, r: x.r }));
     }
+  };
+
+  /**
+   * A copy of the piece picked (owner, 2026-12-22): a piece of its own, on the same side, a little lower and to the
+   * side, the same size, turn, letters and frame; picked at once to move it.
+   */
+  const copyPiece = () => {
+    const sel = selectedRef.current;
+    if (!sel) return;
+    const e = view(editsRef.current, sel.surface)[sel.key] ?? NEUTRAL;
+    const side = e.to ?? sel.surface;
+    const home = surfaceEl(sel.surface);
+    const target = surfaceEl(side);
+    const el = e.to ? document.querySelector<HTMLElement>(`[data-asset-clone="${CSS.escape(`${sel.surface}|${sel.key}`)}"]`) : home && resolvePiece(home, sel.key, findPieces(home, qr));
+    if (!target || !el) return;
+    const t = target.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    // Its own box (before its size and turn, which the copy keeps), around the same centre, then a little aside.
+    const k = t.width / (target.offsetWidth || t.width);
+    const w = (el.offsetWidth || r.width) * k;
+    const h = (el.offsetHeight || r.height) * k;
+    const gap = 0.03 * t.width;
+    const left = clamp(r.left + r.width / 2 - w / 2 - t.left + gap, 0, Math.max(0, t.width - Math.min(w, t.width)));
+    const top = clamp(r.top + r.height / 2 - h / 2 - t.top + gap, 0, Math.max(0, t.height - 8));
+    const key = nextCopyKey(editsRef.current, sel.surface, sel.key);
+    change(sel.surface, key, () => ({
+      x: left / t.width,
+      y: top / t.width,
+      s: e.s,
+      r: e.r,
+      ...(e.f ? { f: e.f } : {}),
+      ...(e.b ? { b: e.b } : {}),
+      ...(e.ah ? { ah: e.ah } : {}),
+      ...(e.av ? { av: e.av } : {}),
+      to: side,
+    }));
+    setSelected({ surface: sel.surface, key });
   };
 
   // Keyboard: arrows move (Shift: further), - and + resize, [ and ] turn.
@@ -631,7 +695,7 @@ export function AssetArranger({
         .find((s) => s && !s.closest('[data-asset-offpage]'));
       const dropped = under?.dataset.assetSurface;
       if (dropped && dropped !== on && (dropped === otherSide(box.surface) || dropped === box.surface)) {
-        flip(box.surface, box.key, { left: box.left + (ev.clientX - start.x), top: box.top + (ev.clientY - start.y) });
+        flip(box.surface, box.key, { left: box.left + (ev.clientX - start.x), top: box.top + (ev.clientY - start.y) }, dropped);
       }
     };
     target.addEventListener('pointermove', move);
@@ -908,7 +972,25 @@ export function AssetArranger({
       >
         {current?.h ? `👁 ${labels.showPiece}` : `⦸ ${labels.hidePiece}`}
       </button>
-      <button type="button" className={btn} disabled={!current} onClick={() => nudge(() => NEUTRAL)}>{labels.reset}</button>
+      <button type="button" className={btn} disabled={!selected} onClick={copyPiece} data-arranger-copy="" title={labels.copyPiece}>
+        ⧉ {labels.copyPiece}
+      </button>
+      {selected && copyOf(selected.key) ? (
+        <button
+          type="button"
+          className={btn}
+          data-arranger-delete-copy=""
+          onClick={() => {
+            const sel = selected;
+            change(sel.surface, sel.key, () => NEUTRAL);
+            setSelected(null);
+          }}
+        >
+          🗑 {labels.deleteCopy}
+        </button>
+      ) : (
+        <button type="button" className={btn} disabled={!current} onClick={() => nudge(() => NEUTRAL)}>{labels.reset}</button>
+      )}
       <button
         type="button"
         className={btn}
