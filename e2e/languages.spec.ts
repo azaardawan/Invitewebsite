@@ -47,8 +47,9 @@ async function expectOnlyLanguage(page: Page, locale: 'en' | 'ckb' | 'bdn') {
   const url = page.url();
   if (locale === 'en') {
     const leftovers = AUTONYMS.reduce((t, a) => t.replaceAll(a, ''), text).match(/[؀-ۿ][؀-ۿ\s]*/g) ?? [];
-    // The brand monogram (ب) is part of the logo artwork.
-    expect(leftovers.map((s) => s.trim()).filter((s) => s !== 'ب'), url).toEqual([]);
+    // The brand monogram (ب) is part of the logo artwork, and the closing and the postmark keep the Arabic mark «بهجة» in
+    // every language (owner's audit, 2026-12-23).
+    expect(leftovers.map((s) => s.trim()).filter((s) => s !== 'ب' && s !== 'بهجة'), url).toEqual([]);
   } else {
     expect(arabicTexts[locale].filter((a) => text.includes(a)), url).toEqual([]);
     // No English words either, apart from names that stay as they are (PDF, QR, WhatsApp…), web addresses, and the

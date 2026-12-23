@@ -155,6 +155,7 @@ export function AlbumHome({
   const [preview, setPreview] = useState<AlbumDesign | null>(null);
   const [toast, setToast] = useState('');
   const albumUsed = useRef(false);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   // Favourites are a convenience kept in this browser only.
   useEffect(() => {
@@ -228,6 +229,13 @@ export function AlbumHome({
   }, [hero, dir]);
   const lookDesign = byKey.get(look);
 
+  // The header and footer take the colour of the design in the middle of the opening, like the page (audit 2026-12-23).
+  useEffect(() => {
+    const deep = rootRef.current && getComputedStyle(rootRef.current).getPropertyValue('--deep').trim();
+    if (deep) document.documentElement.style.setProperty('--album-deep', deep);
+  }, [look]);
+  useEffect(() => () => void document.documentElement.style.removeProperty('--album-deep'), []);
+
   // The album opens on the design left in the middle of the opening, until the visitor turns its pages.
   const albumRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -284,7 +292,6 @@ export function AlbumHome({
   }, []);
 
   // The designer's motion: silk ribbons ripple, the seal presses, emblems unveil, the bell rings (once each).
-  const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => (rootRef.current ? startMotion(rootRef.current) : undefined), []);
 
   // ------------------------------------------------------------------ the preview dialog
@@ -414,7 +421,7 @@ export function AlbumHome({
             <div className="controls">
               <button type="button" className="glass-circle" data-step="-1" aria-controls="showcase" aria-label={t('previous')}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d={dir === 'rtl' ? 'M9 5l7 7-7 7' : 'M15 5l-7 7 7 7'} />
+                  <path d="M9 5l7 7-7 7" />
                 </svg>
               </button>
               <button type="button" className="preview-current" aria-haspopup="dialog" onClick={() => engine.current?.openCurrent()}>
@@ -426,7 +433,7 @@ export function AlbumHome({
               </button>
               <button type="button" className="glass-circle" data-step="1" aria-controls="showcase" aria-label={t('next')}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d={dir === 'rtl' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
+                  <path d="M15 5l-7 7 7 7" />
                 </svg>
               </button>
             </div>
@@ -822,7 +829,7 @@ export function AlbumHome({
               <use href="#wavy" y="36" />
               <use href="#wavy" y="48" />
             </svg>
-            <span>{t('brand')}</span>
+            <span lang="ar">بهجة</span>
           </div>
         </div>
         <div className="faq-content">
@@ -848,7 +855,10 @@ export function AlbumHome({
           <div className="closing">
             {newYear ? <Fireworks className="ny-finale" /> : null}
             <div className="farewell">
-              <a href="#">{t('brand')}</a>
+              {/* The Arabic mark in every language (the designer's), the greeting in the page's language. */}
+              <a href="#main" lang="ar" aria-label={t('brand')}>
+                بهجة
+              </a>
               <p>{newYear ? t('newYear') : t('heroTitle')}</p>
             </div>
             <div className="lake" aria-hidden="true" />

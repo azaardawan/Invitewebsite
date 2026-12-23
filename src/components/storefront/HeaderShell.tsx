@@ -13,7 +13,8 @@ export const SHOW_FAVOURITES = 'bahja:show-favourites';
  * page is scrolled; on other pages it is compact and sticky from the start.
  */
 export function HeaderShell({ children }: { children: ReactNode }) {
-  const home = usePathname() === '/';
+  const pathname = usePathname();
+  const home = pathname === '/';
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     if (!home) return;
@@ -22,6 +23,46 @@ export function HeaderShell({ children }: { children: ReactNode }) {
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
   }, [home]);
+  // The gold star marks where the visitor is: the page (Designs, Contact), or on the home page the section in view
+  // (as the designer's: the opening = Home, occasions, the collection = Designs, «Add your touch» = How it works, the
+  // page's end = Contact).
+  useEffect(() => {
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('.bh-header .main-nav a[data-nav]')];
+    const mark = (key: string | null, kind: 'page' | 'location') => {
+      for (const a of links) {
+        if (a.dataset.nav === key) a.setAttribute('aria-current', kind);
+        else a.removeAttribute('aria-current');
+      }
+    };
+    if (!home) {
+      mark(pathname.startsWith('/themes') ? 'themes' : pathname.startsWith('/contact') ? 'contact' : null, 'page');
+      return;
+    }
+    const sections: [string, string][] = [
+      ['.bh-album .hero', 'home'],
+      ['#occasions', 'occasions'],
+      ['#collections', 'themes'],
+      ['#atelier', 'how'],
+      ['#questions', ''],
+    ];
+    let frame = 0;
+    const track = () => {
+      frame = 0;
+      const line = Math.min(190, innerHeight * 0.28);
+      let key: string | null = 'home';
+      for (const [sel, k] of sections) {
+        const el = document.querySelector(sel);
+        if (el && el.getBoundingClientRect().top <= line) key = k || null;
+      }
+      if (scrollY + innerHeight >= document.documentElement.scrollHeight - 60) key = 'contact';
+      mark(key, 'location');
+    };
+    const on = () => (frame ||= requestAnimationFrame(track));
+    track();
+    addEventListener('scroll', on, { passive: true });
+    addEventListener('resize', on);
+    return () => (cancelAnimationFrame(frame), removeEventListener('scroll', on), removeEventListener('resize', on));
+  }, [home, pathname]);
   return (
     <header className={`bh-header${!home || scrolled ? ' floating' : ''}`} data-home={home ? '' : undefined}>
       {children}

@@ -14,7 +14,8 @@
   :root { --header-h: 80px; }
 }
 .bh-header, .bh-menu, .bh-footer {
-  --deep: var(--color-accent-deep);
+  /* On the home page: the colour of the design in the middle of the opening (AlbumHome sets --album-deep). */
+  --deep: var(--album-deep, var(--color-accent-deep));
   --accent-ink: var(--color-accent-ink);
   --gold-soft: var(--color-gold-soft);
   --gold: var(--color-gold);
@@ -201,6 +202,8 @@ html:has(.bh-menu[open]) { overflow: hidden; }
 .bh-menu .close-menu svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.4; }
 .bh-menu .dark-mark { display: block; width: 72px; height: 72px; padding: 0; background: var(--deep); mask: url('/album/bahja.svg') center/contain no-repeat; }
 .bh-menu .menu-currency { font-size: 14px; }
+.bh-menu .menu-currency button { color: var(--deep); padding: 4px 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--deep) 35%, transparent); }
+.bh-menu .menu-currency button[aria-pressed=true] { background: var(--deep); color: var(--accent-ink); border-color: var(--deep); }
 
 /* ------------------------------------------------------------------ footer */
 .bh-footer {

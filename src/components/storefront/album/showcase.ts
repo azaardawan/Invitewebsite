@@ -226,7 +226,7 @@ export function startShowcase(p: ShowcaseParts): { cleanup: () => void; setPlayi
       else goTo(position + relative(i), true);
     }),
   );
-  p.steps.forEach((b) => on(b, 'click', () => goTo(target + Number(b.dataset.step) * -p.dir, true)));
+  p.steps.forEach((b) => on(b, 'click', () => goTo(target + Number(b.dataset.step), true)));
   on(p.play, 'click', () => setPlaying(!playing));
   on(hero, 'keydown', (e: KeyboardEvent) => {
     if (e.altKey || e.ctrlKey || e.metaKey || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;

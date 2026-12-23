@@ -1136,9 +1136,7 @@ to{translate:0 0}
 @media (max-width:700px){.bh-album .contact-sheet button{width:40px;max-width:none}}
 .bh-album .invitation-dialog{position:fixed;inset:0;margin:auto;height:fit-content}
 .bh-album .edit-design{white-space:nowrap}
-/* The engraved lake meets the site's footer (which keeps its usual gap on other pages). */
-.bh-album{margin-bottom:-7rem}
-@media (min-width:64rem){.bh-album{margin-bottom:-10rem}}
+/* The engraved lake meets the site's footer edge to edge (the footer has no gap after the album: site-chrome.css). */
 /* A website look (Admin → Website looks) that changes colours: the album wears the site's colours, not each design's. */
 .bh-album[data-site-look],.bh-album[data-site-look][data-look]{
   --burgundy:var(--color-accent);--wine:var(--color-accent);--deep:var(--color-accent-deep);
