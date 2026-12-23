@@ -585,3 +585,26 @@ to{transform:none;opacity:1}
 .bh-album .ny-trails{opacity:.68}
 .bh-album .ny-sparks{opacity:.86}
 
+/* The designer's last rules (audit 2026-12-23): the album's artwork stays in its own page whatever the description's length,
+   and its buttons wrap instead of leaving the page. */
+@media (min-width:701px){
+.bh-album .spread .page-art{width:88%;align-self:center;justify-self:center;margin-inline:0}
+.bh-album .spread .page-copy{min-width:0}
+.bh-album .spread .page-copy h3{max-width:100%;overflow-wrap:anywhere}
+.bh-album .spread .book-actions{max-width:100%;flex-wrap:wrap}
+}
+@media (max-width:700px){
+.bh-album .spread .page-copy{min-width:0;max-width:100%}
+.bh-album .spread .book-actions{max-width:100%;flex-wrap:wrap;row-gap:8px}
+.bh-album .spread .book-actions .favorite{flex:none}
+}
+@media (max-width:800px){
+.bh-album:is([data-locale=ckb],[data-locale=bdn]) #occasions-heading{font-size:min(8.35vw,46px);gap:.16em}
+.bh-album:is([data-locale=ckb],[data-locale=bdn]) #occasions-heading:before,.bh-album:is([data-locale=ckb],[data-locale=bdn]) #occasions-heading:after{width:8vw}
+.bh-album:is([data-locale=ckb],[data-locale=bdn]) .occasion-list .occasion-button .occasion-name{font-size:clamp(18px,5.4vw,31px);text-wrap:balance}
+}
+@media(max-width:356px){
+.bh-album[dir=ltr] #occasions-heading{font-size:6.25vw}
+.bh-album:is([data-locale=bdn],[data-locale=ckb]) .hero .preview-current svg{display:none}
+}
+.bh-album .farewell a,.bh-album .postmark span{font-family:'BH Naskh',serif}

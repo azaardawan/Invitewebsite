@@ -35,9 +35,15 @@ export async function SiteHeader({ logo }: { logo?: string } = {}) {
       <div className="header-wing leading">
         <MobileMenu links={menu} contact={contact} labels={{ menu: n('menu'), close: n('close'), brand: t('brand') }} />
         <nav className="main-nav" aria-label={n('menu')}>
-          <Link href="/">{n('home')}</Link>
-          <Link href="/themes">{n('themes')}</Link>
-          <Link href="/#occasions">{n('occasions')}</Link>
+          <Link href="/" data-nav="home">
+            {n('home')}
+          </Link>
+          <Link href="/themes" data-nav="themes">
+            {n('themes')}
+          </Link>
+          <Link href="/#occasions" data-nav="occasions">
+            {n('occasions')}
+          </Link>
         </nav>
         <FavouritesButton label={n('favourites')} />
       </div>
@@ -53,8 +59,10 @@ export async function SiteHeader({ logo }: { logo?: string } = {}) {
       </Link>
       <div className="header-wing trailing">
         <nav className="main-nav" aria-label={n('help')}>
-          <Link href="/#atelier">{n('how')}</Link>
-          <Link className="bell-link" href="/contact">
+          <Link href="/#atelier" data-nav="how">
+            {n('how')}
+          </Link>
+          <Link className="bell-link" href="/contact" data-nav="contact">
             {/* eslint-disable-next-line @next/next/no-img-element -- small drawing */}
             <img src="/album/emblems/bell.webp" alt="" width={29} height={29} />
             {n('contact')}
