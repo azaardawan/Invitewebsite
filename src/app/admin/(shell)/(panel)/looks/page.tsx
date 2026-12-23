@@ -8,7 +8,8 @@ import { activeLook, lookState } from '@/lib/site-looks';
 import { ActionForm, SubmitButton } from '@/components/admin/forms';
 import { Badge, Card } from '@/components/admin/bits';
 import { LookForm } from '@/components/admin/LookForm';
-import { createLookAction, lookChoiceAction } from '@/app/admin/_actions/looks';
+import { createLookAction, lookChoiceAction, seasonChoiceAction } from '@/app/admin/_actions/looks';
+import { activeSeason, SEASON_CHOICES } from '@/lib/seasons';
 
 const TONE = { live: 'ACTIVE', scheduled: 'READY_FOR_REVIEW', ended: 'ARCHIVED', manual: 'DEVELOPMENT' } as const;
 
@@ -56,6 +57,31 @@ export default async function LooksPage() {
             </ActionForm>
           ) : null}
         </div>
+      </Card>
+
+      <Card className="space-y-3" data-testid="season-card">
+        <h2 className="text-lg font-semibold">{t('seasonHeading')}</h2>
+        <p className="text-sm text-muted">{t('seasonIntro')}</p>
+        <p className="text-base">{t('seasonNow', { name: t(`season.${activeSeason(settings.season.choice, now)?.key ?? 'classic'}`) })}</p>
+        <ul className="space-y-2">
+          {SEASON_CHOICES.map((c) => (
+            <li key={c} className="flex flex-wrap items-center gap-2">
+              <span className={`min-w-36 ${settings.season.choice === c ? 'font-semibold' : ''}`}>
+                {settings.season.choice === c ? '✓ ' : ''}
+                {t(`season.${c}`)}
+              </span>
+              {settings.season.choice !== c ? (
+                <ActionForm action={seasonChoiceAction}>
+                  <input type="hidden" name="choice" value={c} />
+                  <SubmitButton tone="secondary">{t('seasonUse')}</SubmitButton>
+                </ActionForm>
+              ) : null}
+              <a href={`/admin/looks/season-preview?season=${c}`} target="_blank" rel="noopener" className="rounded-md border border-line px-3 py-2 text-sm">
+                {t('seasonPreview')}
+              </a>
+            </li>
+          ))}
+        </ul>
       </Card>
 
       {looks.length === 0 ? <p className="text-muted">{t('none')}</p> : null}

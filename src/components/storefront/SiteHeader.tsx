@@ -1,53 +1,70 @@
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { LanguageSwitcher } from './LanguageSwitcher';
-import { CurrencySwitcher } from './currency';
+import { CurrencyChoice } from './currency';
 import { MobileMenu } from './MobileMenu';
+import { FavouritesButton, HeaderShell } from './HeaderShell';
+import './site-chrome.css';
 
-/** `logo`: a website look's own logo (Admin → Website looks), instead of the lettering. */
+/**
+ * The site's header (owner, 2026-12-23, the «Bahja · New Year 2027» design): the logo between two balanced wings,
+ * a gilt rule under it. On the home page it starts over the opening and takes its damask as the page scrolls
+ * (`HeaderShell`); on other pages it is compact from the start. `logo`: a website look's own logo instead of the mark.
+ */
 export async function SiteHeader({ logo }: { logo?: string } = {}) {
   const t = await getTranslations('common');
   const n = await getTranslations('nav');
-  const links = [
+  const contact = { href: '/contact', label: n('contact') };
+  const menu = [
     { href: '/', label: n('home') },
     { href: '/themes', label: n('themes') },
     { href: '/#occasions', label: n('occasions') },
     { href: '/#atelier', label: n('how') },
-    { href: '/contact', label: n('contact') },
+    { href: '/#questions', label: n('faq') },
   ];
   return (
-    <header className="relative z-30">
-      <div className="mx-auto grid max-w-[1440px] grid-cols-3 items-center px-4 py-3 lg:px-[110px] lg:py-6">
-        <div className="flex items-center gap-1">
-          <nav aria-label={n('menu')} className="hidden gap-6 text-[15px] font-medium lg:flex">
-            {links.map((l) => (
-              <Link key={l.href} href={l.href} className="whitespace-nowrap hover:text-accent">
-                {l.label}
-              </Link>
-            ))}
-          </nav>
-          <div className="lg:hidden">
-            <LanguageSwitcher label={t('language')} />
-          </div>
-        </div>
-        {logo ? (
-          <Link href="/" className="justify-self-center">
-            {/* eslint-disable-next-line @next/next/no-img-element -- the owner's own logo, any shape */}
-            <img src={logo} alt={t('brand')} data-look-logo className="h-[44px] w-auto max-w-[180px] object-contain lg:h-[64px] lg:max-w-[260px]" />
+    <HeaderShell>
+      <div className="mast-rule" aria-hidden="true">
+        <i />
+        <svg preserveAspectRatio="none" viewBox="0 0 230 32" fill="none" stroke="currentColor">
+          <path d="M0 1C53 1 59 23 115 23S177 1 230 1M45 6c28 10 39 22 70 22s42-12 70-22" strokeWidth=".8" />
+          <path d="M24 2q20 1 25 6Q33 8 24 2M206 2q-20 1-25 6 16 0 25-6" fill="currentColor" />
+        </svg>
+        <i />
+      </div>
+      <div className="header-wing leading">
+        <MobileMenu links={menu} contact={contact} labels={{ menu: n('menu'), close: n('close'), brand: t('brand') }} />
+        <nav className="main-nav" aria-label={n('menu')}>
+          <Link href="/">{n('home')}</Link>
+          <Link href="/themes">{n('themes')}</Link>
+          <Link href="/#occasions">{n('occasions')}</Link>
+        </nav>
+        <FavouritesButton label={n('favourites')} />
+      </div>
+      <Link href="/" className="signature" aria-label={t('brand')}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- the mark (or a website look's logo), any shape */}
+        {logo ? <img src={logo} alt={t('brand')} data-look-logo /> : <img src="/album/bahja.svg" alt={t('brand')} width={72} height={72} />}
+        <span className="hallmark" aria-hidden="true">
+          <b />
+        </span>
+        <span className="word" lang="en" aria-hidden="true">
+          bahjaa
+        </span>
+      </Link>
+      <div className="header-wing trailing">
+        <nav className="main-nav" aria-label={n('help')}>
+          <Link href="/#atelier">{n('how')}</Link>
+          <Link className="bell-link" href="/contact">
+            {/* eslint-disable-next-line @next/next/no-img-element -- small drawing */}
+            <img src="/album/emblems/bell.webp" alt="" width={29} height={29} />
+            {n('contact')}
           </Link>
-        ) : (
-          <Link href="/" className="font-display justify-self-center text-[38px] leading-none font-bold text-accent lg:text-[50px]">
-            {t('brand')}
-          </Link>
-        )}
-        <div className="flex items-center justify-end gap-2">
-          <div className="hidden items-center gap-2 lg:flex">
-            <LanguageSwitcher label={t('language')} />
-            <CurrencySwitcher />
-          </div>
-          <MobileMenu links={links} labels={{ menu: n('menu'), close: n('close'), brand: t('brand') }} />
+        </nav>
+        <div className="header-tools">
+          <CurrencyChoice />
+          <LanguageSwitcher label={t('language')} />
         </div>
       </div>
-    </header>
+    </HeaderShell>
   );
 }

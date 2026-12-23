@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 300 580">
+ <defs>
+  <path id="star" d="M0-12C1-3 2-1 9 0Q1 1 0 12Q-1 1-9 0Q-1-1 0-12Z"/>
+  <path id="fleck" d="M0 0L3 1 1 8-2 7Z"/>
+  <g id="dust">
+   <circle r="1.5"/><circle cx="26" cy="31" r="1"/><circle cx="14" cy="-19" r="1.2"/><circle cx="56" cy="-42" r="2"/><circle cx="49" cy="1" r=".8"/>
+  </g>
+ </defs>
+ <g fill="#ffe5aa">
+  <use xlink:href="#star" transform="translate(24 185) scale(.8)"/>
+  <use xlink:href="#star" transform="translate(151 40) scale(.65)"/>
+  <use xlink:href="#star" transform="translate(201 99) scale(1.05)"/>
+  <use xlink:href="#star" transform="translate(214 87) scale(.38)"/>
+  <use xlink:href="#star" transform="translate(116 247) scale(1.14)"/>
+  <use xlink:href="#star" transform="translate(96 262) scale(.48)"/>
+  <use xlink:href="#star" transform="translate(44 397) scale(.63)"/>
+  <use xlink:href="#star" transform="translate(109 484) scale(.92)"/>
+  <use xlink:href="#star" transform="translate(168 524) scale(.45)"/>
+  <use xlink:href="#dust" x="48" y="71"/><use xlink:href="#dust" x="211" y="64"/>
+  <use xlink:href="#dust" x="32" y="241"/><use xlink:href="#dust" x="91" y="217"/>
+  <use xlink:href="#dust" x="11" y="415"/><use xlink:href="#dust" x="81" y="545"/>
+ </g>
+ <g fill="#eaba6a" opacity=".8">
+  <use xlink:href="#fleck" transform="translate(55 126) rotate(44)"/>
+  <use xlink:href="#fleck" transform="translate(242 20) rotate(115)"/>
+  <use xlink:href="#fleck" transform="translate(149 118) rotate(-35)"/>
+  <use xlink:href="#fleck" transform="translate(195 231) rotate(-62)"/>
+  <use xlink:href="#fleck" transform="translate(43 293) rotate(14)"/>
+  <use xlink:href="#fleck" transform="translate(11 367) rotate(110)"/>
+  <use xlink:href="#fleck" transform="translate(90 425) rotate(55)"/>
+  <use xlink:href="#fleck" transform="translate(43 504) rotate(-33)"/>
+  <use xlink:href="#fleck" transform="translate(220 531) rotate(55)"/>
+  <use xlink:href="#dust" x="55" y="342"/><use xlink:href="#dust" x="194" y="533"/>
+ </g>
+</svg>

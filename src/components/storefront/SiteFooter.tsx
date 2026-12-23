@@ -4,7 +4,7 @@ import { localized } from '@/lib/localized';
 import { socialLinks, whatsappHref, type ContactInfo } from '@/lib/contact-links';
 
 /**
- * Footer; contact details come from Admin → Website settings (loaded by the layout). The newborn
+ * Footer (owner, 2026-12-23, the «Bahja · New Year 2027» design: mark, links, the bell and the fine print); contact details come from Admin → Website settings (loaded by the layout). The newborn
  * terms are linked once the owner has published them.
  */
 export async function SiteFooter({ contact, newbornTerms = false }: { contact: ContactInfo; newbornTerms?: boolean }) {
@@ -14,56 +14,64 @@ export async function SiteFooter({ contact, newbornTerms = false }: { contact: C
   const locale = await getLocale();
   const social = socialLinks(contact);
   return (
-    <footer className="mt-28 bg-heading text-[#eed9d1] lg:mt-40">
-      <div className="mx-auto grid max-w-[1440px] gap-10 px-6 py-14 text-center lg:grid-cols-3 lg:px-[110px] lg:text-start">
-        <div className="flex flex-col items-center gap-2 lg:items-start">
-          <span className="font-display text-[40px] leading-none">{common('brand')}</span>
-          <p className="text-sm opacity-80">{t('tagline')}</p>
+    <footer className="bh-footer">
+      <div className="footer-base" id="contact">
+        <div className="contact-brand">
+          {/* eslint-disable-next-line @next/next/no-img-element -- the mark */}
+          <img src="/album/bahja.svg" width={82} height={82} alt={common('brand')} />
+          <p>{t('tagline')}</p>
         </div>
-        <nav aria-label={nav('menu')} className="flex flex-col items-center gap-2 text-sm lg:items-start">
-          <Link href="/themes" className="hover:underline">{nav('themes')}</Link>
-          <Link href="/#occasions" className="hover:underline">{nav('occasions')}</Link>
-          <Link href="/#atelier" className="hover:underline">{nav('how')}</Link>
-          <Link href="/contact" className="hover:underline">{nav('contact')}</Link>
-          <Link href="/access" className="hover:underline">{t('access')}</Link>
-          <Link href="/rewards" className="hover:underline">{t('rewards')}</Link>
+        <nav className="footer-links" aria-label={nav('menu')}>
+          <Link href="/themes">{nav('themes')}</Link>
+          <Link href="/#occasions">{nav('occasions')}</Link>
+          <Link href="/#atelier">{nav('how')}</Link>
+          <Link href="/#questions">{nav('faq')}</Link>
+          <Link href="/access">{t('access')}</Link>
+          <Link href="/rewards">{t('rewards')}</Link>
         </nav>
-        <div className="flex flex-col items-center gap-2 text-sm lg:items-start">
-          {contact.whatsapp ? (
-            <a href={whatsappHref(contact.whatsapp)} target="_blank" rel="noopener noreferrer" className="hover:underline">
-              {t('whatsapp')}: <span dir="ltr">{contact.whatsapp}</span>
-            </a>
-          ) : null}
-          {contact.phone ? (
-            <a href={`tel:${contact.phone}`} className="hover:underline">
-              {t('phone')}: <span dir="ltr">{contact.phone}</span>
-            </a>
-          ) : null}
-          {contact.email ? (
-            <a href={`mailto:${contact.email}`} className="hover:underline" dir="ltr">
-              {contact.email}
-            </a>
-          ) : null}
-          {social.length ? (
-            <p className="flex flex-wrap justify-center gap-x-4 gap-y-1 lg:justify-start">
-              {social.map((s) => (
-                <a key={s.key} href={s.href} target="_blank" rel="noopener noreferrer" className="hover:underline">
-                  {t(s.key)}
-                </a>
-              ))}
-            </p>
-          ) : null}
-          {contact.address ? <p className="opacity-80">{localized(contact.address, locale)}</p> : null}
+        <div className="call-desk" data-arrive>
+          <Link href="/contact">
+            {/* eslint-disable-next-line @next/next/no-img-element -- the bell drawing */}
+            <img src="/album/emblems/bell.webp" width={90} height={90} alt="" />
+            {nav('contact')}
+          </Link>
+          <div className="contact-lines">
+            {contact.whatsapp ? (
+              <a href={whatsappHref(contact.whatsapp)} target="_blank" rel="noopener noreferrer">
+                {t('whatsapp')}: <span dir="ltr">{contact.whatsapp}</span>
+              </a>
+            ) : null}
+            {contact.phone ? (
+              <a href={`tel:${contact.phone}`}>
+                {t('phone')}: <span dir="ltr">{contact.phone}</span>
+              </a>
+            ) : null}
+            {contact.email ? (
+              <a href={`mailto:${contact.email}`} dir="ltr">
+                {contact.email}
+              </a>
+            ) : null}
+            {social.length ? (
+              <p>
+                {social.map((s) => (
+                  <a key={s.key} href={s.href} target="_blank" rel="noopener noreferrer">
+                    {t(s.key)}
+                  </a>
+                ))}
+              </p>
+            ) : null}
+            {contact.address ? <p>{localized(contact.address, locale)}</p> : null}
+          </div>
         </div>
-      </div>
-      <div className="border-t border-[#ffffff1f] px-6 py-5 text-center text-xs opacity-80">
-        <nav aria-label={t('legal')} className="mb-2 flex flex-wrap justify-center gap-x-5 gap-y-1">
-          <Link href="/legal/terms" className="hover:underline">{t('terms')}</Link>
-          {newbornTerms ? <Link href="/legal/terms-newborn" className="hover:underline">{t('termsNewborn')}</Link> : null}
-          <Link href="/legal/privacy" className="hover:underline">{t('privacy')}</Link>
-          <Link href="/legal/refund" className="hover:underline">{t('refund')}</Link>
-        </nav>
-        <p className="opacity-90">{t('rights', { year: new Date().getFullYear() })}</p>
+        <div className="fineprint">
+          <p>{t('rights', { year: new Date().getFullYear() })}</p>
+          <nav aria-label={t('legal')}>
+            <Link href="/legal/terms">{t('terms')}</Link>
+            {newbornTerms ? <Link href="/legal/terms-newborn">{t('termsNewborn')}</Link> : null}
+            <Link href="/legal/privacy">{t('privacy')}</Link>
+            <Link href="/legal/refund">{t('refund')}</Link>
+          </nav>
+        </div>
       </div>
     </footer>
   );

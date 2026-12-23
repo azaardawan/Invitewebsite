@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { isLocale, localeMeta } from '@/i18n/config';
 import { formatDisplayPrice, type DisplayCurrency } from '@/lib/currency';
@@ -89,6 +89,40 @@ export function CurrencySwitcher() {
           {c === 'IQD' ? t('currencyIqd') : t('currencyUsd')}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** The header's currency choice: the current one, and a small paper list (closes on choosing, Escape or a click away). */
+export function CurrencyChoice() {
+  const t = useTranslations('common');
+  const [currency, setCurrency] = useDisplayCurrency();
+  const rate = useUsdRate();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: Event) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', key);
+    return () => (document.removeEventListener('pointerdown', away), document.removeEventListener('keydown', key));
+  }, [open]);
+  if (!rate) return null;
+  return (
+    <div className="choice currency" ref={ref}>
+      <button type="button" aria-label={t('currency')} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <b>{currency}</b>
+      </button>
+      {open ? (
+        <div className="options" role="group" aria-label={t('currency')}>
+          {(['IQD', 'USD'] as const).map((c) => (
+            <button key={c} type="button" aria-pressed={currency === c} onClick={() => (setCurrency(c), setOpen(false))}>
+              {c === 'IQD' ? t('currencyIqd') : t('currencyUsd')}
+            </button>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

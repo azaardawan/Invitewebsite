@@ -1,64 +1,72 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from '@/i18n/navigation';
 import { CurrencySwitcher } from './currency';
 
-/** Full-screen menu for phones. Closes on Escape and after choosing a link. */
-export function MobileMenu({ links, labels }: { links: { href: string; label: string }[]; labels: { menu: string; close: string; brand: string } }) {
+/**
+ * The phone menu: a sheet of writing paper with the seal (a native modal dialog, so focus stays inside; Escape closes it).
+ * Closes after choosing a link, and when the window grows to a computer's width.
+ */
+export function MobileMenu({
+  links,
+  contact,
+  labels,
+}: {
+  links: { href: string; label: string }[];
+  contact: { href: string; label: string };
+  labels: { menu: string; close: string; brand: string };
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    document.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
   }, [open]);
+  useEffect(() => {
+    const wide = matchMedia('(min-width: 1001px)');
+    const on = () => wide.matches && setOpen(false);
+    wide.addEventListener('change', on);
+    return () => wide.removeEventListener('change', on);
+  }, []);
+  const close = () => setOpen(false);
   return (
     <>
-      <button
-        type="button"
-        aria-label={labels.menu}
-        aria-expanded={open}
-        onClick={() => setOpen(true)}
-        className="flex size-11 items-center justify-center rounded-full lg:hidden"
-      >
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
-          <path d="M4 7h16M4 12h16M4 17h16" />
-        </svg>
+      <button type="button" className="menu-button" aria-label={labels.menu} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <span />
+        <span />
       </button>
-      {open ? (
-        <div role="dialog" aria-modal="true" aria-label={labels.menu} className="fixed inset-0 z-50 flex flex-col bg-canvas px-6 py-5">
-          <button
-            type="button"
-            aria-label={labels.close}
-            onClick={() => setOpen(false)}
-            className="flex size-11 items-center justify-center self-end rounded-full"
-            autoFocus
-          >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
-          <nav className="mt-10 flex flex-col gap-2">
-            {links.map((l) => (
-              <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="font-display py-3 text-4xl text-heading">
-                {l.label}
+      <dialog ref={ref} className="bh-menu" aria-label={labels.menu} onClose={close}>
+        {open ? (
+          <div className="menu-sheet">
+            <button type="button" className="close-menu" aria-label={labels.close} onClick={close} autoFocus>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m6 6 12 12M18 6 6 18" />
+              </svg>
+            </button>
+            {/* eslint-disable-next-line @next/next/no-img-element -- the gold seal */}
+            <img className="menu-seal" src="/album/seal.webp" width={78} height={73} alt="" />
+            <nav aria-label={labels.menu}>
+              {links.map((l) => (
+                <Link key={l.href} href={l.href} onClick={close}>
+                  {l.label}
+                </Link>
+              ))}
+              <Link className="bell-link" href={contact.href} onClick={close}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- small drawing */}
+                <img src="/album/emblems/bell.webp" alt="" width={34} height={34} />
+                {contact.label}
               </Link>
-            ))}
-          </nav>
-          <div className="mt-8">
-            <CurrencySwitcher />
+            </nav>
+            <div className="menu-currency">
+              <CurrencySwitcher />
+            </div>
+            <Link href="/" className="dark-mark" aria-label={labels.brand} onClick={close} />
           </div>
-          {/* The brand name, as in the header. */}
-          <Link href="/" onClick={() => setOpen(false)} className="font-display mt-auto self-center pb-4 text-[44px] leading-none font-bold text-accent">
-            {labels.brand}
-          </Link>
-        </div>
-      ) : null}
+        ) : null}
+      </dialog>
     </>
   );
 }

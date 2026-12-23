@@ -4,23 +4,22 @@ import { useLocale } from 'next-intl';
 import { locales, localeMeta } from '@/i18n/config';
 import { Link, usePathname } from '@/i18n/navigation';
 
-/** Compact language menu; keeps the visitor on the same page. */
+/** The header's language choice (a small paper list); keeps the visitor on the same page. */
 export function LanguageSwitcher({ label }: { label: string }) {
   const current = useLocale();
   const pathname = usePathname();
   const short: Record<string, string> = { ar: 'ع', en: 'EN', ckb: 'سۆ', bdn: 'با' };
   return (
-    <details className="group relative">
-      <summary
-        aria-label={label}
-        className="flex h-11 cursor-pointer list-none items-center gap-1 rounded-full px-3 text-sm font-semibold [&::-webkit-details-marker]:hidden"
-      >
-        {short[current] ?? current}
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden className="transition group-open:rotate-180">
-          <path d="M6 9l6 6 6-6" />
+    <details className="choice language">
+      <summary aria-label={label}>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M3 12h18M12 3c2.6 2.6 2.6 15.4 0 18M12 3c-2.6 2.6-2.6 15.4 0 18" />
         </svg>
+        <b className="long">{localeMeta[current as keyof typeof localeMeta]?.autonym ?? current}</b>
+        <b className="short">{short[current] ?? current}</b>
       </summary>
-      <ul className="absolute start-0 top-12 z-40 min-w-44 rounded-2xl border border-line bg-surface p-2 shadow-lg">
+      <ul className="options">
         {locales.map((locale) => (
           <li key={locale}>
             <Link
@@ -29,7 +28,6 @@ export function LanguageSwitcher({ label }: { label: string }) {
               lang={localeMeta[locale].htmlLang}
               dir={localeMeta[locale].dir}
               aria-current={locale === current ? 'true' : undefined}
-              className={`block rounded-xl px-3 py-2.5 text-sm ${locale === current ? 'bg-blush font-semibold text-accent' : 'hover:bg-paper'}`}
             >
               {localeMeta[locale].autonym}
             </Link>
