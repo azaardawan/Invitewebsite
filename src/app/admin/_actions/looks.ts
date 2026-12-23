@@ -8,6 +8,8 @@ import { requireAdmin } from '@/server/auth/guard';
 import { requestContext } from '@/server/auth/request-context';
 import type { Actor } from '@/server/catalog/common';
 import { createLook, deleteLook, setLookChoice, updateLook, type LookInput } from '@/server/looks/looks';
+import { setSeasonChoice } from '@/server/looks/season';
+import { isSeasonChoice } from '@/lib/seasons';
 import { LOOK_COLOR_KEYS, type LookDesignInput } from '@/lib/site-looks';
 import { catalogFailure } from './form-helpers';
 import type { ActionState } from './state';
@@ -100,4 +102,12 @@ export async function lookChoiceAction(_: ActionState, form: FormData): Promise<
   const who = await actor();
   const choice = text(form, 'choice');
   return run(() => setLookChoice(db(), { choice }, who), ['/admin/looks']);
+}
+
+/** The home page's seasonal edition: by its dates (`auto`), the classic page, or a season now. */
+export async function seasonChoiceAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const who = await actor();
+  const choice = text(form, 'choice');
+  if (!isSeasonChoice(choice)) return { error: 'catalog.errors.invalid' };
+  return run(() => setSeasonChoice(db(), { choice }, who), ['/admin/looks']);
 }

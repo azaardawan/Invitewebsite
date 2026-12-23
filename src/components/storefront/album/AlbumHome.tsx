@@ -5,13 +5,20 @@ import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { Price } from '../currency';
 import { startShowcase } from './showcase';
+import { startMotion } from './motion';
+import { FAVOURITES_CHANGED, FAVOURITES_KEY, SHOW_FAVOURITES } from '../HeaderShell';
+import type { SeasonKey } from '@/lib/seasons';
 import './album.css';
+import './campaign.css';
 
 /**
  * The home page (owner, 2026-12-18): the album home page from the owner's designer, on the real catalogue. The opening's covers
  * are the designs' own covers; the scenes and desks are the designer's, the closest set per design
  * (`src/catalog/album-scenes.ts`). Previews open the design's real invitation (`/t/<lang>/<key>`), and «Design your
  * invitation» goes to its real order form. Favourites stay in this browser.
+ * Owner, 2026-12-23: the designer's «Bahja · New Year 2027» edition (`campaign.css`, `motion.ts`): engraved emblems on
+ * the occasion stamps, sections that dissolve into each other (silk ribbon, wax seal, dry flowers, the bow), the
+ * add-ons as arched prints, and the seasonal layer (`season`, `src/lib/seasons.ts`) drawn over it.
  */
 export type AlbumDesign = {
   key: string;
@@ -29,9 +36,11 @@ export type AlbumDesign = {
   focal: number;
   soft: boolean;
 };
-export type AlbumOccasion = { key: string; name: string; count: number; photo: string; art: boolean };
+export type AlbumOccasion = { key: string; name: string; count: number; photo: string; art: boolean; emblem?: string };
+/** The add-ons sold alone (only those on offer). */
+export type AlbumAddons = { card: { priceIqd: number } | null; qr: { priceIqd: number } | null };
 
-const FAVOURITES = 'bahja-favorites-v1';
+const FAVOURITES = FAVOURITES_KEY;
 const PATHS: Record<string, string> = {
   gallery: 'M5 5h15v15H5zM28 5h15v15H28zM5 28h15v15H5zM28 28h15v15H28z',
   book: 'M24 13Q13 5 4 9v30q9-4 20 3 11-7 20-3V9q-9-4-20 4Zm0 0v29M10 15l8 2m12 0 8-2',
@@ -56,8 +65,50 @@ const Heart = () => (
 );
 const Mark = () => (
   <svg aria-hidden="true" viewBox="0 0 42 23">
-    <path d="M21 21C19 16 13 9 21 1c8 8 2 15 0 20ZM18 21C9 20 5 15 6 9c8 1 11 6 12 12Zm6 0c1-6 4-11 12-12 1 6-3 11-12 12ZM0 16c4 0 7 3 10 5-6 0-8-2-10-5Zm42 0c-4 0-7 3-10 5 6 0 8-2 10-5Z" />
+    <path d="M21 21C19 16 13 9 21 1c8 8 2 15 0 20Z" />
+    <path d="M18 21C9 20 5 15 6 9c8 1 11 6 12 12Z" />
+    <path d="M24 21c1-6 4-11 12-12 1 6-3 11-12 12Z" />
+    <path d="M0 16c4 0 7 3 10 5-6 0-8-2-10-5Z" />
+    <path d="M42 16c-4 0-7 3-10 5 6 0 8-2 10-5Z" />
   </svg>
+);
+
+/** An engraved firework (the designer's, drawn from a seed): trails and sparks in groups by weight. */
+function fireworkPaths(seed: number) {
+  const trails = Array<string>(6).fill(''), dots = Array<string>(4).fill('');
+  const r = (x: number) => Math.round(x * 10) / 10;
+  for (let i = 0; i < 49; i++) {
+    const theta = ((i + seed / 11) * Math.PI * 2) / 49;
+    const reach = 58 + 28 * Math.sin(i * 17 + seed) + 10 * Math.cos(7 * i);
+    const x = reach * Math.cos(theta), y = reach * Math.sin(theta);
+    const fall = ((i % 2 === 0 ? 14 : 27) * reach) / 85;
+    trails[i % 6] += `M${r(x * 0.11)} ${r(y * 0.11)}Q${r(x * 0.6)} ${r(y * 0.6)} ${r(x)} ${r(y + fall)}`;
+    for (let j = 0; j < 3; j++) {
+      const d = 1.04 + j * 0.065;
+      dots[j === 0 && i % 4 === 0 ? 3 : j] += `M${r(x * d)} ${r(y * d + fall * d * d)}h.01`;
+    }
+  }
+  return { trails, dots };
+}
+const FIREWORKS = [fireworkPaths(5), fireworkPaths(16)];
+const Fireworks = ({ className }: { className: string }) => (
+  <div className={className} aria-hidden="true">
+    {FIREWORKS.map((f, k) => (
+      <svg key={k} className="ny-burst" viewBox="-121 -112 242 252" stroke="currentColor" fill="none" strokeLinecap="round">
+        <g className="ny-trails" strokeWidth=".92">
+          {f.trails.map((d, i) => (
+            <path key={i} opacity={(0.45 + i * 0.1).toFixed(2)} d={d} />
+          ))}
+        </g>
+        <g className="ny-sparks">
+          {f.dots.map((d, i) => (
+            <path key={i} strokeWidth={[1.9, 1.5, 1.2, 3.3][i]} d={d} />
+          ))}
+          <path stroke="none" fill="currentColor" d="M0-8Q.5-.5 7 0Q.5.5 0 8Q-.5.5-7 0Q-.5-.5 0-8Z" />
+        </g>
+      </svg>
+    ))}
+  </div>
 );
 
 export function AlbumHome({
@@ -70,13 +121,16 @@ export function AlbumHome({
   lookPicture,
   lookColours,
   addons,
+  season = null,
 }: {
   /** A website look's top picture: the opening's backdrop while the look is on. */
   lookPicture?: { computer?: string; phone?: string };
   /** A website look changes colours: the album then wears the site's colours instead of each design's. */
   lookColours?: boolean;
-  /** The Add ons tiles (cards and the photo QR sold alone). */
-  addons?: ReactNode;
+  /** The add-ons sold alone (a separate card, the photo QR code). */
+  addons?: AlbumAddons;
+  /** The seasonal edition drawn over the page (Admin → Website looks), null = classic. */
+  season?: SeasonKey | null;
   lang: string;
   dir: 'rtl' | 'ltr';
   designs: AlbumDesign[];
@@ -120,6 +174,7 @@ export function AlbumHome({
       if (!had) next.add(key);
       try {
         localStorage.setItem(FAVOURITES, JSON.stringify([...next]));
+        window.dispatchEvent(new Event(FAVOURITES_CHANGED));
       } catch {
         /* not remembered */
       }
@@ -216,6 +271,22 @@ export function AlbumHome({
   };
   const swipe = useRef<{ id: number; x: number; y: number } | null>(null);
 
+  // The header's heart (and `/#favourites` from other pages) opens the favourites in the collection.
+  useEffect(() => {
+    const show = () => {
+      albumUsed.current = true;
+      setFilter('favourites');
+      document.getElementById('collections')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    };
+    window.addEventListener(SHOW_FAVOURITES, show);
+    if (location.hash === '#favourites') requestAnimationFrame(show);
+    return () => window.removeEventListener(SHOW_FAVOURITES, show);
+  }, []);
+
+  // The designer's motion: silk ribbons ripple, the seal presses, emblems unveil, the bell rings (once each).
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => (rootRef.current ? startMotion(rootRef.current) : undefined), []);
+
   // ------------------------------------------------------------------ the preview dialog
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -245,9 +316,42 @@ export function AlbumHome({
       </>
     ) : null;
   const studioDesign = byKey.get(studio) ?? designs[0];
+  const newYear = season === 'new-year';
+  const title = <h1 id="hero-heading">{t('heroTitle')}</h1>;
+  const heading = newYear ? (
+    <>
+      <div className="ny-sky" aria-hidden="true">
+        <div className="ny-dust" />
+        <Fireworks className="ny-horizon" />
+        <div className="ny-fringe">
+          <i />
+          <i />
+          <i />
+          <i />
+        </div>
+      </div>
+      <div className="ny-intro">
+        <div className="ny-year">
+          <span className="sr-only">{t('newYear')} </span>
+          <bdi dir="ltr">2027</bdi>
+        </div>
+        {title}
+      </div>
+    </>
+  ) : (
+    title
+  );
 
   return (
-    <div className="bh-album" dir={dir} data-look={lookDesign?.scene} data-site-look={lookColours ? '' : undefined}>
+    <div
+      ref={rootRef}
+      className="bh-album"
+      dir={dir}
+      data-locale={lang}
+      data-season={season ?? 'classic'}
+      data-look={lookDesign?.scene}
+      data-site-look={lookColours ? '' : undefined}
+    >
       {hero.length ? (
         <section className="hero" ref={heroRef} aria-labelledby="hero-heading" aria-roledescription={t('showcase')}>
           <div className="hero-landscape" aria-hidden="true">
@@ -272,7 +376,7 @@ export function AlbumHome({
             ) : null}
             <div className="scene-ink" ref={inkRef} />
           </div>
-          <h1 id="hero-heading">{t('heroTitle')}</h1>
+          {heading}
           <div className="showcase" id="showcase" ref={stageRef} role="group" aria-label={t('showcase')}>
             {hero.map((d, i) => (
               <button
@@ -356,7 +460,7 @@ export function AlbumHome({
             </div>
             <div className="scene-ink" />
           </div>
-          <h1 id="hero-heading">{t('heroTitle')}</h1>
+          {heading}
           <div className="hero-toolbar">
             <a className="explore" href="#collections">
               {t('browse')}
@@ -366,6 +470,13 @@ export function AlbumHome({
       )}
 
       <section className="occasions-section" id="occasions" aria-labelledby="occasions-heading">
+        {newYear ? <div className="ny-foil" aria-hidden="true" /> : null}
+        <div className="ribbon-pass" aria-hidden="true">
+          <div className="silk">
+            {/* eslint-disable-next-line @next/next/no-img-element -- the silk ribbon (rippled by motion.ts) */}
+            <img src="/album/trail.webp" width={1254} height={218} alt="" />
+          </div>
+        </div>
         <div className="page-width">
           <h2 id="occasions-heading">
             {t('occasionsTitle')} <em>{t('occasionsTitleEm')}</em>
@@ -375,16 +486,27 @@ export function AlbumHome({
               <button
                 key={o.key}
                 className={`occasion-button${lookDesign?.occasion === o.key ? ' featured' : ''}`}
+                data-occasion={o.key}
                 type="button"
                 aria-pressed={filter === o.key}
                 aria-controls="collections"
                 onClick={() => chooseFilter(o.key, true)}
               >
                 <span className="stamp-paper">
-                  <span className={`stamp-window${o.art ? ' art' : ''}`}>
-                    {/* eslint-disable-next-line @next/next/no-img-element -- small decorative stamp */}
-                    <img src={o.photo} alt="" loading="lazy" />
-                  </span>
+                  {o.emblem ? (
+                    <span className="stamp-window">
+                      <span className="emblem" aria-hidden="true">
+                        {/* eslint-disable-next-line @next/next/no-img-element -- the designer's engraved emblem */}
+                        <img src={o.emblem} width={418} height={418} alt="" decoding="async" loading="lazy" />
+                        <i className="lights" />
+                      </span>
+                    </span>
+                  ) : (
+                    <span className={`stamp-window${o.art ? ' art' : ''}`}>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- small decorative stamp */}
+                      <img src={o.photo} alt="" loading="lazy" />
+                    </span>
+                  )}
                   <span className="occasion-name">{o.name}</span>
                   <span className="occasion-count">{count(o.count)}</span>
                 </span>
@@ -398,6 +520,14 @@ export function AlbumHome({
         </div>
       </section>
 
+      <div className="wax-joint" aria-hidden="true">
+        <div className="seal-rule">
+          <div className={`impression${newYear ? ' ny-watch' : ''}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- the wax seal */}
+            <img src="/album/seal.webp" alt="" loading="lazy" />
+          </div>
+        </div>
+      </div>
       <section className="collections" id="collections" aria-labelledby="collection-heading">
         <div className="page-width">
           <div className="section-top">
@@ -474,7 +604,7 @@ export function AlbumHome({
                     <p className="edition-type">{current.occasionName}</p>
                     <h3>{current.name}</h3>
                     {current.description ? <p className="letter">{current.description}</p> : null}
-                    {current.minPriceIqd ? <p className="album-price">{price(current)}</p> : null}
+                    {current.minPriceIqd ? <p className="album-price book-price">{price(current)}</p> : null}
                     <div className="book-actions">
                       <button type="button" className="button dark" aria-haspopup="dialog" onClick={() => setPreview(current)}>
                         {t('preview')}
@@ -560,6 +690,10 @@ export function AlbumHome({
         </div>
       </section>
 
+      <div className="paper-joint" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element -- dried flowers over the fold */}
+        <img className="dry-flowers" src="/album/spray.webp" width={260} height={384} alt="" loading="lazy" />
+      </div>
       {studioDesign ? (
         <section id="atelier" className="atelier" aria-labelledby="atelier-heading">
           <div className="page-width">
@@ -587,8 +721,8 @@ export function AlbumHome({
                 </div>
               </div>
               <div className="atelier-copy">
+                <p className="studio-note">{t('studioNote')}</p>
                 <div className="customize-form">
-                  <p className="studio-intro">{t('atelierText')}</p>
                   <fieldset className="theme-field">
                     <legend>{t('chooseDesign')}</legend>
                     <div className="style-rail" role="group" aria-label={t('chooseDesign')}>
@@ -622,12 +756,57 @@ export function AlbumHome({
         </section>
       ) : null}
 
-      {addons ? <div className="album-addons">{addons}</div> : null}
+      {addons && (addons.card || addons.qr) ? (
+        <section id="add-ons" className="extras" aria-labelledby="add-ons-title" data-home-addons>
+          <div className="page-width">
+            <h2 id="add-ons-title">{th('addons.title')}</h2>
+            <p>{th('addons.subtitle')}</p>
+            <div className="products">
+              {addons.card ? (
+                <Link href="/add-ons/card" data-addon-tile="card">
+                  <span className="arch-print">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- the designer's print */}
+                    <img src="/album/print-card.webp" alt="" loading="lazy" />
+                  </span>
+                  <span className="product-copy">
+                    <strong>{th('addons.cardTitle')}</strong>
+                    <span>
+                      {th('addons.cardBody')} · {th('addons.from')} <Price iqd={addons.card.priceIqd} />
+                    </span>
+                    <span className="order-link">{t('chooseCard')}</span>
+                  </span>
+                </Link>
+              ) : null}
+              {addons.qr ? (
+                <Link href="/add-ons/photo-qr" data-addon-tile="qr">
+                  <span className="arch-print">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- the designer's print */}
+                    <img src="/album/photo-qr.webp" alt="" loading="lazy" />
+                  </span>
+                  <span className="product-copy">
+                    <strong>{th('addons.qrTitle')}</strong>
+                    <span>
+                      {th('addons.qrBody')} · <Price iqd={addons.qr.priceIqd} />
+                    </span>
+                    <span className="order-link">{t('getQr')}</span>
+                  </span>
+                </Link>
+              ) : null}
+            </div>
+          </div>
+        </section>
+      ) : null}
+      <div className="stationery-rule" aria-hidden="true">
+        <div className="silk">
+          {/* eslint-disable-next-line @next/next/no-img-element -- the silk bow (rippled by motion.ts) */}
+          <img src="/album/bow.webp" width={920} height={275} alt="" loading="lazy" />
+        </div>
+      </div>
 
       <section className="faq page-width" id="questions" aria-labelledby="faq-heading">
         <div className="paper-story" aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element -- the designer's photograph */}
-          <img src="/album/occasion-paper.webp" alt="" loading="lazy" />
+          <img src="/album/concierge.webp" alt="" loading="lazy" />
           <div className="postmark">
             <svg viewBox="0 0 220 130" fill="none" stroke="currentColor">
               <circle cx="65" cy="65" r="61" strokeWidth="2" />
@@ -667,9 +846,10 @@ export function AlbumHome({
       <div className="site-footer album-closing">
         <div className="page-width">
           <div className="closing">
+            {newYear ? <Fireworks className="ny-finale" /> : null}
             <div className="farewell">
               <a href="#">{t('brand')}</a>
-              <p>{t('heroTitle')}</p>
+              <p>{newYear ? t('newYear') : t('heroTitle')}</p>
             </div>
             <div className="lake" aria-hidden="true" />
           </div>

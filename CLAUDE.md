@@ -248,6 +248,12 @@ product spec's §74 business rules override assumptions.
   Baghdad dates cover today. Preview: `/admin/looks/<id>/preview` sets a one-hour cookie for that browser only.
   Storefront components get the look as props (`lookForRequest()` in the layouts/pages); a new storefront colour should
   use a token, not a fixed hex, so looks can change it.
+- The site's look (owner, 2026-12-23, the designer's «Bahja · New Year 2027»): header, phone menu and footer on every
+  storefront page (`SiteHeader`/`HeaderShell`/`MobileMenu`/`SiteFooter`, `site-chrome.css`; over the home page's opening,
+  compact elsewhere), the home page's emblems, ribbon, seal, flowers, bow and add-on prints (`album/campaign.css`,
+  motion in `album/motion.ts`). The New Year layer is a seasonal edition separate from Website looks (`src/lib/seasons.ts`,
+  Settings `season.choice`: `auto` by Baghdad dates, `classic`, `new-year`; Admin → Website looks → Seasonal edition,
+  preview cookie for that browser only, `src/server/looks/season.ts`).
 - A theme version that has been activated is **frozen**. Never edit its folder; copy it to `v<N+1>`.
 - `pnpm db:seed` is idempotent and runs on every deploy: permissions/roles, field library, starter
   sections, theme registration. It never overwrites owner edits.

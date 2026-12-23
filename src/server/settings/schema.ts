@@ -114,6 +114,8 @@ export const extraCardSettings = z.object({
  * normal look), `default` the normal look whatever the dates, or a look's id: that look now, whatever its dates.
  */
 export const lookSettings = z.object({ choice: z.union([z.enum(['auto', 'default']), z.uuid()]) });
+/** The home page's seasonal edition (`src/lib/seasons.ts`): `auto` = by its dates. */
+export const seasonSettings = z.object({ choice: z.enum(['auto', 'classic', 'new-year']) });
 
 export const settingsData = z.object({
   currency: currencySettings.default({ usdRateIqd: null }),
@@ -125,6 +127,7 @@ export const settingsData = z.object({
   extraCards: extraCardSettings.default({ enabled: true, paragraphs: {} }),
   referrals: referralSettings.default({ enabled: true, guestPercent: 20, rewardPercent: 20, maxPercent: 100 }),
   looks: lookSettings.default({ choice: 'auto' }),
+  season: seasonSettings.default({ choice: 'auto' }),
 });
 
 export type SettingsData = z.infer<typeof settingsData>;
@@ -137,3 +140,4 @@ export type SignatureBoardSettings = z.infer<typeof signatureBoardSettings>;
 export type ExtraCardSettings = z.infer<typeof extraCardSettings>;
 export type ReferralSettings = z.infer<typeof referralSettings>;
 export type LookSettings = z.infer<typeof lookSettings>;
+export type SeasonSettings = z.infer<typeof seasonSettings>;

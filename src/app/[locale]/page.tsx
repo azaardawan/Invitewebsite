@@ -4,11 +4,14 @@ import { localeMeta, type Locale } from '@/i18n/config';
 import { storefrontSections, storefrontThemes } from '@/server/storefront/catalog';
 import { OCCASION_PHOTOS, SCENE_SETS, sceneSetFor } from '@/catalog/album-scenes';
 import { AlbumHome, type AlbumDesign, type AlbumOccasion } from '@/components/storefront/album/AlbumHome';
-import { AddOns } from '@/components/storefront/home/Sections';
 import { addonsOffer } from '@/server/storefront/addons';
 import { publicContact } from '@/server/settings/public';
 import { socialLinks } from '@/lib/contact-links';
 import { lookForRequest } from '@/server/looks/request';
+import { seasonForRequest } from '@/server/looks/season';
+
+/** The designer's engraved emblems for the occasion stamps (owner, 2026-12-23); another section keeps its picture. */
+const EMBLEMS = new Set(['wedding', 'engagement', 'nishan', 'graduation', 'birthday', 'newborn', 'couples', 'friends']);
 
 /**
  * The home page (owner, 2026-12-18: the designer's album home page, on the real catalogue). The opening's covers are the
@@ -22,7 +25,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   const { locale } = (await params) as { locale: Locale };
   setRequestLocale(locale);
   const home = await getTranslations('home');
-  const [sections, themes, addons, look] = await Promise.all([storefrontSections(), storefrontThemes(), addonsOffer(), lookForRequest()]);
+  const [sections, themes, addons, look, season] = await Promise.all([storefrontSections(), storefrontThemes(), addonsOffer(), lookForRequest(), seasonForRequest()]);
   // A website look's top picture (Admin → Website looks) is the opening's backdrop while the look is on.
   const art = look?.design.art;
   const lookPicture = art?.hero || art?.heroPhone ? { computer: art.hero ? look!.urls[art.hero] : undefined, phone: art.heroPhone ? look!.urls[art.heroPhone] : undefined } : undefined;
@@ -65,6 +68,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
       count: designs.filter((d) => d.occasions.includes(s.key)).length,
       photo: OCCASION_PHOTOS[s.key] ?? s.imageUrl ?? `/occasion-art/${s.key}.webp`,
       art: !OCCASION_PHOTOS[s.key],
+      emblem: EMBLEMS.has(s.key) ? `/album/emblems/${s.key}.webp` : undefined,
     }));
 
   const faq = [1, 2, 3, 4].map((i) => ({ q: home(`faq${i}q` as 'faq1q'), a: home(`faq${i}a` as 'faq1a') }));
@@ -98,7 +102,8 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
         faq={faq}
         lookPicture={lookPicture}
         lookColours={lookColours}
-        addons={<AddOns offer={addons} />}
+        addons={{ card: addons.card ? { priceIqd: addons.card.priceIqd } : null, qr: addons.qr ? { priceIqd: addons.qr.priceIqd } : null }}
+        season={season}
       />
     </>
   );

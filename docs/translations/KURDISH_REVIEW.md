@@ -2935,3 +2935,18 @@ The rest of the reference cards' fixed lines (owner, 2026-12-18: «add them all�
 | #C5 «Guests gather at» (time) | پێشوازی میوانان کاتژمێر | پێشوازیا میڤانان دەمژمێر |
 | #C5 «Confirm attendance →» | دووپاتکردنەوەی ئامادەبوون ← | پشتڕاستکرنا ئامادەبوونێ ← |
 | #C7 «Thank you for being here to celebrate this day with us» | سوپاس بۆ ئامادەبوونتان لەگەڵمان لەم ڕۆژەدا | سوپاس بۆ ئامادەبوونا هەوە دگەل مە د ڤی ڕۆژیدا |
+
+## Batch 109 — The «Bahja · New Year 2027» website design — ✅ AUTO-APPROVED (2026-12-23, owner checks in Admin → Translations)
+
+The header, phone menu, home page and the New Year greeting of the owner's new website design (the wording is the
+designer's own, from the handoff's `language.js`).
+
+| Key | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| `nav.faq` | پرسیارە باوەکان | پرسیارێن بەربەلاڤ |
+| `nav.favourites` | دڵخوازەکان | دڵخواز |
+| `nav.help` | یارمەتی | هاریکاری |
+| `album.studioNote` | دیزاینێک هەڵبژێرە و ناو و وردەکارییەکان زیاد بکە بۆ بینینی بانگهێشتەکەت پێش پارەدان. | دیزاینەکێ هەلبژێرە و ناڤ و هویرکارییان زێدە بکە دا بانگهێشتا خۆ بەری پارەدانێ ببینی. |
+| `album.chooseCard` | کارت هەڵبژێرە | کارتەکێ هەلبژێرە |
+| `album.getQr` | داوای کۆد بکە | داخوازییا کۆدی بکە |
+| `album.newYear` | ساڵی نوێتان پیرۆز بێت | ساڵا نووی ل وە پیرۆز بیت |
