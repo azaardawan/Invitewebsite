@@ -13,7 +13,6 @@ export interface Scene {
   dress(m: Museum): void;
   intro(): void;
   place(id: number, m: Museum, photo: HTMLCanvasElement | null): Promise<void>;
-  trace(x: number, y: number): void;
   reveal(dream: number): void;
   displayGift(key: GiftKey, name: string): Promise<void>;
   carry(): void;
@@ -21,14 +20,14 @@ export interface Scene {
   openGate(n: number): Promise<void>;
   path(): Promise<void>;
   glide(mode: 'performance' | 'detail' | 'gate' | 'walking', duration: number): Promise<void>;
-  /** The room is walked freely (3D only, `roam.ts`): the joystick, a finger on the view, and the next place to go. */
+  /** The rooms are walked freely (3D only, `roam.ts`): the joystick, a finger on the view, and the next place to go. */
   readonly roaming?: boolean;
   steer?(x: number, y: number): void;
   turnView?(dx: number, dy: number): void;
   view?(name: string): void;
   aim?(spot: string | null, arrive?: () => boolean): void;
   goTo?(): void;
-  /** Tells once that they walked on from where they are now. */
-  stay?(gone: () => void): void;
+  /** Tells when they walk on from where they are now, and when they come back. */
+  stay?(tell: ((here: boolean) => void) | null): void;
   snapshot(cutout?: boolean, take?: number): HTMLCanvasElement | null;
 }

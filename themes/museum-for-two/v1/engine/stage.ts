@@ -11,7 +11,7 @@ import { COLOURS, dinosaurPlate, initials, lightWord, starWord, type DanceKey, t
 import { Heads } from './hair';
 import { CAST, GIFT_MODELS, PATHS, ROOMS } from './models';
 import { stamp, writeFitted } from './pixels';
-import { Roam, WALKS } from './roam';
+import { arrange, DANCE_SECONDS, Roam, WALKS } from './roam';
 import type { Scene } from './scene';
 
 const v3 = (...p: [number, number, number]) => new T.Vector3(...p);
@@ -20,12 +20,14 @@ const clamp = (t: number) => Math.min(1, Math.max(0, t));
 const ease = (t: number) => clamp(t) ** 2 * (3 - 2 * clamp(t));
 const FONT = "'MFT Serif', 'MFT Arabic', serif";
 
-/** Each dance's cloth and lights in the hall, and how the couple sways: [side, speed, turn]. */
-const DANCE_LOOK: Record<DanceKey, { cloth: [string, string, string]; sway: [number, number, number] }> = {
-  govend: { cloth: ['#145044', '#962a40', '#dda94e'], sway: [0.24, 3.44, 0.126] },
-  chobi: { cloth: ['#252c56', '#be6828', '#ad854d'], sway: [0.14, 5.63, 0.074] },
-  waltz: { cloth: ['#8b7056', '#e8bc92', '#f3dbac'], sway: [0.12, 2.04, 0.28] },
+/** Each dance's cloth and lights in the hall. */
+const DANCE_CLOTH: Record<DanceKey, [string, string, string]> = {
+  govend: ['#145044', '#962a40', '#dda94e'],
+  chobi: ['#252c56', '#be6828', '#ad854d'],
+  waltz: ['#8b7056', '#e8bc92', '#f3dbac'],
 };
+/** The rooms where something moves as they come to it, and for how long (the others answer at once). */
+const PLAYS: Partial<Record<number, number>> = { 3: 1500, 5: 1700, 6: 1320, 7: 1700, 8: 1320, 11: 1100, 12: DANCE_SECONDS * 1000 };
 /** How big each gift is in the hand, and where it rests against it. */
 const HOLD: Record<GiftKey, { size: number; at: [number, number, number] }> = {
   bear: { size: 0.369, at: [-0.067, 0.004, -0.044] },
@@ -35,11 +37,9 @@ const HOLD: Record<GiftKey, { size: number; at: [number, number, number] }> = {
   car: { size: 0.158, at: [-0.067, 0.006, -0.011] },
   fob: { size: 0.167, at: [-0.071, -0.066, 0.025] },
 };
-/** The height the camera looks at in each room. */
-const LOOK_AT = [0, 0, 1.91, 1.699, 1.693, 1.62, 1.64, 1.87, 1.152, 1.62, 2.13, 1.63, 0, 1.334, 0];
 
 type Phase = 'intro' | 'still' | 'performance' | 'detail' | 'gate' | 'walking' | 'performanceDone' | 'detailDone' | 'gateDone' | 'walkingDone';
-type Special = { sparks?: T.Mesh[]; meter?: T.Group; pointer?: T.Mesh; finger?: T.Mesh; mark?: T.Mesh; stars?: T.Mesh };
+type Special = { sparks?: T.Mesh[]; meter?: T.Group; pointer?: T.Mesh; finger?: T.Mesh; mark?: T.Mesh; stars?: T.Mesh; badge?: T.Mesh; cover?: T.Object3D };
 
 const isMesh = (o: T.Object3D): o is T.Mesh => (o as T.Mesh).isMesh;
 
@@ -53,6 +53,8 @@ function panel(parent: T.Object3D, c: HTMLCanvasElement, w: number, h: number, x
 }
 function strand(parent: T.Object3D, coords: T.Vector3[], color: string, radius = 0.013) {
   const mesh = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(coords), 44, radius, 5, false), new T.MeshBasicMaterial({ color, toneMapped: false }));
+  // Light: walked through.
+  mesh.userData.air = true;
   parent.add(mesh);
   return mesh;
 }
@@ -104,6 +106,8 @@ export class Stage implements Scene {
   private phase: Phase = 'intro';
   private p = 0;
   private open = 0;
+  /** The room's second surprise has been shown (the stars are joined). */
+  private joined = false;
   private step = 0;
   private dirty = true;
   private alive = true;
@@ -212,7 +216,7 @@ export class Stage implements Scene {
       const d = Math.max(0, Math.min(0.06, (now - last) / 1000));
       last = now;
       const lively = !this.reduced && (this.id === 0 || ((this.id === 6 || this.id === 7) && this.phase === 'still'));
-      if (!this.dirty && !lively && !this.roam?.lively) return;
+      if (!this.dirty && !lively && !this.roam?.lively(this.reduced)) return;
       this.dirty = false;
       this.tick(d);
     });
@@ -306,7 +310,10 @@ export class Stage implements Scene {
     this.phase = 'still';
     this.p = 0;
     this.open = 0;
+    this.joined = false;
     this.room = room;
+    const walk = WALKS[id]!;
+    arrange(room, walk);
     this.scene.add(room);
     const [mine, theirs] = m.lights;
     this.spot.position.set(0, 2.85, 0.24);
@@ -315,7 +322,7 @@ export class Stage implements Scene {
     (this.scene.background as T.Color).set([7, 10, 11, 14].includes(id) ? '#101d35' : '#241629');
     this.pair.rotation.set(0, 0, 0);
     this.pair.position.set(id === 1 || id === 12 || id === 14 ? 0 : -0.843, id === 12 ? 0.085 : 0.024, [1, 12, 14].includes(id) ? 0.07 : 0.73);
-    const cloth = DANCE_LOOK[m.dance].cloth;
+    const cloth = DANCE_CLOTH[m.dance];
     room.traverse((o) => {
       if (!isMesh(o)) return;
       const mat = o.material as T.MeshStandardMaterial;
@@ -334,8 +341,8 @@ export class Stage implements Scene {
     });
     this.dress(m);
     this.furnish(id, room, m, photo);
-    const walk = WALKS[id];
-    if (walk) this.roam = new Roam(room, this.pair, walk, stamp(id - 1));
+    this.play(room, 0);
+    this.roam = new Roam(room, this.pair, walk, stamp(id - 1));
     this.tick(0);
   }
 
@@ -356,8 +363,8 @@ export class Stage implements Scene {
   aim(spot: string | null, arrive?: () => boolean) {
     this.roam?.aim(spot, arrive);
   }
-  stay(gone: () => void) {
-    this.roam?.stay(gone);
+  stay(tell: ((here: boolean) => void) | null) {
+    this.roam?.stay(tell);
   }
   goTo() {
     this.roam?.goTo(this.reduced);
@@ -390,6 +397,7 @@ export class Stage implements Scene {
       const statue = (this.statue = clone(this.pair));
       const marble = (this.marble = new T.MeshStandardMaterial({ color: 0xead9bb, roughness: 0.41 }));
       statue.visible = true;
+      statue.userData.air = true;
       statue.traverse((o) => {
         if (isMesh(o)) o.material = marble;
       });
@@ -400,7 +408,7 @@ export class Stage implements Scene {
       this.words(room, m.plinth, 1.04, 0, 0.361, 0.14);
     }
     if (id === 4) this.words(room, dinosaurPlate(m), 1.11, 0, 0.55, -0.053);
-    if (id === 5) this.words(room, initials(m), 0.682, 0, 1.39, -0.29, '#fff2ce', null);
+    if (id === 5) f.badge = this.words(room, initials(m), 0.682, 0, 1.39, -0.29, '#fff2ce', null);
     if (id === 6 || id === 7) {
       f.sparks = [];
       for (let k = 0; k < 2; k++) {
@@ -429,7 +437,7 @@ export class Stage implements Scene {
         f.finger.position.set(0, 1.82, -0.99);
         f.finger.rotation.z = 0.58;
       } else {
-        f.mark = this.words(room, lightWord(m), 1.85, 0, 1.75, 0.087, '#fff9c9', '#151e33');
+        f.mark = this.words(room, lightWord(m), 1.85, 0, 2.5, -0.3, '#fff9c9', '#151e33');
       }
     }
     if (id === 8) this.words(room, m.guest, 0.683, 0, 0.881, -0.179);
@@ -451,21 +459,10 @@ export class Stage implements Scene {
     if (id === 13) this.words(room, m.guest, 0.896, 0, 0.516, -0.445);
   }
 
-  /** The globe's light follows the visitor's finger. */
-  trace(x: number, y: number) {
-    const finger = this.special.finger;
-    if (!finger || this.reduced) return;
-    const b = this.canvas.getBoundingClientRect();
-    const p = v3(0, 1.82, -1).project(this.camera);
-    finger.rotation.z = Math.atan2(b.top + b.height * (1 - p.y) * 0.5 - y, x - b.left - b.width * (1 + p.x) * 0.5);
-    this.dirty = true;
-  }
-
   /** Lifts the curtain of dream `j` (from 0). */
   reveal(j: number) {
-    const cover = this.room && this.part(this.room, `Cover${j + 1}`);
-    if (cover) cover.visible = false;
-    this.tick(0);
+    this.special.cover = (this.room && this.part(this.room, `Cover${j + 1}`)) ?? undefined;
+    this.joined = false;
   }
 
   async displayGift(key: GiftKey, name: string) {
@@ -532,9 +529,8 @@ export class Stage implements Scene {
     if (!this.alive || !this.room) return;
     this.corridor = scene;
     scene.position.set(0, 0, -10.73);
-    // Walked freely, the room stays as it is: they go to the gate themselves.
-    if (this.roam) this.cut(scene, [new T.Plane(v3(0, 0, -1), -4.88)]);
-    else for (const o of this.room.children) if (!/_Shell$|_Door[LR]$/.test(o.name)) o.visible = false;
+    // The room stays as it is: they go to the gate themselves.
+    this.cut(scene, [new T.Plane(v3(0, 0, -1), -4.88)]);
     this.room.add(scene);
     this.spot.position.set(0, 2.37, -6.22);
     await this.glide('gate', 920);
@@ -567,8 +563,14 @@ export class Stage implements Scene {
   }
 
   glide(mode: 'performance' | 'detail' | 'gate' | 'walking', duration: number): Promise<void> {
-    // Walked freely, the camera is the guest's: only the gate moves.
-    if (this.roam && mode !== 'gate') return Promise.resolve();
+    // In a room the camera is the guest's: only what moves there takes time.
+    if (this.roam && mode === 'performance') {
+      const time = PLAYS[this.id];
+      if (!time) return Promise.resolve();
+      duration = time;
+      if (this.id === 12 && !this.reduced) this.roam.dance(this.dance);
+    }
+    if (this.roam && mode === 'detail' && this.id !== 9 && this.id !== 10) return Promise.resolve();
     this.phase = mode;
     this.p = 0;
     return new Promise((done) => {
@@ -581,7 +583,11 @@ export class Stage implements Scene {
         this.tick(0);
         if (f < 1) return void requestAnimationFrame(step);
         this.phase = `${mode}Done`;
+        if (mode === 'performance') this.revealed = true;
+        if (mode === 'detail') this.joined = true;
         this.tick(0);
+        // The guards and the curtains stand elsewhere now.
+        if (mode === 'performance') this.roam?.reread();
         done();
       };
       step();
@@ -601,21 +607,18 @@ export class Stage implements Scene {
     const M = this.phase;
     const N = this.id;
     const t = this.reduced ? 0 : performance.now() / 1000;
-    const walking = M === 'walking' || M === 'intro' || (M === 'performance' && N === 12);
+    const walking = M === 'walking' || M === 'intro';
     if (walking && !this.reduced) this.step += dt;
     this.restoreArm();
     if (this.roam) return this.roamed(this.roam, dt, t);
     this.motion.setTime(walking && !this.reduced ? this.step : 0);
     const ac = this.pair;
     const u = ease(this.p);
-    const active = M.startsWith('performance');
-    const p = active ? u : 0;
     if (N === 0) this.look(-0.075, 1.06, 4.74, 0, 0.967, 0, 27.4, 1.66);
     else if (N === -1) {
       ac.position.z = -2.8 + u * 5.62;
       this.look(0.25 * Math.sin(u * PI), 1.31, ac.position.z + 3.66, 0, 1.074, ac.position.z, 35, 2.14);
-    } else if (this.room) this.frameRoom(N, M, this.room, u, p, active, t);
-    if (this.present?.parent === this.free) this.cradle();
+    }
     this.shadow.position.set(ac.position.x, ac.position.y + 0.014, ac.position.z);
     this.shadow.rotation.z = 0;
     this.renderer.render(this.scene, this.camera);
@@ -626,71 +629,71 @@ export class Stage implements Scene {
     // The visit may have moved on at the step's arrival.
     if (this.roam !== roam) return;
     this.pose(time, gait);
-    if (this.phase === 'gate') this.open = ease(this.p);
-    for (const k of ['L', 'R'] as const) {
-      const door = this.part(this.room!, `Door${k}`);
-      if (door) door.position.x = (k === 'L' ? -1 : 1) * this.open * 1.17;
-    }
-    roam.frame(dt, this.reduced, t, (...at) => this.look(...at));
+    this.play(this.room!, t);
+    if (this.present?.parent === this.free) this.cradle();
+    roam.frame(dt, this.reduced, t, this.camera.aspect < 0.8, (...at) => this.look(...at));
     // A tall phone: as wide as it can be without bending the room.
     if (this.camera.fov > 74) {
       this.camera.fov = 74;
       this.camera.updateProjectionMatrix();
     }
-    this.shadow.position.set(this.pair.position.x, 0.038, this.pair.position.z);
+    this.shadow.position.set(this.pair.position.x, this.pair.position.y + 0.014 - (1 - gait) * 0.026, this.pair.position.z);
     this.shadow.rotation.z = this.pair.rotation.y;
     this.renderer.render(this.scene, this.camera);
   }
 
-  /** A room's moving parts, the couple in it and the camera. */
-  private frameRoom(N: number, M: Phase, root: T.Group, u: number, p: number, active: boolean, t: number) {
-    const ac = this.pair;
+  /** A room's moving parts. */
+  private play(root: T.Group, t: number) {
+    const N = this.id;
     const f = this.special;
-    if (M === 'gate') this.open = u;
-    const gate = this.open;
+    const u = ease(this.p);
+    if (this.phase === 'gate') this.open = u;
+    const shown = this.revealed ? 1 : this.phase === 'performance' ? u : 0;
+    const joined = this.joined ? 1 : this.phase === 'detail' ? u : 0;
     const at = (tag: string) => this.part(root, tag);
     for (const k of ['L', 'R'] as const) {
       const s = k === 'L' ? -1 : 1;
       const door = at(`Door${k}`);
-      if (door) door.position.x = s * gate * 1.17;
+      if (door) door.position.x = s * this.open * 1.17;
       const drape = N === 3 && at(`Drape${k}`);
-      if (drape) drape.position.x = s * Math.max(gate, this.revealed ? 1 : p) * 1.53;
+      if (drape) {
+        // Gathered to its side, out of the way round the statue.
+        drape.scale.x = 1 - 0.8 * shown;
+        drape.position.x = s * 1.29 * (1 - drape.scale.x);
+      }
       const guard = N === 5 && at(`Guard${k}`);
-      if (guard) guard.rotation.x = -0.19 * Math.sin(p * PI) * (s === 1 ? p : 1 - p);
+      if (guard) {
+        // They step aside, a bow on the way.
+        guard.position.x = s * 0.9 * shown;
+        guard.rotation.x = 0.1 * Math.sin(shown * PI);
+      }
+    }
+    const crest = N === 5 && at('Crest');
+    if (crest) {
+      crest.position.y = 1.7 * shown;
+      f.badge!.position.y = 1.39 + 1.7 * shown;
     }
     const glass = N === 8 && at('Glass');
-    if (glass) glass.position.y = this.revealed || gate ? 1.58 : p * 1.58;
-    if (f.pointer) f.pointer.rotation.z = 1.13 - 2.7 * (this.revealed ? 1 : p);
+    if (glass) glass.position.y = shown * 1.58;
+    if (N === 11) this.spot.intensity = this.open ? 5.5 : 1.6 + 5 * shown;
+    if (f.cover) {
+      f.cover.scale.y = 1 - 0.97 * joined;
+      f.cover.position.y = 2.54 * (1 - f.cover.scale.y);
+      f.cover.visible = joined < 1;
+    }
+    if (f.pointer) f.pointer.rotation.z = 1.13 - 2.7 * shown;
+    // The globe's light reaches for them.
+    if (f.finger) f.finger.rotation.z = Math.atan2(-0.62, this.pair.position.x || 0.01);
     f.sparks?.forEach((o, i) => {
-      const drawn = N === 7 ? (this.revealed ? 1 : 0.3 + 0.7 * p) : 1;
+      const drawn = N === 7 ? 0.3 + 0.7 * shown : 1;
       o.geometry.setDrawRange(0, Math.floor((o.geometry.index!.count * drawn) / 3) * 3);
       o.rotation.z = Math.sin(t * 2 + i * 0.8) * (N === 6 ? 0.016 : 0.032);
     });
-    if (f.mark) f.mark.visible = N === 10 ? M.startsWith('detail') : this.revealed || p > 0.6;
-    if (f.stars) f.stars.visible = M.startsWith('detail') || M.startsWith('gate');
-    if (N === 12) {
-      const [side, speed, turn] = DANCE_LOOK[this.dance].sway;
-      ac.position.x = active ? (1 - p) * side * Math.sin(speed * t) : 0;
-      ac.rotation.y = active ? (1 - p) * turn * Math.sin(speed * 0.5 * t) : 0;
-    }
-    if (M === 'gate' || M === 'gateDone') this.look(0.07, 1.65, -1.26 - 0.5 * u, 0, 1.5, -4.825, 55, 3.94);
-    else if (N === 1 && active) {
-      const close = Math.sin(PI * p) ** 2;
-      this.look(0.1, 1.1 - close * 0.151, 4.21 - close * 3.23, 0, 1.02 - close * 0.098, 0.137, 32 - 13 * close, 1.76 - 1.45 * close);
-    } else if (N === 14 || N === 1 || N === 12) {
-      this.look(Math.sin(p * PI) * 0.62, 1.342, (N === 14 ? 3.58 : 4.21) - 0.708 * p, 0, 1.047 + 0.16 * p, 0, N === 14 ? 33 : 35, 1.94);
-    } else {
-      const zoom = M === 'detail' ? u : gate ? 0 : p;
-      this.look(
-        0.017 + Math.sin(zoom * PI) * 0.746,
-        1.919 - 0.236 * zoom,
-        4.49 - zoom * (N === 4 ? 0.39 : 1.59),
-        -0.13,
-        LOOK_AT[N]! - 0.24 * (1 - zoom),
-        -0.971,
-        44 - zoom * 11,
-        N === 4 ? 5.55 : N === 9 ? 4.68 : 3.99 - zoom * 0.9,
-      );
+    // The date among the stars hangs in their way out: gone once the gate opens.
+    if (f.mark) f.mark.visible = N === 10 ? joined > 0.6 && !this.open : shown > 0.6;
+    if (f.stars) {
+      f.stars.visible = joined > 0;
+      f.stars.geometry.setDrawRange(0, Math.floor((f.stars.geometry.index!.count * joined) / 3) * 3);
     }
   }
 
@@ -700,6 +703,16 @@ export class Stage implements Scene {
     const backdrop = this.room ?? this.west;
     if (cutout) this.scene.background = null;
     this.shadow.visible = backdrop.visible = !cutout;
+    // In the middle of the bridge, facing the camera, wherever they stopped.
+    const [place, turn] = [this.pair.position.clone(), this.pair.rotation.y];
+    this.restoreArm();
+    this.pair.position.set(0, 0.05, 0.07);
+    this.pair.rotation.y = 0;
+    this.shadow.position.set(0, 0.038, 0.07);
+    this.shadow.rotation.z = 0;
+    const marks = backdrop.children.filter((o) => o.userData.air && o.visible);
+    for (const o of marks) o.visible = false;
+    if (this.present?.parent === this.free) this.cradle();
     this.renderer.setSize(1000, 1200, false);
     this.camera.aspect = 5 / 6;
     this.look([0.047, 0.55, -0.56][take % 3]!, 1.24, 3.67, 0, 0.976, 0, 34, 1.68);
@@ -709,6 +722,9 @@ export class Stage implements Scene {
     c.height = cutout ? 132 : 1200;
     c.getContext('2d')!.drawImage(this.canvas, 0, 0, c.width, c.height);
     this.shadow.visible = backdrop.visible = true;
+    for (const o of marks) o.visible = true;
+    this.pair.position.copy(place);
+    this.pair.rotation.y = turn;
     this.scene.background = ground;
     this.resize();
     this.tick(0);

@@ -187,14 +187,12 @@ export function MuseumVisit({ museum, copy, locale, photo, voice, reduced }: Pro
             aria-hidden="true"
             onClick={() => visit?.tap()}
             onPointerMove={(e) => {
-              visit?.trace(e.clientX, e.clientY);
               const d = drag.current;
               if (d?.id !== e.pointerId) return;
               scene.current?.turnView?.(e.clientX - d.x, e.clientY - d.y);
               drag.current = { id: d.id, x: e.clientX, y: e.clientY };
             }}
             onPointerDown={(e) => {
-              visit?.trace(e.clientX, e.clientY);
               if (!roaming) return;
               e.currentTarget.setPointerCapture(e.pointerId);
               drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY };

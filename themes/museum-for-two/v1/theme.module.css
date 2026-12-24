@@ -269,6 +269,12 @@
   box-shadow: 0 10px 30px #0006;
   transition: opacity 0.25s;
 }
+@media (min-width: 700px) {
+  .card {
+    top: auto;
+    bottom: 28px;
+  }
+}
 .card .words {
   gap: 6px;
 }

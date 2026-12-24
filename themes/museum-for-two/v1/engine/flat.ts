@@ -103,7 +103,6 @@ export class FlatScene implements Scene {
     this.gift = key;
     if (this.museum && this.room >= 13) await this.show(this.room, this.museum);
   }
-  trace() {}
   reveal() {}
   carry() {}
   drop() {}

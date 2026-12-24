@@ -168,9 +168,9 @@ test('the guest walks the fourteen rooms in 3D and leaves with keepsakes', async
   await page.getByRole('button', { name: 'Enter the museum' }).click();
   await expect(page.getByRole('heading', { name: /Noor/ })).toBeVisible();
   const rooms = await walk(page, async (room, screen) => {
-    // The dinosaur hall is walked freely, with the joystick; the others a tap at a time.
-    await expect(page.locator('[data-museum-roaming]')).toHaveAttribute('data-museum-roaming', String(room === 4));
-    await expect(page.locator('[data-pad-side]')).toHaveCount(room === 4 ? 1 : 0);
+    // Every room is walked freely, with the joystick; the ticket is only answered.
+    await expect(page.locator('[data-museum-roaming]')).toHaveAttribute('data-museum-roaming', String(room > 0));
+    await expect(page.locator('[data-pad-side]')).toHaveCount(room > 0 ? 1 : 0);
     await page.screenshot({ path: info.outputPath(`room-${String(room).padStart(2, '0')}-${screen}.png`) });
   });
   expect(rooms.size).toBe(15);

@@ -3,7 +3,7 @@ import { gunzipSync } from 'node:zlib';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { Roam, WALKS } from '../../themes/museum-for-two/v1/engine/roam';
+import { arrange, Roam, WALKS } from '../../themes/museum-for-two/v1/engine/roam';
 
 const canvas = { width: 1, height: 1 } as HTMLCanvasElement;
 const DT = 1 / 30;
@@ -11,7 +11,16 @@ const DT = 1 / 30;
 async function roomOf(id: number) {
   const file = gunzipSync(readFileSync(`themes/museum-for-two/v1/assets/models/rooms/${String(id).padStart(2, '0')}.glb`));
   const { scene } = await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.length) as ArrayBuffer, '');
+  arrange(scene, WALKS[id]!);
   return scene;
+}
+/** What the room does at its exhibit: the knights step aside, the curtain is gathered. */
+function reveal(room: T.Object3D) {
+  for (const o of room.children) {
+    if (/_Guard[LR]$/.test(o.name)) o.position.x = o.name.endsWith('L') ? -0.9 : 0.9;
+    if (/_Crest$/.test(o.name)) o.position.y = 1.7;
+    if (/_Drape[LR]$/.test(o.name)) o.visible = false;
+  }
 }
 function run(roam: Roam, seconds: number, until: () => boolean = () => false) {
   for (let t = 0; t < seconds; t += DT) {
@@ -28,7 +37,8 @@ describe('Museum for Two: walking freely', () => {
 
   it.each(Object.keys(WALKS).map(Number))('room %i: every place can be walked to from the one before, the door last', async (id) => {
     const pair = new T.Group();
-    const roam = new Roam(await roomOf(id), pair, WALKS[id]!, canvas);
+    const room = await roomOf(id);
+    const roam = new Roam(room, pair, WALKS[id]!, canvas);
     for (const [name, spot] of Object.entries(WALKS[id]!.spots)) {
       if (name === 'door') roam.open = true;
       let there = false;
@@ -46,6 +56,10 @@ describe('Museum for Two: walking freely', () => {
       expect(there, name).toBe(true);
       expect(jump, name).toBeLessThan(0.06);
       expect(Math.hypot(pair.position.x - spot.at[0], pair.position.z - spot.at[1])).toBeLessThan(0.6);
+      if (name === 'exhibit') {
+        reveal(room);
+        roam.reread();
+      }
     }
   }, 30_000);
 
@@ -72,6 +86,50 @@ describe('Museum for Two: walking freely', () => {
       expect(pair.position.z).toBeLessThan(5);
     }
   }, 30_000);
+
+  it('they dance with real steps and end where they began', async () => {
+    const pair = new T.Group();
+    const roam = new Roam(await roomOf(12), pair, WALKS[12]!, canvas);
+    let there = false;
+    roam.aim('exhibit', () => (there = true));
+    roam.goTo(false);
+    run(roam, 15, () => there);
+    run(roam, 2);
+    // On the raised floor.
+    expect(pair.position.y).toBeGreaterThan(0.08);
+    for (const dance of ['govend', 'chobi', 'waltz'] as const) {
+      const from = pair.position.clone();
+      let far = 0;
+      roam.dance(dance);
+      run(roam, 5, () => ((far = Math.max(far, pair.position.distanceTo(from))), false));
+      run(roam, 2);
+      expect(far, dance).toBeGreaterThan(0.5);
+      expect(pair.position.distanceTo(from), dance).toBeLessThan(0.5);
+      expect(roam.step(DT, false).gait).toBe(0);
+    }
+  });
+
+  it('the words of a place go as they walk on, and are there again when they come back', async () => {
+    const pair = new T.Group();
+    const roam = new Roam(await roomOf(6), pair, WALKS[6]!, canvas);
+    const told: boolean[] = [];
+    let there = false;
+    roam.aim('exhibit', () => (there = true));
+    roam.goTo(false);
+    run(roam, 15, () => there);
+    roam.stay((here) => told.push(here));
+    roam.steer(0, 1);
+    run(roam, 1);
+    // Time enough to read them.
+    expect(told).toEqual([]);
+    run(roam, 2);
+    expect(told).toEqual([false]);
+    roam.steer(0, 0);
+    roam.aim('exhibit');
+    roam.goTo(false);
+    run(roam, 15, () => told.length > 1);
+    expect(told).toEqual([false, true]);
+  });
 
   it('a push of the joystick takes over from the button', async () => {
     const pair = new T.Group();

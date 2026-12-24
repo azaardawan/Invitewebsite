@@ -69,9 +69,11 @@ product spec's §74 business rules override assumptions.
   `invitations.voice_asset_id`, `src/server/voice/*`, a minute at most) is personal data, deleted with the photos. The museum: `engine/visit.ts`
   (what is said and offered), `engine/stage.ts` (3D), `engine/flat.ts` (pictures, no WebGL). The owner will improve its rooms one
   by one: don't redesign a room unasked. THEME_CONTRACT "Guided designs".
-  Walking freely with a joystick (owner, 2026-12-24): `engine/roam.ts`; a room in its `WALKS` is led by the joystick, arrow keys
-  or a drag, its floor read from the room's model, each step of the visit at a spot (`Visit.at`), the panel's button walks them
-  there. The dinosaur hall first; the other rooms once the owner has tried it. `tests/unit/museum-roam.test.ts` walks every plan.
+  Walking freely with a joystick, full screen, in all fourteen rooms (owner, 2026-12-24): `engine/roam.ts`, a plan per room in
+  `WALKS` (places to go, views, what is put aside so two can walk by); led by the joystick, arrow keys or a drag, the floor
+  read from the room's model (`reread()` after something moves). On the screen only the joystick and the stamps: no label or
+  panel; words come on a card when something happens at a place (`Visit.at`, `show`) and go as they walk on. The way is shown by
+  a ring and an arrow on the floor. Its button is for keyboards and screen readers. `tests/unit/museum-roam.test.ts` walks every plan.
 - Several videos (owner, 2026-11-19): a design with more screens declares manifest `videos.max` (2–3) and gets `props.videos`
   by place; place 0 is `invitations.video_asset_id`, places 1–2 `invitation_videos`; packages sell `video_limit`. Packages
   can also offer only some of the design's colour sets (`packages.palette_ids`, null = all), copied onto the order.
