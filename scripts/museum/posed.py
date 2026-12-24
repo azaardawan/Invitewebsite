@@ -5,7 +5,7 @@
 Every joint against the one it hangs from, as glTF keeps them: place, turn, size (like seated.json).
 """
 import json, sys
-from math import pi, sqrt
+from math import atan2, pi, sqrt
 import bpy
 from mathutils import Matrix, Vector as V
 
@@ -15,6 +15,20 @@ r = lambda v, n=5: [round(x, n) for x in v]
 turn = lambda axis: lambda a: Matrix.Rotation(a, 3, axis)
 rx, ry, rz = turn('X'), turn('Y'), turn('Z')
 relation = lambda a, p, R: Matrix.Translation(p) @ R.to_4x4() @ Matrix.Translation(-a)
+
+
+def lay(fingers, palm, rest):
+    """A hand turned so its fingers point one way and its palm lies against the other person; `rest`: the same two in the model."""
+    def frame(f, p):
+        f = V(f).normalized()
+        p = V(p)
+        p = (p - p.dot(f) * f).normalized()
+        return Matrix((f, p, f.cross(p))).transposed()
+    return frame(fingers, palm) @ frame(*rest).transposed()
+
+
+# Her free hand hangs palm to the thigh; his left one is shaped round hers.
+FREE, ROUND = ((0, 0, -1), (-1, 0, 0)), ((.7, 0, -.7), (0, -1, 0))
 
 
 def posed(rig, k):
@@ -52,8 +66,8 @@ def posed(rig, k):
         l = (bones[lower].tail_local - start(lower)).length
         if k == 2:
             if f and j < 0: wrist, W, hint = V((.102, -.2, 1.498)), rz(1.58) @ rx(-1.893) @ rz(-.893), V((-.63, -1, -.42))
-            elif f: wrist, W, hint = V((.224, .197, 1.286)), rz(2.83) @ rx(-1.453) @ rz(.4), V((.04, 1, -.735))
-            elif j > 0: wrist, W, hint = V((-.181, -.211, 1.122)), rz(-2.113) @ rx(-1.775) @ rz(-1.36), V((.37, -1, -.992))
+            elif f: wrist, W, hint = V((.15, .235, 1.27)), lay((.93, .02, .2), (-.1, -1, 0), FREE), V((.04, 1, -.735))
+            elif j > 0: wrist, W, hint = V((-.085, -.205, 1.135)), lay((-.95, .02, .2), (.02, 1, 0), ROUND), V((.37, -1, -.992))
             else: wrist, W, hint = V((-.211, .143, 1.342)), rz(-.71) @ rx(-1.154), V((.09, 1, -.61))
         elif j == -s:
             ref = V((.0479, -.0163, .0566) if f else (-.0502, .0166, .0598))
@@ -74,6 +88,13 @@ def posed(rig, k):
         place(upper, shoulder, elbow)
         place(lower, elbow, wrist)
         D[hand] = relation(start(hand), wrist, W)
+        if k == 2 and not f and j > 0:
+            # The forearm turns with the hand, or the wrist is wrung.
+            way = (wrist - elbow).normalized()
+            q = (W @ D[lower].to_3x3().normalized().inverted()).to_quaternion()
+            twist = 2 * atan2(V((q.x, q.y, q.z)).dot(way), q.w)
+            twist = (twist + pi) % (2 * pi) - pi
+            D[lower] = Matrix.Translation(elbow) @ Matrix.Rotation(twist * .72, 4, way) @ Matrix.Translation(-elbow) @ D[lower]
     D['Hold'] = D['Hand.R' if f else 'Hand.L']
     # Where each joint is in the rig, then against the joint above it.
     at = {b.name: up @ D[b.name] @ b.matrix_local for b in bones}

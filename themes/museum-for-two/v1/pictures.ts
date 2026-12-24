@@ -85,9 +85,9 @@ export const PLATES: Partial<Record<PictureKey, readonly Plate[]>> = {
   'lights4': [{ at: [28.52, 45.78, 42.96, 12.74], ink: '#fff9c9' }],
   'portrait': [{ at: [42.98, 60.85, 14.05, 2.43], ink: '#f6dd9c' }],
   'sky': [{ at: [31.4, 55.77, 37.2, 11.05], ink: '#fce2b2' }],
-  'statue-foreheads': [{ at: [40, 83.6, 20, 5.5], ink: '#efe7d2' }],
-  'statue-hands': [{ at: [40, 83.6, 20, 5.5], ink: '#efe7d2' }],
-  'statue-hug': [{ at: [40, 83.6, 20, 5.5], ink: '#efe7d2' }],
+  'statue-foreheads': [{ at: [40.2, 85.4, 19.6, 5.5], ink: '#efe7d2' }],
+  'statue-hands': [{ at: [40.2, 85.4, 19.6, 5.5], ink: '#efe7d2' }],
+  'statue-hug': [{ at: [40.2, 85.4, 19.6, 5.5], ink: '#efe7d2' }],
   'ticket': [{ at: [47.2, 30.63, 17.73, 4.25], ink: '#ffe6b0' }],
 };
 /** The painting's canvas in the portrait picture. */

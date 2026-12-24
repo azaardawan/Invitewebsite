@@ -47,6 +47,15 @@ const lens = (mm: number) => (2 * Math.atan(10.125 / mm) * 180) / PI;
 const round = (z: number, y: number, turn: number, far: number, mm: number, lift: number, width: number): Shot => ({
   from: [far * Math.sin(turn), y + lift, z + far * Math.cos(turn)], to: [0, y, z], fov: lens(mm), width, tall: [0, 0],
 });
+/** Words too long for one line of the plate, in two as even as can be. */
+const halves = (text: string): string[] => {
+  if (text.length < 24) return [text];
+  const cuts = [...text.matchAll(/\s+/g)].map((x) => x.index);
+  if (!cuts.length) return [text];
+  const at = cuts.reduce((a, b) => (Math.abs(b - text.length / 2) < Math.abs(a - text.length / 2) ? b : a));
+  return [text.slice(0, at), text.slice(at).trim()];
+};
+
 /** Along the statue: from the hands up to the faces, then a quarter round it. */
 const marbleShot = (u: number, pose: PoseKey): Shot => {
   const frame = u * 78;
@@ -713,7 +722,11 @@ export class Stage implements Scene {
       const under = panel(room, this.soft, 1.5, 1.05, 0, STATUE.y + 0.012, STATUE.z);
       under.rotation.x = -PI / 2;
       (under.material as T.Material).opacity = 0.55;
-      this.words(room, m.plinth, 0.98, 0, m.date ? 0.455 : 0.41, 0.872, '#efe7d2', null, 0.19);
+      const rows = halves(m.plinth);
+      const middle = m.date ? 0.455 : 0.41;
+      if (rows.length === 1) this.words(room, m.plinth, 0.98, 0, middle, 0.872, '#efe7d2', null, 0.19);
+      // Long words in two lines, never smaller than the date.
+      else rows.forEach((row, i) => this.words(room, row, 0.98, 0, middle + 0.022 + (i ? -0.052 : 0.052), 0.872, '#efe7d2', null, 0.112));
       if (m.date) this.words(room, m.date, 0.8, 0, 0.318, 0.872, '#efe7d2', null, 0.11);
     }
     if (id === 4) this.words(room, dinosaurPlate(m), 1.11, 0, 0.55, -0.053);

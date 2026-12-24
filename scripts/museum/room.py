@@ -64,7 +64,7 @@ ROOMS = {
               'Leaded divisions': .3, 'Meridians': .4, 'Highlights': .25, 'Cranes': .3, 'Sun disc': .4, 'Unveiling rail': .5, 'Suspension': .4, 'Metal •': .5, 'Lit corner': .6, 'Passage lanterns': .5, 'Folded pinions': .8},
         eyes=[(x, y, z) for x in (-4, -2.6, -1.3, 0, 1.3, 2.6, 4) for y in (-4, -2.6, 0, 2.6, 4) for z in (1.1, 2, 3.1) if 2 < (x * x + y * y) ** .5 < 4.6]
         + [(x, y, 1.6) for x in (-5, -6, -6.8, 5, 6) for y in (-.5, .5)] + [(-7.6, -.3, 1.2), (-8.2, -1, .9), (-8.2, -1.8, .7), (-7.4, -2.6, .3), (-6.4, -2.7, -.3)],
-        clip={'Stair vault': ((-4.98, 0, 0), (-1, 0, 0))},
+        clip={'Stair vault': ((-4.98, 0, 0), (-1, 0, 0)), 'Recessed rails': ((-6.87, 0, 0), (1, 0, 0))},
         silk=dict(centre=.255, x=130, y=30),
     ),
 }
