@@ -50,7 +50,12 @@ async function walk(page: Page, shot: (room: number, screen: number) => Promise<
     if (await dialog.count()) {
       if (await dialog.locator('a[download]').count()) return rooms;
       await dialog.locator('button').nth(1).click();
-    } else await panel.locator('button:not([aria-pressed])').first().click();
+    } else {
+      const button = panel.locator('button:not([aria-pressed])').first();
+      // Walked freely, the way on is a button for the keyboard only: it shows once it has the focus.
+      if (await page.locator('[data-museum-roaming="true"]').count()) await button.focus();
+      await button.click();
+    }
   }
   throw new Error('the visit never ended');
 }
@@ -163,6 +168,9 @@ test('the guest walks the fourteen rooms in 3D and leaves with keepsakes', async
   await page.getByRole('button', { name: 'Enter the museum' }).click();
   await expect(page.getByRole('heading', { name: /Noor/ })).toBeVisible();
   const rooms = await walk(page, async (room, screen) => {
+    // The dinosaur hall is walked freely, with the joystick; the others a tap at a time.
+    await expect(page.locator('[data-museum-roaming]')).toHaveAttribute('data-museum-roaming', String(room === 4));
+    await expect(page.locator('[data-pad-side]')).toHaveCount(room === 4 ? 1 : 0);
     await page.screenshot({ path: info.outputPath(`room-${String(room).padStart(2, '0')}-${screen}.png`) });
   });
   expect(rooms.size).toBe(15);

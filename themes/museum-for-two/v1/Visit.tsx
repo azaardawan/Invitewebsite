@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { formatNumber, webglAvailable, type InvitationLocale, type ThemePhoto, type ThemeVoice } from '@/theme-sdk';
+import { formatNumber, Joystick, webglAvailable, type InvitationLocale, type ThemePhoto, type ThemeVoice } from '@/theme-sdk';
 import { fill, type Copy } from './copy';
 import type { Museum } from './engine/data';
 import { SEAL } from './engine/models';
@@ -13,6 +13,7 @@ import s from './theme.module.css';
 
 const wait = (ms: number) => new Promise<void>((done) => window.setTimeout(done, ms));
 const never = () => () => {};
+const KEYS: Record<string, readonly [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
 
 type Props = { museum: Museum; copy: Copy; locale: InvitationLocale; photo: ThemePhoto | null; voice: ThemeVoice | null; reduced: boolean };
 
@@ -118,6 +119,45 @@ export function MuseumVisit({ museum, copy, locale, photo, voice, reduced }: Pro
     }
   }, [calm]);
 
+  // Walking freely: the joystick, the arrow keys (or WASD), and a finger or the mouse on the view to look around.
+  const roaming = Boolean(ui?.roaming) && !flat;
+  const steer = useCallback((x: number, y: number) => {
+    scene.current?.steer?.(x, y);
+  }, []);
+  const free = Boolean(ui?.free) && !flat;
+  const sheet = Boolean(ui?.sheet);
+  useEffect(() => {
+    if (!roaming || sheet) return;
+    const down = new Set<string>();
+    const push = () => {
+      const [x, y] = [...down].reduce<[number, number]>(([a, b], k) => [a + KEYS[k]![0], b + KEYS[k]![1]], [0, 0]);
+      const length = Math.max(1, Math.hypot(x, y));
+      steer(x / length, y / length);
+    };
+    const press = (e: KeyboardEvent) => {
+      if (!KEYS[e.code] || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest?.('input, textarea, select, audio')) return;
+      e.preventDefault();
+      if (down.has(e.code)) return;
+      down.add(e.code);
+      push();
+    };
+    const lift = (e: KeyboardEvent) => down.delete(e.code) && push();
+    const stop = () => {
+      down.clear();
+      push();
+    };
+    window.addEventListener('keydown', press);
+    window.addEventListener('keyup', lift);
+    window.addEventListener('blur', stop);
+    return () => {
+      window.removeEventListener('keydown', press);
+      window.removeEventListener('keyup', lift);
+      window.removeEventListener('blur', stop);
+      steer(0, 0);
+    };
+  }, [roaming, sheet, steer]);
+  const drag = useRef<{ id: number; x: number; y: number } | null>(null);
+
   // A new screen starts at its top.
   const title = ui?.title;
   useEffect(() => {
@@ -128,7 +168,7 @@ export function MuseumVisit({ museum, copy, locale, photo, voice, reduced }: Pro
   const dodge = calm ? undefined : { transform: `translate(${[0, 15, -4, 13][dodges % 4]}px, ${[0, 9, -12, -14][dodges % 4]}px)` };
 
   return (
-    <main className={s.visit}>
+    <main className={free ? `${s.visit} ${s.free}` : s.visit}>
       <header className={s.header}>
         <p className={s.brand}>
           <Fan />
@@ -139,15 +179,28 @@ export function MuseumVisit({ museum, copy, locale, photo, voice, reduced }: Pro
         </button>
       </header>
       <div className={s.layout}>
-        <section className={s.scene} aria-label={ui?.place || copy.entrance}>
+        <section className={roaming ? `${s.scene} ${s.roaming}` : s.scene} data-museum-roaming={roaming} aria-label={ui?.place || copy.entrance}>
           <canvas
             key={flat ? 'flat' : '3d'}
             ref={canvas}
             className={s.canvas}
             aria-hidden="true"
             onClick={() => visit?.tap()}
-            onPointerMove={(e) => visit?.trace(e.clientX, e.clientY)}
-            onPointerDown={(e) => visit?.trace(e.clientX, e.clientY)}
+            onPointerMove={(e) => {
+              visit?.trace(e.clientX, e.clientY);
+              const d = drag.current;
+              if (d?.id !== e.pointerId) return;
+              scene.current?.turnView?.(e.clientX - d.x, e.clientY - d.y);
+              drag.current = { id: d.id, x: e.clientX, y: e.clientY };
+            }}
+            onPointerDown={(e) => {
+              visit?.trace(e.clientX, e.clientY);
+              if (!roaming) return;
+              e.currentTarget.setPointerCapture(e.pointerId);
+              drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+            }}
+            onPointerUp={() => (drag.current = null)}
+            onPointerCancel={() => (drag.current = null)}
           />
           {progress !== null ? (
             <div className={s.loading} role="status">
@@ -158,8 +211,11 @@ export function MuseumVisit({ museum, copy, locale, photo, voice, reduced }: Pro
             </div>
           ) : (
             <>
-              <p className={s.place}>{ui?.place}</p>
-              {flat || reduced ? null : (
+              {free ? null : <p className={s.place}>{ui?.place}</p>}
+              {roaming ? (
+                <Joystick className={s.joystick} knobClassName={s.knob} onMove={steer} />
+              ) : null}
+              {flat || reduced || free ? null : (
                 <button type="button" className={s.motion} aria-label={still ? copy.moreMotion : copy.stillMotion} title={still ? copy.moreMotion : copy.stillMotion} onClick={() => setStill(!still)}>
                   <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
                     <path d={still ? 'M4 2l10 6-10 6z' : 'M3 2h4v12H3zM9 2h4v12H9z'} />
@@ -173,7 +229,7 @@ export function MuseumVisit({ museum, copy, locale, photo, voice, reduced }: Pro
             {flying ? <img src={flying} alt="" /> : null}
           </div>
         </section>
-        <section className={s.panel} ref={panel} data-museum-room={ui?.room ?? 0} data-museum-busy={ui?.busy ?? true}>
+        <section className={free ? `${s.card} ${ui?.card ? '' : s.away}` : s.panel} ref={panel} data-museum-room={ui?.room ?? 0} data-museum-busy={ui?.busy ?? true}>
           <div className={s.words} aria-live="polite">
             {ui?.small ? <p className={s.eyebrow}>{ui.small}</p> : null}
             <h1 className={s.title} dir="auto">
@@ -203,7 +259,7 @@ export function MuseumVisit({ museum, copy, locale, photo, voice, reduced }: Pro
                 <button
                   key={a.label}
                   type="button"
-                  className={`${s.button} ${s[a.kind]}`}
+                  className={`${s.button} ${s[a.kind]} ${free && a.assist ? s.assist : ''}`}
                   disabled={ui.busy}
                   style={a.dodge ? dodge : undefined}
                   onClick={() => {
@@ -216,12 +272,12 @@ export function MuseumVisit({ museum, copy, locale, photo, voice, reduced }: Pro
               ),
             )}
           </div>
-          {ui?.foot ? (
+          {ui?.foot && !free ? (
             <p className={s.foot} dir="auto">
               {ui.foot}
             </p>
           ) : null}
-          {ui && ui.room > 0 && !ui.busy ? (
+          {ui && ui.room > 0 && !ui.busy && !free ? (
             <button type="button" className={s.over} onClick={() => visit?.open('reset')}>
               {copy.startOver}
             </button>
@@ -250,6 +306,11 @@ function Sheets({ ui, visit, museum, copy, number }: { ui: Ui; visit: Visit; mus
         {ui.count === 14 && ui.still ? (
           <button type="button" className={`${s.button} ${s.primary}`} onClick={() => visit.open('keepsakes')}>
             {copy.openKeepsakes}
+          </button>
+        ) : null}
+        {ui.free ? (
+          <button type="button" className={s.over} onClick={() => visit.open('reset')}>
+            {copy.startOver}
           </button>
         ) : null}
       </SheetBox>

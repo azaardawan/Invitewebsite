@@ -6,7 +6,7 @@ import { fill, type Copy } from '../copy';
 import { GIFTS, initials, lightWord, starWord, type GiftKey, type Museum } from './data';
 import type { Scene } from './scene';
 
-export type Action = { label: string; kind: 'primary' | 'plain' | 'quiet'; run?: () => void; href?: string; dodge?: boolean };
+export type Action = { label: string; kind: 'primary' | 'plain' | 'quiet'; run?: () => void; href?: string; dodge?: boolean; /** Walked freely: they go there themselves; the button is for those who can't lead them (keyboard, screen readers). */ assist?: boolean };
 export type Sheet = 'passport' | 'letter' | 'review' | 'keepsakes' | 'reset';
 export type Screen = {
   small: string;
@@ -23,6 +23,11 @@ export type Ui = Screen & {
   room: number;
   place: string;
   busy: boolean;
+  /** The guest leads the couple with the joystick. */
+  roaming: boolean;
+  /** The museum alone fills the screen; its words come only with something that happens (`card`). */
+  free: boolean;
+  card: boolean;
   count: number;
   gift: GiftKey;
   sheet: Sheet | null;
@@ -55,7 +60,7 @@ export class Visit {
   constructor(private o: Options) {
     const kept = this.read();
     const blank = { small: '', title: '', text: '', foot: '', actions: [], voice: false, shelf: null };
-    this.ui = { ...blank, room: 0, place: '', busy: true, count: kept.count, gift: o.museum.gift ?? kept.gift, sheet: null, still: null, couple: null };
+    this.ui = { ...blank, room: 0, place: '', busy: true, roaming: false, free: false, card: false, count: kept.count, gift: o.museum.gift ?? kept.gift, sheet: null, still: null, couple: null };
     this.ticket();
   }
 
@@ -82,6 +87,23 @@ export class Visit {
   }
   private act(label: string, fn: () => Promise<void> | void, kind: Action['kind'] = 'primary'): Action {
     return { label, kind, run: () => void this.run(fn) };
+  }
+  /** Something done at a place in the room: walked freely, they go there first (led by the guest, or the button takes them). */
+  private at(spot: string, label: string, fn: () => Promise<void> | void): Action {
+    const { scene } = this;
+    if (!scene?.roaming) return this.act(label, fn);
+    scene.aim?.(spot, () => {
+      if (this.ui.busy) return false;
+      void this.run(fn);
+      return true;
+    });
+    return { label, kind: 'primary', assist: true, run: () => !this.ui.busy && scene.goTo?.() };
+  }
+  /** Walked freely: shows the words of what just happened, until they walk on. */
+  private show() {
+    if (!this.scene?.roaming) return;
+    this.set({ card: true });
+    this.scene.stay?.(() => this.set({ card: false }));
   }
 
   private read(): { count: number; gift: GiftKey } {
@@ -136,7 +158,7 @@ export class Visit {
     this.pleas = 0;
     this.scene?.drop();
     this.scene?.intro();
-    this.set({ room: 0, place: copy.entrance, sheet: null });
+    this.set({ room: 0, place: copy.entrance, sheet: null, roaming: false, free: false, card: false });
     const { count } = this.ui;
     this.screen(
       `${copy.admission}  ·  ${copy.occasion}`,
@@ -167,7 +189,7 @@ export class Visit {
     const { copy, museum: m } = this.o;
     const scene = this.scene!;
     this.set({ sheet: null, room });
-    this.set({ place: this.stop.title });
+    this.set({ place: this.stop.title, roaming: false, card: false });
     this.here(this.stop.title, copy.opening, []);
     scene.dance = m.dance;
     scene.revealed = false;
@@ -178,7 +200,8 @@ export class Visit {
       scene.carry();
     }
     const text = room === 12 ? copy.dances[m.dance] : room === ROOMS ? m.closing : this.stop.cue;
-    this.here(this.stop.title, text, [this.act(this.stop.action, () => this.perform())]);
+    this.set({ roaming: Boolean(scene.roaming), free: Boolean(scene.roaming) });
+    this.here(this.stop.title, text, [room === 4 ? this.at('footprints', this.stop.action, () => this.perform()) : this.act(this.stop.action, () => this.perform())]);
   }
 
   /** The museum itself was tapped: the globe and the lights answer to it. */
@@ -208,8 +231,19 @@ export class Visit {
       case 3:
         return this.here(m.plinth, [m.you, m.guest, m.date].filter(Boolean).join('  ·  '), [collect]);
       case 4:
+        scene.view?.('plate');
+        this.show();
+        // Walked past unread, it can be come back to.
+        scene.aim?.('footprints', () => {
+          if (this.ui.busy) return false;
+          void this.run(() => this.perform());
+          return true;
+        });
         return this.here([m.you, m.guest].filter(Boolean).join(' & '), m.city || m.date || copy.plateLit, [
-          this.act(copy.readPlate, () => this.here(copy.plateTitle, m.joke, [collect])),
+          this.act(copy.readPlate, () => {
+            this.here(copy.plateTitle, m.joke, [this.at('stamp', copy.collect, () => this.reward())]);
+            this.show();
+          }),
         ]);
       case 5:
         return this.here(initials(m), copy.bow, [collect]);
@@ -323,6 +357,7 @@ export class Visit {
     const { copy, number } = this.o;
     const { room } = this.ui;
     this.here(this.stop.stamp, fill(copy.stampOf, { n: number(room) }), []);
+    this.show();
     await this.o.fly(room);
     // One stamp a room, in order; walking again changes nothing.
     if (room === this.ui.count + 1) this.set({ count: room });
@@ -337,8 +372,8 @@ export class Visit {
     }
     await this.scene!.openGate(room);
     this.here(copy.wayOpen, this.stop.path, [
-      this.act(copy.walkOn, async () => {
-        this.set({ actions: [] });
+      this.at('door', copy.walkOn, async () => {
+        this.set({ actions: [], roaming: false, card: false });
         await this.scene!.path();
         await this.enter(room + 1);
       }),

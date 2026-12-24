@@ -195,6 +195,105 @@
   border: 0;
   cursor: pointer;
 }
+/* Walking freely: the museum alone, the joystick and the stamps in a corner. */
+.free .layout {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  max-height: none;
+  border: 0;
+}
+.free .scene {
+  position: absolute;
+  inset: 0;
+  height: auto;
+}
+.free .brand {
+  display: none;
+}
+.free .passportButton {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  inset-inline-end: 14px;
+  z-index: 5;
+  margin: 0;
+}
+.roaming .canvas {
+  touch-action: none;
+  cursor: grab;
+}
+.roaming .canvas:active {
+  cursor: grabbing;
+}
+.roaming [data-testid='pad-side'] {
+  visibility: hidden;
+}
+.joystick {
+  position: absolute;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  z-index: 3;
+  width: 116px;
+  height: 116px;
+  border: 2px solid #e8c98acc;
+  border-radius: 50%;
+  background: #08242166;
+}
+.knob {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 2px 8px #0008;
+}
+/* What just happened, in words; gone again as they walk on. */
+.card {
+  position: absolute;
+  top: max(74px, calc(env(safe-area-inset-top) + 60px));
+  inset-inline: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: min(360px, calc(100% - 28px));
+  max-height: 46%;
+  margin: 0 auto;
+  overflow: auto;
+  padding: 18px 20px;
+  text-align: center;
+  color: var(--green);
+  background: var(--cream);
+  border: 1px solid var(--brass);
+  border-radius: 4px;
+  box-shadow: 0 10px 30px #0006;
+  transition: opacity 0.25s;
+}
+.card .words {
+  gap: 6px;
+}
+.card .title {
+  font-size: 25px;
+}
+.card .text {
+  font-size: 17px;
+}
+.card .eyebrow {
+  display: none;
+}
+.card .actions:not(:has(> :not(.assist))):not(:focus-within) {
+  height: 0;
+  margin-top: -14px;
+}
+.assist:not(:focus) {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.away:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+}
 .loading {
   position: absolute;
   inset: 0;

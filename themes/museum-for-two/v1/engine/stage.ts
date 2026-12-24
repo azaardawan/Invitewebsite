@@ -10,7 +10,8 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { COLOURS, dinosaurPlate, initials, lightWord, starWord, type DanceKey, type GiftKey, type Museum } from './data';
 import { Heads } from './hair';
 import { CAST, GIFT_MODELS, PATHS, ROOMS } from './models';
-import { writeFitted } from './pixels';
+import { stamp, writeFitted } from './pixels';
+import { Roam, WALKS } from './roam';
 import type { Scene } from './scene';
 
 const v3 = (...p: [number, number, number]) => new T.Vector3(...p);
@@ -84,6 +85,10 @@ export class Stage implements Scene {
   private west!: T.Group;
   private heads: Heads | null = null;
   private motion: T.AnimationMixer | null = null;
+  /** The walk, and the two halves of standing still: its two opposite steps, half and half. */
+  private poses: T.AnimationAction[] = [];
+  /** The room is walked freely. */
+  private roam: Roam | null = null;
   /** The guest's free hand, which carries the gift. */
   private free!: T.Object3D;
   private cloth = new Map<T.MeshStandardMaterial, T.Color>();
@@ -124,6 +129,7 @@ export class Stage implements Scene {
     }
     this.spot.position.set(0, 2.85, 0.24);
     this.scene.add(this.spot);
+    this.renderer.localClippingEnabled = true;
     const c = document.createElement('canvas');
     c.width = c.height = 128;
     const g = c.getContext('2d')!;
@@ -187,7 +193,9 @@ export class Stage implements Scene {
     this.west = w.scene;
     this.scene.add(this.pair, this.west);
     this.motion = new T.AnimationMixer(this.pair);
-    this.motion.clipAction(b.animations[0]!).play();
+    const walk = b.animations[0]!;
+    this.poses = [walk, walk.clone(), walk.clone()].map((clip) => this.motion!.clipAction(clip).play());
+    this.pose(0, 1);
     this.free = this.pair.getObjectByName('HandL_1')!;
     this.pair.traverse((o) => {
       if (!isMesh(o)) return;
@@ -204,7 +212,7 @@ export class Stage implements Scene {
       const d = Math.max(0, Math.min(0.06, (now - last) / 1000));
       last = now;
       const lively = !this.reduced && (this.id === 0 || ((this.id === 6 || this.id === 7) && this.phase === 'still'));
-      if (!this.dirty && !lively) return;
+      if (!this.dirty && !lively && !this.roam?.lively) return;
       this.dirty = false;
       this.tick(d);
     });
@@ -259,6 +267,10 @@ export class Stage implements Scene {
     }
     release(this.room);
     this.room = null;
+    if (this.roam) {
+      this.roam = null;
+      this.pose(0, 1);
+    }
     this.corridor = null;
     this.special = {};
     if (this.west) this.west.visible = false;
@@ -322,7 +334,46 @@ export class Stage implements Scene {
     });
     this.dress(m);
     this.furnish(id, room, m, photo);
+    const walk = WALKS[id];
+    if (walk) this.roam = new Roam(room, this.pair, walk, stamp(id - 1));
     this.tick(0);
+  }
+
+  // ---- walking freely (roam.ts) ----
+
+  get roaming() {
+    return this.roam !== null;
+  }
+  steer(x: number, y: number) {
+    this.roam?.steer(x, y);
+  }
+  turnView(dx: number, dy: number) {
+    this.roam?.turnView(dx, dy);
+  }
+  view(name: string) {
+    this.roam?.view(name);
+  }
+  aim(spot: string | null, arrive?: () => boolean) {
+    this.roam?.aim(spot, arrive);
+  }
+  stay(gone: () => void) {
+    this.roam?.stay(gone);
+  }
+  goTo() {
+    this.roam?.goTo(this.reduced);
+  }
+
+  /** The couple `gait` walking (1) or standing (0), `time` seconds into the walk. Their hands stay joined at any mix. */
+  private pose(time: number, gait: number) {
+    const [walk, left, right] = this.poses as [T.AnimationAction, T.AnimationAction, T.AnimationAction];
+    const { duration } = walk.getClip();
+    walk.time = time % duration;
+    left.time = 0;
+    right.time = duration / 2;
+    walk.setEffectiveWeight(gait);
+    left.setEffectiveWeight((1 - gait) / 2);
+    right.setEffectiveWeight((1 - gait) / 2);
+    this.motion!.update(0);
   }
 
   /** The customer's words and pictures in the room. */
@@ -481,10 +532,20 @@ export class Stage implements Scene {
     if (!this.alive || !this.room) return;
     this.corridor = scene;
     scene.position.set(0, 0, -10.73);
-    for (const o of this.room.children) if (!/_Shell$|_Door[LR]$/.test(o.name)) o.visible = false;
+    // Walked freely, the room stays as it is: they go to the gate themselves.
+    if (this.roam) this.cut(scene, [new T.Plane(v3(0, 0, -1), -4.88)]);
+    else for (const o of this.room.children) if (!/_Shell$|_Door[LR]$/.test(o.name)) o.visible = false;
     this.room.add(scene);
     this.spot.position.set(0, 2.37, -6.22);
     await this.glide('gate', 920);
+    if (this.roam) this.roam.open = true;
+  }
+
+  /** Shows the passage only behind the gate's wall, while the room is still there to walk in. */
+  private cut(passage: T.Object3D, planes: T.Plane[] | null) {
+    passage.traverse((o) => {
+      if (isMesh(o)) for (const m of [o.material].flat()) m.clippingPlanes = planes;
+    });
   }
 
   /** The couple walks the passage to the next room. */
@@ -492,6 +553,7 @@ export class Stage implements Scene {
     const corridor = this.corridor;
     if (!corridor) return;
     corridor.removeFromParent();
+    this.cut(corridor, null);
     this.clearRoom();
     this.room = corridor;
     corridor.position.set(0, 0, 0);
@@ -505,6 +567,8 @@ export class Stage implements Scene {
   }
 
   glide(mode: 'performance' | 'detail' | 'gate' | 'walking', duration: number): Promise<void> {
+    // Walked freely, the camera is the guest's: only the gate moves.
+    if (this.roam && mode !== 'gate') return Promise.resolve();
     this.phase = mode;
     this.p = 0;
     return new Promise((done) => {
@@ -540,6 +604,7 @@ export class Stage implements Scene {
     const walking = M === 'walking' || M === 'intro' || (M === 'performance' && N === 12);
     if (walking && !this.reduced) this.step += dt;
     this.restoreArm();
+    if (this.roam) return this.roamed(this.roam, dt, t);
     this.motion.setTime(walking && !this.reduced ? this.step : 0);
     const ac = this.pair;
     const u = ease(this.p);
@@ -552,6 +617,28 @@ export class Stage implements Scene {
     } else if (this.room) this.frameRoom(N, M, this.room, u, p, active, t);
     if (this.present?.parent === this.free) this.cradle();
     this.shadow.position.set(ac.position.x, ac.position.y + 0.014, ac.position.z);
+    this.shadow.rotation.z = 0;
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  private roamed(roam: Roam, dt: number, t: number) {
+    const { time, gait } = roam.step(dt, this.reduced);
+    // The visit may have moved on at the step's arrival.
+    if (this.roam !== roam) return;
+    this.pose(time, gait);
+    if (this.phase === 'gate') this.open = ease(this.p);
+    for (const k of ['L', 'R'] as const) {
+      const door = this.part(this.room!, `Door${k}`);
+      if (door) door.position.x = (k === 'L' ? -1 : 1) * this.open * 1.17;
+    }
+    roam.frame(dt, this.reduced, t, (...at) => this.look(...at));
+    // A tall phone: as wide as it can be without bending the room.
+    if (this.camera.fov > 74) {
+      this.camera.fov = 74;
+      this.camera.updateProjectionMatrix();
+    }
+    this.shadow.position.set(this.pair.position.x, 0.038, this.pair.position.z);
+    this.shadow.rotation.z = this.pair.rotation.y;
     this.renderer.render(this.scene, this.camera);
   }
 
