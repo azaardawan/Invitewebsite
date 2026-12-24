@@ -48,6 +48,8 @@ export class Couple {
   carved: PoseKey | null = null;
   /** Someone's free hand on something in the room: where (in the world), and how far the hand is there (0 to 1). */
   grip: { who: Who; at: T.Vector3; w: number } | null = null;
+  /** Both free hands flat on something before them, at once: where each palm is (in the world), and how far (0 to 1). */
+  press: { man: T.Vector3; woman: T.Vector3; w: number } | null = null;
   private rigs: Record<Who, Rig>;
   private pleats: T.Object3D | null = null;
   private lap: T.Mesh;
@@ -152,6 +154,7 @@ export class Couple {
           o.scale.copy(k);
         }
     if (this.grip?.w) this.grasp(this.grip);
+    if (this.press?.w) for (const who of ['man', 'woman'] as const) this.touch(who, this.press[who], this.press.w);
     if (this.gaze && this.gaze.other + this.gaze.w > 0) this.regard(this.gaze);
     if (this.seat > 0) this.sit();
     const low = this.seat > 0.55;
@@ -321,6 +324,32 @@ export class Couple {
     hand.updateWorldMatrix(false, true);
   }
 
+  /** The free hand flat against something in front: the palm on it, the fingers up. */
+  private touch(who: Who, at: T.Vector3, w: number) {
+    const rig = this.rigs[who];
+    const s = smooth(w);
+    const hand = rig.joints.get('Hand' + rig.outer)!;
+    this.keep(rig.joints.get('Sleeve' + rig.outer)!, rig.joints.get('Forearm' + rig.outer)!, hand);
+    rig.root.updateWorldMatrix(true, true);
+    const facing = rig.root.getWorldQuaternion(new T.Quaternion());
+    const inward = rig.outer === 'R' ? 1 : -1;
+    const [p, q] = [hand.getWorldPosition(v3()), hand.getWorldQuaternion(new T.Quaternion())];
+    // Hanging, the palm faces the body.
+    const palm = v3(inward, 0, 0).applyQuaternion(facing).applyQuaternion(q.clone().invert());
+    palm.y = 0;
+    palm.normalize();
+    const turned = (fingers: T.Vector3, face: T.Vector3) => {
+      const [y, z] = [fingers.normalize(), face.addScaledVector(fingers, -face.dot(fingers)).normalize()];
+      return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(y.clone().cross(z), y, z));
+    };
+    const goal = turned(v3(inward * PALM.lean, 1, 0.16).applyQuaternion(facing), v3(0, 0, 1).applyQuaternion(facing)).multiply(turned(v3(0, 1, 0), palm).invert());
+    const wrist = at.clone().add(v3(0, PALM.below, -PALM.off).applyQuaternion(facing));
+    // Up in front of them, then onto it.
+    this.reach(rig, rig.outer, p.lerp(wrist, s).add(v3(0, 0, 0.05 * Math.sin(s * Math.PI)).applyQuaternion(facing)));
+    hand.quaternion.copy(hand.parent!.getWorldQuaternion(new T.Quaternion()).invert().multiply(q.slerp(goal, s)));
+    hand.updateWorldMatrix(false, true);
+  }
+
   /** Bends an arm so that its wrist ends at `w` (in the world), wherever the body leans. */
   private reach(rig: Rig, side: 'L' | 'R', w: T.Vector3) {
     const [upper, lower] = ['Sleeve', 'Forearm'].map((k) => rig.joints.get(k + side)!) as [T.Object3D, T.Object3D];
@@ -353,5 +382,7 @@ export class Couple {
 
 /** The wrist from what the hand holds: to the outside, up, and back towards them. */
 const GRIP = { beside: 0.068, up: -0.01, reach: 0.092 };
+/** The wrist from what the palm lies on: below it, and off it; how far the fingers lean inwards. */
+const PALM = { below: -0.085, off: 0.045, lean: 0.12 };
 /** How far behind their feet's middle the seat's own middle is. */
 export const SEAT_BACK = 0.507;

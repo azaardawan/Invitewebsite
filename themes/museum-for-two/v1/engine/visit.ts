@@ -58,6 +58,8 @@ export class Visit {
   private closed = false;
   /** What was just done shows no words (a room entered, the letter folded). */
   private quiet = false;
+  /** The crest waits for the guest's touch. */
+  private waits = false;
 
   constructor(private o: Options) {
     const kept = this.read();
@@ -208,6 +210,7 @@ export class Visit {
     scene.dance = m.dance;
     scene.revealed = false;
     scene.drop();
+    this.waits = false;
     await scene.place(room, m, room === 2 ? await this.o.photo() : null);
     if (room === ROOMS) {
       await scene.displayGift(this.ui.gift, m.guest);
@@ -215,20 +218,29 @@ export class Visit {
     }
     const text = room === 12 ? copy.dances[m.dance] : room === ROOMS ? m.closing : this.stop.cue;
     this.set({ roaming: Boolean(scene.roaming), free: Boolean(scene.roaming) });
-    this.here(this.stop.title, text, [this.at('exhibit', this.stop.action, () => this.perform())]);
+    this.here(this.stop.title, text, [this.at('exhibit', this.stop.action, () => (room === 5 && scene.roaming ? this.halves() : this.perform()))]);
     // The dreams are places of their own.
     if (room === 9 && scene.roaming) this.dream(0);
   }
 
   /** The picture was tapped: the globe and the lights answer to it. */
   tap() {
+    if (this.waits) return void this.run(() => this.perform());
     if (this.ui.room === 6 || this.ui.room === 7) if (!this.scene?.roaming && !this.scene?.revealed) void this.run(() => this.perform());
+  }
+
+  /** The two halves of the crest are before them: joined once the guest touches their star. */
+  private halves() {
+    this.scene!.view?.('exhibit');
+    this.here(this.stop.title, this.stop.cue, [this.act(this.stop.action, () => this.perform())]);
+    this.waits = true;
   }
 
   private async perform(): Promise<void> {
     const { copy, museum: m } = this.o;
     const scene = this.scene!;
     const { room } = this.ui;
+    this.waits = false;
     this.set({ actions: [], card: false });
     scene.view?.('exhibit');
     if (room === 9) return this.dream(0);
@@ -248,7 +260,7 @@ export class Visit {
           this.act(copy.readPlate, () => this.here(copy.plateTitle, m.joke, [this.collect(), ...this.again(() => this.perform())])),
         ]);
       case 5:
-        return this.here(initials(m), copy.bow, [this.collect()]);
+        return this.here(initials(m), copy.bow, [this.collect(), ...this.again(() => this.perform())]);
       case 6:
         return this.here(copy.offScale, m.glow, [this.collect()]);
       case 7:

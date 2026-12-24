@@ -3412,3 +3412,10 @@ rest live in the design (`themes/museum-for-two/v1`): tell us the correction.
 | Your names and the joke will appear beneath the T. rex. Add a place or a date that means something to you, or leave that line blank. | ناوەکانتان و نوکتەکە لەژێر تی-ڕێکسەکە دەردەکەون. شوێنێک یان بەروارێک زیاد بکە کە بۆتان گرنگە، یان ئەو دێڕە بەتاڵ بهێڵەرەوە. | ناڤێن هەوە و یاری دێ ل بن تی-ڕێکسی دیار بن. جهەکی یان بەروارەکێ زێدە بکە کو بۆ هەوە گرنگە، یان وێ ڕێزێ ڤالا بهێلە. |
 | On the plaque, under the T. rex | لەسەر تابلۆکە، لەژێر تی-ڕێکسەکە | ل سەر تابلۆیێ، ل بن تی-ڕێکسی |
 | Shown under your names. Leave it empty and we use your date, if you gave one. | لەژێر ناوەکانتان دەردەکەوێت. بەتاڵی بهێڵەرەوە، ئەگەر بەروارتان نووسیبێت، ئەو بەکاردەهێنین. | ل بن ناڤێن هەوە دیار دبیت. ڤالا بهێلە، ئەگەر هەوە بەروار نڤیسی بیت، دێ وی ب کار ئینین. |
+
+### Room 5, the hall of knights (2026-12-24)
+
+| English | Sorani | Badini |
+| --- | --- | --- |
+| The knights bow as your crest comes together. | سوارچاکەکان کڕنۆش دەبەن کاتێک نیشانەکەتان یەک دەگرێت. | سوارچاک خوە دچەمینن دەمێ نیشانا هەوە دبیتە ئێک. |
+| Your initials will appear on a shield. When your guest touches their star, both of your characters will join the two halves. | پیتی یەکەمی ناوەکانتان لەسەر قەڵغانێک دەردەکەوێت. کاتێک میوانەکەت دەست لە ئەستێرەکەی دەدات، هەردوو کارەکتەرەکەتان دوو نیوەکە پێکەوە دەبەستنەوە. | پیتا ئێکێ یا ناڤێن هەوە دێ ل سەر مەتالەکێ دیار بیت. دەمێ مێهڤانێ تە دەستێ خوە ددەتە ستێرا خوە، هەردوو کەسایەتیێن هەوە دێ هەردوو نیڤان کەنە ئێک. |

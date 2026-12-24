@@ -14,6 +14,8 @@ export type Shot = { from: readonly [number, number, number]; to: readonly [numb
   upright?: Shot;
   /** Nothing nearer than this is drawn: seen from outside, over a wall. */
   near?: number;
+  /** A lens wider than any other view's (degrees). */
+  most?: number;
 };
 export type Spot = {
   at: Point;
@@ -90,6 +92,8 @@ export const FOSSIL = {
   walked: 3.76,
   far: 17.2,
 };
+/** Room 5: where the two stop before the crest, and how near to the gate they come until its halves are joined. */
+export const CREST = { stop: [0, -3.36] as Point, fence: -3.4 };
 /** How each room is walked. */
 export const WALKS: Record<number, WalkPlan> = {
   // The owner's Invitation Court: the guest comes in alone by the south door, round the fountain, to the hand held out
@@ -169,11 +173,21 @@ export const WALKS: Record<number, WalkPlan> = {
     entry: { way: [[-14, 1.96], [-8, 1.96]], half: 0.8 },
     beyond: { way: [[8.1, 1.96], [15.1, 1.96]], half: 0.62 },
   },
+  // The owner's Hall of Knights: from the fossil tunnel up the sapphire runner, between four pairs of knights, to the two
+  // halves of the crest; then under the lifted swords, through the gate and down the gallery where gold light turns blue.
   5: {
-    start: [-0.4, 1.5],
-    opening: enter(1.62),
-    spots: { exhibit: ring(0.1, 0.65, 0, -1), stamp: stampAt(0.9, -2.9), door },
-    views: { exhibit: { from: [-1.1, 1.75, 3.6], to: [0.05, 1.5, -1], fov: 44, width: 4.7 } },
+    start: [0, 6.3],
+    heading: Math.PI,
+    bounds: { x: [-2.8, 2.8], z: [-5, 7.2] },
+    opening: { from: [0, 1.95, 8.75], to: [0, 2.2, -2.6], fov: 52, width: 5.2 },
+    spots: { exhibit: { at: CREST.stop, face: [0, -9], mark: 'ring', near: 0.45 }, stamp: stampAt(0.55, -4.35), door: { at: [0, -12.3], mark: 'ring', near: 0.5 } },
+    views: {
+      exhibit: { from: [0, 1.5, -3.33], to: [0, 1.44, -3.916], fov: 40, width: 2.3, tall: [0, 0], near: 0.2, most: 86 },
+      crest: { from: [0, 1.72, 0.35], to: [0, 2.32, -5.6], fov: 50, width: 4.4, tall: [0, 0] },
+      gate: { from: [-0.85, 1.95, -1.75], to: [0.12, 1.95, -6.4], fov: 50, width: 3.9, tall: [0, 0] },
+    },
+    entry: { way: [[0, 7], [0, 9.2]], half: 1.3 },
+    beyond: { way: [[0, -4.8], [0, -12.8]], half: 0.9 },
   },
   6: {
     start: [-0.4, 1.5],
@@ -295,7 +309,7 @@ export function arrange(room: T.Object3D, plan: WalkPlan) {
 
 const CELL = 0.1;
 const HALF_X = 17;
-const HALF_Z = 10.4;
+const HALF_Z = 14.4;
 const COLS = Math.round((2 * HALF_X) / CELL);
 const ROWS = Math.round((2 * HALF_Z) / CELL);
 /** The other rooms, all of one size. */
@@ -338,7 +352,7 @@ function footprint(root: T.Object3D, low: number, high: number, all = false) {
   root.updateWorldMatrix(true, true);
   const read = (o: T.Object3D) => {
     // Light, signs and the marks on the way are walked through; what is hidden isn't there.
-    if (!o.visible || o.userData.air || /_Door[LR]$|^(Water|Jets|Glass|Cord)_|_(Tassel|Cord)$/.test(o.name) || (!all && /^Beyond_/.test(o.name))) return;
+    if (!o.visible || o.userData.air || /_(Door|Crest)[LR]$|^(Water|Jets|Glass|Cord)_|_(Tassel|Cord)$/.test(o.name) || (!all && /^Beyond_/.test(o.name))) return;
     o.children.forEach(read);
     const mesh = o as T.Mesh;
     if (!mesh.isMesh) return;
@@ -382,6 +396,8 @@ function widen(grid: Uint8Array, reach: number) {
 export class Roam {
   /** The gate is open: the way out is floor too. */
   open = false;
+  /** Something in the way, all across the room: no farther than this (z) for now. */
+  fence = -Infinity;
   /** One of them walks alone; the other stands in the way. */
   private alone: { x: number; z: number; r: number } | null = null;
   private closed!: Uint8Array;
@@ -449,7 +465,7 @@ export class Roam {
 
   /** Something in the room moved: reads the floor again. */
   reread() {
-    this.closed = widen(footprint(this.room, 0.12, 1.85), this.alone ? ALONE : GIRTH);
+    this.closed = widen(footprint(this.room, 0.11, 1.85), this.alone ? ALONE : GIRTH);
     this.high = widen(footprint(this.room, 1, 2.7, true), 0.2);
   }
   /** The guest walks alone towards the one who waits at `x, z` (null: together again). */
@@ -500,6 +516,10 @@ export class Roam {
   /** What is not drawn of the view now (0.025: nothing). */
   get nearest() {
     return this.shot?.near ?? 0.025;
+  }
+  /** The widest the lens may be, however narrow the screen. */
+  get widest() {
+    return this.shot?.most ?? 74;
   }
   /** The camera is there now, exactly (a move made of moments). */
   hold(shot: Shot) {
@@ -569,7 +589,7 @@ export class Roam {
   private shut(x: number, z: number) {
     const k = cell(x, z);
     const { bounds = BOUNDS, beyond } = this.plan;
-    if (k < 0) return true;
+    if (k < 0 || z < this.fence) return true;
     if (this.alone && Math.hypot(x - this.alone.x, z - this.alone.z) < this.alone.r) return true;
     const { post } = this.plan;
     // By whole cells, like everything read from the room.

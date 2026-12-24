@@ -78,11 +78,12 @@ export class FlatScene implements Scene {
       const [x, y, w, h] = PAINTING;
       g.drawImage(this.photo, X + (W * x) / 100, Y + (H * y) / 100, (W * w) / 100, (H * h) / 100);
     }
-    const plate = PLATES[key]?.[0];
-    if (plate && text) {
+    const lines = text.split('\n');
+    for (const [i, plate] of (PLATES[key] ?? []).entries()) {
+      if (!lines[i]) continue;
       const [x, y, w, h] = plate.at;
       g.direction = m.dir;
-      writeFitted(g, text, X + (W * (x + w / 2)) / 100, Y + (H * (y + h / 2)) / 100, (W * w * 0.9) / 100, (H * h * 0.6) / 100, FONT, plate.ink);
+      writeFitted(g, lines[i], X + (W * (x + w / 2)) / 100, Y + (H * (y + h / 2)) / 100, (W * w * 0.9) / 100, (H * h * 0.6) / 100, FONT, plate.ink);
     }
   }
 

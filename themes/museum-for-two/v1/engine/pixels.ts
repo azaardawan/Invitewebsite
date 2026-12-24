@@ -62,6 +62,23 @@ export function writeFitted(g: CanvasRenderingContext2D, text: string, x: number
   }
   g.fillText(text, x, y);
 }
+/** One bold letter of any script, by its own outline in the middle of a box. */
+export function writeLetter(g: CanvasRenderingContext2D, letter: string, x: number, y: number, w: number, h: number, color: string) {
+  g.save();
+  g.font = `200px ${FONT}`;
+  g.textAlign = 'left';
+  g.textBaseline = 'alphabetic';
+  const m = g.measureText(letter);
+  const [left, right, up, down] = [m.actualBoundingBoxLeft, m.actualBoundingBoxRight, m.actualBoundingBoxAscent, m.actualBoundingBoxDescent];
+  const k = Math.min(1.35, w / Math.max(1, left + right + 14), h / Math.max(1, up + down + 14));
+  g.translate(x, y);
+  g.scale(k, k);
+  g.fillStyle = g.strokeStyle = color;
+  g.lineWidth = 9;
+  g.lineJoin = 'round';
+  for (const draw of ['strokeText', 'fillText'] as const) g[draw](letter, (left - right) / 2, (up - down) / 2);
+  g.restore();
+}
 /** A text in as many lines as it needs, as large as fits the box, in its middle. */
 export function writeBlock(g: CanvasRenderingContext2D, text: string, x: number, y: number, w: number, h: number, size: number, font: string, color: string) {
   let rows: string[] = [];

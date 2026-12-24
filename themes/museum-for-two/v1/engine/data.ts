@@ -104,8 +104,15 @@ export type Museum = {
   dir: 'rtl' | 'ltr';
 };
 
-const first = (s: string) => Array.from(s.trim())[0] ?? '';
-/** The couple's initials, on the shield. */
+const first = (s: string) => {
+  const letters = typeof Intl !== 'undefined' && 'Segmenter' in Intl ? Array.from(new Intl.Segmenter().segment(s.trim()), (x) => x.segment) : Array.from(s.trim());
+  return letters[0] ?? '';
+};
+/** The letter on each one's half of the crest. */
+export const letterOf = (name: string) => first(name).toUpperCase();
+/** Who is who: she and he, whoever the guest is. */
+export const pairOf = (m: Pick<Museum, 'you' | 'guest' | 'guestIs'>) => (m.guestIs === 'man' ? { man: m.guest, woman: m.you } : { man: m.you, woman: m.guest });
+/** The couple's initials, as words. */
 export const initials = (m: Pick<Museum, 'you' | 'guest'>) => [first(m.you), first(m.guest)].filter(Boolean).join(' + ');
 /** The word written in lights: the customer's, or the initials. */
 export const lightWord = (m: Museum) => m.word || initials(m);

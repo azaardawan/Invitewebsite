@@ -7,14 +7,14 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { gunzipSync } from 'three/addons/libs/fflate.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { COLOURS, dinosaurPlate, initials, lightWord, starWord, type DanceKey, type GiftKey, type Museum, type PoseKey } from './data';
+import { COLOURS, dinosaurPlate, initials, letterOf, lightWord, pairOf, starWord, type DanceKey, type GiftKey, type Museum, type PoseKey } from './data';
 import { Heads } from './hair';
 import { halo, paint, type Living } from './baked';
 import { Couple, type Who } from './couple';
 import { BAKED, CAST, GIFT_MODELS, PATHS, ROOMS, SILK } from './models';
-import { loadPicture, plaque, stamp, writeFitted } from './pixels';
+import { loadPicture, plaque, stamp, writeFitted, writeLetter } from './pixels';
 import { Marble } from './marble';
-import { arrange, DANCE_SECONDS, FOSSIL, PULL, Roam, TASSEL, WALKS, type Shot } from './roam';
+import { arrange, CREST, DANCE_SECONDS, FOSSIL, PULL, Roam, TASSEL, WALKS, type Shot } from './roam';
 import { Silk } from './silk';
 import type { Scene } from './scene';
 
@@ -92,8 +92,22 @@ const ribShot = (u: number): Shot => {
 const hallShot = (t: number): Shot => ({ from: [-3.17 + 0.5 * t, 5.34, 15.65 - 0.4 * t], to: [-0.267, 2.57, -0.13], fov: lens(40.81), width: 14.6, near: 10.2 });
 /** From between the jaws, down to their faces. */
 const facesShot = (t: number): Shot => ({ from: [4.103 - 0.02 * t, 2.869 + 0.215 * t, 1.279 + 0.091 * t], to: [3.212, 1.33, 2.473], fov: lens(38 + 4 * t), width: 1.2 });
+/**
+ * The crest: the hands to the two stars, the halves together, a moment; then from the entrance: the hands back, the crest up
+ * over the gate, and four pairs of knights bowing, the nearest first (seconds between them; down, held, up again).
+ */
+const CEREMONY = { turn: 350, reach: 1000, join: 750, rest: 550, free: 700, rise: 1900, after: 600 };
+const BOW = { next: 0.417, down: 0.625, held: 1.167, up: 1.875, angle: 0.29 };
+const BOWS = (BOW.next * 3 + BOW.up) * 1000;
+/** Where the knights stand turned to (their pairs from the entrance on). */
+const RANKS = [0.888, 0.888, 0.888, 0.47];
+/** The halves in front of the two, how far apart, and over the gate; the star on each, from its half's middle. */
+const HALF = { apart: 0.146, low: [1.58, -3.916], high: [3.105, -6.118], grown: 0.087, star: [0.457, -0.232, 0.066] } as const;
+const bowAt = (s: number) => (s < BOW.held ? ease(s / BOW.down) : 1 - ease((s - BOW.held) / (BOW.up - BOW.held)));
+/** From the entrance, a little nearer as they bow. */
+const knightsShot = (t: number): Shot => ({ from: [0, 1.75, 6.95 - 0.5 * t], to: [0, 2.5, -1.2], fov: lens(24), width: 5.4 });
 /** The rooms where something moves as they come to it, and for how long (the others answer at once). */
-const PLAYS: Partial<Record<number, number>> = { 5: 1700, 6: 1320, 7: 1700, 8: 1320, 11: 1100, 12: DANCE_SECONDS * 1000 };
+const PLAYS: Partial<Record<number, number>> = { 6: 1320, 7: 1700, 8: 1320, 11: 1100, 12: DANCE_SECONDS * 1000 };
 /** How big each gift is in the hand, and where it rests against it. */
 const HOLD: Record<GiftKey, { size: number; at: [number, number, number] }> = {
   bear: { size: 0.369, at: [-0.067, 0.004, -0.044] },
@@ -105,7 +119,7 @@ const HOLD: Record<GiftKey, { size: number; at: [number, number, number] }> = {
 };
 
 type Phase = 'intro' | 'still' | 'performance' | 'detail' | 'gate' | 'walking' | 'performanceDone' | 'detailDone' | 'gateDone' | 'walkingDone';
-type Special = { read?: number; silk?: Silk; pulled?: number; sparks?: T.Mesh[]; meter?: T.Group; pointer?: T.Mesh; finger?: T.Mesh; mark?: T.Mesh; stars?: T.Mesh; badge?: T.Mesh; cover?: T.Object3D };
+type Special = { crest?: { apart: number; risen: number; bows: number }; star?: T.Mesh; read?: number; silk?: Silk; pulled?: number; sparks?: T.Mesh[]; meter?: T.Group; pointer?: T.Mesh; finger?: T.Mesh; mark?: T.Mesh; stars?: T.Mesh; cover?: T.Object3D };
 
 const isMesh = (o: T.Object3D): o is T.Mesh => (o as T.Mesh).isMesh;
 
@@ -362,7 +376,7 @@ export class Stage implements Scene {
     this.renderer.toneMappingExposure = 1.4;
     this.second.visible = false;
     if (this.couple) {
-      this.couple.apart = this.couple.carved = this.couple.grip = this.couple.gaze = null;
+      this.couple.apart = this.couple.carved = this.couple.grip = this.couple.press = this.couple.gaze = null;
       this.couple.hand = { man: 1, woman: 1 };
       this.couple.seat = this.couple.glance = 0;
     }
@@ -408,6 +422,7 @@ export class Stage implements Scene {
     this.id = id;
     // The dinosaur's hall is dark: less light on the two of them (the room's own is in its colours).
     if (id === 4) this.renderer.toneMappingExposure = 1.05;
+    if (id === 5) this.renderer.toneMappingExposure = 1.2;
     this.museum = m;
     this.phase = 'still';
     this.p = 0;
@@ -431,7 +446,7 @@ export class Stage implements Scene {
     this.spot.position.set(0, 2.85, 0.24);
     this.spot.intensity = id === 6 ? 3 : 5.5;
     this.spot.color.set(id === 7 ? mine : id === 11 ? '#ffc6ad' : id === 12 ? '#ffb066' : '#ffcc89');
-    (this.scene.background as T.Color).set(id === 1 ? '#ffe9cd' : id === 2 ? '#0d0508' : id === 3 ? '#1b3a2e' : id === 4 ? '#0c0b14' : [7, 10, 11, 14].includes(id) ? '#101d35' : '#241629');
+    (this.scene.background as T.Color).set(id === 1 ? '#ffe9cd' : id === 2 ? '#0d0508' : id === 3 ? '#1b3a2e' : id === 4 ? '#0c0b14' : id === 5 ? '#0b0d1a' : [7, 10, 11, 14].includes(id) ? '#101d35' : '#241629');
     this.pair.rotation.set(0, 0, 0);
     this.pair.position.set(id === 1 || id === 12 || id === 14 ? 0 : -0.843, id === 12 ? 0.085 : 0.024, [1, 12, 14].includes(id) ? 0.07 : 0.73);
     const cloth = DANCE_CLOTH[m.dance];
@@ -457,6 +472,7 @@ export class Stage implements Scene {
     this.play(room, 0);
     this.roam = new Roam(room, this.pair, walk, stamp(id - 1));
     if (id === 1) this.apart(m.guestIs);
+    if (id === 5) this.roam.fence = CREST.fence;
     this.tick(0);
   }
 
@@ -690,6 +706,56 @@ export class Stage implements Scene {
     gaze.at.copy(PLAQUE);
     await this.during(FOSSILS.plaque, (u) => (f.read = ease(u)));
   }
+  /** Room 5: each presses the star on their half; the crest is whole, rises over the gate, and the knights bow to them. */
+  private async ceremony() {
+    const [couple, roam, f] = [this.couple!, this.roam!, this.special];
+    const crest = f.crest!;
+    const again = crest.risen === 1;
+    const top = v3(0, HALF.high[0], HALF.high[1]);
+    if (this.reduced) {
+      Object.assign(crest, { apart: 0, risen: 1 });
+      roam.fence = -Infinity;
+      return roam.view('crest');
+    }
+    roam.walkTo(...CREST.stop, [0, -9]);
+    let t = 0;
+    await this.act((dt) => (t += dt * 1000) > CEREMONY.turn && (roam.still || t > 3500));
+    const gaze = (couple.gaze = { other: 0, at: v3(0, HALF.low[0], HALF.low[1]), w: 0 });
+    if (!again) {
+      roam.view('exhibit');
+      const star = (s: number) => v3(s * (HALF.star[0] + HALF.apart * crest.apart), HALF.low[0] + HALF.star[1], HALF.low[1] + HALF.star[2]);
+      const press = (couple.press = { man: star(1), woman: star(-1), w: 0 });
+      await this.during(CEREMONY.reach, (u) => {
+        press.w = u;
+        gaze.w = 0.6 * ease(u);
+      });
+      f.star!.visible = false;
+      await this.during(CEREMONY.join, (u) => {
+        crest.apart = 1 - ease(u);
+        press.man.copy(star(1));
+        press.woman.copy(star(-1));
+      });
+      await this.during(CEREMONY.rest);
+    }
+    roam.hold(knightsShot(0));
+    const all = Math.max(BOWS, again ? 0 : CEREMONY.rise) + CEREMONY.after;
+    await this.during(all, (u) => {
+      const ms = u * all;
+      roam.hold(knightsShot(ease(u)));
+      if (couple.press) couple.press.w = 1 - clamp(ms / CEREMONY.free);
+      if (!again) crest.risen = clamp(ms / CEREMONY.rise);
+      crest.bows = ms / 1000;
+      gaze.at.copy(top);
+      gaze.at.y = HALF.low[0] + (HALF.high[0] - HALF.low[0]) * ease(crest.risen);
+      gaze.w = 1;
+    });
+    couple.press = null;
+    crest.bows = 0;
+    crest.risen = 1;
+    roam.fence = -Infinity;
+    roam.view('crest');
+    roam.cutTo();
+  }
   private wants = false;
   /** Small steps that aren't a walk. */
   private shuffle = 0;
@@ -787,7 +853,34 @@ export class Stage implements Scene {
       plate.name = 'Inscription';
       room.add(halo(this.live!, Array.from({ length: FOSSIL.prints }, (_, i) => FOSSIL.print(i)), 1.25, this.soft));
     }
-    if (id === 5) f.badge = this.words(room, initials(m), 0.682, 0, 1.39, -0.29, '#fff2ce', null);
+    if (id === 5) {
+      f.crest = { apart: 1, risen: 0, bows: 0 };
+      // Each one's letter on the half before them: she is on the left, he on the right.
+      const names = pairOf(m);
+      for (const [side, s, name] of [['L', -1, names.woman], ['R', 1, names.man]] as const) {
+        const c = document.createElement('canvas');
+        c.width = c.height = 320;
+        const g = c.getContext('2d')!;
+        g.direction = this.dir;
+        writeLetter(g, letterOf(name), 160, 160, 224, 216, '#f7f0df');
+        panel(this.part(room, `Crest${side}`)! as T.Group, c, 0.44, 0.44, s * 0.29, 0.093, 0.084);
+      }
+      // The guest's star shines until it is touched.
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const g = c.getContext('2d')!;
+      const light = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      light.addColorStop(0, '#fff1c4');
+      light.addColorStop(0.3, '#ffcf7088');
+      light.addColorStop(1, '#ffb84a00');
+      g.fillStyle = light;
+      g.fillRect(0, 0, 128, 128);
+      const s = m.guestIs === 'man' ? 1 : -1;
+      f.star = panel(this.part(room, `Crest${s > 0 ? 'R' : 'L'}`)! as T.Group, c, 0.42, 0.42, s * HALF.star[0], HALF.star[1], HALF.star[2] + 0.045);
+      const mat = f.star.material as T.MeshBasicMaterial;
+      mat.blending = T.AdditiveBlending;
+      mat.depthWrite = false;
+    }
     if (id === 6 || id === 7) {
       f.sparks = [];
       for (let k = 0; k < 2; k++) {
@@ -908,6 +1001,12 @@ export class Stage implements Scene {
       // The way on is the room's own: a stair, a gallery.
       if (this.roam) this.roam.open = true;
       if (n === 4) this.roam?.view('gate');
+      if (n === 5) {
+        this.roam?.view('gate');
+        // The swords first, then the doors.
+        await this.glide('gate', 2600);
+        return this.roam?.reread();
+      }
       return this.glide('gate', n === 4 ? 1900 : 1300);
     }
     const { scene } = await this.model(PATHS[n - 1]!);
@@ -950,11 +1049,11 @@ export class Stage implements Scene {
 
   glide(mode: 'performance' | 'detail' | 'gate' | 'walking', duration: number): Promise<void> {
     // In a room the camera is the guest's: only what moves there takes time.
-    if (this.roam && ((mode === 'performance' && this.id <= 4) || (mode === 'detail' && (this.id === 3 || this.id === 4)))) {
+    if (this.roam && ((mode === 'performance' && this.id <= 5) || (mode === 'detail' && (this.id === 3 || this.id === 4)))) {
       this.phase = mode;
       this.p = 0;
       const { id, roam } = this;
-      return (id === 1 ? this.meet() : id === 2 ? this.sit() : id === 4 ? this.wonder() : this.unveil(this.museum!, mode === 'detail')).then(() => {
+      return (id === 1 ? this.meet() : id === 2 ? this.sit() : id === 4 ? this.wonder() : id === 5 ? this.ceremony() : this.unveil(this.museum!, mode === 'detail')).then(() => {
         if (!this.alive || this.roam !== roam) return;
         this.phase = 'performanceDone';
         this.revealed = true;
@@ -1043,7 +1142,7 @@ export class Stage implements Scene {
       couple.gaze.other = 0;
       if (!couple.gaze.w) couple.gaze = null;
     }
-    if (this.id === 4) this.spot.position.set(this.pair.position.x + 0.5, 2.7, this.pair.position.z + 0.6);
+    if (this.id === 4 || this.id === 5) this.spot.position.set(this.pair.position.x + 0.5, 2.7, this.pair.position.z + 0.6);
     couple.pose(this.shuffle ? this.paces : time, this.shuffle || gait);
     if (this.live) this.live.time.value = t;
     if (this.id === 2) this.entered = clamp(this.entered + dt / 1.6);
@@ -1058,8 +1157,9 @@ export class Stage implements Scene {
     const south = this.id === 2 ? 3.02 : this.id === 4 ? 4.6 : 0;
     if (south) for (const o of this.room!.children) if (o.name.startsWith('South_')) o.visible = this.camera.position.z < south;
     // A tall phone: as wide as it can be without bending the room.
-    if (this.camera.fov > 74) {
-      this.camera.fov = 74;
+    const most = roam.widest;
+    if (this.camera.fov > most) {
+      this.camera.fov = most;
       this.camera.updateProjectionMatrix();
     }
     this.shadow.position.set(this.pair.position.x, this.pair.position.y + 0.014 - (1 - gait) * 0.026, this.pair.position.z);
@@ -1076,21 +1176,17 @@ export class Stage implements Scene {
     const shown = this.revealed ? 1 : this.phase === 'performance' ? u : 0;
     const joined = this.joined ? 1 : this.phase === 'detail' ? u : 0;
     const at = (tag: string) => this.part(root, tag);
+    if (N === 5) this.knights(at, t);
     for (const k of ['L', 'R'] as const) {
       const s = k === 'L' ? -1 : 1;
       const door = at(`Door${k}`);
+      if (N === 5) continue;
       if (door && N === 4) door.position.z = s * 1.384 * this.open;
       else if (door && this.live) door.rotation.y = -s * this.open * (N === 1 ? 1.66 : N === 3 ? 0.257 : 1.567);
       else if (door) door.position.x = s * this.open * 1.17;
       // The doors they came in by close behind them.
       const back = this.live && at(`In${k}`);
       if (back) back.rotation.y = -s * 1.567 * (1 - ease(this.entered));
-      const guard = N === 5 && at(`Guard${k}`);
-      if (guard) {
-        // They step aside, a bow on the way.
-        guard.position.x = s * 0.9 * shown;
-        guard.rotation.x = 0.1 * Math.sin(shown * PI);
-      }
     }
     if (this.live) this.live.glow.value = N === 4 ? (f.read ?? 0) : this.open;
     // The footprints come up before them as they walk; the gate lights those of the tunnel.
@@ -1099,11 +1195,6 @@ export class Stage implements Scene {
       const drop = f.pulled ?? 0;
       at('Tassel')!.position.y = 1.681 + drop;
       at('Cord')!.scale.y = 1 - drop / 2.189;
-    }
-    const crest = N === 5 && at('Crest');
-    if (crest) {
-      crest.position.y = 1.7 * shown;
-      f.badge!.position.y = 1.39 + 1.7 * shown;
     }
     const glass = N === 8 && at('Glass');
     if (glass) glass.position.y = shown * 1.58;
@@ -1126,6 +1217,35 @@ export class Stage implements Scene {
     if (f.stars) {
       f.stars.visible = joined > 0;
       f.stars.geometry.setDrawRange(0, Math.floor((f.stars.geometry.index!.count * joined) / 3) * 3);
+    }
+  }
+
+  /** The halves of the crest, the bows, the gate's swords and doors. */
+  private knights(at: (tag: string) => T.Object3D | null, t: number) {
+    const { crest, star } = this.special;
+    if (!crest) return;
+    const gate = this.phase === 'gate' ? this.p : this.open;
+    const [swords, doors] = [ease(gate / 0.42), ease((gate - 0.46) / 0.54)];
+    const [up, on] = [ease(crest.risen * 1.25), ease((crest.risen - 0.2) / 0.8)];
+    const { low, high } = HALF;
+    for (const [side, s] of [['L', -1], ['R', 1]] as const) {
+      at(`Door${side}`)!.position.x = s * 1.679 * doors;
+      at(`Sword${side}`)!.rotation.z = -s * 1.332 * swords;
+      const half = at(`Crest${side}`)!;
+      half.position.set(s * (HALF.apart * crest.apart + 1.679 * doors), low[0] + (high[0] - low[0]) * up, low[1] + (high[1] - low[1]) * on);
+      half.scale.setScalar(1 + HALF.grown * up);
+      RANKS.forEach((turn, i) => {
+        const b = bowAt(crest.bows - i * BOW.next);
+        const across = v3(Math.cos(turn), 0, s * Math.sin(turn));
+        at(`Bow${i + 1}${s < 0 ? 'W' : 'E'}`)!.quaternion.setFromAxisAngle(across, BOW.angle * b);
+        // The sword stays on its stone; its hilt goes with the hands.
+        at(`Blade${i + 1}${s < 0 ? 'W' : 'E'}`)!.quaternion.setFromAxisAngle(across, 0.05 * b);
+      });
+    }
+    if (star?.visible) {
+      const beat = this.reduced ? 0.5 : 0.5 + 0.5 * Math.sin(t * 3.4);
+      (star.material as T.MeshBasicMaterial).opacity = 0.35 + 0.5 * beat;
+      star.scale.setScalar(0.9 + 0.2 * beat);
     }
   }
 

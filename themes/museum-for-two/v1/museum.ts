@@ -1,4 +1,4 @@
-import { COLOURS, DANCES, GIFTS, LIGHTS, POSES, SCARVES, SKINS, dinosaurPlate, initials, lightWord, starWord, type ColourKey, type DanceKey, type GiftKey, type Museum, type PoseKey, type ScarfKey, type SkinKey } from './engine/data';
+import { COLOURS, DANCES, GIFTS, LIGHTS, POSES, SCARVES, SKINS, dinosaurPlate, letterOf, lightWord, pairOf, starWord, type ColourKey, type DanceKey, type GiftKey, type Museum, type PoseKey, type ScarfKey, type SkinKey } from './engine/data';
 import type { PictureKey } from './pictures';
 import { BEARDS, MEN_HAIR, WOMEN_HAIR } from './texts';
 
@@ -53,7 +53,7 @@ export function museumOf(word: (key: string) => string, names: { you: string; gu
   };
 }
 
-/** The picture of a room (1 to 14) and what is written on its plate. */
+/** The picture of a room (1 to 14) and what is written on its plate; a line for each plate when it has more than one. */
 export function roomPicture(room: number, m: Museum, gift: GiftKey): { key: PictureKey; text: string } {
   switch (room) {
     case 2:
@@ -63,7 +63,7 @@ export function roomPicture(room: number, m: Museum, gift: GiftKey): { key: Pict
     case 4:
       return { key: 'dino', text: dinosaurPlate(m) };
     case 5:
-      return { key: 'crest', text: initials(m) };
+      return { key: 'crest', text: [pairOf(m).woman, pairOf(m).man].map(letterOf).join('\n') };
     case 6:
       return { key: `globe${m.pair}` as PictureKey, text: '' };
     case 7:

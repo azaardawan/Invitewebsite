@@ -93,6 +93,48 @@ ROOMS = {
         + [(s * x, y, z) for s in (-1, 1) for x, y, z in ((5.4, -1.2, 1.6), (7.4, -2.7, .7), (7.4, -1.2, 3.1), (7.9, -3.3, 1.6))]
         + [(-7.6, 1.6, 1.8), (6.6, 1.8, 1.8), (-5, -3.4, .45), (-1.5, -3.8, .45), (2.1, -4.1, .45), (5.6, -2.4, .45)] + [(x, -1.95, 1.7) for x in (-12, -10, 9.8, 11.5, 14)],
     ),
+    5: dict(
+        # The aisle, from the fossil tunnel (south, no wall) to the gate and its gallery (north).
+        frame=1,
+        floor=dict(size=(9.2, 17.4), px=2560, top=.045, shape=[[(-4.6, -8.7), (4.6, -8.7), (4.6, 6.7), (-4.6, 6.7)]]),
+        floor_only=['Woven carpet'], unseen=['Portcullis', 'Longsword', 'Shield'], beyond_floor=True,
+        gone=['Passport demonstration', 'S05_Initial'],
+        drop=[],
+        atlas=[], tiles=[],
+        # Each knight bows from the waist; each half of the crest, sword and door moves on its own (engine/stage.ts).
+        parts={'DoorL': 'S05_DoorL', 'DoorR': 'S05_DoorR', 'SwordL': 'S05_SwordL', 'SwordR': 'S05_SwordR', 'CrestL': 'S05_CrestL', 'CrestR': 'S05_CrestR'}
+        | {f'Bow{j}{e}': f'Rank {j} {e} • cuirass' for j in (1, 2, 3, 4) for e in 'WE'} | {f'Blade{j}{e}': f'Sword {j} {e}' for j in (1, 2, 3, 4) for e in 'WE'},
+        pivots={f'Bow{j + 1}{e}': (x, y, 1.541) for j, y in enumerate((-2.464, .022, 2.526, 5.161)) for e, x in (('W', -2.283), ('E', 2.283))},
+        named={},
+        beyond=['Gallery', 'Blue threshold'],
+        long={'': .5, 'Masonry': .62, 'Shield': .2, 'Longsword': .25, 'Sunburst': .3, 'Lapis velvet': .4},
+        cloth=['Flags and ribs • Lapis velvet'],
+        front={'Crest': 3.8}, whole=['Shield L • Fire', 'Shield R • Fire'],
+        fans=['Shield', 'Longsword'],
+        thin={'Harness • Fire gilding': .42, 'Greaves • Fire gilding': .36, 'horsehair': .6, 'Harness • Burnished': .6, 'Portcullis L • Silk': .16, 'Portcullis R • Silk': .16, 'Rose • Opal': .2,
+              'Flags and ribs • Silk': .5, 'Flags and ribs • Fire': .4, 'Flags and ribs • Lamp': .4, 'Sunburst rose • Opal': .2, 'Sunburst rose • Fire': .6, 'Sunburst rose • Blackened': .5, 'Masonry • Fire gilding': .8},
+        eye=(0, -5, 1.7),
+        eyes=[(x, y, z) for x in (-.9, .9) for y in (-8, -5, -2, 1, 4) for z in (1, 1.9)] + [(0, y, 2.6) for y in (-6.5, -1, 3.7)]
+        + [(s * x, y, 1.7) for s in (-1, 1) for x, y in ((3.2, -4.3), (3.2, 1.2), (1.3, 5.3))] + [(0, y, 1.6) for y in (7.4, 9.5, 12)],
+    ),
+    6: dict(
+        # The instrument room, from the knights' hall (south) to the gate and its two lit walls (north). Its light comes in three
+        # layers (LAYER=0, 1, 2, each a run of its own): the room's own, and the two lights, white: the couple's colours are
+        # laid on in the browser (`tinted` in engine/baked.ts).
+        frame=146,
+        floor=dict(size=(8.72, 21.4), px=3072, top=.035, shape=[[(-4.36, -6.2), (4.36, -6.2), (4.36, 4.2), (-4.36, 4.2)], [(-1.3, 4.2), (1.3, 4.2), (1.3, 10.7), (-1.3, 10.7)], [(-1.3, -9.6), (1.3, -9.6), (1.3, -6.2), (-1.3, -6.2)]]),
+        floor_only=[], unseen=['Split gate'],
+        gone=['Passport demonstration', 'S06_Glass', 'Corona', 'Binding arc', 'Pointer', 'Division', 'S06_Message'],
+        drop=[], atlas=[], tiles=[],
+        parts={'DoorL': 'S06_GateL', 'DoorR': 'S06_GateR'},
+        named={}, beyond=[],
+        long={'': .5, 'Dark envelope': .45, 'Pedestal': .16, 'Exciter': .3},
+        thin={'Induction bank • Machined': .5, 'Induction bank • Circuit': .75, 'Meridian • Machined': .62, 'Meridian • Circuit': .7, 'Azimuth mosaic': .5, 'Pedestal • Champagne': .4, 'Pedestal • Machined': .7, 'Exciter • Lilac': .6},
+        fans=['Pedestal'],
+        eye=(0, -4.6, 1.7),
+        eyes=[(x, y, z) for x in (-2.6, -1.2, 0, 1.2, 2.6) for y in (-5.4, -3.4, -1.7) for z in (.8, 1.7)] + [(s * x, y, z) for s in (-1, 1) for x, y in ((1.3, 0), (2.8, .6), (2.7, 2.4), (1, 2.2)) for z in (.7, 1.7)]
+        + [(x, y, 1.6) for x in (-.6, .6) for y in (4.4, 6, 8)] + [(0, -7.5, 1.7), (0, 1.6, 2.6), (0, -.9, .8), (.5, -.9, 1.5), (-.5, -.9, 1.5)],
+    ),
 }
 
 blend, number, out = sys.argv[-4:-1] if sys.argv[-1].isdigit() and sys.argv[-2].count('/') else sys.argv[-3:]
@@ -113,6 +155,7 @@ for o in list(sc.objects):
         bpy.data.objects.remove(o, do_unlink=True)
 for o in list(sc.objects):
     if hit(o.name, cfg.get('gone', [])): bpy.data.objects.remove(o, do_unlink=True)
+if 'frame' in cfg: sc.frame_set(cfg['frame'])
 # The designer's own controls, and what they drive.
 for name, values in cfg.get('set', {}).items():
     o = bpy.data.objects[name]
@@ -129,13 +172,35 @@ cy.max_bounces = 5
 cy.diffuse_bounces = 4
 cy.glossy_bounces = 3
 cy.sample_clamp_indirect = 3
+layer = os.environ.get('LAYER', '')
+if layer:
+    # Only the lamps and lit pieces of that layer; the couple's two as white light.
+    layer = int(layer)
+    first_, second = [tuple(round(x, 2) for x in bpy.data.materials[f'Circuit {i}'].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value[:3]) for i in (0, 1)]
+    for l in bpy.data.lights:
+        l.animation_data_clear()
+        c = tuple(round(x, 2) for x in l.color)
+        its = 1 if c == first_ else 2 if c == second else 0
+        if its != layer: l.energy = 0
+        elif its: l.color = (1, 1, 1)
+    for m in bpy.data.materials:
+        q = m.node_tree and m.node_tree.nodes.get('Principled BSDF')
+        if not q: continue
+        its = 1 if m.name in ('Circuit 0', 'Plasma 0') else 2 if m.name in ('Circuit 1', 'Plasma 1') else 0
+        if its:
+            q.inputs['Base Color'].default_value = (.2, .2, .2, 1)
+            q.inputs['Emission Color'].default_value = (1, 1, 1, 1)
+        if its != layer: q.inputs['Emission Strength'].default_value = 0
+    if layer:
+        for n in sc.world.node_tree.nodes:
+            if n.type == 'BACKGROUND': n.inputs['Strength'].default_value = 0
 say('open', len(sc.objects))
 
 def picture(cam, w, h, path, n=160):
     sc.camera = cam
     sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = w, h, 100
     cy.samples, cy.use_denoising = n, True
-    sc.render.image_settings.file_format = 'PNG'
+    sc.render.image_settings.file_format = 'OPEN_EXR' if path.endswith('exr') else 'PNG'
     sc.render.filepath = path
     bpy.ops.render.render(write_still=True)
 
@@ -169,10 +234,101 @@ if 'floor' in os.environ.get('ONLY', ''):
     for x in sc.objects:
         if hit(x.name, cfg.get('raised', [])): x.hide_render = True
         if hit(x.name, cfg.get('unseen', [])): x.hide_render = True
-    picture(cam, round(f['size'][0] * k), round(f['size'][1] * k), f'{out}/floor.png', 12 if draft else 28)
+    if layer == '': picture(cam, round(f['size'][0] * k), round(f['size'][1] * k), f'{out}/floor.png', 12 if draft else 28)
+    else:
+        # As light, not as seen on a screen.
+        picture(cam, round(f['size'][0] * k), round(f['size'][1] * k), f'{out}/floor-{layer}.exr', 12 if draft else 28)
     say('floor')
+    if layer != '':
+        im = bpy.data.images.load(f'{out}/floor-{layer}.exr')
+        a = np.empty(im.size[0] * im.size[1] * 4, 'f4')
+        im.pixels.foreach_get(a)
+        np.save(f'{out}/floor-{layer}.npy', a.reshape(im.size[1], im.size[0], 4)[::-1, :, :3].astype('f2'))
+        os.remove(f'{out}/floor-{layer}.exr')
     # In a run of its own: after a picture, the first shape baked comes out black.
     sys.exit()
+
+def boxes(name, material, all_):
+    bm = bmesh.new()
+    for (x0, x1), (y0, y1), (z0, z1) in all_:
+        vs = [bm.verts.new((x, y, z)) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
+        for q in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)): bm.faces.new([vs[i] for i in q])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    me.materials.append(next(m for m in bpy.data.materials if m.name == material))
+    sc.collection.objects.link(bpy.data.objects.new(f'South wall • {material}', me))
+if number == 5:
+    # The hall's own south wall, with the doorway they came in by: the design is open there.
+    Y, W, H = -9.05, 1.62, 3.8
+    rows = {'Toasted limestone': [], 'Carved ashlar': []}
+    for j in range(20):
+        z = j * .431
+        x = -4.6 - .57 * (j % 2)
+        i = 0
+        while x < 4.6:
+            a, b_ = max(x, -4.6), min(x + 1.143, 4.6)
+            for lo, hi in ((a, min(b_, -W)), (max(a, W), b_)) if z < H else ((a, b_),):
+                if hi - lo > .02: rows['Toasted limestone' if (j * 7 + i) % 5 else 'Carved ashlar'].append(((lo, hi), (Y - .2, Y), (max(z, H) if z < H <= z + .424 and lo > -W and hi < W else z, z + .424)))
+            x += 1.152
+            i += 1
+    for k_, v in rows.items(): boxes('South', k_, v)
+    boxes('South', 'Pointing', [((-4.7, -W), (Y - .25, Y - .012), (0, 8.6)), ((W, 4.7), (Y - .25, Y - .012), (0, 8.6)), ((-W, W), (Y - .25, Y - .012), (H, 8.6))])
+    boxes('South', 'Fire gilding', [((s * W - .07, s * W + .07), (Y - .3, Y + .05), (0, H + .08)) for s in (-1, 1)] + [((-W, W), (Y - .3, Y + .05), (H - .07, H + .08))]
+          + [((s * 1.4 - .05, s * 1.4 + .05), (y - .06, y + .06), (0, 3.3)) for s in (-1, 1) for y in (-10.1, -11, -11.9)] + [((-1.4, 1.4), (y - .06, y + .06), (3.2, 3.3)) for y in (-10.1, -11, -11.9)])
+    boxes('South', 'Enamel', [((-1.75, -1.5), (-12.6, Y - .2), (0, 3.6)), ((1.5, 1.75), (-12.6, Y - .2), (0, 3.6)), ((-1.6, 1.6), (-12.6, Y - .2), (3.4, 3.6)), ((-1.6, 1.6), (-12.6, -12.4), (0, 3.6)), ((-1.6, 1.6), (-12.6, -9.7), (-.12, -.01))])
+    boxes('South', 'Lamp', [((s * 1.34 - .012, s * 1.34 + .012), (y - .02, y + .02), (.2, 3.1)) for s in (-1, 1) for y in (-10.1, -11, -11.9)])
+if number == 6:
+    # Its south wall, ribbed like the others, with the doorway from the knights' hall.
+    Y, W, H = -6.2, 1.25, 3.2
+    boxes('South', 'Carbon enamel', [((-4.5, -W), (Y - .2, Y - .08), (0, 5.3)), ((W, 4.5), (Y - .2, Y - .08), (0, 5.3)), ((-W, W), (Y - .2, Y - .08), (H, 5.3)),
+          ((-1.6, -1.3), (-9.7, Y - .1), (0, 3.3)), ((1.3, 1.6), (-9.7, Y - .1), (0, 3.3)), ((-1.6, 1.6), (-9.7, Y - .1), (3.1, 3.3)), ((-1.6, 1.6), (-9.8, -9.6), (0, 3.3))])
+    boxes('South', 'Rippled graphite', [((x - .043, x + .043), (Y - .1, Y), (0 if abs(x) > W + .1 else H + .1, 5.16)) for x in [i * .122 for i in range(-34, 35)]])
+    boxes('South', 'Machined rose brass', [((s_ * W - .05, s_ * W + .05), (Y - .22, Y + .05), (0, H + .05)) for s_ in (-1, 1)] + [((-W, W), (Y - .22, Y + .05), (H - .05, H + .05))]
+          + [((lo, hi), (Y - .02, Y + .03), (z - .02, z + .02)) for lo, hi in ((-4.1, -W), (W, 4.1)) for z in (.182, .321, 1.07, 3.81, 4.058)])
+    boxes('South', 'Polished obsidian', [((-1.3, 1.3), (-9.6, -7.7), (-.1, 0))])
+    for i_, s_ in enumerate((-1, 1)):
+        boxes('South', f'Circuit {i_}', [((min(s_ * a, s_ * b_), max(s_ * a, s_ * b_)), (y - .02, y + .02), z) for y in (-7, -7.8, -8.6) for a, b_, z in ((1.25, 1.29, (.2, 2.9)), (.02, 1.25, (2.9, 2.94)))]
+              + [((s_ * 1.42 - .02, s_ * 1.42 + .02), (Y + .01, Y + .05), (.3, 4.6))])
+if number == 5:
+    # A knight's sword stays planted on its stone while they bow: a part of its own, turning about its tip.
+    for o in [o for o in sc.objects if o.name.startswith('Harness') and o.type == 'MESH']:
+        rank = o.parent.name.split(' • ')[0]
+        tip = bpy.data.objects.get('Sword ' + rank[5:])
+        if not tip:
+            tip = bpy.data.objects.new('Sword ' + rank[5:], None)
+            sc.collection.objects.link(tip)
+            tip.location = o.matrix_world @ Vector((0, -.476, .477))
+        blade = o.copy()
+        blade.data, o.data = o.data.copy(), o.data.copy()
+        blade.name = o.name.replace('Harness', 'Blade')
+        sc.collection.objects.link(blade)
+        for x, keep in ((blade, True), (o, False)):
+            bm = bmesh.new()
+            bm.from_mesh(x.data)
+            left = set(bm.faces)
+            out_ = []
+            while left:
+                todo, isle = [left.pop()], []
+                while todo:
+                    q = todo.pop()
+                    isle.append(q)
+                    for v in q.verts:
+                        for n in v.link_faces:
+                            if n in left:
+                                left.remove(n)
+                                todo.append(n)
+                c = [v.co for q in isle for v in q.verts]
+                sword = min(v.y for v in c) > -.6 and max(v.y for v in c) < -.39 and (max(v.z for v in c) < 1.6 or abs(min(v.x for v in c) + max(v.x for v in c)) < .02)
+                if sword != keep: out_ += isle
+            bmesh.ops.delete(bm, geom=out_, context='FACES')
+            bm.to_mesh(x.data)
+            bm.free()
+        w = blade.matrix_world.copy()
+        blade.parent = tip
+        bpy.context.view_layer.update()
+        blade.matrix_world = w
+    bpy.context.view_layer.update()
 
 # ---- thinner shapes ----
 dg = bpy.context.evaluated_depsgraph_get()
@@ -207,7 +363,7 @@ for o in list(sc.objects):
         bm.from_object(t, bpy.context.evaluated_depsgraph_get())
         bpy.data.objects.remove(t)
     # Nothing twice: what lies flat on the floor is in its picture.
-    flat = [] if hit(o.name, cfg.get('raised', [])) else [q for q in bm.faces if all(f.get('low', -99) < v.co.z < f['top'] and abs(v.co.x) < f['size'][0] / 2 - .01 and abs(v.co.y) < f['size'][1] / 2 - .01 for v in q.verts)]
+    flat = [] if hit(o.name, cfg.get('raised', [])) or (p.part == 'Beyond' and cfg.get('beyond_floor')) else [q for q in bm.faces if all(f.get('low', -99) < v.co.z < f['top'] and abs(v.co.x) < f['size'][0] / 2 - .01 and abs(v.co.y) < f['size'][1] / 2 - .01 for v in q.verts)]
     bmesh.ops.delete(bm, geom=flat, context='FACES')
     # What reaches through a wall is cut off there: a point and the way to keep.
     for at, way in (v for k, v in cfg.get('clip', {}).items() if k in o.name):
@@ -233,40 +389,52 @@ def tree(ps):
         fs.extend([n + v.index for v in q.verts] for q in p.bm.faces)
     return BVHTree.FromPolygons(vs, fs, epsilon=0)
 clear = ('Water', 'Jets', 'Glass')
-shut = tree([p for p in pieces if p.part not in clear and not p.part.startswith('Door')])
+moving = ('Door', 'Sword', 'Crest', 'Bow', 'Blade')
+shut = tree([p for p in pieces if p.part not in clear and not p.part.startswith(moving)])
 eyes = [Vector(e) for e in cfg['eyes']]
 # A door hides itself only: it stands open or closed.
-leaf = {k: tree([p for p in pieces if p.part == k]) for k in {p.part for p in pieces} if k.startswith('Door')}
-def sees(s, n, first=0, shut=shut):
+leaf = {k: tree([p for p in pieces if p.part == k]) for k in {p.part for p in pieces} if k.startswith(moving)}
+def sees(s, n, first=0, shut=shut, front=99):
     """Which of the eyes sees a point on that side of its face (or -1)."""
     for i in range(len(eyes)):
         i = (i + first) % len(eyes)
+        if eyes[i].y > front: continue
         way = eyes[i] - s
         if way.dot(n) <= 0: continue
         far = way.length
         way.normalize()
         if shut.ray_cast(s + n * .002 + way * .004, way, far)[0] is None: return i
     return -1
+# Flat plates one behind the other are only looked at from in front.
+front = lambda p: next((v for k, v in cfg.get('front', {}).items() if p.part.startswith(k)), 99)
 some = os.environ.get('ONLY', '')
 pieces = [p for p in pieces if p.part.startswith(some)]
 for p in pieces:
-    if p.part in clear: continue
+    if p.part in clear or hit(p.name, cfg.get('whole', [])): continue
+    # Cloth along a wall shows one side: the room's.
+    cloth = hit(p.name, cfg.get('cloth', []))
+    if cloth:
+        bmesh.ops.reverse_faces(p.bm, faces=[q for q in p.bm.faces if q.normal.x * q.calc_center_median().x > 0])
+        p.bm.normal_update()
     gone, back = [], []
     last = 0
     for q in p.bm.faces:
         c = q.calc_center_median()
         spots = [c] + [v.co.lerp(c, .12) for v in q.verts]
-        for side in (1, -1):
-            i = next((i for i in (sees(s, q.normal * side, last, leaf.get(p.part, shut)) for s in spots) if i >= 0), -1)
+        for side in (1,) if cloth else (1, -1):
+            i = next((i for i in (sees(s, q.normal * side, last, leaf.get(p.part, shut), front(p)) for s in spots) if i >= 0), -1)
             if i >= 0: break
         if i < 0: gone.append(q)
         else:
             last = i
             if side < 0: back.append(q)
     # A flat face is whole: the other half of one that is seen stays.
-    hidden = set(gone)
+    hidden, turned = set(gone), set(back)
     for q in list(gone):
-        if any(r is not q and r not in hidden and r.normal.dot(q.normal) > .999 for e in q.edges for r in e.link_faces): gone.remove(q)
+        half = next((r for e in q.edges for r in e.link_faces if r is not q and r not in hidden and r.normal.dot(q.normal) > .999), None)
+        if not half: continue
+        gone.remove(q)
+        if half in turned: back.append(q)
     # Some shapes were drawn inside out: turned to the room.
     if back: bmesh.ops.reverse_faces(p.bm, faces=back)
     if back: p.bm.normal_update()
@@ -334,7 +502,7 @@ def probe(p):
             N.append(n if n.dot(q.normal) > .2 else q.normal)
             F.append(l.vert.co.lerp(c, .1) + q.normal * .0025)
             U.append(l[uv].uv if uv else (0, 0))
-            i = 0 if p.part in clear else sees(F[-1], q.normal, last, leaf.get(p.part, shut))
+            i = 0 if p.part in clear else sees(F[-1], q.normal, last, leaf.get(p.part, shut), front(p))
             B.append(i < 0)
             last = max(i, 0)
         M.append(q.material_index)
@@ -374,7 +542,7 @@ def bake(ps):
         p.light = np.where(w > 0, a, mid).reshape(-1, 3)
         bpy.data.objects.remove(o)
 
-doors = [o for o in sc.objects if o.parent and o.parent.name in part_of]
+doors = [o for o in sc.objects if o.parent and part_of.get(o.parent.name, '').startswith('Door')]
 bake([p for p in pieces if p.kind != 'atlas' and p.part != 'Beyond'])
 say('corners')
 for o in doors: o.hide_render = True
@@ -491,7 +659,7 @@ data, info = {}, []
 for i, p in enumerate(q for q in pieces if hasattr(q, 'light')):
     m = p.src.data.materials[0].name if p.src.data.materials else ''
     data[f'p{i}'], data[f'n{i}'], data[f'u{i}'], data[f'l{i}'] = p.pos, p.nor, p.uv, p.light
-    data[f'c{i}'] = p.light if p.kind == 'atlas' else grade(p.light)
+    data[f'c{i}'] = p.light if p.kind == 'atlas' or layer != '' else grade(p.light)
     info.append(dict(name=p.name, part=p.part, kind=p.kind, material=m, mean=mean.get(m), tris=len(p.pos) // 3))
 pivots = {k: list(bpy.data.objects[v].matrix_world.translation) for k, v in cfg['parts'].items()} | {k: list(v) for k, v in cfg.get('pivots', {}).items()}
 if some:
@@ -502,5 +670,9 @@ if some:
         j = new.get(d['name'])
         for k in 'pnulc': data[f'{k}{i}'] = old[f'{k}{i}'] if j is None else fresh[f'{k}{j}']
     info = [info[new[d['name']]] if d['name'] in new else d for d in was]
-np.savez_compressed(f'{out}/room.npz', info=json.dumps(dict(pieces=info, pivots=pivots, floor=cfg['floor']['size'], shape=cfg['floor'].get('shape'))), **data)
+if layer == 0:
+    # The designer's look as a table: scene light in (log2 of light + 2^-10, 14 stops from 2^-10), what a screen shows out.
+    k = 2 ** (np.arange(33) / 32 * 14 - 10) - 2 ** -10
+    np.save(f'{out}/look.npy', grade(np.array([(k[r_], k[g_], k[b_]) for b_ in range(33) for g_ in range(33) for r_ in range(33)], 'f4')).reshape(33, 33, 33, 3))
+np.savez_compressed(f'{out}/room{"" if layer == "" else f"-{layer}"}.npz', info=json.dumps(dict(pieces=info, pivots=pivots, floor=cfg['floor']['size'], shape=cfg['floor'].get('shape'))), **data)
 say('done', sum(i['tris'] for i in info))

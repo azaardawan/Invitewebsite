@@ -62,8 +62,11 @@ export type Place = readonly [number, number, number, number];
 export type Plate = { at: Place; ink: string };
 
 export const PLATES: Partial<Record<PictureKey, readonly Plate[]>> = {
-  'crest': [{ at: [40.08, 53.32, 19.83, 5.88], ink: '#fff2ce' }],
-  'dino': [{ at: [36.76, 58.86, 19.16, 5.8], ink: '#ffe0ab' }],
+  'crest': [
+    { at: [32.5, 47.3, 17, 26], ink: '#f7f0df' },
+    { at: [50.5, 47.3, 17, 26], ink: '#f7f0df' },
+  ],
+  'dino': [{ at: [40, 72.9, 26.5, 6.6], ink: '#ffe0ab' }],
   'end-bear': [{ at: [59.11, 44.07, 10.35, 3.07], ink: '#573126' }],
   'end-car': [{ at: [60.88, 49.45, 6.59, 1.95], ink: '#573126' }],
   'end-charm': [{ at: [61.29, 52.92, 5.11, 1.51], ink: '#573126' }],

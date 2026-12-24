@@ -117,6 +117,22 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
     await hold(2.3);
     void doors;
     await walk('door', 40);
+  } else if (room === 5) {
+    // Behind them up the runner, from in front between the knights, and to the two stars.
+    await walk('exhibit', 30, () => stage.pair.position.z < 3.4);
+    front(true);
+    await walk('exhibit', 30, () => stage.pair.position.z < -0.4);
+    front(false);
+    await walk('exhibit');
+    stage.view('exhibit');
+    await hold(2);
+    await during(stage.glide('performance', 1320));
+    await hold(2.2);
+    await walk('stamp');
+    const doors = stage.openGate(room);
+    await hold(3);
+    void doors;
+    await walk('door', 40);
   } else {
     front(true);
     await walk('exhibit', 30, () => room === 2 && stage.pair.position.x < 0.9);

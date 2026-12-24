@@ -3,7 +3,7 @@ import { gunzipSync } from 'node:zlib';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { arrange, FOSSIL, PULL, Roam, TASSEL, WALKS } from '../../themes/museum-for-two/v1/engine/roam';
+import { arrange, CREST, FOSSIL, PULL, Roam, TASSEL, WALKS } from '../../themes/museum-for-two/v1/engine/roam';
 
 const canvas = { width: 1, height: 1 } as HTMLCanvasElement;
 const DT = 1 / 30;
@@ -14,11 +14,9 @@ async function roomOf(id: number) {
   arrange(scene, WALKS[id]!);
   return scene;
 }
-/** What the room does at its exhibit: the knights step aside, the curtain is gathered. */
+/** What the room does at its exhibit: the curtain is gathered. */
 function reveal(room: T.Object3D) {
   for (const o of room.children) {
-    if (/_Guard[LR]$/.test(o.name)) o.position.x = o.name.endsWith('L') ? -0.9 : 0.9;
-    if (/_Crest$/.test(o.name)) o.position.y = 1.7;
     if (/_Drape[LR]$/.test(o.name)) o.visible = false;
   }
 }
@@ -41,6 +39,11 @@ describe('Museum for Two: walking freely', () => {
     const roam = new Roam(room, pair, WALKS[id]!, canvas);
     for (const [name, spot] of Object.entries(WALKS[id]!.spots)) {
       if (name === 'door') roam.open = true;
+      // The knights' swords are lifted out of the way.
+      if (name === 'door' && id === 5) {
+        for (const o of room.children) if (/_Sword[LR]$/.test(o.name)) o.visible = false;
+        roam.reread();
+      }
       let there = false;
       roam.aim(name, () => (there = true));
       roam.goTo(false);
@@ -65,10 +68,10 @@ describe('Museum for Two: walking freely', () => {
 
   it('the joystick leads them, they stop at the exhibit and the closed gate, and stand still after', async () => {
     const pair = new T.Group();
-    const roam = new Roam(await roomOf(5), pair, WALKS[5]!, canvas);
+    const roam = new Roam(await roomOf(6), pair, WALKS[6]!, canvas);
     roam.steer(0, -1);
     run(roam, 4);
-    // Up is into the room, as far as the knights.
+    // Up is into the room, as far as the globe.
     expect(pair.position.z).toBeLessThan(0.9);
     expect(pair.position.z).toBeGreaterThan(-0.9);
     roam.steer(0, 0);
@@ -214,6 +217,40 @@ describe('Museum for Two: walking freely', () => {
     roam.goTo(false);
     run(roam, 30, () => there);
     expect(pair.position.x).toBeGreaterThan(13.5);
+  }, 30_000);
+
+  it('the hall of knights: led any way, never into a knight nor past the crest until it is joined; then under the swords', async () => {
+    const pair = new T.Group();
+    const plan = WALKS[5]!;
+    const room = await roomOf(5);
+    const roam = new Roam(room, pair, plan, canvas);
+    roam.fence = CREST.fence;
+    const knights = [-2.464, 0.022, 2.526, 5.161].flatMap((y) => [-2.283, 2.283].map((x) => [x, -y] as const));
+    roam.steer(0, -1);
+    run(roam, 14);
+    // Straight on up the runner, to the two halves.
+    expect(pair.position.z).toBeLessThan(-3.3);
+    for (let i = 0; i < 40; i++) {
+      roam.steer(Math.sin(i * 2.4), Math.cos(i * 1.7));
+      run(roam, 1.5, () => {
+        const { x, z } = pair.position;
+        // The foot of the stone (0.69), and from the middle of the two to the outer foot.
+        for (const [a, b] of knights) expect(Math.hypot(x - a, z - b)).toBeGreaterThan(1.05);
+        expect(z).toBeGreaterThanOrEqual(CREST.fence);
+        expect(z).toBeLessThan(7.25);
+        return false;
+      });
+    }
+    roam.steer(0, 0);
+    roam.fence = -Infinity;
+    room.children.filter((o) => /_Sword[LR]$/.test(o.name)).forEach((o) => (o.visible = false));
+    roam.reread();
+    let there = false;
+    roam.open = true;
+    roam.aim('door', () => (there = true));
+    roam.goTo(false);
+    run(roam, 30, () => there);
+    expect(pair.position.z).toBeLessThan(-11.5);
   }, 30_000);
 
   it('the court: the guest walks alone past the one who waits, then the two of them up the stair behind the doors', async () => {

@@ -329,6 +329,7 @@ export default function MuseumGuide(props: GuideProps) {
       picture: () => (view === 0 ? room(5) : view === 1 ? room(6, bubble(copy.glowBubble, museum.glow)) : room(7)),
       form: () => (
         <>
+          <Group label={copy.shieldViews[0]!} help={copy.shieldNote}>{null}</Group>
           <Group label={copy.lights} help={copy.lightsHelp}>
             <div className={s.chips}>
               {Object.entries(LIGHTS).map(([k, [a, b]], i) => (
@@ -579,12 +580,12 @@ function Heads({ label, columns, children }: { label: string; columns: number; c
 
 /** A room's picture with the customer's words on its plate. */
 function Picture({ name, text, empty = false, children }: { name: PictureKey; text: string; empty?: boolean; children?: ReactNode }) {
-  const plate = PLATES[name]?.[0];
+  const lines = text.split('\n');
   return (
     <div className={s.picture} data-room-picture={name}>
       {/* eslint-disable-next-line @next/next/no-img-element -- the design's own pictures */}
       <img src={PICTURES[name]} alt="" />
-      {plate && text ? <PlateText key={name} text={text} at={plate.at} ink={plate.ink} empty={empty} /> : null}
+      {PLATES[name]?.map((plate, i) => (lines[i] ? <PlateText key={name + i} text={lines[i]} at={plate.at} ink={plate.ink} empty={empty} /> : null))}
       {children}
     </div>
   );

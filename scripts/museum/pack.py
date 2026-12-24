@@ -13,7 +13,7 @@ lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.clip(c, 0, None) ** (1 / 2.4) - .055)
 turned = lambda a: np.c_[a[:, 0], a[:, 2], -a[:, 1]]
 
-def soften(P, N, C):
+def soften(P, N, C, flat=.62):
     """One colour where smooth faces meet; hard edges stay hard."""
     _, at = np.unique(np.round(P, 3), axis=0, return_inverse=True)
     at = at.reshape(-1)
@@ -22,7 +22,7 @@ def soften(P, N, C):
     cut = np.flatnonzero(np.diff(at[order])) + 1
     for g in np.split(order, cut):
         if len(g) < 2: continue
-        same = N[g] @ N[g].T > .62
+        same = N[g] @ N[g].T > flat
         np.fill_diagonal(same, True)
         w = same.astype('f4')
         out[g] = (w @ C[g]) / w.sum(1, keepdims=True)
@@ -52,7 +52,7 @@ for i, p in enumerate(I['pieces']):
     if p['kind'] == 'tile':
         C = srgb(lin(C) / np.array(p['mean']) / 2)
     if p['kind'] == 'plain' and any(k in p['name'] for k in ('Palm relief', 'Cove', 'Pistils', 'Pearl trim')): C = fill(P, N, C)
-    if p['kind'] != 'atlas': C = soften(P, N, np.clip(C, 0, 1))
+    if p['kind'] != 'atlas': C = soften(P, N, np.clip(C, 0, 1), .985 if any(k in p['name'] for k in ('Harness', 'Greaves')) else .62)
     pivot = np.array(I['pivots'].get(p['part'], (0, 0, 0)))
     nodes.setdefault((p['part'], p['kind']), []).append((turned(P - pivot), C, U if p['kind'] != 'plain' else None))
 
