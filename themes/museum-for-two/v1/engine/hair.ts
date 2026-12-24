@@ -6,11 +6,7 @@
  * Measured in centimetres on the head: x to its left, y forward, z up, from the middle of the eyes.
  */
 import * as T from 'three';
-import type { BEARDS, MEN_HAIR, WOMEN_HAIR } from '../texts';
-
-export type WomanHair = (typeof WOMEN_HAIR)[number];
-export type ManHair = (typeof MEN_HAIR)[number];
-export type Beard = (typeof BEARDS)[number];
+import type { Beard, Looks, ManHair, WomanHair } from './data';
 
 type P = [number, number, number];
 /** `hair`: shaded by its strands; `crop`: hair cut close, fading into the skin; `cloth`: the hijab. */
@@ -826,8 +822,6 @@ export function drape(body: Body, bones: Bones): Piece[] {
   const out = new T.Color();
   return finish(c, pos, index, weight, (t) => out.setScalar(0.45 + 0.55 * t));
 }
-
-export type Looks = { man: ManHair; woman: WomanHair; beard: Beard; scarf: string; /** Their skin, or null: the character's own. */ skin: { man: string | null; woman: string | null } };
 
 /** Dresses the couple's heads. `pair`: the couple's model. */
 export class Heads {

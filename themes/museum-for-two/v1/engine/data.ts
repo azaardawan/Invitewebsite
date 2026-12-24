@@ -1,4 +1,6 @@
 /** What the visit needs from the order: the customer's words and choices, ready to show (see `museumData` in Theme.tsx). */
+import type { BEARDS, MEN_HAIR, WOMEN_HAIR } from '../texts';
+
 export type GiftKey = 'bear' | 'flowers' | 'globe' | 'charm' | 'car' | 'fob';
 export type DanceKey = 'govend' | 'chobi' | 'waltz';
 export type ColourKey = 'ivory' | 'black' | 'beige' | 'brown' | 'navy' | 'sky' | 'burgundy' | 'emerald';
@@ -48,6 +50,20 @@ export const LIGHTS: Readonly<Record<string, readonly [string, string]>> = {
   ember: ['#ff6f6f', '#fff1d6'],
 };
 
+export type WomanHair = (typeof WOMEN_HAIR)[number];
+export type ManHair = (typeof MEN_HAIR)[number];
+export type Beard = (typeof BEARDS)[number];
+/** The two characters' heads. Colours as the 3D wants them. */
+export type Looks = {
+  man: ManHair;
+  woman: WomanHair;
+  beard: Beard;
+  /** The hijab's colour. */
+  scarf: string;
+  /** Their skin, or null: the character's own. */
+  skin: { man: string | null; woman: string | null };
+};
+
 export type Museum = {
   you: string;
   guest: string;
@@ -57,6 +73,7 @@ export type Museum = {
   /** The clothes' colours of the man and the woman in the scene. */
   coat: ColourKey;
   dress: ColourKey;
+  looks: Looks;
   portrait: string;
   plinth: string;
   city: string;

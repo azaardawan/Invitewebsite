@@ -1,5 +1,6 @@
-import { COLOURS, DANCES, GIFTS, LIGHTS, dinosaurPlate, initials, lightWord, starWord, type ColourKey, type DanceKey, type GiftKey, type Museum } from './engine/data';
+import { COLOURS, DANCES, GIFTS, LIGHTS, SCARVES, SKINS, dinosaurPlate, initials, lightWord, starWord, type ColourKey, type DanceKey, type GiftKey, type Museum, type ScarfKey, type SkinKey } from './engine/data';
 import type { PictureKey } from './pictures';
+import { BEARDS, MEN_HAIR, WOMEN_HAIR } from './texts';
 
 /** One of `keys`, or the first when the answer isn't one of them. */
 const oneOf = <T extends string>(keys: readonly T[], value: string | undefined): T => keys.find((k) => k === value) ?? keys[0]!;
@@ -13,6 +14,8 @@ export function museumOf(word: (key: string) => string, names: { you: string; gu
   const b = colour(w('colourB'), 'emerald');
   // The colours follow the characters: the man's top and the woman's dress, whichever of the two is the customer.
   const swapped = w('personA') === 'woman' && w('personB') === 'man';
+  const [him, her] = swapped ? ['B', 'A'] : ['A', 'B'];
+  const skin = (side: string) => SKINS[w(`skin${side}`) as SkinKey]?.[1] ?? null;
   const gift = w('gift');
   return {
     you: names.you.trim(),
@@ -21,6 +24,13 @@ export function museumOf(word: (key: string) => string, names: { you: string; gu
     line: w('line'),
     coat: swapped ? b : a,
     dress: swapped ? a : b,
+    looks: {
+      man: oneOf(MEN_HAIR, w(`hairMan${him}`)),
+      woman: oneOf(WOMEN_HAIR, w(`hairWoman${her}`)),
+      beard: oneOf(BEARDS, w(`beard${him}`)),
+      scarf: SCARVES[w(`scarf${her}`) as ScarfKey] ?? SCARVES.rose,
+      skin: { man: skin(him!), woman: skin(her!) },
+    },
     portrait: w('portrait'),
     plinth: w('plinth'),
     city: w('city'),

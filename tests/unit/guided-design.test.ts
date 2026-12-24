@@ -4,6 +4,8 @@ import { manifestSchema, missingWording, wordingStart, type WordingLine } from '
 import museum from '../../themes/museum-for-two/v1/manifest';
 import { COPY, dateWords } from '../../themes/museum-for-two/v1/copy';
 import { GUIDE_COPY } from '../../themes/museum-for-two/v1/guide-copy';
+import { SCARVES, SKINS } from '../../themes/museum-for-two/v1/engine/data';
+import { museumOf } from '../../themes/museum-for-two/v1/museum';
 
 const line = (key: string): WordingLine => museum.wording!.find((w) => w.key === key)!;
 
@@ -34,6 +36,14 @@ describe('guided designs (manifest `guide`)', () => {
     expect(dateWords('2024-02-14', 'en', String)).toBe('14 February 2024');
     expect(dateWords('some words', 'en', String)).toBe('');
     expect(dateWords(undefined, 'ar', String)).toBe('');
+  });
+
+  it('the characters look as each person chose, whichever of the two is the customer', () => {
+    const looks = (chosen: Record<string, string>) => museumOf((k) => chosen[k] ?? wordingStart(line(k), 'en'), { you: 'A', guest: 'B' }, '', 'ltr').looks;
+    expect(looks({})).toEqual({ man: 'swept', woman: 'wavy', beard: 'full', scarf: SCARVES.rose, skin: { man: null, woman: null } });
+    expect(looks({ hairManA: 'fade', beardA: 'none', skinA: 'brown', hairWomanB: 'scarf', scarfB: 'navy' })).toEqual({ man: 'fade', woman: 'scarf', beard: 'none', scarf: SCARVES.navy, skin: { man: SKINS.brown[1], woman: null } });
+    expect(looks({ personA: 'woman', personB: 'man', hairWomanA: 'bun', skinA: 'fair', hairManB: 'buzz', beardB: 'short' })).toMatchObject({ man: 'buzz', woman: 'bun', beard: 'short', skin: { man: null, woman: SKINS.fair[1] } });
+    expect(looks({ hairManA: 'toString', skinA: 'nothing' })).toMatchObject({ man: 'swept', skin: { man: null } });
   });
 
   it('the visit and the form are written in full in the four languages', () => {

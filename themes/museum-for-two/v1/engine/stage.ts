@@ -8,6 +8,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { gunzipSync } from 'three/addons/libs/fflate.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { COLOURS, dinosaurPlate, initials, lightWord, starWord, type DanceKey, type GiftKey, type Museum } from './data';
+import { Heads } from './hair';
 import { CAST, GIFT_MODELS, PATHS, ROOMS } from './models';
 import { writeFitted } from './pixels';
 import type { Scene } from './scene';
@@ -81,6 +82,7 @@ export class Stage implements Scene {
   private observer: ResizeObserver;
   private pair!: T.Group;
   private west!: T.Group;
+  private heads: Heads | null = null;
   private motion: T.AnimationMixer | null = null;
   /** The guest's free hand, which carries the gift. */
   private free!: T.Object3D;
@@ -194,6 +196,7 @@ export class Stage implements Scene {
       if (/skin|ear/.test(m.name)) m.roughness = 0.86;
       if (/Malachite|Cashmere/.test(m.name)) this.cloth.set(m, m.color.clone());
     });
+    this.heads = new Heads(this.pair);
     this.intro();
     let last = performance.now();
     this.renderer.setAnimationLoop((now) => {
@@ -212,6 +215,7 @@ export class Stage implements Scene {
     this.observer.disconnect();
     this.renderer.setAnimationLoop(null);
     this.clearRoom();
+    this.heads?.dispose();
     release(this.pair ?? null);
     release(this.west ?? null);
     release(this.shadow);
@@ -222,8 +226,9 @@ export class Stage implements Scene {
     this.dirty = true;
   }
 
-  /** The colours of the clothes: Aram's sweater and Noor's dress. */
+  /** The couple as the customer made them: hair, beard, hijab, skin, and the colours of Aram's sweater and Noor's dress. */
   dress(m: Museum) {
+    this.heads?.style(m.looks);
     for (const [mat, base] of this.cloth) {
       const dress = mat.name.startsWith('Malachite');
       const v = dress ? m.dress : m.coat;

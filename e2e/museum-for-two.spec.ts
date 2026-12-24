@@ -152,7 +152,10 @@ test('the guest walks the fourteen rooms in 3D and leaves with keepsakes', async
   test.skip(info.project.name !== 'desktop', 'runs once');
   test.setTimeout(400_000);
   const token = draft();
-  await fill(page, token, { 'field:person_1_name': 'Aram', 'field:person_2_name': 'Noor', 'wording:letter': 'My love,\n\nThank you for every day.', 'wording:dreamHome': 'A house with a lemon tree', 'wording:question': 'Dinner on Friday?', 'wording:date': '2024-02-14' });
+  await fill(page, token, { 'field:person_1_name': 'Aram', 'field:person_2_name': 'Noor', 'wording:letter': 'My love,\n\nThank you for every day.', 'wording:dreamHome': 'A house with a lemon tree', 'wording:question': 'Dinner on Friday?', 'wording:date': '2024-02-14',
+    // The couple as they made themselves: the characters wear it in every room.
+    'wording:hairManA': 'fade', 'wording:beardA': 'stubble', 'wording:skinA': 'brown', 'wording:hairWomanB': 'scarf', 'wording:scarfB': 'burgundy', 'wording:skinB': 'fair',
+  });
   const errors = watchErrors(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(`/p/${token}`);
