@@ -81,7 +81,21 @@ test('the customer fills the museum step by step; it is saved, checked and leads
   await expect(form).toHaveAttribute('data-guide-step', '2');
   await page.locator('[data-choice="curly"]').click();
   await expect(page.locator('[data-choice="curly"]')).toHaveAttribute('aria-pressed', 'true');
+  // The character's own skin is marked until another is chosen.
+  await expect(page.getByRole('button', { name: 'Tan', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Golden', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Golden', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.screenshot({ path: info.outputPath('step-2.png'), fullPage: true });
+  // A hijab has its colour; other hair doesn't ask for one.
+  const olive = page.getByRole('button', { name: 'Olive', exact: true });
+  await expect(olive).toHaveCount(0);
+  await page.getByRole('button', { name: /^Your guest/ }).click();
+  await page.locator('[data-choice="scarf"]').click();
+  await olive.click();
+  await expect(olive).toHaveAttribute('aria-pressed', 'true');
+  await saved(page);
+  await noOverflow(page);
+  await page.screenshot({ path: info.outputPath('step-2-hijab.png'), fullPage: true });
 
   await next.click();
   await page.locator('input[type="file"][accept="image/*"]').setInputFiles({ name: 'us.jpg', mimeType: 'image/jpeg', buffer: await photo() });

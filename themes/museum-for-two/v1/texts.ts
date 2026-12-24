@@ -1,5 +1,5 @@
 import type { InvitationLocale, WordingLine } from './types';
-import { COLOURS, DANCES, GIFTS, LIGHTS } from './engine/data';
+import { COLOURS, DANCES, GIFTS, LIGHTS, SCARVES, SKINS } from './engine/data';
 
 /** One text in the four languages. */
 export type Four = Record<InvitationLocale, string>;
@@ -79,7 +79,9 @@ export const CHOICES: readonly { key: string; label: Four; keys: readonly string
     const of = (l: Four) => four(`${who.en}: ${l.en}`, `${who.ar}: ${l.ar}`, `${who.ckb}: ${l.ckb}`, `${who.bdn}: ${l.bdn}`);
     return [
       { key: `person${p}`, label: of(four('character', 'الشخصية', 'کەسایەتی', 'کەسایەتی')), keys: p === 'A' ? ['man', 'woman'] : ['woman', 'man'] },
+      { key: `skin${p}`, label: of(four('skin tone', 'لون البشرة', 'ڕەنگی پێست', 'ڕەنگێ پیستی')), keys: ['own', ...Object.keys(SKINS)] },
       { key: `hairWoman${p}`, label: of(four('hair (woman)', 'الشعر (امرأة)', 'قژ (ژن)', 'پرچ (ژن)')), keys: WOMEN_HAIR },
+      { key: `scarf${p}`, label: of(four('colour of the hijab', 'لون الحجاب', 'ڕەنگی سەرپۆشەکە', 'ڕەنگێ سەرپۆشێ')), keys: Object.keys(SCARVES) },
       { key: `hairMan${p}`, label: of(four('hair (man)', 'الشعر (رجل)', 'قژ (پیاو)', 'پرچ (زەلام)')), keys: MEN_HAIR },
       { key: `beard${p}`, label: of(four('beard', 'اللحية', 'ڕیش', 'ڕه')), keys: BEARDS },
       { key: `glasses${p}`, label: of(four('glasses', 'النظارات', 'چاویلکە', 'بەرچاڤک')), keys: ['no', 'yes'] },

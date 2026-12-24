@@ -15,6 +15,30 @@ export const COLOURS: Readonly<Record<ColourKey, string>> = {
   burgundy: '#761d37',
   emerald: '#163c32',
 };
+export type ScarfKey = 'rose' | 'cream' | 'beige' | 'grey' | 'black' | 'navy' | 'burgundy' | 'olive';
+/** The hijab's colours. */
+export const SCARVES: Readonly<Record<ScarfKey, string>> = {
+  rose: '#c98f97',
+  cream: '#efe2cd',
+  beige: '#c9a883',
+  grey: '#8f8d94',
+  black: '#29262d',
+  navy: '#24395f',
+  burgundy: '#7b2740',
+  olive: '#6d7350',
+};
+export type SkinKey = 'fair' | 'light' | 'golden' | 'tan' | 'brown' | 'deep';
+/** The skin tones: in the form's drawings, and on the characters under the museum's lights. */
+export const SKINS: Readonly<Record<SkinKey, readonly [string, string]>> = {
+  fair: ['#f8dcc8', '#f4b68e'],
+  light: ['#efc0a2', '#eca175'],
+  golden: ['#e4ad84', '#dd9160'],
+  tan: ['#d0906a', '#cb7951'],
+  brown: ['#a2694b', '#9c5a3a'],
+  deep: ['#6f4433', '#643a2a'],
+};
+/** The skin a person chose, or their character's own. */
+export const skinOf = (value: string, man: boolean): SkinKey => (value in SKINS ? (value as SkinKey) : man ? 'tan' : 'light');
 /** The two lights that meet in the globe and lead into the next room: [yours, theirs]. */
 export const LIGHTS: Readonly<Record<string, readonly [string, string]>> = {
   sea: ['#55d6da', '#ff9b7f'],

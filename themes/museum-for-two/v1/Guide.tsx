@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { formatNumber, type GuideProps } from '@/theme-sdk';
 import { COPY, dateWords, fill } from './copy';
-import { COLOURS, DANCES, GIFTS, LIGHTS, initials, lightWord, type ColourKey, type GiftKey } from './engine/data';
+import { COLOURS, DANCES, GIFTS, LIGHTS, SCARVES, SKINS, initials, lightWord, skinOf, type ColourKey, type GiftKey, type ScarfKey, type SkinKey } from './engine/data';
 import { loadPicture, oil } from './engine/pixels';
 import { GUIDE_COPY, LANGUAGES, type GuideCopy } from './guide-copy';
 import { Head } from './Head';
@@ -180,7 +180,8 @@ export default function MuseumGuide(props: GuideProps) {
 
   const side = who ? 'B' : 'A';
   const man = w(`person${side}`) === 'man';
-  const dressed = { man, hair: w(`hair${man ? 'Man' : 'Woman'}${side}`), beard: w(`beard${side}`), glasses: w(`glasses${side}`) === 'yes', colour: COLOURS[w(`colour${side}`) as ColourKey] ?? '#793b50' };
+  const tone = skinOf(w(`skin${side}`), man);
+  const dressed = { man, hair: w(`hair${man ? 'Man' : 'Woman'}${side}`), beard: w(`beard${side}`), glasses: w(`glasses${side}`) === 'yes', colour: COLOURS[w(`colour${side}`) as ColourKey] ?? '#793b50', scarfColour: SCARVES[w(`scarf${side}`) as ScarfKey] ?? SCARVES.rose, skin: SKINS[tone][0] };
   const colourNumber = (k: ColourKey) => Object.keys(COLOURS).indexOf(k);
   const letter = museum.letter.replace(/\s+/g, ' ');
 
@@ -226,6 +227,13 @@ export default function MuseumGuide(props: GuideProps) {
             })}
           </div>
           {chips(copy.character, options(['man', 'woman'] as const, copy.characters), man ? 'man' : 'woman', (v) => set(`wording:person${side}`, v))}
+          <Group label={copy.skin}>
+            <div className={s.chips}>
+              {(Object.keys(SKINS) as SkinKey[]).map((k) => (
+                <button key={k} type="button" className={s.swatch} aria-label={copy.skins[k]} title={copy.skins[k]} aria-pressed={k === tone} style={{ background: SKINS[k][0] }} onClick={() => set(`wording:skin${side}`, k)} />
+              ))}
+            </div>
+          </Group>
           <Heads label={copy.hair} columns={4}>
             {(man ? MEN_HAIR : WOMEN_HAIR).map((k) => (
               <button key={k} type="button" className={s.card} aria-pressed={k === dressed.hair} onClick={() => set(`wording:hair${man ? 'Man' : 'Woman'}${side}`, k)} data-choice={k}>
@@ -234,6 +242,15 @@ export default function MuseumGuide(props: GuideProps) {
               </button>
             ))}
           </Heads>
+          {!man && dressed.hair === 'scarf' ? (
+            <Group label={copy.scarfColour}>
+              <div className={s.chips}>
+                {(Object.keys(SCARVES) as ScarfKey[]).map((k) => (
+                  <button key={k} type="button" className={s.swatch} aria-label={copy.scarves[k]} title={copy.scarves[k]} aria-pressed={dressed.scarfColour === SCARVES[k]} style={{ background: SCARVES[k] }} onClick={() => set(`wording:scarf${side}`, k)} />
+                ))}
+              </div>
+            </Group>
+          ) : null}
           {man ? (
             <Heads label={copy.beard} columns={3}>
               {(['none', ...BEARDS.filter((b) => b !== 'none')] as const).map((k) => (

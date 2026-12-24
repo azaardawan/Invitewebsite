@@ -3383,3 +3383,16 @@ rest live in the design (`themes/museum-for-two/v1`): tell us the correction.
 | You get a private link to send on WhatsApp. When your guest opens it, the museum begins with their ticket. | بەستەرێکی تایبەت وەردەگریت بۆ ناردن بە واتساپ. کاتێک میوانەکەت دەیکاتەوە، مۆزەخانەکە بە بلیتەکەی دەست پێدەکات. | لینکەکا تایبەت دگەهیتە تە دا ب واتساپێ بهنێری. دەمێ مێهڤانێ تە ڤەدکەت، مۆزەخانە ب بلیتا وی دەست پێدکەت. |
 | Go to what’s missing | بڕۆ بۆ ئەوەی ماوە | هەڕە یا مای |
 | Continue to your order | بەردەوام بە بۆ داواکارییەکەت | بەردەوام بە بۆ داخوازیا خوە |
+| Colour of the hijab | ڕەنگی سەرپۆشەکە | ڕەنگێ سەرپۆشێ |
+| Rose | پەمەیی | پەمبەیی |
+| Cream | کرێمی | کرێمی |
+| Beige | بێجی | بێجی |
+| Grey | خۆڵەمێشی | خوەلیکی |
+| Olive | زەیتوونی | زەیتوونی |
+| Skin tone | ڕەنگی پێست | ڕەنگێ پیستی |
+| Fair | زۆر کاڵ | گەلەک ڤەکری |
+| Light | کاڵ | ڤەکری |
+| Golden | زێڕین | زێڕین |
+| Tan | گەنمڕەنگ | گەنمڕەنگ |
+| Brown (skin) | ئەسمەر | ئەسمەر |
+| Deep brown | ئەسمەری تۆخ | ئەسمەرێ تاری |

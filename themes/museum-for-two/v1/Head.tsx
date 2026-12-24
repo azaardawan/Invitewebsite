@@ -62,21 +62,26 @@ const BEARD: Record<Beard, ReactNode> = {
   ),
 };
 
-export function Head({ man, hair, beard, glasses, colour }: { man: boolean; hair: string; beard: string; glasses: boolean; colour: string }) {
-  const skin = man ? '#d89a74' : '#efc0a2';
+export function Head({ man, hair, beard, glasses, colour, scarfColour, skin }: { man: boolean; hair: string; beard: string; glasses: boolean; colour: string; scarfColour: string; skin: string }) {
   const scarf = !man && hair === 'scarf';
   const [back, front] = (man ? MEN[hair as ManHair] : WOMEN[hair as WomanHair]) ?? [null, null];
   return (
     <svg viewBox="8 5 84 95" aria-hidden="true">
       <g fill={HAIR}>{back}</g>
       {scarf ? (
-        <path fill="#c98f97" d="M50 17C22 17 24 48 27 64 29 78 21 86 16 100H84C79 86 71 78 73 64 76 48 78 17 50 17Z" />
+        <path fill={scarfColour} d="M50 17C22 17 24 48 27 64 29 78 21 86 16 100H84C79 86 71 78 73 64 76 48 78 17 50 17Z" />
       ) : (
         <path fill={skin} d="M42 66H58V88H42ZM28 50h6v11h-3ZM72 50h-6v11h3Z" />
       )}
       <path fill={colour} d="M14 100C16 88 32 85 41 83 45 90 55 90 59 83 68 85 84 88 86 100Z" />
       <path fill={skin} d="M31 48C31 24 69 24 69 48 69 68 61 78 50 78S31 68 31 48Z" />
-      {scarf ? <path fill="#b67a84" d="M30 60C36 80 64 80 70 60 78 82 64 95 50 95S22 82 30 60Z" /> : null}
+      {scarf ? (
+        <>
+          <path fill={scarfColour} d="M30 60C36 80 64 80 70 60 78 82 64 95 50 95S22 82 30 60Z" />
+          {/* Its folds: a shade darker, whatever the colour. */}
+          <path fill="#000" opacity=".14" d="M30 60C36 80 64 80 70 60 78 82 64 95 50 95S22 82 30 60Z" />
+        </>
+      ) : null}
       <g fill={HAIR}>{man ? BEARD[beard as Beard] : null}</g>
       <path stroke={HAIR} strokeWidth="2" strokeLinecap="round" fill="none" d="M37 46q4-3 8-1M55 45q4-2 8 1" />
       <g fill={HAIR}>
