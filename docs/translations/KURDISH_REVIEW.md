@@ -2971,6 +2971,7 @@ rest live in the design (`themes/museum-for-two/v1`): tell us the correction.
 | Museum for Two | مۆزەخانەیەک بۆ دوو کەس | مۆزەخانەیەک بۆ دوو کەسان |
 | Enter the museum | بچۆ ناو مۆزەخانەکە | وەرە د ناڤ مۆزەخانێ دا |
 | I saved you a ticket. Fourteen rooms, just for the two of us. | بلیتێکم بۆت هەڵگرتووە. چواردە ژوور، تەنها بۆ هەردووکمان. | من بلیتەک بۆ تە هەلگرتیە. چاردە ژوور، بتنێ بۆ مە هەردووکان. |
+| Turn your phone sideways to walk through the museum | مۆبایلەکەتان بە پانی بسووڕێنن بۆ گەڕان لە مۆزەخانەکەدا | مۆبایلا خۆ ب پانی بزڤڕینن بۆ گەڕیانێ د مۆزەخانێدا |
 | This museum has closed | ئەم مۆزەخانەیە داخرا | ئەڤ مۆزەخانەیە هاتە گرتن |
 | Thank you for visiting. These rooms are no longer open. | سوپاس بۆ سەردانەکەت. ئەم ژوورانە ئیتر کراوە نین. | سوپاس بۆ سەرەدانا تە. ئەڤ ژوورە ئێدی ڤەکری نینن. |
 | A date that matters to you | بەروارێک کە بۆتان گرنگە | بەروارەکێ بۆ هەوە گرنگ |

@@ -79,6 +79,10 @@ product spec's §74 business rules override assumptions.
   (`BAKED` in `models.ts`); such a room has its own size, doors that swing and its own way on (`WALKS` `bounds`, `beyond`, `ground`).
   `engine/couple.ts` moves the two: apart, hand in hand, seated (`seated.json` from `scripts/museum/seated.py`). Room 1: the guest
   walks in alone and takes the hand held out. Room 2: they sit on the bench before the painting (the owner's `oil.js`, 4 to 3).
+  **Every finished room comes with an MP4 for the owner** (2026-12-24): the couple walking in it and its cinematic moment,
+  `node scripts/museum/film.cjs <room> <file.mp4> [photo]` (1920 x 1080). On phones the museum is played
+  horizontally only (held upright it asks to turn the phone, like Memory Museum), so pictures of it are horizontal too,
+  and every room is checked on a phone held sideways too (joystick, cards and the two in the frame).
 - Several videos (owner, 2026-11-19): a design with more screens declares manifest `videos.max` (2–3) and gets `props.videos`
   by place; place 0 is `invitations.video_asset_id`, places 1–2 `invitation_videos`; packages sell `video_limit`. Packages
   can also offer only some of the design's colour sets (`packages.palette_ids`, null = all), copied onto the order.

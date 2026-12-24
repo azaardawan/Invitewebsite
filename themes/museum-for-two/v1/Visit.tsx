@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { formatNumber, Joystick, webglAvailable, type InvitationLocale, type ThemePhoto, type ThemeVoice } from '@/theme-sdk';
+import { formatNumber, Joystick, useTouchScreen, webglAvailable, type InvitationLocale, type ThemePhoto, type ThemeVoice } from '@/theme-sdk';
 import { fill, type Copy } from './copy';
 import type { Museum } from './engine/data';
 import { SEAL } from './engine/models';
@@ -13,6 +13,12 @@ import s from './theme.module.css';
 
 const wait = (ms: number) => new Promise<void>((done) => window.setTimeout(done, ms));
 const never = () => () => {};
+const PORTRAIT = '(orientation: portrait)';
+function onTurn(tell: () => void) {
+  const q = window.matchMedia(PORTRAIT);
+  q.addEventListener('change', tell);
+  return () => q.removeEventListener('change', tell);
+}
 const KEYS: Record<string, readonly [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
 
 type Props = { museum: Museum; copy: Copy; locale: InvitationLocale; photo: ThemePhoto | null; voice: ThemeVoice | null; reduced: boolean };
@@ -23,6 +29,9 @@ export function MuseumVisit({ museum, copy, locale, photo, voice, reduced }: Pro
   const supported = useSyncExternalStore(never, webglAvailable, () => true);
   const [failed, setFailed] = useState(false);
   const flat = failed || !supported;
+  // A phone held upright: the museum waits until it is turned sideways (owner, 2026-12-24).
+  const upright = useSyncExternalStore(onTurn, () => window.matchMedia(PORTRAIT).matches, () => false);
+  const turn = useTouchScreen() && upright && !flat;
   const [still, setStill] = useState(false);
   const calm = reduced || still;
   const [progress, setProgress] = useState<number | null>(0);
@@ -127,7 +136,7 @@ export function MuseumVisit({ museum, copy, locale, photo, voice, reduced }: Pro
   const free = Boolean(ui?.free) && !flat;
   const sheet = Boolean(ui?.sheet);
   useEffect(() => {
-    if (!roaming || sheet) return;
+    if (!roaming || sheet || turn) return;
     const down = new Set<string>();
     const push = () => {
       const [x, y] = [...down].reduce<[number, number]>(([a, b], k) => [a + KEYS[k]![0], b + KEYS[k]![1]], [0, 0]);
@@ -155,7 +164,7 @@ export function MuseumVisit({ museum, copy, locale, photo, voice, reduced }: Pro
       window.removeEventListener('blur', stop);
       steer(0, 0);
     };
-  }, [roaming, sheet, steer]);
+  }, [roaming, sheet, turn, steer]);
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
 
   // A new screen starts at its top.
@@ -282,6 +291,12 @@ export function MuseumVisit({ museum, copy, locale, photo, voice, reduced }: Pro
           ) : null}
         </section>
       </div>
+      {turn ? (
+        <div className={s.turn} role="status" data-museum-turn>
+          <span className={s.turnPhone} aria-hidden />
+          <p className={s.turnText}>{copy.rotate}</p>
+        </div>
+      ) : null}
       {ui && visit && ui.sheet ? <Sheets ui={ui} visit={visit} museum={start.museum} copy={copy} number={number} /> : null}
     </main>
   );

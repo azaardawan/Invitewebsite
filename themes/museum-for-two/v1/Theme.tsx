@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Photo, ThemeBorder, formatNumber, hasFeature, useReducedMotion, type ThemeProps } from '@/theme-sdk';
+import { Photo, ThemeBorder, formatNumber, hasFeature, useReducedMotion, useTouchScreen, webglAvailable, type ThemeProps } from '@/theme-sdk';
 import { FAN_BORDER } from './border';
 import { COPY, dateWords, fill } from './copy';
 import { Fan } from './Fan';
@@ -15,9 +15,19 @@ type Phase = 'closed' | 'opening' | 'open';
 const OPENING_MS = 1300;
 const REDUCED_MS = 50;
 
+/** Full screen, turned sideways (only from a tap; refused quietly where the browser doesn't allow it, e.g. iPhone). */
+function landscape() {
+  const lock = () => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape');
+  document.documentElement
+    .requestFullscreen?.({ navigationUI: 'hide' })
+    .then(lock)
+    .catch(() => {});
+}
+
 export default function MuseumForTwo(props: ThemeProps) {
   const reduced = useReducedMotion();
   const [phase, setPhase] = useState<Phase>('closed');
+  const touch = useTouchScreen();
   const copy = COPY[props.locale];
   const museum = useMemo(
     () =>
@@ -32,6 +42,9 @@ export default function MuseumForTwo(props: ThemeProps) {
   const photo = hasFeature(props, 'photos') ? (props.photos[0] ?? null) : null;
   const open = () => {
     if (phase !== 'closed') return;
+    // Phones walk the museum held sideways: full screen and locked that way where the browser allows it (Android);
+    // elsewhere the museum asks the guest to turn the phone.
+    if (touch && webglAvailable()) landscape();
     setPhase('opening');
     window.setTimeout(() => setPhase('open'), reduced ? REDUCED_MS : OPENING_MS);
   };

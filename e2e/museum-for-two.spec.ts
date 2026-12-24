@@ -184,6 +184,36 @@ test('the guest walks the fourteen rooms in 3D and leaves with keepsakes', async
   expect(errors).toEqual([]);
 });
 
+test('on a phone the museum is walked sideways: held upright, it asks to turn the phone', async ({ browser }, info) => {
+  test.skip(info.project.name !== 'desktop', 'runs once');
+  test.setTimeout(150_000);
+  const token = draft();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await fill(page, token, { 'field:person_1_name': 'Aram', 'field:person_2_name': 'Noor', 'wording:letter': 'My love' });
+  const errors = watchErrors(page);
+  await page.goto(`/p/${token}`);
+  await page.getByRole('button', { name: 'Enter the museum' }).click();
+  await expect(page.locator('[data-museum-turn]')).toContainText('Turn your phone sideways');
+  await page.screenshot({ path: info.outputPath('upright.png') });
+  // Entering asked for the full screen, to be locked sideways where the browser allows it.
+  expect(await page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
+  await page.evaluate(() => document.exitFullscreen());
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.locator('[data-museum-turn]')).toHaveCount(0);
+  const panel = page.locator('[data-museum-room]');
+  await expect(panel).toHaveAttribute('data-museum-busy', 'false', { timeout: 60_000 });
+  await page.screenshot({ path: info.outputPath('ticket.png') });
+  await panel.locator('button').first().click();
+  await expect(panel).toHaveAttribute('data-museum-room', '1', { timeout: 60_000 });
+  await expect(panel).toHaveAttribute('data-museum-busy', 'false', { timeout: 60_000 });
+  // The joystick is on the screen, not under its edge.
+  await expect(page.locator('[data-pad-side]')).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: info.outputPath('sideways.png') });
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
 /** A phone without 3D, in Sorani: the museum in pictures. */
 async function flatPhone(browser: Browser) {
   const context = await browser.newContext({ viewport: { width: 360, height: 780 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });

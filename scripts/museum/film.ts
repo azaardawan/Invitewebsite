@@ -1,0 +1,110 @@
+/** The film of a room (film.cjs): the real stage, one picture at a time on its own clock, without the ring and the arrow. */
+import { Stage } from '../../themes/museum-for-two/v1/engine/stage';
+import { loadPicture, oil } from '../../themes/museum-for-two/v1/engine/pixels';
+import { museumOf } from '../../themes/museum-for-two/v1/museum';
+import { WORDING } from '../../themes/museum-for-two/v1/texts';
+
+const FPS = 30;
+type Loose = Record<string, unknown>;
+type Any = ReturnType<typeof JSON.parse>;
+
+async function film(room: number, { width, height, photo, look }: { width: number; height: number; photo: boolean; look: Record<string, string> }) {
+  const send = (window as Any).frame as (jpeg: string) => Promise<void>;
+  const word = (key: string) => {
+    const line = (WORDING as readonly Any[]).find((l) => l.key === key);
+    return look[key] ?? line?.versions?.en ?? line?.ar ?? '';
+  };
+  const museum = museumOf(word as Any, { you: 'Aram', guest: 'Noor' } as Any, '', 'ltr');
+  const canvas = document.querySelector('canvas')!;
+  const stage = new Stage(canvas, 'ltr') as Any;
+  stage.resize = () => {};
+  await stage.init(() => {});
+  stage.renderer.setAnimationLoop(null);
+  stage.renderer.setPixelRatio(1);
+  stage.renderer.setSize(width, height, false);
+  stage.camera.aspect = width / height;
+
+  // Its own clock from here on.
+  let now = 0;
+  let waiting: FrameRequestCallback[] = [];
+  performance.now = () => now;
+  window.requestAnimationFrame = (fn) => waiting.push(fn);
+  let count = 0;
+  const shoot = async () => {
+    now += 1000 / FPS;
+    const due = waiting;
+    waiting = [];
+    for (const fn of due) fn(now);
+    stage.tick(1 / FPS);
+    await send(canvas.toDataURL('image/jpeg', 0.95).split(',')[1]!);
+    count++;
+  };
+  const hold = async (seconds: number) => {
+    for (let i = 0; i < seconds * FPS; i++) await shoot();
+  };
+  const during = async (scene: Promise<unknown>, most = 40) => {
+    let over = false;
+    void scene.then(() => (over = true));
+    for (let i = 0; !over && i < most * FPS; i++) await shoot();
+    if (!over) throw new Error('the scene never ended');
+  };
+  const walk = async (spot: string, most = 30, until: () => boolean = () => false) => {
+    let there = false;
+    stage.aim(spot, () => (there = true));
+    stage.goTo();
+    for (let i = 0; !there && !until(); i++) {
+      if (i > most * FPS) throw new Error(`never reached ${spot}`);
+      await shoot();
+    }
+  };
+  /** Filmed from in front as they walk. */
+  const own = stage.look.bind(stage);
+  let ahead: { x: number; z: number } | null = null;
+  const front = (on: boolean) => {
+    ahead = null;
+    stage.look = on
+      ? () => {
+          const { x, z } = stage.pair.position;
+          const y = stage.pair.position.y;
+          const turn = stage.pair.rotation.y;
+          const goal = { x: x + Math.sin(turn) * 2.7 + Math.cos(turn) * 0.7, z: z + Math.cos(turn) * 2.7 - Math.sin(turn) * 0.7 };
+          ahead ??= goal;
+          ahead.x += (goal.x - ahead.x) * 0.07;
+          ahead.z += (goal.z - ahead.z) * 0.07;
+          own(ahead.x, 1.4 + y, ahead.z, x, 0.95 + y, z, 47, 1.9);
+        }
+      : own;
+    if (!on) stage.roam?.cutTo();
+  };
+
+  let painting: HTMLCanvasElement | null = null;
+  if (photo) painting = oil((await loadPicture('photo'))!);
+  await stage.place(room, museum, painting);
+  for (const o of [stage.roam.mark, stage.roam.arrow]) Object.defineProperty(o, 'visible', { get: () => false, set: () => {} });
+
+  await hold(1.8);
+  if (room === 1) {
+    await walk('exhibit');
+    await during(stage.glide('performance', 1320));
+    await hold(0.8);
+    front(true);
+    const doors = stage.openGate(room);
+    await walk('door', 30, () => stage.pair.position.z < -1.9);
+    void doors;
+    front(false);
+    await walk('door');
+  } else {
+    front(true);
+    await walk('exhibit', 30, () => room === 2 && stage.pair.position.x < 0.9);
+    front(false);
+    await walk('exhibit');
+    stage.view('exhibit');
+    await during(stage.glide('performance', 1320));
+    await hold(1.6);
+    void stage.openGate(room);
+    await walk('door', 40);
+  }
+  await hold(0.7);
+  return count / FPS;
+}
+(window as unknown as Loose).film = film;
