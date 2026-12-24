@@ -74,6 +74,8 @@ export type Museum = {
   coat: ColourKey;
   dress: ColourKey;
   looks: Looks;
+  /** Which of the two characters is the guest. */
+  guestIs: 'man' | 'woman';
   portrait: string;
   plinth: string;
   city: string;

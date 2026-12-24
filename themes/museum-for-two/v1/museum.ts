@@ -31,6 +31,7 @@ export function museumOf(word: (key: string) => string, names: { you: string; gu
       scarf: SCARVES[w(`scarf${her}`) as ScarfKey] ?? SCARVES.rose,
       skin: { man: skin(him!), woman: skin(her!) },
     },
+    guestIs: swapped ? 'man' : 'woman',
     portrait: w('portrait'),
     plinth: w('plinth'),
     city: w('city'),

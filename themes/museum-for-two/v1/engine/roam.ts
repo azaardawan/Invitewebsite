@@ -10,6 +10,8 @@ type Point = readonly [number, number];
 type Shot = { from: readonly [number, number, number]; to: readonly [number, number, number]; fov: number; width: number;
   /** On a tall screen, whose words are above: how much higher to look, and how far towards the couple (0 to 1). */
   tall?: readonly [number, number];
+  /** The view on a tall screen instead. */
+  upright?: Shot;
 };
 export type Spot = {
   at: Point;
@@ -27,8 +29,14 @@ export type WalkPlan = {
   spots: Record<string, Spot>;
   /** The view once something happened at the place of that name, until they move. */
   views: Record<string, Shot>;
-  /** A raised round floor. */
-  ground?: { at: Point; r: number; y: number };
+  /** Which way they face on entering. */
+  heading?: number;
+  /** A room of its own size: how far they may stand from its middle. */
+  bounds?: { x: Point; z: Point };
+  /** Behind the open gate, walked too (a stair, a gallery): its middle line, and how far to each side. */
+  beyond?: { way: Point[]; half: number };
+  /** A raised round floor, or the floor's height anywhere. */
+  ground?: { at: Point; r: number; y: number } | ((x: number, z: number) => number);
   /** Small things of the model put aside, so that two can walk by. */
   aside?: { part: string; where: (x: number, y: number, z: number) => boolean; to: (p: T.Vector3) => void }[];
   /** Parts of the model that stand elsewhere: turned round a point of the floor, then moved. */
@@ -46,26 +54,49 @@ const vases = (by: number) => ({
   to: (p: T.Vector3) => void (p.x += Math.sign(p.x) * by),
 });
 
+/** The middle of the court's marble stair, `turn` round it. */
+const STAIR = (turn: number): Point => [6.747 - 6.742 * Math.cos(turn), -6.285 - 6.742 * Math.sin(turn)];
 /** How each room is walked. */
 export const WALKS: Record<number, WalkPlan> = {
+  // The owner's Invitation Court: the guest comes in alone by the south door, round the fountain, to the hand held out
+  // on the medallion; then through the west doors and up the marble stair.
   1: {
-    start: [-0.4, 1.5],
-    opening: enter(1.6),
-    spots: { exhibit: ring(0, 0.35, 0.3, 9), stamp: stampAt(1.4, -2.85), door },
-    views: { exhibit: { from: [0.75, 1.3, 3.1], to: [0, 1.05, 0.2], fov: 35, width: 1.9 } },
-    aside: [
-      // The planters by the walls, and the fountain a size smaller.
-      { part: 'Exhibit', where: (x, _, z) => Math.hypot(x, z + 1.73) > 1.5, to: (p) => void ((p.x += Math.sign(p.x) * 1), (p.z -= 1)) },
-      { part: 'Exhibit', where: (x, _, z) => Math.hypot(x, z + 1.73) <= 1.5, to: (p) => void p.set(p.x * 0.8, p.y * 0.8, -1.73 + (p.z + 1.73) * 0.8) },
-      vases(0.3),
-    ],
+    start: [-5.3, 0.1],
+    heading: Math.PI / 2,
+    bounds: { x: [-5.35, 5.35], z: [-4.8, 5.2] },
+    opening: {
+      from: [-3.1, 2.35, 5.35], to: [-1.9, 1.25, -0.6], fov: 52, width: 7.4,
+      upright: { from: [-6.9, 2.05, 1.15], to: [-3.6, 1.25, -0.75], fov: 60, width: 3.2 },
+    },
+    spots: { exhibit: { at: [0, 0], mark: 'ring', near: 1.05 }, stamp: stampAt(1.15, -2.9), door: { at: STAIR(0.46), mark: 'ring', near: 0.5 } },
+    views: {
+      hands: { from: [-0.62, 1.12, 1.5], to: [0, 0.86, 0.06], fov: 34, width: 1.05, tall: [0, 0] },
+      exhibit: { from: [1.676, 1.411, 3.799], to: [0.46, 1.3, 0], fov: 42, width: 2.5, tall: [0.25, 0.2] },
+      names: { from: [0.5, 1.75, 2.9], to: [0, 2.75, -5.6], fov: 40, width: 4.4, tall: [0, 0] },
+    },
+    beyond: { way: [[0, -4.3], [0, -6.2], STAIR(0.1), STAIR(0.2), STAIR(0.3), STAIR(0.4), STAIR(0.52)], half: 0.8 },
+    ground: (x, z) => {
+      const turn = Math.atan2(-z - 6.285, 6.747 - x);
+      return z > -6.285 ? 0 : Math.max(0, Math.min(12, turn / 0.043 - 0.35)) * 0.081;
+    },
   },
+  // The owner's Portrait Bench: in from the stair on the right, to the bench before the one picture, out by the west doors.
   2: {
-    start: [-0.4, 1.5],
-    opening: enter(1.91),
-    spots: { exhibit: ring(0.35, 0.85, 0.1, -2), stamp: stampAt(1.1, -3.1), door },
-    views: { exhibit: { from: [-0.75, 1.75, 3.1], to: [0, 1.75, -2], fov: 40, width: 3.7 } },
-    aside: [vases(0.3), { part: 'Exhibit', where: (x, y) => Math.abs(x) > 1.45 && y > 1.7, to: (p) => void (p.y += 0.12) }],
+    start: [3.1, 0],
+    heading: -Math.PI / 2,
+    bounds: { x: [-3.6, 3.6], z: [-2.45, 2.5] },
+    opening: { from: [-2.2, 1.95, 2.35], to: [1.6, 1.35, -1.2], fov: 50, width: 4.4, upright: { from: [-0.6, 1.9, 2.3], to: [2.35, 1.3, -0.35], fov: 60, width: 2.6 } },
+    spots: { exhibit: { at: [0, -0.4], face: [0, -9], mark: 'ring', near: 0.4 }, stamp: stampAt(-2.05, -0.55), door: { at: [-7.9, -0.75], mark: 'ring', near: 0.5 } },
+    views: {
+      side: { from: [-2.35, 1.5, -2.1], to: [0.05, 0.88, 0.1], fov: 38, width: 2.5, tall: [0, 0] },
+      exhibit: {
+        from: [0, 2.044, 4.836], to: [0, 1.75, -1.6], fov: 45, width: 5.2,
+        upright: { from: [-0.46, 1.927, 3.75], to: [-0.02, 1.79, -1.9], fov: 58, width: 3.1, tall: [0, 0] },
+      },
+      paint: { from: [-1.05, 2.15, -1.35], to: [0.15, 2.38, -3.03], fov: 38, width: 1.5, tall: [0, 0] },
+      faces: { from: [-1.172, 1.35, -2.439], to: [0, 1.0, 0.4], fov: 30, width: 1.5, tall: [0, 0] },
+    },
+    beyond: { way: [[-3.4, 0], [-6.1, 0], [-6.8, -0.11], [-7.45, -0.42], [-7.95, -0.85], [-8.25, -1.3]], half: 0.42 },
   },
   3: {
     start: [-0.4, 1.5],
@@ -204,12 +235,15 @@ export function arrange(room: T.Object3D, plan: WalkPlan) {
 }
 
 const CELL = 0.1;
-const HALF_X = 3.8;
-const HALF_Z = 5.4;
+const HALF_X = 9.6;
+const HALF_Z = 10.4;
 const COLS = Math.round((2 * HALF_X) / CELL);
 const ROWS = Math.round((2 * HALF_Z) / CELL);
-/** Half of the couple's width, hand in hand. */
+/** The other rooms, all of one size. */
+const BOUNDS: NonNullable<WalkPlan['bounds']> = { x: [-3.2, 3.2], z: [-5.4, 5.4] };
+/** Half of the couple's width, hand in hand; and of one of them alone. */
 const GIRTH = 0.47;
+const ALONE = 0.3;
 /** In front of the gate, while it is closed. */
 const GATE = -4.35;
 /** Metres a second, and metres of ground to a second of the walking clip (its planted foot's own speed). */
@@ -227,14 +261,25 @@ const cell = (x: number, z: number) => {
 };
 const middle = (i: number): Point => [((i % COLS) + 0.5) * CELL - HALF_X, (Math.floor(i / COLS) + 0.5) * CELL - HALF_Z];
 
-/** The cells any shape of the room reaches into between two heights. */
-function footprint(root: T.Object3D, low: number, high: number) {
+/** How far a point is from a line through points. */
+function beside(way: Point[], x: number, z: number) {
+  let best = Infinity;
+  for (let i = 1; i < way.length; i++) {
+    const [[a, b], [c, d]] = [way[i - 1]!, way[i]!];
+    const t = Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2)));
+    best = Math.min(best, Math.hypot(x - a - (c - a) * t, z - b - (d - b) * t));
+  }
+  return best;
+}
+
+/** The cells any shape of the room reaches into between two heights (`all`: the way on behind the gate too). */
+function footprint(root: T.Object3D, low: number, high: number, all = false) {
   const grid = new Uint8Array(COLS * ROWS);
   const v = [new T.Vector3(), new T.Vector3(), new T.Vector3()] as const;
   root.updateWorldMatrix(true, true);
   const read = (o: T.Object3D) => {
     // Light, signs and the marks on the way are walked through; what is hidden isn't there.
-    if (!o.visible || o.userData.air || /_Door[LR]$/.test(o.name)) return;
+    if (!o.visible || o.userData.air || /_Door[LR]$|^(Water|Jets|Glass)_/.test(o.name) || (!all && /^Beyond_/.test(o.name))) return;
     o.children.forEach(read);
     const mesh = o as T.Mesh;
     if (!mesh.isMesh) return;
@@ -278,6 +323,8 @@ function widen(grid: Uint8Array, reach: number) {
 export class Roam {
   /** The gate is open: the way out is floor too. */
   open = false;
+  /** One of them walks alone; the other stands in the way. */
+  private alone: { x: number; z: number; r: number } | null = null;
   private closed!: Uint8Array;
   private high!: Uint8Array;
   private x: number;
@@ -297,6 +344,7 @@ export class Roam {
   private aimAt = new T.Vector3();
   private lens = { fov: 44, width: 4 };
   private settled = false;
+  private seen = false;
   private mark = new T.Group();
   private ring: T.Mesh;
   private gem: T.Mesh;
@@ -315,10 +363,9 @@ export class Roam {
   ) {
     this.reread();
     [this.x, this.z] = plan.start;
+    this.heading = plan.heading ?? 0;
+    this.yaw = plan.heading === undefined ? 0 : wrap(plan.heading + Math.PI);
     this.shot = plan.opening;
-    this.eye.set(...plan.opening.from);
-    this.aimAt.set(...plan.opening.to);
-    this.lens = { fov: plan.opening.fov, width: plan.opening.width };
     const gold = (opacity: number) => new T.MeshBasicMaterial({ color: '#ffd277', transparent: true, opacity, side: T.DoubleSide, toneMapped: false, depthWrite: false });
     this.ring = new T.Mesh(new T.RingGeometry(0.33, 0.4, 48), gold(0.9));
     this.ring.rotation.x = -Math.PI / 2;
@@ -343,8 +390,36 @@ export class Roam {
 
   /** Something in the room moved: reads the floor again. */
   reread() {
-    this.closed = widen(footprint(this.room, 0.12, 1.85), GIRTH);
-    this.high = widen(footprint(this.room, 1, 2.7), 0.2);
+    this.closed = widen(footprint(this.room, 0.12, 1.85), this.alone ? ALONE : GIRTH);
+    this.high = widen(footprint(this.room, 1, 2.7, true), 0.2);
+  }
+  /** The guest walks alone towards the one who waits at `x, z` (null: together again). */
+  solo(who: { x: number; z: number } | null) {
+    this.alone = who && { ...who, r: 0.44 };
+    this.reread();
+  }
+  get place() {
+    return { x: this.x, z: this.z, heading: this.heading };
+  }
+  /** Puts them down where they already are, seen another way (one of them, then the two). */
+  stand(x: number, z: number, heading: number) {
+    [this.x, this.z, this.heading] = [x, z, wrap(heading)];
+    this.route = [];
+    this.face = null;
+    this.speed = 0;
+    this.settled = false;
+  }
+  /** Walks to a place by itself, then faces another. */
+  walkTo(x: number, z: number, face: Point | null) {
+    this.route = [...this.way([x, z]).slice(0, -1), [x, z]];
+    this.face = face;
+    this.settled = false;
+  }
+  get still() {
+    return !this.route.length && this.settled;
+  }
+  wake() {
+    this.settled = false;
   }
 
   /** Something moves (the marks on the way too, unless `reduced`): worth drawing again. */
@@ -362,6 +437,10 @@ export class Roam {
     this.height = Math.max(1.1, Math.min(3, this.height + dy * 0.008));
     this.shot = null;
     this.settled = false;
+  }
+  /** The next view is there at once, not moved to. */
+  cutTo() {
+    this.seen = false;
   }
   view(name: string) {
     this.shot = this.plan.views[name] ?? this.shot;
@@ -404,6 +483,7 @@ export class Roam {
   }
   private floorAt(x: number, z: number) {
     const g = this.plan.ground;
+    if (typeof g === 'function') return g(x, z);
     return g ? g.y * Math.max(0, Math.min(1, (g.r + 0.1 - Math.hypot(x - g.at[0], z - g.at[1])) / 0.2)) : 0;
   }
 
@@ -412,7 +492,21 @@ export class Roam {
   }
   private shut(x: number, z: number) {
     const k = cell(x, z);
-    return k < 0 || Math.abs(x) > 3.2 || this.closed[k] === 1 || (!this.open && z < GATE);
+    const { bounds = BOUNDS, beyond } = this.plan;
+    if (k < 0) return true;
+    if (this.alone && Math.hypot(x - this.alone.x, z - this.alone.z) < this.alone.r) return true;
+    const inside = x >= bounds.x[0] && x <= bounds.x[1] && z >= bounds.z[0] && z <= bounds.z[1];
+    if (beyond) return !(inside && !this.closed[k]) && !(this.open && beside(beyond.way, x, z) < beyond.half);
+    return !inside || this.closed[k] === 1 || (!this.open && z < GATE);
+  }
+  /** Where the camera may not be. */
+  private hidden(x: number, z: number) {
+    const k = cell(x, z);
+    if (k < 0 || this.high[k]) return true;
+    const { bounds, beyond } = this.plan;
+    if (!bounds) return Math.abs(x) > 3.35 || z > 4.7 || z < -4.5;
+    const inside = x > bounds.x[0] - 0.35 && x < bounds.x[1] + 0.35 && z > bounds.z[0] - 0.35 && z < bounds.z[1] + 0.35;
+    return !inside && !(this.open && beyond && beside(beyond.way, x, z) < beyond.half + 0.2);
   }
 
   /** The shortest way over the free floor, straightened. */
@@ -551,13 +645,13 @@ export class Roam {
 
   /** The camera behind them (or a set view), eased. */
   frame(dt: number, reduced: boolean, t: number, tall: boolean, look: (x: number, y: number, z: number, lx: number, ly: number, lz: number, f: number, width: number) => void) {
-    const s = this.shot;
+    const s = (tall && this.shot?.upright) || this.shot;
     const from = new T.Vector3();
     const to = new T.Vector3();
     if (s) {
       from.set(...s.from);
       to.set(...s.to);
-      if (tall && s !== this.plan.opening) {
+      if (tall && this.shot !== this.plan.opening) {
         const [up, near] = s.tall ?? [0.25, 0.4];
         to.x += (this.x - to.x) * near;
         to.y += up;
@@ -569,15 +663,35 @@ export class Roam {
       let far = 1.3;
       for (; far < 3.5; far += CELL / 2) {
         const [x, z] = [this.x + a * far, this.z + b * far];
-        const k = cell(x, z);
-        if (k < 0 || this.high[k] || Math.abs(x) > 3.35 || z > 4.7 || z < -4.5) break;
+        if (this.hidden(x, z)) break;
       }
-      from.set(this.x + a * far, this.height, this.z + b * far);
-      to.set(this.x - a * 0.5, 1.22, this.z - b * 0.5);
+      const y = this.floorAt(this.x, this.z);
+      from.set(this.x + a * far, this.height + y, this.z + b * far);
+      to.set(this.x - a * 0.5, 1.22 + y, this.z - b * 0.5);
+    }
+    if (!this.seen) {
+      // The first moment of the room: there at once.
+      this.seen = true;
+      this.eye.copy(from);
+      this.aimAt.copy(to);
+      if (s) this.lens = { fov: s.fov, width: s.width };
     }
     const k = reduced ? 1 : 1 - Math.exp(-dt * (s ? 3.2 : 5));
     const rest = this.eye.distanceTo(from) + this.aimAt.distanceTo(to);
     this.eye.lerp(from, k);
+    // On its way the camera goes round them, not through.
+    if (k < 1) {
+      const [x, z] = [this.eye.x - this.x, this.eye.z - this.z];
+      const near = Math.hypot(x, z);
+      const room = Math.min(1.15, Math.hypot(from.x - this.x, from.z - this.z));
+      if (near < room) {
+        const [a, b] = near > 0.05 ? [x / near, z / near] : [Math.cos(this.heading), -Math.sin(this.heading)];
+        // A little to the side too, so that it doesn't stop in front of them.
+        const side = 0.6 * (1 - near / room);
+        this.eye.x = this.x + (a - b * side) * room;
+        this.eye.z = this.z + (b + a * side) * room;
+      }
+    }
     this.aimAt.lerp(to, k);
     this.lens.fov += ((s?.fov ?? 44) - this.lens.fov) * k;
     this.lens.width += ((s?.width ?? 2.7) - this.lens.width) * k;
@@ -614,7 +728,7 @@ export class Roam {
     const turn = now + wrap(this.wayOn.turn - now) * 0.15;
     const reach = 0.92 + beat * 0.04;
     const [x, z] = [this.x + Math.sin(turn) * reach, this.z + Math.cos(turn) * reach];
-    this.arrow.position.set(x, 0.06 + this.floorAt(x, z), z);
+    this.arrow.position.set(x, 0.06 + Math.max(this.floorAt(x, z), this.floorAt(this.x, this.z)), z);
     this.arrow.rotation.set(-Math.PI / 2, turn + Math.PI, 0);
   }
 }

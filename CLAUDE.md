@@ -74,6 +74,11 @@ product spec's §74 business rules override assumptions.
   read from the room's model (`reread()` after something moves). On the screen only the joystick and the stamps: no label or
   panel; words come on a card when something happens at a place (`Visit.at`, `show`) and go as they walk on. The way is shown by
   a ring and an arrow on the floor. Its button is for keyboards and screen readers. `tests/unit/museum-roam.test.ts` walks every plan.
+  The owner redesigns the rooms one by one in Blender (2026-12-24, rooms 1 and 2 done): `scripts/museum/room.py` (needs a Python with
+  `bpy`) bakes a room's own light into its colours, `pack.py` writes `NN.glb` and its pictures, `engine/baked.ts` shows them unlit
+  (`BAKED` in `models.ts`); such a room has its own size, doors that swing and its own way on (`WALKS` `bounds`, `beyond`, `ground`).
+  `engine/couple.ts` moves the two: apart, hand in hand, seated (`seated.json` from `scripts/museum/seated.py`). Room 1: the guest
+  walks in alone and takes the hand held out. Room 2: they sit on the bench before the painting (the owner's `oil.js`, 4 to 3).
 - Several videos (owner, 2026-11-19): a design with more screens declares manifest `videos.max` (2–3) and gets `props.videos`
   by place; place 0 is `invitations.video_asset_id`, places 1–2 `invitation_videos`; packages sell `video_limit`. Packages
   can also offer only some of the design's colour sets (`packages.palette_ids`, null = all), copied onto the order.

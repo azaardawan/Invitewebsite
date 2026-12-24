@@ -144,4 +144,39 @@ describe('Museum for Two: walking freely', () => {
     run(roam, 12);
     expect(there).toBe(false);
   });
+
+  it('the court: the guest walks alone past the one who waits, then the two of them up the stair behind the doors', async () => {
+    const pair = new T.Group();
+    const plan = WALKS[1]!;
+    const roam = new Roam(await roomOf(1), pair, plan, canvas);
+    roam.solo({ x: -0.264, z: 0 });
+    for (const [x, y] of [[0, -1], [1, 0], [0, 1], [-1, 0], [0.7, -0.7]] as const) {
+      roam.steer(x, y);
+      run(roam, 5, () => {
+        const { x: X, z: Z } = pair.position;
+        expect(Math.hypot(X + 0.264, Z)).toBeGreaterThan(0.43);
+        expect(Math.abs(X)).toBeLessThanOrEqual(5.4);
+        expect(Z).toBeGreaterThan(-4.85);
+        return false;
+      });
+    }
+    roam.steer(0, 0);
+    roam.solo(null);
+    roam.stand(0, 0, 0);
+    roam.open = true;
+    let there = false;
+    let step = 0;
+    let y = 0;
+    roam.aim('door', () => (there = true));
+    roam.goTo(false);
+    run(roam, 25, () => {
+      step = Math.max(step, Math.abs(pair.position.y - y));
+      y = pair.position.y;
+      return there;
+    });
+    expect(there).toBe(true);
+    // Up the stair, without a jump.
+    expect(pair.position.y).toBeGreaterThan(0.6);
+    expect(step).toBeLessThan(0.06);
+  }, 30_000);
 });

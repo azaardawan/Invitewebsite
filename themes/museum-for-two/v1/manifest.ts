@@ -30,6 +30,6 @@ export default defineTheme({
     { features: ['photos'], fields: [...fields] },
   ],
   wording: WORDING,
-  // The portrait: the painting's canvas is 540 × 510.
-  photos: { max: 1, min: 1, aspect: 1.06, labels: [four('Your portrait', 'صورتكما', 'وێنەی ئێوە', 'وێنێ هەوە')] },
+  // The portrait: the frame's canvas is 4 to 3.
+  photos: { max: 1, min: 1, aspect: 1.3333, labels: [four('Your portrait', 'صورتكما', 'وێنەی ئێوە', 'وێنێ هەوە')] },
 });

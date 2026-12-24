@@ -22,7 +22,19 @@ export const ROOMS = [
   new URL('../assets/models/rooms/13.glb', import.meta.url).href,
   new URL('../assets/models/rooms/14.glb', import.meta.url).href,
 ];
-/** The passage after each room (none after the last). */
+/** The pictures of the rooms whose light is baked in (`baked.ts`). */
+export const BAKED: Partial<Record<number, Partial<Record<'floor' | 'walls' | 'tile', string>>>> = {
+  1: {
+    floor: new URL('../assets/models/rooms/01-floor.webp', import.meta.url).href,
+    walls: new URL('../assets/models/rooms/01-walls.webp', import.meta.url).href,
+    tile: new URL('../assets/models/rooms/01-tile.webp', import.meta.url).href,
+  },
+  2: {
+    floor: new URL('../assets/models/rooms/02-floor.webp', import.meta.url).href,
+    tile: new URL('../assets/models/rooms/02-tile.webp', import.meta.url).href,
+  },
+};
+/** The passage after each room (none after the last; the first two rooms have their own way on). */
 export const PATHS = [
   new URL('../assets/models/paths/01.glb', import.meta.url).href,
   new URL('../assets/models/paths/02.glb', import.meta.url).href,

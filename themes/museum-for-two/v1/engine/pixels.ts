@@ -131,54 +131,95 @@ export function passport(t: PassportText, side: 'front' | 'back' | 'both', count
   return c;
 }
 
-/** The painting's canvas: its size here and its shape (width ÷ height), which the photo is framed in. */
-const PAINT_W = 540;
-const PAINT_H = 510;
+/** The painting's canvas, 4 to 3 like the frame: its size here. */
+const PAINT_W = 1024;
+const PAINT_H = 768;
 
-/** The photo as an oil painting, framed the way the customer placed it (as the SDK's `<Photo>` shows it). */
-export function oil(img: CanvasImageSource & { width: number; height: number }, focus = { x: 50, y: 50, zoom: 1 }) {
-  const [c, g] = canvas(PAINT_W, PAINT_H);
-  const r = Math.max(PAINT_W / img.width, PAINT_H / img.height);
-  const w = img.width * r;
-  const h = img.height * r;
-  const ox = (PAINT_W * focus.x) / 100;
-  const oy = (PAINT_H * focus.y) / 100;
-  const dx = ((PAINT_W - w) * focus.x) / 100;
-  const dy = ((PAINT_H - h) * focus.y) / 100;
+/**
+ * The photo as an oil painting, framed the way the customer placed it (as the SDK's `<Photo>` shows it). The owner's own
+ * effect (the portrait bench's `oil.js`): three layers of strokes along the picture's edges, finer each time, then the
+ * photo's fine lines and the canvas's weave.
+ */
+export function oil(img: CanvasImageSource & { width: number; height: number }, focus = { x: 50, y: 50, zoom: 1 }, strength = 0.78) {
+  const [W, H] = [PAINT_W, PAINT_H];
+  const [c, g] = canvas(W, H);
+  const r = Math.max(W / img.width, H / img.height);
+  const [w, h] = [img.width * r, img.height * r];
+  const [ox, oy] = [(W * focus.x) / 100, (H * focus.y) / 100];
+  const [dx, dy] = [((W - w) * focus.x) / 100, ((H - h) * focus.y) / 100];
   const z = Math.max(1, focus.zoom);
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.fillStyle = '#fff1d6';
+  g.fillRect(0, 0, W, H);
   g.drawImage(img, ox + (dx - ox) * z, oy + (dy - oy) * z, w * z, h * z);
-  // Each point takes the average colour of the commonest brightness around it, which reads as brush strokes.
-  const out = g.createImageData(PAINT_W, PAINT_H);
-  const s = g.getImageData(0, 0, PAINT_W, PAINT_H).data;
-  const t = out.data;
-  const bins = new Int32Array(64);
-  const tint = [1.05, 1, 0.93];
-  for (let y = 0; y < PAINT_H; y++) {
-    for (let x = 0; x < PAINT_W; x++) {
-      bins.fill(0);
-      let most = 0;
-      let m = 0;
-      for (let v = Math.max(0, y - 2); v <= Math.min(PAINT_H - 1, y + 2); v++) {
-        for (let u = Math.max(0, x - 3); u <= Math.min(PAINT_W - 1, x + 3); u++) {
-          const i = (v * PAINT_W + u) * 4;
-          const k = ((s[i]! + 2 * s[i + 1]! + s[i + 2]!) >> 6) * 4;
-          bins[k + 1]! += s[i]!;
-          bins[k + 2]! += s[i + 1]!;
-          bins[k + 3]! += s[i + 2]!;
-          const n = ++bins[k]!;
-          if (n > most) {
-            most = n;
-            m = k;
-          }
-        }
+  const a = g.getImageData(0, 0, W, H).data;
+  let seed = 16221531;
+  const dice = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
+  const at = (x: number, y: number) => 4 * (clamp(Math.round(x), 0, W - 1) + clamp(Math.round(y), 0, H - 1) * W);
+  const light = (x: number, y: number) => {
+    const i = at(x, y);
+    return a[i]! * 0.28 + a[i + 1]! * 0.59 + a[i + 2]! * 0.13;
+  };
+  const field = new Float32Array(W * H);
+  for (const [layer, size] of [13, 6.4, 2.75].entries()) {
+    const k = size * Math.max(0.54, W / 1280);
+    const stride = k * 1.08;
+    const marks: [number, number, number, number, number, number][] = [];
+    for (let y = 0; y < H + k; y += stride) {
+      for (let x = 0; x < W + k; x += stride) {
+        const X = x + stride * (dice() - 0.5);
+        const Y = y + stride * (dice() - 0.5);
+        const [p, q] = [light(X + k, Y + k) - light(X - k, Y - k), light(X + k, Y - k) - light(X - k, Y + k)];
+        const gx = light(X + k, Y) - light(X - k, Y) + 0.5 * p + 0.5 * q;
+        const gy = light(X, Y + k) - light(X, Y - k) + 0.5 * p - 0.5 * q;
+        const edge = Math.hypot(gx, gy);
+        const angle = edge < 12 ? -0.4 + Math.cos(Y * 0.034 + X * 0.009) * 0.68 + (dice() - 0.5) * 0.74 : Math.atan2(gy, gx) + 1.571 + (dice() - 0.5) * 0.48;
+        const half = k * (1.14 + dice() * 0.88);
+        const radius = k * (0.54 + dice() * 0.43) * Math.max(0.51, 1 - edge * 0.00138);
+        if (layer === 2) field[at(X, Y) / 4] = Math.min(edge / 240, 1);
+        marks.push([X, Y, angle, half, radius, at(X, Y)]);
       }
-      const j = (y * PAINT_W + x) * 4;
-      const grain = 2 * Math.sin(x * 3.1 + y * 0.33) + 2 * Math.cos(y * 2.53);
-      for (let q = 0; q < 3; q++) t[j + q] = ((bins[m + q + 1]! / most) * 0.81 + s[j + q]! * 0.19) * tint[q]! + grain;
-      t[j + 3] = 255;
+    }
+    for (let n = marks.length - 1; n >= 1; n--) {
+      const j = Math.floor(dice() * (n + 1));
+      [marks[n], marks[j]] = [marks[j]!, marks[n]!];
+    }
+    for (const [X, Y, angle, half, radius, i] of marks) {
+      const v = (dice() - 0.5) * [19, 15, 11][layer]!;
+      const [sn, cs] = [Math.sin(angle), Math.cos(angle)];
+      g.setTransform(cs, sn, -sn, cs, X, Y);
+      g.fillStyle = `rgb(${clamp(a[i]! + v + 2, 0, 255)},${clamp(a[i + 1]! + v, 0, 255)},${clamp(a[i + 2]! + v - 1, 0, 255)})`;
+      g.globalAlpha = [0.86, 0.87, 0.75][layer]!;
+      g.beginPath();
+      g.moveTo(-half, -radius * 0.34);
+      g.quadraticCurveTo(-half * 0.4, -1.31 * radius, half * 0.9, -radius * 0.6);
+      g.lineTo(half, radius * 0.39);
+      g.quadraticCurveTo(half * 0.25, radius * 1.25, -half * 0.95, radius * 0.65);
+      g.closePath();
+      g.fill();
+      if (layer === 2 && dice() >= 0.22) continue;
+      g.globalAlpha = 0.078;
+      g.fillStyle = dice() < 0.54 ? '#ffeda0' : '#321332';
+      g.fillRect(-half * 0.84, -radius * 0.4, half * 1.75, Math.max(0.62, radius * 0.103));
+      g.fillRect(-half * 0.65, radius * 0.26, half * 1.47, Math.max(0.6, radius * 0.07));
     }
   }
-  g.putImageData(out, 0, 0);
+  g.resetTransform();
+  g.globalAlpha = 1;
+  const after = g.getImageData(0, 0, W, H);
+  const b = after.data;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      const edge = Math.max(field[i / 4]!, Math.abs(light(x - 2, y) - light(x + 2, y)) / 160, Math.abs(light(x, y - 2) - light(x, y + 2)) / 160);
+      const weight = strength * (0.945 - 0.47 * Math.min(1, edge));
+      const weave = (Math.sin(x * 2.071) * 1.71 + Math.sin(y * 2.74) * 1.84 + (dice() - 0.5) * 6.8) * strength;
+      for (let q = 0; q < 3; q++) b[i + q] = a[i + q]! * (1 - weight) + b[i + q]! * weight + weave;
+    }
+  }
+  g.putImageData(after, 0, 0);
   return c;
 }
 
