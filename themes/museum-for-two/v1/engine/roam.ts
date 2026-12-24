@@ -6,12 +6,14 @@
 import * as T from 'three';
 import type { DanceKey } from './data';
 
-type Point = readonly [number, number];
-type Shot = { from: readonly [number, number, number]; to: readonly [number, number, number]; fov: number; width: number;
+export type Point = readonly [number, number];
+export type Shot = { from: readonly [number, number, number]; to: readonly [number, number, number]; fov: number; width: number;
   /** On a tall screen, whose words are above: how much higher to look, and how far towards the couple (0 to 1). */
   tall?: readonly [number, number];
   /** The view on a tall screen instead. */
   upright?: Shot;
+  /** Nothing nearer than this is drawn: seen from outside, over a wall. */
+  near?: number;
 };
 export type Spot = {
   at: Point;
@@ -37,6 +39,8 @@ export type WalkPlan = {
   beyond?: { way: Point[]; half: number };
   /** A raised round floor, or the floor's height anywhere. */
   ground?: { at: Point; r: number; y: number } | ((x: number, z: number) => number);
+  /** Something thin that hangs there: walked round. */
+  post?: { at: Point; r: number };
   /** Small things of the model put aside, so that two can walk by. */
   aside?: { part: string; where: (x: number, y: number, z: number) => boolean; to: (p: T.Vector3) => void }[];
   /** Parts of the model that stand elsewhere: turned round a point of the floor, then moved. */
@@ -56,6 +60,22 @@ const vases = (by: number) => ({
 
 /** The middle of the court's marble stair, `turn` round it. */
 const STAIR = (turn: number): Point => [6.747 - 6.742 * Math.cos(turn), -6.285 - 6.742 * Math.sin(turn)];
+/** Room 3's stair down, `n` steps along it. */
+const STEP = Math.PI / 16;
+const SPIRAL = (n: number): Point => [-6.881 - 1.39 * Math.sin(n * STEP), 1.392 - 1.39 * Math.cos(n * STEP)];
+/** Room 3's tassel, and where the two stand so that the guest's free hand comes to it: before the silk, facing it. */
+export const TASSEL: Point = [1.597, 0.658];
+const pull = (aside: number) => {
+  const [fx, fz] = [-0.868, -0.496];
+  const at = (forward: number, right: number): Point => [TASSEL[0] + fx * forward + fz * right, TASSEL[1] + fz * forward - fx * right];
+  const middle = at(-0.42, -aside);
+  const [x, z] = at(-0.62, Math.sign(aside) * 1.25);
+  return {
+    spot: { at: middle, face: [middle[0] + fx * 9, middle[1] + fz * 9], mark: 'ring', near: 0.45 } as Spot,
+    view: { from: [x, 1.72, z], to: [TASSEL[0] + 0.1, 1.42, TASSEL[1] + 0.05], fov: 36, width: 1.1, tall: [0, 0] } as Shot,
+  };
+};
+export const PULL = { man: pull(-0.415), woman: pull(0.4) };
 /** How each room is walked. */
 export const WALKS: Record<number, WalkPlan> = {
   // The owner's Invitation Court: the guest comes in alone by the south door, round the fountain, to the hand held out
@@ -98,11 +118,27 @@ export const WALKS: Record<number, WalkPlan> = {
     },
     beyond: { way: [[-3.4, 0], [-6.1, 0], [-6.8, -0.11], [-7.45, -0.42], [-7.95, -0.85], [-8.25, -1.3]], half: 0.42 },
   },
+  // The owner's Marble Couple: in from the east, to the tassel that draws the silk; then by the west gate, down the stair.
   3: {
-    start: [-0.4, 1.5],
-    opening: enter(1.699),
-    spots: { exhibit: ring(0.45, 0.95, 0, -1), stamp: stampAt(2.1, -1.5), door },
-    views: { exhibit: { from: [-1.15, 1.7, 3.3], to: [0.1, 1.45, -0.7], fov: 42, width: 3.6 } },
+    start: [3.15, 0],
+    heading: -Math.PI / 2,
+    bounds: { x: [-4.3, 4.3], z: [-4.3, 4.3] },
+    opening: { from: [2.5, 2.0, 3.15], to: [2.55, 1.55, -0.6], fov: 58, width: 4.4 },
+    spots: { exhibit: PULL.woman.spot, stamp: stampAt(-2.85, 1.05), door: { at: SPIRAL(9), mark: 'ring', near: 0.45 } },
+    views: {
+      exhibit: PULL.woman.view,
+      wide: { from: [0.07, 2.362, 7.626], to: [0, 1.83, -0.313], fov: 36.7, width: 5.4, tall: [0, 0], near: 4.5 },
+      statue: { from: [0, 2.05, 4.25], to: [0, 1.72, -0.255], fov: 56, width: 3.2, tall: [0, 0] },
+    },
+    post: { at: TASSEL, r: 0.5 },
+    beyond: { way: [[-4.2, 0], [-6.8, 0], ...Array.from({ length: 11 }, (_, i) => SPIRAL(i))], half: 0.4 },
+    // The stair's turning steps, evened out.
+    ground: (x, z) => {
+      const [side, back] = [x + 6.881, 1.392 - z];
+      if (x > -4.8 || (side > 0 && back < 0)) return 0;
+      const turn = side > 0 ? -side / 0.273 : Math.atan2(-side, back) / STEP;
+      return -0.162 * Math.max(0, Math.min(24, turn + 0.5));
+    },
   },
   4: {
     start: [-0.55, 0.95],
@@ -279,7 +315,7 @@ function footprint(root: T.Object3D, low: number, high: number, all = false) {
   root.updateWorldMatrix(true, true);
   const read = (o: T.Object3D) => {
     // Light, signs and the marks on the way are walked through; what is hidden isn't there.
-    if (!o.visible || o.userData.air || /_Door[LR]$|^(Water|Jets|Glass)_/.test(o.name) || (!all && /^Beyond_/.test(o.name))) return;
+    if (!o.visible || o.userData.air || /_Door[LR]$|^(Water|Jets|Glass|Cord)_|_(Tassel|Cord)$/.test(o.name) || (!all && /^Beyond_/.test(o.name))) return;
     o.children.forEach(read);
     const mesh = o as T.Mesh;
     if (!mesh.isMesh) return;
@@ -438,6 +474,23 @@ export class Roam {
     this.shot = null;
     this.settled = false;
   }
+  /** What is not drawn of the view now (0.025: nothing). */
+  get nearest() {
+    return this.shot?.near ?? 0.025;
+  }
+  /** The camera is there now, exactly (a move made of moments). */
+  hold(shot: Shot) {
+    this.shot = shot;
+    this.seen = false;
+    this.settled = false;
+  }
+  /** The guest's own view again, behind them. */
+  behind() {
+    this.shot = null;
+    this.yaw = wrap(this.heading + Math.PI);
+    this.seen = false;
+    this.settled = false;
+  }
   /** The next view is there at once, not moved to. */
   cutTo() {
     this.seen = false;
@@ -495,6 +548,9 @@ export class Roam {
     const { bounds = BOUNDS, beyond } = this.plan;
     if (k < 0) return true;
     if (this.alone && Math.hypot(x - this.alone.x, z - this.alone.z) < this.alone.r) return true;
+    const { post } = this.plan;
+    // By whole cells, like everything read from the room.
+    if (post && Math.hypot(middle(k)[0] - post.at[0], middle(k)[1] - post.at[1]) < post.r) return true;
     const inside = x >= bounds.x[0] && x <= bounds.x[1] && z >= bounds.z[0] && z <= bounds.z[1];
     if (beyond) return !(inside && !this.closed[k]) && !(this.open && beside(beyond.way, x, z) < beyond.half);
     return !inside || this.closed[k] === 1 || (!this.open && z < GATE);

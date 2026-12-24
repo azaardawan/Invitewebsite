@@ -14,7 +14,7 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
     const line = (WORDING as readonly Any[]).find((l) => l.key === key);
     return look[key] ?? line?.versions?.en ?? line?.ar ?? '';
   };
-  const museum = museumOf(word as Any, { you: 'Aram', guest: 'Noor' } as Any, '', 'ltr');
+  const museum = museumOf(word as Any, { you: 'Aram', guest: 'Noor' } as Any, look.date ?? '', 'ltr');
   const canvas = document.querySelector('canvas')!;
   const stage = new Stage(canvas, 'ltr') as Any;
   stage.resize = () => {};
@@ -93,6 +93,16 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
     void doors;
     front(false);
     await walk('door');
+  } else if (room === 3) {
+    // The silk stands where a camera in front of them would be.
+    await walk('exhibit');
+    stage.view('exhibit');
+    await during(stage.glide('performance', 1320));
+    await hold(2.2);
+    await walk('stamp');
+    void stage.openGate(room);
+    await hold(0.9);
+    await walk('door', 40);
   } else {
     front(true);
     await walk('exhibit', 30, () => room === 2 && stage.pair.position.x < 0.9);

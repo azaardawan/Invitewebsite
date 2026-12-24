@@ -3397,3 +3397,10 @@ rest live in the design (`themes/museum-for-two/v1`): tell us the correction.
 | Tan | گەنمڕەنگ | گەنمڕەنگ |
 | Brown (skin) | ئەسمەر | ئەسمەر |
 | Deep brown | ئەسمەری تۆخ | ئەسمەرێ تاری |
+
+### Room 3, the marble couple (2026-12-24)
+
+| English | Sorani | Badini |
+| --- | --- | --- |
+| See it again | دووبارە بیبینە | جارەکا دی ببینە |
+| We’ll turn your two characters into a marble sculpture in this pose. Your message and date will appear on its base. | هەردوو کارەکتەرەکەتان بەم وەستانە دەکەین بە پەیکەرێکی مەڕمەڕ. نووسینەکەت و ڕێکەوتەکە لەسەر بنکەکەی دەردەکەون. | ئەم دێ هەردوو کەسایەتیێن هەوە ب ڤێ ڕاوەستیانێ کەینە پەیکەرەکێ مەڕمەڕی. نڤیسینا تە و ڕێکەفت دێ ل سەر بنێ وی دیار بن. |

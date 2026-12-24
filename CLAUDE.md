@@ -74,11 +74,14 @@ product spec's §74 business rules override assumptions.
   read from the room's model (`reread()` after something moves). On the screen only the joystick and the stamps: no label or
   panel; words come on a card when something happens at a place (`Visit.at`, `show`) and go as they walk on. The way is shown by
   a ring and an arrow on the floor. Its button is for keyboards and screen readers. `tests/unit/museum-roam.test.ts` walks every plan.
-  The owner redesigns the rooms one by one in Blender (2026-12-24, rooms 1 and 2 done): `scripts/museum/room.py` (needs a Python with
+  The owner redesigns the rooms one by one in Blender (2026-12-24, rooms 1 to 3 done): `scripts/museum/room.py` (needs a Python with
   `bpy`) bakes a room's own light into its colours, `pack.py` writes `NN.glb` and its pictures, `engine/baked.ts` shows them unlit
   (`BAKED` in `models.ts`); such a room has its own size, doors that swing and its own way on (`WALKS` `bounds`, `beyond`, `ground`).
   `engine/couple.ts` moves the two: apart, hand in hand, seated (`seated.json` from `scripts/museum/seated.py`). Room 1: the guest
   walks in alone and takes the hand held out. Room 2: they sit on the bench before the painting (the owner's `oil.js`, 4 to 3).
+  Room 3: the guest's free hand pulls the tassel (`Couple.grip`), the silk opens on its round rail (`engine/silk.ts`), and the
+  statue is the two of them as they are dressed, in marble (`engine/marble.ts`), in the pose the customer chose (`Museum.pose`,
+  `posed.json` from `scripts/museum/posed.py`); then they stand beside it in the same pose until they walk on.
   **Every finished room comes with an MP4 for the owner** (2026-12-24): the couple walking in it and its cinematic moment,
   `node scripts/museum/film.cjs <room> <file.mp4> [photo]` (1920 x 1080). On phones the museum is played
   horizontally only (held upright it asks to turn the phone, like Memory Museum), so pictures of it are horizontal too,

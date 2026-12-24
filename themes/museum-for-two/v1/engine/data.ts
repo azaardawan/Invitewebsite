@@ -64,6 +64,10 @@ export type Looks = {
   skin: { man: string | null; woman: string | null };
 };
 
+/** The statue's poses. */
+export const POSES = ['hands', 'foreheads', 'hug'] as const;
+export type PoseKey = (typeof POSES)[number];
+
 export type Museum = {
   you: string;
   guest: string;
@@ -78,6 +82,8 @@ export type Museum = {
   guestIs: 'man' | 'woman';
   portrait: string;
   plinth: string;
+  /** How the statue stands. */
+  pose: PoseKey;
   city: string;
   joke: string;
   lights: readonly [string, string];

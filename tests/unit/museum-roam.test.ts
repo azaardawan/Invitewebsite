@@ -3,7 +3,7 @@ import { gunzipSync } from 'node:zlib';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { arrange, Roam, WALKS } from '../../themes/museum-for-two/v1/engine/roam';
+import { arrange, PULL, Roam, TASSEL, WALKS } from '../../themes/museum-for-two/v1/engine/roam';
 
 const canvas = { width: 1, height: 1 } as HTMLCanvasElement;
 const DT = 1 / 30;
@@ -144,6 +144,39 @@ describe('Museum for Two: walking freely', () => {
     run(roam, 12);
     expect(there).toBe(false);
   });
+
+  it('the marble couple: whoever the guest is, their free hand comes to the tassel; then down the stair by the gate', async () => {
+    const plan = WALKS[3]!;
+    for (const who of ['man', 'woman'] as const) {
+      const pair = new T.Group();
+      const spot = PULL[who].spot;
+      const roam = new Roam(await roomOf(3), pair, { ...plan, spots: { ...plan.spots, exhibit: spot } }, canvas);
+      roam.walkTo(...spot.at, spot.face!);
+      run(roam, 15, () => roam.still);
+      const { x, z, heading } = roam.place;
+      const [dx, dz] = [TASSEL[0] - x, TASSEL[1] - z];
+      const [ahead, aside] = [dx * Math.sin(heading) + dz * Math.cos(heading), dx * Math.cos(heading) - dz * Math.sin(heading)];
+      expect(ahead, who).toBeCloseTo(0.42, 1);
+      // His right hand, her left one: the hands that aren't held.
+      expect(aside, who).toBeCloseTo(who === 'man' ? -0.415 : 0.4, 1);
+      roam.open = true;
+      let there = false;
+      let step = 0;
+      let y = pair.position.y;
+      roam.aim('door', () => (there = true));
+      roam.goTo(false);
+      run(roam, 25, () => {
+        step = Math.max(step, Math.abs(pair.position.y - y));
+        y = pair.position.y;
+        // Never through the silk's rail.
+        expect(Math.hypot(pair.position.x, pair.position.z + 0.255)).toBeGreaterThan(1.6);
+        return there;
+      });
+      expect(there).toBe(true);
+      expect(pair.position.y).toBeLessThan(-1.2);
+      expect(step).toBeLessThan(0.06);
+    }
+  }, 30_000);
 
   it('the court: the guest walks alone past the one who waits, then the two of them up the stair behind the doors', async () => {
     const pair = new T.Group();

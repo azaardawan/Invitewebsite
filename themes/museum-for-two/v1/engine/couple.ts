@@ -4,9 +4,12 @@
  * feet on the floor stay where they are.
  */
 import * as T from 'three';
+import posed from './posed.json';
 import seated from './seated.json';
+import type { PoseKey } from './data';
 
 export type Who = 'man' | 'woman';
+type Joints = [T.Object3D, T.Vector3, T.Quaternion, T.Vector3][];
 type Rig = {
   root: T.Object3D;
   /** Their joints by the owner's names, without dots ("SleeveL"). */
@@ -18,7 +21,9 @@ type Rig = {
   outer: 'L' | 'R';
   /** Where they stand beside the middle of the two. */
   beside: number;
-  sit: { at: T.Vector3; joints: [T.Object3D, T.Vector3, T.Quaternion, T.Vector3][] };
+  sit: { at: T.Vector3; joints: Joints };
+  /** The marble couple's three poses. */
+  carved: Record<PoseKey, Joints>;
 };
 type Pose = [T.Vector3, T.Quaternion, T.Vector3];
 
@@ -35,6 +40,10 @@ export class Couple {
   glance = 0;
   /** 0 standing, 1 seated. */
   seat = 0;
+  /** They stand as their statue does. */
+  carved: PoseKey | null = null;
+  /** Someone's free hand on something in the room: where (in the world), and how far the hand is there (0 to 1). */
+  grip: { who: Who; at: T.Vector3; w: number } | null = null;
   private rigs: Record<Who, Rig>;
   private pleats: T.Object3D | null = null;
   private lap: T.Mesh;
@@ -58,6 +67,11 @@ export class Couple {
       const mixer = new T.AnimationMixer(top);
       const poses = [own, own.clone(), own.clone()].map((c) => mixer.clipAction(c).play()) as Rig['poses'];
       const pose = seated[who];
+      const read = (bones: Record<string, number[]>): Joints =>
+        Object.entries(bones).flatMap(([name, m]) => {
+          const o = joints.get(name.replace('.', ''));
+          return o ? [[o, v3(m[0], m[1], m[2]), new T.Quaternion(m[3], m[4], m[5], m[6]), v3(m[7], m[8], m[9])] as Joints[number]] : [];
+        });
       return {
         root: top, joints, mixer, poses,
         inner: who === 'man' ? 'L' : 'R',
@@ -65,11 +79,9 @@ export class Couple {
         beside: who === 'man' ? -0.264 : 0.264,
         sit: {
           at: v3(...(pose.at as [number, number, number])),
-          joints: Object.entries(pose.bones).flatMap(([name, m]) => {
-            const o = joints.get(name.replace('.', ''));
-            return o ? [[o, v3(m[0], m[1], m[2]), new T.Quaternion(m[3], m[4], m[5], m[6]), v3(m[7], m[8], m[9])] as [T.Object3D, T.Vector3, T.Quaternion, T.Vector3]] : [];
-          }),
+          joints: read(pose.bones),
         },
+        carved: { hands: read(posed.hands[who]), foreheads: read(posed.foreheads[who]), hug: read(posed.hug[who]) },
       };
     };
     this.rigs = { man: rig('man'), woman: rig('woman') };
@@ -121,6 +133,15 @@ export class Couple {
       if (waits && this.glance) this.look(rig);
     }
     this.stand();
+    if (this.carved)
+      for (const who of ['man', 'woman'] as const)
+        for (const [o, p, q, k] of this.rigs[who].carved[this.carved]) {
+          this.keep(o);
+          o.position.copy(p);
+          o.quaternion.copy(q);
+          o.scale.copy(k);
+        }
+    if (this.grip?.w) this.grasp(this.grip);
     if (this.seat > 0) this.sit();
     const low = this.seat > 0.55;
     this.lap.visible = low;
@@ -239,15 +260,33 @@ export class Couple {
       rig.joints.get('Head')!.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(v3(1, 0, 0), -lean * 0.5));
       // Their feet stay on the floor while they sit down.
       rig.joints.get('Hips')!.position.add(from.lerp(to, s).sub(middle()));
-      if (s < 1) this.reach(rig);
+      if (s < 1) this.reach(rig, rig.inner, rig.joints.get('Hand' + rig.inner)!.getWorldPosition(v3()));
     }
   }
 
-  /** Bends the inner arm so that it ends at the held hand, wherever the body leans. */
-  private reach(rig: Rig) {
-    const [upper, lower] = ['Sleeve', 'Forearm'].map((k) => rig.joints.get(k + rig.inner)!) as [T.Object3D, T.Object3D];
+  /** The free hand reaches forward and closes on something hanging: the palm beside it, the fingers past it. */
+  private grasp({ who, at, w }: NonNullable<Couple['grip']>) {
+    const rig = this.rigs[who];
+    const s = smooth(w);
+    const hand = rig.joints.get('Hand' + rig.outer)!;
+    this.keep(rig.joints.get('Sleeve' + rig.outer)!, rig.joints.get('Forearm' + rig.outer)!, hand);
     rig.root.updateWorldMatrix(true, true);
-    const [s, e, w] = [upper.getWorldPosition(v3()), lower.getWorldPosition(v3()), rig.joints.get('Hand' + rig.inner)!.getWorldPosition(v3())];
+    const facing = rig.root.getWorldQuaternion(new T.Quaternion());
+    const [p, q] = [hand.getWorldPosition(v3()), hand.getWorldQuaternion(new T.Quaternion())];
+    const inward = rig.outer === 'R' ? 1 : -1;
+    const wrist = at.clone().add(v3(-inward * GRIP.beside, GRIP.up, -GRIP.reach).applyQuaternion(facing));
+    this.reach(rig, rig.outer, p.lerp(wrist, s));
+    const fingers = v3(0, 1, 0).applyQuaternion(q);
+    const goal = new T.Quaternion().setFromUnitVectors(fingers, v3(inward * 0.12, 0.1, 1).normalize().applyQuaternion(facing)).multiply(q);
+    hand.quaternion.copy(hand.parent!.getWorldQuaternion(new T.Quaternion()).invert().multiply(q.slerp(goal, s)));
+    hand.updateWorldMatrix(false, true);
+  }
+
+  /** Bends an arm so that its wrist ends at `w` (in the world), wherever the body leans. */
+  private reach(rig: Rig, side: 'L' | 'R', w: T.Vector3) {
+    const [upper, lower] = ['Sleeve', 'Forearm'].map((k) => rig.joints.get(k + side)!) as [T.Object3D, T.Object3D];
+    rig.root.updateWorldMatrix(true, true);
+    const [s, e] = [upper.getWorldPosition(v3()), lower.getWorldPosition(v3())];
     const tip = lower.localToWorld(v3().copy(rig.joints.get('Hand' + rig.outer)!.position));
     const [a, b] = [s.distanceTo(e), e.distanceTo(tip)];
     const way = w.clone().sub(s);
@@ -273,5 +312,7 @@ export class Couple {
   }
 }
 
+/** The wrist from what the hand holds: to the outside, up, and back towards them. */
+const GRIP = { beside: 0.068, up: -0.01, reach: 0.092 };
 /** How far behind their feet's middle the seat's own middle is. */
 export const SEAT_BACK = 0.507;

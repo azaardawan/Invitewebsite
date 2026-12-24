@@ -33,8 +33,14 @@ export const BAKED: Partial<Record<number, Partial<Record<'floor' | 'walls' | 't
     floor: new URL('../assets/models/rooms/02-floor.webp', import.meta.url).href,
     tile: new URL('../assets/models/rooms/02-tile.webp', import.meta.url).href,
   },
+  3: {
+    floor: new URL('../assets/models/rooms/03-floor.webp', import.meta.url).href,
+    walls: new URL('../assets/models/rooms/03-walls.webp', import.meta.url).href,
+  },
 };
-/** The passage after each room (none after the last; the first two rooms have their own way on). */
+/** The light on the marble couple's silk (`silk.ts`). */
+export const SILK = new URL('../assets/models/rooms/03-silk.webp', import.meta.url).href;
+/** The passage after each room (none after the last; the first three rooms have their own way on). */
 export const PATHS = [
   new URL('../assets/models/paths/01.glb', import.meta.url).href,
   new URL('../assets/models/paths/02.glb', import.meta.url).href,

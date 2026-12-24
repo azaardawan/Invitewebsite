@@ -242,7 +242,7 @@ export class Visit {
       case 2:
         return this.here(m.portrait, this.o.voice ? this.words(copy.voice) : copy.justUs, [this.collect(copy.standUp)], { voice: this.o.voice });
       case 3:
-        return this.here(m.plinth, [m.you, m.guest, m.date].filter(Boolean).join('  ·  '), [this.collect()]);
+        return this.unveiled();
       case 4:
         return this.here([m.you, m.guest].filter(Boolean).join(' & '), m.city || m.date || copy.plateLit, [
           this.act(copy.readPlate, () => this.here(copy.plateTitle, m.joke, [this.collect()])),
@@ -275,6 +275,22 @@ export class Visit {
       case 12:
         return this.here(copy.oneMoreTurn, copy.dances[m.dance], [this.collect(), this.act(copy.danceAgain, () => this.perform(), 'plain')]);
     }
+  }
+
+  /** The statue and the two of them beside it; once more, if they like. */
+  private unveiled(): void {
+    const { copy, museum: m } = this.o;
+    const scene = this.scene!;
+    const again = this.act(
+      copy.seeAgain,
+      async () => {
+        this.set({ actions: [], card: false });
+        await scene.glide('detail', 1320);
+        this.unveiled();
+      },
+      'plain',
+    );
+    this.here(m.plinth, [m.you, m.guest, m.date].filter(Boolean).join('  ·  '), [this.collect(), ...(scene.roaming && !scene.reduced ? [again] : [])]);
   }
 
   letterTitle() {

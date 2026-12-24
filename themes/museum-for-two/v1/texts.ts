@@ -1,5 +1,5 @@
 import type { InvitationLocale, WordingLine } from './types';
-import { COLOURS, DANCES, GIFTS, LIGHTS, SCARVES, SKINS } from './engine/data';
+import { COLOURS, DANCES, GIFTS, LIGHTS, POSES, SCARVES, SKINS } from './engine/data';
 
 /** One text in the four languages. */
 export type Four = Record<InvitationLocale, string>;
@@ -67,7 +67,6 @@ export const WOMEN_HAIR = ['wavy', 'straight', 'curly', 'shoulder', 'bob', 'pony
 export const MEN_HAIR = ['swept', 'side', 'fade', 'curly', 'long', 'tied', 'buzz', 'bald'] as const;
 export const BEARDS = ['full', 'none', 'moustache', 'stubble', 'goatee', 'short'] as const;
 export const WEAR = ['everyday', 'formal', 'kurdish', 'iraqi'] as const;
-export const POSES = ['hands', 'foreheads', 'hug'] as const;
 
 const colours = Object.keys(COLOURS);
 const start = (key: string) => [key, ...colours.filter((c) => c !== key)];

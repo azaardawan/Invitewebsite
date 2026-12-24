@@ -44,6 +44,29 @@ ROOMS = {
         eyes=[(x, y, z) for x in (-3.8, -2, 0, 2, 3.8) for y in (-2.9, -1.4, .2, 1.6) for z in (1, 1.8, 2.8)]
         + [(x, y, 1.6) for x in (-5, -6, -7, -8, 5, 6) for y in (-.4, .4)],
     ),
+    3: dict(
+        # The octagon and its two passages; the stair goes down beside them.
+        floor=dict(size=(13.8, 9.8), px=2048, top=.03, low=-.03,
+                   shape=[[(4.9, -2.03), (4.9, 2.03), (2.03, 4.9), (-2.03, 4.9), (-4.9, 2.03), (-4.9, -2.03), (-2.03, -4.9), (2.03, -4.9)],
+                          [(-6.881, -1.1), (-4.85, -1.1), (-4.85, 1.1), (-6.881, 1.1)], [(4.85, -1.1), (6.8, -1.1), (6.8, 1.1), (4.85, 1.1)]]),
+        floor_only=['Stone bed', 'Glass green inlay', 'Midnight lines', 'Spokes of marble', 'Sea glass facets', 'Milky white', 'Fine bronze stringing'],
+        gone=['The visitors', 'Match ', 'Carving 0', 'Carving 2', 'Passport demonstration', 'Plinth title', 'Optional date', 'Guided path'],
+        # The statue is the customer's own couple: here only for its shadow. The silk moves: `silk` below.
+        drop=['Carving 1', 'S03_Marble_Drape', 'Silk border', 'Sliders'],
+        atlas=['S03_Marble_Shell', 'Carved recess', 'Landing and well', 'Twenty four treads', 'Onyx • shadow course'], atlas_px=3072,
+        tiles=[],
+        parts={'DoorL': 'S03_Marble_DoorL', 'DoorR': 'S03_Marble_DoorR', 'Tassel': '03   /   Pull tassel'},
+        pivots={'Cord': (1.597, -.658, 3.8685)},
+        named={'Cord': ['Braided cord'], 'Lamps': ['Passage lanterns']},
+        beyond=['Metal • thresholds', 'Landing edges', 'Balusters', 'Stair vault', 'Threshold markers'],
+        long={'': .4, 'Moonstone': .13, 'Dedicatory': .14, 'Limestone': .5, 'Stair vault': .4, 'Skylight': .5},
+        thin={'Rings and astragal': .2, 'Limestone •': .6, 'Reed capitals': .5, 'Tracing in bronze': .4, 'Etching': .4, 'Reeded onyx': .8, 'Carved limestone': .7, 'Bronze sun': .4,
+              'Leaded divisions': .3, 'Meridians': .4, 'Highlights': .25, 'Cranes': .3, 'Sun disc': .4, 'Unveiling rail': .5, 'Suspension': .4, 'Metal •': .5, 'Lit corner': .6, 'Passage lanterns': .5, 'Folded pinions': .8},
+        eyes=[(x, y, z) for x in (-4, -2.6, -1.3, 0, 1.3, 2.6, 4) for y in (-4, -2.6, 0, 2.6, 4) for z in (1.1, 2, 3.1) if 2 < (x * x + y * y) ** .5 < 4.6]
+        + [(x, y, 1.6) for x in (-5, -6, -6.8, 5, 6) for y in (-.5, .5)] + [(-7.6, -.3, 1.2), (-8.2, -1, .9), (-8.2, -1.8, .7), (-7.4, -2.6, .3), (-6.4, -2.7, -.3)],
+        clip={'Stair vault': ((-4.98, 0, 0), (-1, 0, 0))},
+        silk=dict(centre=.255, x=130, y=30),
+    ),
 }
 
 blend, number, out = sys.argv[-4:-1] if sys.argv[-1].isdigit() and sys.argv[-2].count('/') else sys.argv[-3:]
@@ -62,6 +85,8 @@ hit = lambda name, keys: any(k in name for k in keys)
 for o in list(sc.objects):
     if any(m.type == 'ARMATURE' for m in o.modifiers) or 'folded lap' in o.name or o.type == 'ARMATURE':
         bpy.data.objects.remove(o, do_unlink=True)
+for o in list(sc.objects):
+    if hit(o.name, cfg.get('gone', [])): bpy.data.objects.remove(o, do_unlink=True)
 sc.render.use_compositing = False
 sc.render.use_simplify = False
 cy = sc.cycles
@@ -146,8 +171,11 @@ for o in list(sc.objects):
         bm.from_object(t, bpy.context.evaluated_depsgraph_get())
         bpy.data.objects.remove(t)
     # Nothing twice: what lies flat on the floor is in its picture.
-    flat = [q for q in bm.faces if all(v.co.z < f['top'] and abs(v.co.x) < f['size'][0] / 2 - .01 and abs(v.co.y) < f['size'][1] / 2 - .01 for v in q.verts)]
+    flat = [q for q in bm.faces if all(f.get('low', -99) < v.co.z < f['top'] and abs(v.co.x) < f['size'][0] / 2 - .01 and abs(v.co.y) < f['size'][1] / 2 - .01 for v in q.verts)]
     bmesh.ops.delete(bm, geom=flat, context='FACES')
+    # What reaches through a wall is cut off there: a point and the way to keep.
+    for at, way in (v for k, v in cfg.get('clip', {}).items() if k in o.name):
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=at, plane_no=way, clear_inner=True)
     most = .6 if p.kind == 'atlas' else next((v for k, v in cfg['long'].items() if k and k in o.name), cfg['long'][''])
     for _ in range(7):
         long = [e for e in bm.edges if e.calc_length() > most]
@@ -318,14 +346,21 @@ walls = [p for p in pieces if p.kind == 'atlas']
 if walls:
     p = walls[0]
     px = 512 if draft else cfg['atlas_px']
-    me = bpy.data.meshes.new('walls')
-    p.bm.to_mesh(me)
-    for m in p.src.data.materials: me.materials.append(m)
-    o = bpy.data.objects.new('walls', me)
-    sc.collection.objects.link(o)
     for x in sc.objects: x.select_set(False)
-    o.select_set(True)
+    for q in walls:
+        me = bpy.data.meshes.new('walls')
+        for l in list(q.bm.loops.layers.uv.values()): q.bm.loops.layers.uv.remove(l)
+        q.bm.to_mesh(me)
+        for m in q.src.data.materials: me.materials.append(m)
+        o = bpy.data.objects.new('walls', me)
+        sc.collection.objects.link(o)
+        o.select_set(True)
+        q.src.hide_render = True
     bpy.context.view_layer.objects.active = o
+    if len(walls) > 1: bpy.ops.object.join()
+    o = bpy.context.view_layer.objects.active
+    me = o.data
+    for d in doors: d.hide_render = True
     me.uv_layers.new(name='atlas')
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
@@ -339,7 +374,6 @@ if walls:
         n = m.node_tree.nodes.new('ShaderNodeTexImage')
         n.image = im
         m.node_tree.nodes.active = n
-    p.src.hide_render = True
     b.margin = 6
     cy.samples = max(8, samples // 4)
     bpy.ops.object.bake(type='COMBINED', target='IMAGE_TEXTURES')
@@ -353,7 +387,64 @@ if walls:
     p.nor = np.repeat(np.array([t.normal for t in me.loop_triangles], 'f4'), 3, 0)
     p.uv = np.array([me.uv_layers['atlas'].data[i].uv for i in li], 'f4')
     p.light = np.ones_like(p.pos)
+    for q in walls: q.src.hide_render = False
+    for d in doors: d.hide_render = False
+    bpy.data.objects.remove(o)
     say('walls', len(li) // 3)
+
+# ---- the silk on its round rail: its light closed and open (engine/silk.ts moves it) ----
+if cfg.get('silk') and not some:
+    from math import cos, exp, pi, sin
+    nx, ny, at = cfg['silk']['x'], cfg['silk']['y'], cfg['silk']['centre']
+    def fabric(j, u, t, f):
+        # The designer's own cloth (silk.py), closed all the way round behind too.
+        z = 4.015 - 3.899 * t
+        a0 = -.009 + 1.377 * f + (.22 * exp(-((t - .637) / .256) ** 2) - .122 * t * t) * f
+        a = a0 + (pi + (2.152 - pi) * f - a0) * u - .119 * t * (1 - u) * sin(f * pi)
+        ph = 26 * pi * u + .128 * sin(t * 6) * sin(10 * u) + .18 * sin(t * 4 + u * 3) * f
+        r = 1.481 + (.059 + .016 * t - .016 * f) * sin(ph) + .015 * cos(ph * 2) + .011 * sin(39 * u + 10 * t)
+        return (j * r * sin(a), at - r * cos(a), z + t ** 8 * (.022 * cos(ph) + .031 * sin(u * 11 + .36)))
+    for o in sc.objects:
+        if hit(o.name, ['Silk border', 'Sliders', 'S03_Marble_Drape']): o.hide_render = True
+    out_ = []
+    for f, inside in ((0, False), (1, False), (1, True)):
+        cloth, probes = [], []
+        for j in (-1, 1):
+            vs = [fabric(j, x / nx, y / ny, f) for x in range(nx + 1) for y in range(ny + 1)]
+            fs = [(x * (ny + 1) + y, x * (ny + 1) + y + 1, (x + 1) * (ny + 1) + y + 1, (x + 1) * (ny + 1) + y) for x in range(nx) for y in range(ny)]
+            if (j < 0) != inside: fs = [q[::-1] for q in fs]
+            me = bpy.data.meshes.new('cloth')
+            me.from_pydata(vs, [], fs)
+            me.materials.append(bpy.data.materials['Moire   /   juniper'])
+            me.polygons.foreach_set('use_smooth', [True] * len(fs))
+            me.update()
+            o = bpy.data.objects.new('cloth', me)
+            sc.collection.objects.link(o)
+            cloth.append(o)
+            pm = me.copy()
+            n = np.empty(len(vs) * 3, 'f4'); pm.vertices.foreach_get('normal', n)
+            co = np.array(vs, 'f4').ravel() + n * .004
+            pm.vertices.foreach_set('co', co)
+            pm.color_attributes.active_color = pm.color_attributes.new('bake', 'FLOAT_COLOR', 'CORNER')
+            q = bpy.data.objects.new('cloth probe', pm)
+            sc.collection.objects.link(q)
+            for k_ in ('visible_camera', 'visible_diffuse', 'visible_glossy', 'visible_transmission', 'visible_volume_scatter', 'visible_shadow'): setattr(q, k_, False)
+            probes.append(q)
+        for o in sc.objects: o.select_set(False)
+        for o in probes: o.select_set(True)
+        bpy.context.view_layer.objects.active = probes[0]
+        cy.samples = samples
+        bpy.ops.object.bake(type='COMBINED', target='VERTEX_COLORS')
+        for q in probes:
+            a = np.empty(len(q.data.loops) * 4, 'f4')
+            q.data.color_attributes['bake'].data.foreach_get('color', a)
+            at_ = np.empty(len(q.data.loops), 'i4'); q.data.loops.foreach_get('vertex_index', at_)
+            m = np.zeros((len(q.data.vertices), 3)); c = np.zeros(len(m))
+            np.add.at(m, at_, a.reshape(-1, 4)[:, :3]); np.add.at(c, at_, 1)
+            out_.append(grade((m / c[:, None]).astype('f4')).reshape(nx + 1, ny + 1, 3).transpose(1, 0, 2))
+        for o in cloth + probes: bpy.data.objects.remove(o)
+    np.save(f'{out}/silk.npy', np.concatenate(out_))
+    say('silk')
 
 data, info = {}, []
 for i, p in enumerate(q for q in pieces if hasattr(q, 'light')):
@@ -361,7 +452,7 @@ for i, p in enumerate(q for q in pieces if hasattr(q, 'light')):
     data[f'p{i}'], data[f'n{i}'], data[f'u{i}'], data[f'l{i}'] = p.pos, p.nor, p.uv, p.light
     data[f'c{i}'] = p.light if p.kind == 'atlas' else grade(p.light)
     info.append(dict(name=p.name, part=p.part, kind=p.kind, material=m, mean=mean.get(m), tris=len(p.pos) // 3))
-pivots = {k: list(bpy.data.objects[v].matrix_world.translation) for k, v in cfg['parts'].items()}
+pivots = {k: list(bpy.data.objects[v].matrix_world.translation) for k, v in cfg['parts'].items()} | {k: list(v) for k, v in cfg.get('pivots', {}).items()}
 if some:
     old = np.load(f'{out}/room.npz')
     new = {d['name']: i for i, d in enumerate(info)}
@@ -370,5 +461,5 @@ if some:
         j = new.get(d['name'])
         for k in 'pnulc': data[f'{k}{i}'] = old[f'{k}{i}'] if j is None else fresh[f'{k}{j}']
     info = [info[new[d['name']]] if d['name'] in new else d for d in was]
-np.savez_compressed(f'{out}/room.npz', info=json.dumps(dict(pieces=info, pivots=pivots, floor=cfg['floor']['size'])), **data)
+np.savez_compressed(f'{out}/room.npz', info=json.dumps(dict(pieces=info, pivots=pivots, floor=cfg['floor']['size'], shape=cfg['floor'].get('shape'))), **data)
 say('done', sum(i['tris'] for i in info))

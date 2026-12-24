@@ -3,13 +3,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { formatNumber, type GuideProps } from '@/theme-sdk';
 import { COPY, dateWords, fill } from './copy';
-import { COLOURS, DANCES, GIFTS, LIGHTS, SCARVES, SKINS, initials, lightWord, skinOf, type ColourKey, type GiftKey, type ScarfKey, type SkinKey } from './engine/data';
+import { COLOURS, DANCES, GIFTS, LIGHTS, POSES, SCARVES, SKINS, initials, lightWord, skinOf, type ColourKey, type GiftKey, type ScarfKey, type SkinKey } from './engine/data';
 import { loadPicture, oil } from './engine/pixels';
 import { GUIDE_COPY, LANGUAGES, type GuideCopy } from './guide-copy';
 import { Head } from './Head';
 import { DREAM_SPANS, museumOf, roomPicture } from './museum';
 import { PAINTING, PICTURES, PLATES, type PictureKey } from './pictures';
-import { BEARDS, DREAMS, JOKES, LETTER, MEN_HAIR, POSES, TEXTS, WEAR, WOMEN_HAIR } from './texts';
+import { BEARDS, DREAMS, JOKES, LETTER, MEN_HAIR, TEXTS, WEAR, WOMEN_HAIR } from './texts';
 import fonts from './fonts.module.css';
 import s from './guide.module.css';
 
@@ -98,7 +98,7 @@ export default function MuseumGuide(props: GuideProps) {
     ][i]!;
   };
   const thumb = (i: number): PictureKey =>
-    (['ticket', 'coat0', 'portrait', 'statue', 'dino', `globe${museum.pair}`, 'letter', 'dreams', 'garden', `dance-${museum.dance}`, `gift-${gift}`, `end-${gift}`] as PictureKey[])[i]!;
+    (['ticket', 'coat0', 'portrait', `statue-${museum.pose}`, 'dino', `globe${museum.pair}`, 'letter', 'dreams', 'garden', `dance-${museum.dance}`, `gift-${gift}`, `end-${gift}`] as PictureKey[])[i]!;
 
   const tag = (i: number, long = false) => {
     const ok = filled(i);
@@ -304,7 +304,7 @@ export default function MuseumGuide(props: GuideProps) {
       form: () => (
         <>
           {chips(copy.pose, options(POSES, copy.poses), w('pose') as (typeof POSES)[number], (v) => set('wording:pose', v))}
-          {text('wording:plinth', copy.plinth)}
+          {text('wording:plinth', copy.plinth, { help: copy.poseNote })}
         </>
       ),
     },

@@ -647,7 +647,7 @@ export function carve(who: 'man' | 'woman', part: 'hair' | 'beard', style: strin
     const q = place(p, woman, part === 'hair' ? (LONG[style] ?? 0) : 0);
     pos.set(q, i * 3);
     // What lies on the shoulders goes with the chest, so it stays there when the head turns.
-    const w = part === 'beard' ? 0 : 0.84 * smooth(((woman ? 1.53 : 1.6) - q[1]) / 0.21);
+    const w = part === 'beard' ? 0 : (!woman ? 0.84 : style === 'curly' ? 0.5 : 1) * smooth(((woman ? 1.53 : 1.6) - q[1]) / 0.21);
     index.set([bones.head, bones.chest, 0, 0], i * 4);
     weight.set([1 - w, w, 0, 0], i * 4);
   });

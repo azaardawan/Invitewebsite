@@ -97,7 +97,9 @@ def add(name, material, P, C, U, move=(0, 0, 0)):
 
 w, d = I['floor']
 x, y = w / 2, d / 2
-add('Floor', 'floor', np.array([(-x, 0, y), (x, 0, y), (x, 0, -y), (-x, 0, y), (x, 0, -y), (-x, 0, -y)], 'f8'), np.ones((6, 3)), np.array([(0, 1), (1, 1), (1, 0), (0, 1), (1, 0), (0, 0)], 'f8'))
+shape = I.get('shape') or [[(-x, -y), (x, -y), (x, y), (-x, y)]]
+at = np.array([q for s in shape for i in range(1, len(s) - 1) for q in (s[0], s[i], s[i + 1])], 'f8')
+add('Floor', 'floor', np.c_[at[:, 0], np.zeros(len(at)), -at[:, 1]], np.ones((len(at), 3)), np.c_[at[:, 0] / w + .5, .5 - at[:, 1] / d])
 tops = [0]
 groups = {}
 for (part, kind), ps in nodes.items():
@@ -123,6 +125,9 @@ Image.open(f'{src}/floor.png').convert('RGB').save(f'{dst}/{number:02}-floor.web
 if any(k == 'atlas' for _, k in nodes):
     a = (np.load(f'{src}/atlas.npy') >> 8).astype('u1')[::-1]
     Image.fromarray(a).save(f'{dst}/{number:02}-walls.webp', quality=80, method=6)
+if I['pieces'] and number == 3:
+    # The silk's light, a dot for each knot of the cloth: closed, open, open from inside (left, right).
+    Image.fromarray(np.round(np.load(f'{src}/silk.npy') * 255).astype('u1')).save(f'{dst}/{number:02}-silk.webp', lossless=True)
 for a in sys.argv[4:]:
     name, path = a.split('=')
     im = Image.open(path).convert('RGB')
