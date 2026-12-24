@@ -74,7 +74,7 @@ product spec's §74 business rules override assumptions.
   read from the room's model (`reread()` after something moves). On the screen only the joystick and the stamps: no label or
   panel; words come on a card when something happens at a place (`Visit.at`, `show`) and go as they walk on. The way is shown by
   a ring and an arrow on the floor. Its button is for keyboards and screen readers. `tests/unit/museum-roam.test.ts` walks every plan.
-  The owner redesigns the rooms one by one in Blender (2026-12-24, rooms 1 to 5 done): `scripts/museum/room.py` (needs a Python with
+  The owner redesigns the rooms one by one in Blender (2026-12-24, rooms 1 to 6 done): `scripts/museum/room.py` (needs a Python with
   `bpy`) bakes a room's own light into its colours, `pack.py` writes `NN.glb` and its pictures, `engine/baked.ts` shows them unlit
   (`BAKED` in `models.ts`); such a room has its own size, doors that swing and its own way on (`WALKS` `bounds`, `beyond`, `ground`).
   `engine/couple.ts` moves the two: apart, hand in hand, seated (`seated.json` from `scripts/museum/seated.py`). Room 1: the guest
@@ -88,6 +88,10 @@ product spec's §74 business rules override assumptions.
   Room 5 (`Stage.ceremony`): at the crest a card waits for «Join the crest» (or a tap on the view, `Visit.halves`); both press the star on
   their half with a free hand (`Couple.press`; she is on the left, he on the right, whoever the guest is: `letterOf`), the crest rises over the
   gate, the knights bow in pairs on their planted swords (`Bow1W`, `Blade1W`…), and the gate lifts its two swords before its doors slide.
+  Room 6 (`Stage.resonance`, `engine/globe.ts`): lit by the couple's own two colours (hers left, his right), so its light is baked in three
+  layers (`LAYER=0|1|2` of `room.py`, each with `ONLY=floor` too), put together in `baked.ts` (`tinted`) with the designer's look (`06-look.webp`); its
+  floor mirrors the room. They let go, walk round to their sides (`Couple.two`, `PLASMA`), a fingertip each on the glass (`Couple.tips`, `contact()`), the
+  needle runs past 100 and only then the sender's words are lit; pushed on, they meet behind the globe (`rejoin`). Dragging moves both hands.
   **Every finished room comes with an MP4 for the owner** (2026-12-24): the couple walking in it and its cinematic moment,
   `node scripts/museum/film.cjs <room> <file.mp4> [photo]` (1920 x 1080). On phones the museum is played
   horizontally only (held upright it asks to turn the phone, like Memory Museum), so pictures of it are horizontal too,

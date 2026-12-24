@@ -92,6 +92,15 @@ export const FOSSIL = {
   walked: 3.76,
   far: 17.2,
 };
+/** Room 6: the globe's two sides. */
+export const PLASMA = {
+  /** Where they stop before the globe, and where they meet again behind it. */
+  stop: [0, 2.02] as Point,
+  meet: [0, -2.02] as Point,
+  /** Each one's way round it (the right one's; the left one's is its mirror): to the glass, and on. */
+  there: [[0.264, 2.02], [0.72, 1.62], [1.22, 0.86], [1.27, 0.36], [1.13, 0]] as Point[],
+  on: [[1.13, 0], [1.27, -0.36], [1.2, -0.9], [0.72, -1.55], [0.264, -2.02]] as Point[],
+};
 /** Room 5: where the two stop before the crest, and how near to the gate they come until its halves are joined. */
 export const CREST = { stop: [0, -3.36] as Point, fence: -3.4 };
 /** How each room is walked. */
@@ -189,11 +198,22 @@ export const WALKS: Record<number, WalkPlan> = {
     entry: { way: [[0, 7], [0, 9.2]], half: 1.3 },
     beyond: { way: [[0, -4.8], [0, -12.8]], half: 0.9 },
   },
+  // The owner's Plasma Globe: from the knights' hall to the glass, each round it on their own side, and out by the lit gate.
   6: {
-    start: [-0.4, 1.5],
-    opening: enter(1.64),
-    spots: { exhibit: ring(0.55, 0.45, 0, -1), stamp: stampAt(-1.7, -2.4), door },
-    views: { exhibit: { from: [-0.9, 1.6, 2.6], to: [0.1, 1.45, -0.8], fov: 40, width: 3.2 } },
+    start: [0, 4.5],
+    heading: Math.PI,
+    bounds: { x: [-3.3, 3.3], z: [-3.35, 5.7] },
+    opening: { from: [0, 1.95, 7.1], to: [0, 1.72, -1], fov: 46, width: 5 },
+    spots: { exhibit: { at: PLASMA.stop, face: [0, -9], mark: 'ring', near: 0.45 }, stamp: stampAt(0.62, -2.75), door: { at: [0, -8.9], mark: 'ring', near: 0.5 } },
+    views: {
+      ready: { from: [0, 1.62, 4.35], to: [0, 1.36, 0], fov: 38, width: 3.3, tall: [0, 0] },
+      exhibit: { from: [0, 1.55, 2.834], to: [0, 1.5, 0], fov: 35, width: 2.95, tall: [0, 0] },
+      // From the gate: they come round the globe and take hands before it.
+      meet: { from: [0.25, 1.62, -3.75], to: [0, 1.3, 0], fov: 50, width: 1.9, tall: [0, 0] },
+      gate: { from: [0.35, 1.7, -0.95], to: [0, 1.62, -4.1], fov: 56, width: 3.1, tall: [0, 0] },
+    },
+    entry: { way: [[0, 5.5], [0, 9]], half: 1 },
+    beyond: { way: [[0, -3.2], [0, -9.4]], half: 0.62 },
   },
   7: {
     start: [-0.4, 1.5],

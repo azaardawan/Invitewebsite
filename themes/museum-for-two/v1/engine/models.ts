@@ -23,7 +23,7 @@ export const ROOMS = [
   new URL('../assets/models/rooms/14.glb', import.meta.url).href,
 ];
 /** The pictures of the rooms whose light is baked in (`baked.ts`). */
-export const BAKED: Partial<Record<number, Partial<Record<'floor' | 'walls' | 'tile', string>>>> = {
+export const BAKED: Partial<Record<number, Partial<Record<'floor' | 'walls' | 'tile' | 'lights' | 'look', string>>>> = {
   1: {
     floor: new URL('../assets/models/rooms/01-floor.webp', import.meta.url).href,
     walls: new URL('../assets/models/rooms/01-walls.webp', import.meta.url).href,
@@ -42,6 +42,11 @@ export const BAKED: Partial<Record<number, Partial<Record<'floor' | 'walls' | 't
     walls: new URL('../assets/models/rooms/04-walls.webp', import.meta.url).href,
   },
   5: { floor: new URL('../assets/models/rooms/05-floor.webp', import.meta.url).href },
+  6: {
+    floor: new URL('../assets/models/rooms/06-floor.webp', import.meta.url).href,
+    lights: new URL('../assets/models/rooms/06-floor-lights.webp', import.meta.url).href,
+    look: new URL('../assets/models/rooms/06-look.webp', import.meta.url).href,
+  },
 };
 /** The light on the marble couple's silk (`silk.ts`). */
 export const SILK = new URL('../assets/models/rooms/03-silk.webp', import.meta.url).href;

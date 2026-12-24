@@ -3,7 +3,8 @@ import { gunzipSync } from 'node:zlib';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { arrange, CREST, FOSSIL, PULL, Roam, TASSEL, WALKS } from '../../themes/museum-for-two/v1/engine/roam';
+import { contact, GLOBE } from '../../themes/museum-for-two/v1/engine/globe';
+import { arrange, CREST, FOSSIL, PLASMA, PULL, Roam, TASSEL, WALKS } from '../../themes/museum-for-two/v1/engine/roam';
 
 const canvas = { width: 1, height: 1 } as HTMLCanvasElement;
 const DT = 1 / 30;
@@ -70,10 +71,10 @@ describe('Museum for Two: walking freely', () => {
     const pair = new T.Group();
     const roam = new Roam(await roomOf(6), pair, WALKS[6]!, canvas);
     roam.steer(0, -1);
-    run(roam, 4);
-    // Up is into the room, as far as the globe.
-    expect(pair.position.z).toBeLessThan(0.9);
-    expect(pair.position.z).toBeGreaterThan(-0.9);
+    run(roam, 6);
+    // Up is into the room, as far as the globe's stand.
+    expect(pair.position.z).toBeLessThan(1.6);
+    expect(pair.position.z).toBeGreaterThan(0.9);
     roam.steer(0, 0);
     run(roam, 1.5);
     const rest = pair.position.clone();
@@ -84,9 +85,11 @@ describe('Museum for Two: walking freely', () => {
     for (let i = 0; i < 40; i++) {
       roam.steer(Math.sin(i * 2.4), Math.cos(i * 1.7));
       run(roam, 1.5);
-      expect(Math.abs(pair.position.x)).toBeLessThan(3.1);
-      expect(pair.position.z).toBeGreaterThan(-4.4);
-      expect(pair.position.z).toBeLessThan(5);
+      expect(Math.abs(pair.position.x)).toBeLessThan(3.35);
+      expect(pair.position.z).toBeGreaterThan(-4);
+      expect(pair.position.z).toBeLessThan(5.75);
+      // Never into the stand.
+      expect(Math.hypot(pair.position.x, pair.position.z)).toBeGreaterThan(0.95);
     }
   }, 30_000);
 
@@ -252,6 +255,24 @@ describe('Museum for Two: walking freely', () => {
     run(roam, 30, () => there);
     expect(pair.position.z).toBeLessThan(-11.5);
   }, 30_000);
+
+  it('the plasma globe: each round it on their own side, clear of its stand, a fingertip exactly on the glass', () => {
+    for (const way of [PLASMA.there, PLASMA.on]) {
+      const curve = new T.CatmullRomCurve3(way.map(([x, z]) => new T.Vector3(x, 0, z)), false, 'centripetal');
+      for (const p of curve.getSpacedPoints(60)) {
+        // The stand (0.75) and their feet; the two of them never nearer to each other than hand in hand.
+        expect(Math.hypot(p.x, p.z)).toBeGreaterThan(1);
+        expect(p.x).toBeGreaterThan(0.25);
+      }
+    }
+    expect(PLASMA.on[0]).toEqual(PLASMA.there.at(-1));
+    for (const t of [0, 0.25, 0.5])
+      for (const side of [-1, 1] as const) {
+        const p = contact(side, t);
+        expect(p.distanceTo(new T.Vector3(...GLOBE.at))).toBeCloseTo(GLOBE.r, 5);
+        expect(Math.sign(p.x)).toBe(side);
+      }
+  });
 
   it('the court: the guest walks alone past the one who waits, then the two of them up the stair behind the doors', async () => {
     const pair = new T.Group();

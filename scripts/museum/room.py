@@ -219,6 +219,13 @@ if number == 1:
     o.location = (1.2, 9, 5.5)
     sc.collection.objects.link(o)
 
+if number == 6:
+    # The entrance's floor goes on to the knights' hall: there before the floor is baked.
+    me = bpy.data.meshes.new('Entrance floor')
+    me.from_pydata([(-1.3, -9.65, 0), (1.3, -9.65, 0), (1.3, -7.6, 0), (-1.3, -7.6, 0)], [], [(0, 1, 2, 3)])
+    me.materials.append(next(m for m in bpy.data.materials if m.name == 'Polished obsidian'))
+    sc.collection.objects.link(bpy.data.objects.new('Entrance floor', me))
+
 # ---- the floor, from above, under everything that stands on it ----
 f = cfg['floor']
 cd = bpy.data.cameras.new('above')
@@ -233,6 +240,8 @@ k = (512 if draft else f['px']) / max(f['size'])
 if 'floor' in os.environ.get('ONLY', ''):
     for x in sc.objects:
         if hit(x.name, cfg.get('raised', [])): x.hide_render = True
+        # A lamp's own reflection is only where the eye makes it: never in a floor seen from above.
+        if layer != '' and x.type == 'LIGHT': x.visible_glossy = False
         if hit(x.name, cfg.get('unseen', [])): x.hide_render = True
     if layer == '': picture(cam, round(f['size'][0] * k), round(f['size'][1] * k), f'{out}/floor.png', 12 if draft else 28)
     else:
@@ -286,7 +295,6 @@ if number == 6:
     boxes('South', 'Rippled graphite', [((x - .043, x + .043), (Y - .1, Y), (0 if abs(x) > W + .1 else H + .1, 5.16)) for x in [i * .122 for i in range(-34, 35)]])
     boxes('South', 'Machined rose brass', [((s_ * W - .05, s_ * W + .05), (Y - .22, Y + .05), (0, H + .05)) for s_ in (-1, 1)] + [((-W, W), (Y - .22, Y + .05), (H - .05, H + .05))]
           + [((lo, hi), (Y - .02, Y + .03), (z - .02, z + .02)) for lo, hi in ((-4.1, -W), (W, 4.1)) for z in (.182, .321, 1.07, 3.81, 4.058)])
-    boxes('South', 'Polished obsidian', [((-1.3, 1.3), (-9.6, -7.7), (-.1, 0))])
     for i_, s_ in enumerate((-1, 1)):
         boxes('South', f'Circuit {i_}', [((min(s_ * a, s_ * b_), max(s_ * a, s_ * b_)), (y - .02, y + .02), z) for y in (-7, -7.8, -8.6) for a, b_, z in ((1.25, 1.29, (.2, 2.9)), (.02, 1.25, (2.9, 2.94)))]
               + [((s_ * 1.42 - .02, s_ * 1.42 + .02), (Y + .01, Y + .05), (.3, 4.6))])

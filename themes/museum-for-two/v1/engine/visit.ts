@@ -218,7 +218,7 @@ export class Visit {
     }
     const text = room === 12 ? copy.dances[m.dance] : room === ROOMS ? m.closing : this.stop.cue;
     this.set({ roaming: Boolean(scene.roaming), free: Boolean(scene.roaming) });
-    this.here(this.stop.title, text, [this.at('exhibit', this.stop.action, () => (room === 5 && scene.roaming ? this.halves() : this.perform()))]);
+    this.here(this.stop.title, text, [this.at('exhibit', this.stop.action, () => ((room === 5 || room === 6) && scene.roaming ? this.ready() : this.perform()))]);
     // The dreams are places of their own.
     if (room === 9 && scene.roaming) this.dream(0);
   }
@@ -229,9 +229,9 @@ export class Visit {
     if (this.ui.room === 6 || this.ui.room === 7) if (!this.scene?.roaming && !this.scene?.revealed) void this.run(() => this.perform());
   }
 
-  /** The two halves of the crest are before them: joined once the guest touches their star. */
-  private halves() {
-    this.scene!.view?.('exhibit');
+  /** The two halves of the crest, or the globe, are before them: it begins once the guest touches. */
+  private ready() {
+    this.scene!.view?.(this.ui.room === 6 ? 'ready' : 'exhibit');
     this.here(this.stop.title, this.stop.cue, [this.act(this.stop.action, () => this.perform())]);
     this.waits = true;
   }
@@ -242,7 +242,7 @@ export class Visit {
     const { room } = this.ui;
     this.waits = false;
     this.set({ actions: [], card: false });
-    scene.view?.('exhibit');
+    if (room !== 6) scene.view?.('exhibit');
     if (room === 9) return this.dream(0);
     if (room === 13) return this.shop();
     if (room === ROOMS) return this.question();
@@ -262,7 +262,7 @@ export class Visit {
       case 5:
         return this.here(initials(m), copy.bow, [this.collect(), ...this.again(() => this.perform())]);
       case 6:
-        return this.here(copy.offScale, m.glow, [this.collect()]);
+        return this.here(copy.offScale, m.glow, [this.collect(), ...this.again(() => this.perform())]);
       case 7:
         return this.here(lightWord(m), copy.twoPaths, [this.collect()]);
       case 8:

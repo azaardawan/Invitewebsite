@@ -4,9 +4,11 @@
  */
 import * as T from 'three';
 
-export type Pictures = Partial<Record<'floor' | 'walls' | 'tile', string>>;
+export type Pictures = Partial<Record<'floor' | 'walls' | 'tile' | 'lights' | 'look', string>>;
 /** What moves in a baked room: the water, lights that come up (`glow` 0 to 1), and how far along the way it is lit (`lit`, metres). */
 export type Living = { time: { value: number }; glow: { value: number }; lit: { value: number } };
+/** The two lights of a room that takes the couple's colours: the left one, the right one, and how strong they are now. */
+export type Tint = { left: T.Color; right: T.Color; charge: { value: number } };
 
 async function picture(url: string, repeats: boolean) {
   const map = await new T.TextureLoader().loadAsync(url);
@@ -51,8 +53,90 @@ export function halo(live: Living, points: readonly (readonly [number, number])[
   return o;
 }
 
+/** Light as it was packed (scripts/museum/pack.py), and the designer's look: a table of 33 squares side by side. */
+const LOOK = /* glsl */ `
+uniform sampler2D look;
+vec3 light(vec3 c) { return c * c * c * 12.0; }
+vec3 shown(vec3 c) {
+  vec3 at = clamp((log2(max(c, 0.0) + 0.0009765625) + 10.0) / 14.0, 0.0, 1.0) * 32.0;
+  float b = min(floor(at.b), 31.0);
+  float y = (at.g + 0.5) / 33.0;
+  vec3 low = texture2D(look, vec2((b * 33.0 + at.r + 0.5) / 1089.0, y)).rgb;
+  vec3 high = texture2D(look, vec2(((b + 1.0) * 33.0 + at.r + 0.5) / 1089.0, y)).rgb;
+  return mix(low, high, at.b - b);
+}`;
+const table = async (url: string) => {
+  const map = await picture(url, false);
+  map.colorSpace = T.NoColorSpace;
+  map.anisotropy = 1;
+  map.generateMipmaps = false;
+  map.minFilter = T.LinearFilter;
+  return map;
+};
+/**
+ * A room whose light takes the couple's two colours: baked in three layers (its own, the left light, the right one), put
+ * together here as light and then shown with the designer's look. Its floor is polished: the room stands on its head under it.
+ */
+async function tinted(room: T.Object3D, pictures: Pictures, tint: Tint): Promise<Living> {
+  const live: Living = { time: { value: 0 }, glow: { value: 0 }, lit: { value: -99 } };
+  const [floor, lights, look] = await Promise.all([picture(pictures.floor!, false), picture(pictures.lights!, false), table(pictures.look!)]);
+  floor.colorSpace = lights.colorSpace = T.NoColorSpace;
+  const uniforms = { look: { value: look }, left: { value: tint.left }, right: { value: tint.right }, charge: tint.charge };
+  const colours = (mirror: boolean) =>
+    new T.ShaderMaterial({
+      uniforms,
+      side: T.DoubleSide,
+      vertexShader: `attribute vec4 color;\nattribute vec4 _left;\nattribute vec4 _right;\nuniform vec3 left;\nuniform vec3 right;\nuniform float charge;\nvarying vec3 vShown;\nvarying float vHigh;\n${LOOK}
+void main() {
+  vec4 at = modelMatrix * vec4(position, 1.0);
+  vHigh = at.y;
+  vec3 c = light(color.rgb) + (light(_left.rgb) * left + light(_right.rgb) * right) * charge;
+  ${mirror ? 'at.y = -at.y;\n  c *= exp(-vHigh * 0.35);' : ''}
+  vShown = shown(c);
+  gl_Position = projectionMatrix * viewMatrix * at;
+}`,
+      fragmentShader: `varying vec3 vShown;\nvarying float vHigh;\nvoid main() {\n  ${mirror ? 'if (vHigh < 0.0) discard;' : ''}\n  gl_FragColor = vec4(vShown, 1.0);\n}`,
+    });
+  const polished = new T.ShaderMaterial({
+    uniforms: { ...uniforms, ground: { value: floor }, lamps: { value: lights } },
+    transparent: true,
+    blending: T.CustomBlending,
+    blendSrc: T.OneFactor,
+    blendDst: T.OneMinusSrcAlphaFactor,
+    vertexShader: 'varying vec2 vUv;\nvarying vec3 vAt;\nvoid main() {\n  vUv = uv;\n  vec4 at = modelMatrix * vec4(position, 1.0);\n  vAt = at.xyz;\n  gl_Position = projectionMatrix * viewMatrix * at;\n}',
+    fragmentShader: `uniform sampler2D ground;\nuniform sampler2D lamps;\nuniform vec3 left;\nuniform vec3 right;\nuniform float charge;\nvarying vec2 vUv;\nvarying vec3 vAt;\n${LOOK}
+void main() {
+  vec3 both = light(texture2D(lamps, vUv).rgb);
+  vec3 c = shown(light(texture2D(ground, vUv).rgb) + (both.r * left + both.g * right) * charge);
+  // The flatter one looks along it, the more it mirrors.
+  float along = 1.0 - abs(normalize(cameraPosition - vAt).y);
+  gl_FragColor = vec4(c, 1.0 - (0.22 + 0.5 * along * along * along) * (1.0 - 0.7 * max(c.r, max(c.g, c.b))));
+}`,
+  });
+  const [upright, mirrored] = [colours(false), colours(true)];
+  const meshes: T.Mesh[] = [];
+  room.traverse((o) => void ((o as T.Mesh).isMesh && meshes.push(o as T.Mesh)));
+  for (const mesh of meshes) {
+    const { name } = mesh.material as T.Material;
+    (mesh.material as T.Material).dispose();
+    mesh.material = name === 'floor' ? polished : upright;
+    if (name === 'floor') {
+      // Before anything else one sees through: their shadows lie on it.
+      mesh.renderOrder = -1;
+      continue;
+    }
+    const under = new T.Mesh(mesh.geometry, mirrored);
+    under.frustumCulled = false;
+    // Seen in the floor, never walked round.
+    under.userData.air = true;
+    mesh.add(under);
+  }
+  return live;
+}
+
 /** Gives a baked room its materials. */
-export async function paint(room: T.Object3D, pictures: Pictures): Promise<Living> {
+export async function paint(room: T.Object3D, pictures: Pictures, tint?: Tint): Promise<Living> {
+  if (tint) return tinted(room, pictures, tint);
   const live: Living = { time: { value: 0 }, glow: { value: 0 }, lit: { value: -99 } };
   const maps = Object.fromEntries(await Promise.all(Object.entries(pictures).map(async ([k, url]) => [k, await picture(url, k === 'tile')] as const))) as Partial<Record<keyof Pictures, T.Texture>>;
   const looks: Record<string, () => T.Material> = {

@@ -52,8 +52,8 @@ async function walk(page: Page, shot: (room: number, screen: number) => Promise<
       await dialog.locator('button').nth(1).click();
     } else {
       const button = panel.locator('button:not([aria-pressed])').first();
-      // Walked freely, the way on is a button for the keyboard only: it shows once it has the focus.
-      if (await page.locator('[data-museum-roaming="true"]').count()) await button.focus();
+      // Walked freely, the way on is a button for the keyboard only: it shows once it has the focus (the room may only now be opening).
+      await button.focus();
       await button.click();
     }
   }

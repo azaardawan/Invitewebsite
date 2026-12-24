@@ -2,12 +2,17 @@
 
   python3 scripts/museum/pack.py <1|2|...> <baked folder> <rooms folder> [<name>=<picture that repeats> ...]
 """
-import gzip, json, struct, sys
+import gzip, json, os, struct, sys
 import numpy as np
 from PIL import Image
 
 number, src, dst = int(sys.argv[1]), sys.argv[2], sys.argv[3]
-z = np.load(f'{src}/room.npz')
+# A room whose light takes the couple's two colours comes in three layers of light: its own, the left one, the right one.
+tinted = os.path.exists(f'{src}/room-0.npz')
+z = np.load(f'{src}/room-0.npz' if tinted else f'{src}/room.npz')
+layers = [np.load(f'{src}/room-{i}.npz') for i in range(3)] if tinted else []
+# Light up to 12, small steps in the dark (engine/baked.ts reads it back).
+packed = lambda c: np.clip(np.nan_to_num(c) / 12, 0, 1) ** (1 / 3)
 I = json.loads(str(z['info']))
 lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.clip(c, 0, None) ** (1 / 2.4) - .055)
@@ -49,6 +54,7 @@ nodes = {}
 for i, p in enumerate(I['pieces']):
     P, N, U, C = (z[f'{k}{i}'].astype('f8') for k in 'pnuc')
     N, C = np.nan_to_num(N), np.nan_to_num(C)
+    if tinted: C = np.concatenate([packed(l[f'l{i}'].astype('f8')) for l in layers], 1)
     if p['kind'] == 'tile':
         C = srgb(lin(C) / np.array(p['mean']) / 2)
     if p['kind'] == 'plain' and any(k in p['name'] for k in ('Palm relief', 'Cove', 'Pistils', 'Pearl trim')): C = fill(P, N, C)
@@ -74,9 +80,10 @@ def add(name, material, P, C, U, move=(0, 0, 0)):
     lo, hi = P.min(0), P.max(0)
     mid, half = (lo + hi) / 2, float((hi - lo).max() / 2) or 1
     Q = np.zeros((len(P), 4), '<i2'); Q[:, :3] = np.round((P - mid) / half * 32767)
-    K = np.full((len(P), 4), 255, 'u1'); K[:, :3] = np.round(np.clip(C, 0, 1) * 255)
+    K = np.full((len(P), 4 * (C.shape[1] // 3)), 255, 'u1')
+    for j in range(C.shape[1]): K[:, j // 3 * 4 + j % 3] = np.round(np.clip(C[:, j], 0, 1) * 255)
     T = np.round(np.zeros((len(P), 2)) if U is None else U * 4096).astype('<i4')
-    all_ = np.concatenate([Q[:, :3].astype('i4'), K[:, :3].astype('i4'), T], 1)
+    all_ = np.concatenate([Q[:, :3].astype('i4'), K.astype('i4'), T], 1)
     u, first, inv = np.unique(all_, axis=0, return_index=True, return_inverse=True)
     inv = inv.reshape(-1)
     tri = inv.reshape(-1, 3)
@@ -85,7 +92,8 @@ def add(name, material, P, C, U, move=(0, 0, 0)):
     order = seen[0][np.argsort(seen[1])]
     back = np.zeros(len(u), int); back[order] = np.arange(len(order))
     f, i = first[order], back[tri].ravel()
-    at = {'POSITION': put(Q[f], 34962, 'VEC3', 5122, True, 8, [Q[f][:, :3].min(0).tolist(), Q[f][:, :3].max(0).tolist()]), 'COLOR_0': put(K[f], 34962, 'VEC4', 5121, True)}
+    at = {'POSITION': put(Q[f], 34962, 'VEC3', 5122, True, 8, [Q[f][:, :3].min(0).tolist(), Q[f][:, :3].max(0).tolist()]), 'COLOR_0': put(K[f][:, :4], 34962, 'VEC4', 5121, True)}
+    if K.shape[1] > 4: at |= {'_LEFT': put(K[f][:, 4:8], 34962, 'VEC4', 5121, True), '_RIGHT': put(K[f][:, 8:], 34962, 'VEC4', 5121, True)}
     if U is not None: at['TEXCOORD_0'] = put(U[f].astype('<f4'), 34962, 'VEC2', 5126)
     big = len(f) > 65535
     if material not in mats: mats.append(material)
@@ -121,7 +129,15 @@ j = json.dumps(g, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
 raw = struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(out)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(out), b'BIN\0') + bytes(out)
 gz = gzip.compress(raw, 9, mtime=0)
 open(f'{dst}/{number:02}.glb', 'wb').write(gz)
-Image.open(f'{src}/floor.png').convert('RGB').save(f'{dst}/{number:02}-floor.webp', quality=82, method=6)
+save = lambda a, name, **k: Image.fromarray(np.round(np.clip(a, 0, 1) * 255).astype('u1')).save(f'{dst}/{number:02}-{name}.webp', method=6, **k)
+if tinted:
+    own, left, right = [np.load(f'{src}/floor-{i}.npy').astype('f8') for i in range(3)]
+    save(packed(own), 'floor', quality=84)
+    # How much of each light falls there (red: the left one, green: the right one).
+    save(packed(np.stack([left.mean(2), right.mean(2), 0 * left[..., 0]], 2)), 'floor-lights', quality=88)
+    # The designer's look: a table of 33 squares side by side.
+    save(np.load(f'{src}/look.npy').transpose(1, 0, 2, 3).reshape(33, 33 * 33, 3), 'look', lossless=True)
+else: Image.open(f'{src}/floor.png').convert('RGB').save(f'{dst}/{number:02}-floor.webp', quality=82, method=6)
 if any(k == 'atlas' for _, k in nodes):
     a = (np.load(f'{src}/atlas.npy') >> 8).astype('u1')[::-1]
     Image.fromarray(a).save(f'{dst}/{number:02}-walls.webp', quality=80, method=6)

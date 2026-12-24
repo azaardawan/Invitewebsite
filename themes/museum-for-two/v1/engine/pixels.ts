@@ -32,7 +32,7 @@ const SOUVENIRS: Record<GiftKey, string[]> = {
 };
 
 const INK: Record<string, string> = { K: '#172735', T: '#173d37', G: '#db9f50', W: '#fff1ce', R: '#d55254', P: '#fa9f8c', B: '#683023', O: '#c27a44', A: '#499460', C: '#74ced3', w: '#fff1ce' };
-const FONT = "'MFT Sans', 'MFT Arabic', sans-serif";
+export const FONT = "'MFT Sans', 'MFT Arabic', sans-serif";
 
 function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas');
