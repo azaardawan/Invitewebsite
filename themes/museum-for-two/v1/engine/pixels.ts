@@ -62,6 +62,45 @@ export function writeFitted(g: CanvasRenderingContext2D, text: string, x: number
   }
   g.fillText(text, x, y);
 }
+/** A text in as many lines as it needs, as large as fits the box, in its middle. */
+export function writeBlock(g: CanvasRenderingContext2D, text: string, x: number, y: number, w: number, h: number, size: number, font: string, color: string) {
+  let rows: string[] = [];
+  let s = size;
+  for (; s > 8; s *= 0.96) {
+    g.font = `${s}px ${font}`;
+    rows = [];
+    for (const line of text.trim().split(/\s*\n\s*/)) {
+      let row = '';
+      for (const word of line.split(/\s+/)) {
+        const more = row ? `${row} ${word}` : word;
+        if (row && g.measureText(more).width > w) {
+          rows.push(row);
+          row = word;
+        } else row = more;
+      }
+      rows.push(row);
+    }
+    if (rows.length * s * 1.34 <= h && rows.every((r) => g.measureText(r).width <= w)) break;
+  }
+  g.fillStyle = color;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  rows.forEach((r, i) => g.fillText(r, x, y + (i - (rows.length - 1) / 2) * s * 1.34));
+}
+/** What the dinosaur's plaque says, on nothing: 600 dots a metre, 2.1 by 0.76 metres (the owner's own lay-out). */
+export function plaque(names: string, origin: string, joke: string, dir: 'rtl' | 'ltr') {
+  const [c, g] = canvas(1260, 456);
+  const serif = "'MFT Serif', 'MFT Arabic', serif";
+  // Heights from the plaque's middle, in metres up.
+  const y = (up: number) => 228 - up * 600;
+  g.direction = 'ltr';
+  writeFitted(g, '04   /   TYRANNOSAURUS REX', 630, y(0.228), 520, 34, FONT, '#ecc383');
+  g.direction = dir;
+  writeFitted(g, names, 630, y(0.119), 1170, 98, serif, '#ffdfac');
+  if (origin) writeFitted(g, origin, 630, y(-0.012), 330, 36, FONT, '#ecc383');
+  writeBlock(g, joke, 630, y(-0.19), 1180, 168, 54, FONT, '#ffe6c4');
+  return c;
+}
 function frame(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
   for (const [pad, c] of [[0, '#e7b366'], [2, '#0f3734'], [5, '#be8b49'], [6, '#103f3b']] as const) {
     g.fillStyle = c;

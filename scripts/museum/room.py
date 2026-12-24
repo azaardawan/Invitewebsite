@@ -67,6 +67,32 @@ ROOMS = {
         clip={'Stair vault': ((-4.98, 0, 0), (-1, 0, 0)), 'Recessed rails': ((-6.87, 0, 0), (1, 0, 0))},
         silk=dict(centre=.255, x=130, y=30),
     ),
+    4: dict(
+        # The hall between two tunnels: in by the stairs' (left), out by the footprint gate (right).
+        floor=dict(size=(20.4, 10.7), px=2560, top=.03, shape=[[(-8.95, -5.35), (8.95, -5.35), (8.95, 5.35), (-8.95, 5.35)]]
+                   + [[(a, -3.25), (b, -3.25), (b, -.65), (a, -.65)] for a, b in ((-10.2, -8.95), (8.95, 10.2))]),
+        floor_only=['Honed basalt', 'Polished slate', 'Walk edge inlay'],
+        # The prints come up as the two walk (`prints` in engine/baked.ts): shapes of their own, their light not in the floor.
+        raised=['Track light', 'Inlaid cast', 'Vestibule   /   Trail'], unseen=['Door L', 'Door R'],
+        gone=['Passport demonstration', '04    /    Collection', '04   /   Collection', 'S04_Fossil_Names', 'S04_Fossil_Origin', 'S04_Fossil_Caption'],
+        set={'04   /   Footprint and gate': dict(follow=0., read=1., stamp=0., open_gate=0.)},
+        drop=[],
+        atlas=['backlit resin', 'Relief   /', 'Rex island • 04', 'Vestibule   /   Passage'], atlas_px=3072,
+        tiles=[],
+        parts={'DoorL': 'S04_Fossil_DoorL', 'DoorR': 'S04_Fossil_DoorR'},
+        named={'Prints': ['Track light', 'Vestibule   /   Trail'], 'Casts': ['Inlaid cast'], 'Plaque': ['Plaque   /'], 'South': ['South wall', 'South backing']},
+        beyond=['Vestibule', 'Handoff'] + [f'.00{i}' for i in range(3, 9)],
+        long={'': .45, 'S04_Fossil_Shell': 1.2, 'South backing': 1.2, 'Crown': .5, 'Hub': .06, 'Masonry': .3, 'Rex island': .3, 'Panel': .25, 'Resin': .2, 'Track light': 9, 'Trail': 9, 'Inlaid cast': 9, 'Fossil': .3},
+        fans=['Hub'],
+        thin={'Skull   /': .13, 'Mandible': .17, 'crowns': .5, 'Pelvic': .22, 'forty-two': .24, 'dorsal vertebrae': .6, 'cervical': .65, 'ribs and gastralia': .5,
+              'femur': .4, 'scapula': .4, 'phalanges': .5, 'Growth ribs.00': .08, 'Growth ribs': .15, 'Matrix.00': .1, 'Matrix': .3, 'Mouth': .3, 'Rays': .45,
+              'fern silhouettes': .4, 'Amber aperture': .25, 'Recess lip': .5, 'edge light': .5, 'Vestibule   /   Ribs': .7, 'Lanterns': .7, 'Strips': .7, 'Pins and trim': .4,
+              'mounts and pins': .6, 'Brass collars': .4},
+        eye=(1, -3, 1.7),
+        eyes=[(x, y, z) for x in (-8, -4.5, -1, 2.4, 5, 8) for y in (-4, -2) for z in (1.3, 2.8, 4.6)]
+        + [(s * x, y, z) for s in (-1, 1) for x, y, z in ((5.4, -1.2, 1.6), (7.4, -2.7, .7), (7.4, -1.2, 3.1), (7.9, -3.3, 1.6))]
+        + [(-7.6, 1.6, 1.8), (6.6, 1.8, 1.8), (-5, -3.4, .45), (-1.5, -3.8, .45), (2.1, -4.1, .45), (5.6, -2.4, .45)] + [(x, -1.95, 1.7) for x in (-12, -10, 9.8, 11.5, 14)],
+    ),
 }
 
 blend, number, out = sys.argv[-4:-1] if sys.argv[-1].isdigit() and sys.argv[-2].count('/') else sys.argv[-3:]
@@ -87,6 +113,13 @@ for o in list(sc.objects):
         bpy.data.objects.remove(o, do_unlink=True)
 for o in list(sc.objects):
     if hit(o.name, cfg.get('gone', [])): bpy.data.objects.remove(o, do_unlink=True)
+# The designer's own controls, and what they drive.
+for name, values in cfg.get('set', {}).items():
+    o = bpy.data.objects[name]
+    o.animation_data_clear()
+    for k, v in values.items(): o[k] = v
+    o.update_tag()
+bpy.context.view_layer.update()
 sc.render.use_compositing = False
 sc.render.use_simplify = False
 cy = sc.cycles
@@ -133,6 +166,9 @@ cd.clip_start, cd.clip_end = 3 - f['top'] - .06, 9
 draft = samples < 64
 k = (512 if draft else f['px']) / max(f['size'])
 if 'floor' in os.environ.get('ONLY', ''):
+    for x in sc.objects:
+        if hit(x.name, cfg.get('raised', [])): x.hide_render = True
+        if hit(x.name, cfg.get('unseen', [])): x.hide_render = True
     picture(cam, round(f['size'][0] * k), round(f['size'][1] * k), f'{out}/floor.png', 12 if draft else 28)
     say('floor')
     # In a run of its own: after a picture, the first shape baked comes out black.
@@ -171,12 +207,13 @@ for o in list(sc.objects):
         bm.from_object(t, bpy.context.evaluated_depsgraph_get())
         bpy.data.objects.remove(t)
     # Nothing twice: what lies flat on the floor is in its picture.
-    flat = [q for q in bm.faces if all(f.get('low', -99) < v.co.z < f['top'] and abs(v.co.x) < f['size'][0] / 2 - .01 and abs(v.co.y) < f['size'][1] / 2 - .01 for v in q.verts)]
+    flat = [] if hit(o.name, cfg.get('raised', [])) else [q for q in bm.faces if all(f.get('low', -99) < v.co.z < f['top'] and abs(v.co.x) < f['size'][0] / 2 - .01 and abs(v.co.y) < f['size'][1] / 2 - .01 for v in q.verts)]
     bmesh.ops.delete(bm, geom=flat, context='FACES')
     # What reaches through a wall is cut off there: a point and the way to keep.
     for at, way in (v for k, v in cfg.get('clip', {}).items() if k in o.name):
         bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=at, plane_no=way, clear_inner=True)
     most = .6 if p.kind == 'atlas' else next((v for k, v in cfg['long'].items() if k and k in o.name), cfg['long'][''])
+    if hit(o.name, cfg.get('fans', [])): bmesh.ops.triangulate(bm, faces=bm.faces[:])
     for _ in range(7):
         long = [e for e in bm.edges if e.calc_length() > most]
         if not long: break
@@ -226,6 +263,10 @@ for p in pieces:
         else:
             last = i
             if side < 0: back.append(q)
+    # A flat face is whole: the other half of one that is seen stays.
+    hidden = set(gone)
+    for q in list(gone):
+        if any(r is not q and r not in hidden and r.normal.dot(q.normal) > .999 for e in q.edges for r in e.link_faces): gone.remove(q)
     # Some shapes were drawn inside out: turned to the room.
     if back: bmesh.ops.reverse_faces(p.bm, faces=back)
     if back: p.bm.normal_update()
@@ -258,7 +299,7 @@ def grade(px):
 
 eye = bpy.data.objects.new('eye', bpy.data.cameras.new('eye'))
 sc.collection.objects.link(eye)
-eye.location = (0, -1.2, 1.7)
+eye.location = cfg.get('eye', (0, -1.2, 1.7))
 sc.camera = eye
 b = sc.render.bake
 b.view_from = 'ACTIVE_CAMERA' if os.environ.get('VIEW') == 'camera' else 'ABOVE_SURFACE'

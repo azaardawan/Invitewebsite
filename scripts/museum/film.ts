@@ -103,6 +103,20 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
     void stage.openGate(room);
     await hold(0.9);
     await walk('door', 40);
+  } else if (room === 4) {
+    // Behind them first, the footprints coming up ahead; then from in front.
+    await walk('exhibit', 30, () => stage.pair.position.x > -4.2);
+    front(true);
+    await walk('exhibit', 30, () => stage.pair.position.x > 1.2);
+    front(false);
+    await walk('exhibit');
+    await during(stage.glide('performance', 1320));
+    await hold(2.4);
+    await walk('stamp');
+    const doors = stage.openGate(room);
+    await hold(2.3);
+    void doors;
+    await walk('door', 40);
   } else {
     front(true);
     await walk('exhibit', 30, () => room === 2 && stage.pair.position.x < 0.9);

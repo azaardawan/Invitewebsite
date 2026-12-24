@@ -245,7 +245,7 @@ export class Visit {
         return this.unveiled();
       case 4:
         return this.here([m.you, m.guest].filter(Boolean).join(' & '), m.city || m.date || copy.plateLit, [
-          this.act(copy.readPlate, () => this.here(copy.plateTitle, m.joke, [this.collect()])),
+          this.act(copy.readPlate, () => this.here(copy.plateTitle, m.joke, [this.collect(), ...this.again(() => this.perform())])),
         ]);
       case 5:
         return this.here(initials(m), copy.bow, [this.collect()]);
@@ -279,18 +279,20 @@ export class Visit {
 
   /** The statue and the two of them beside it; once more, if they like. */
   private unveiled(): void {
-    const { copy, museum: m } = this.o;
+    const { museum: m } = this.o;
     const scene = this.scene!;
-    const again = this.act(
-      copy.seeAgain,
-      async () => {
+    this.here(m.plinth, [m.you, m.guest, m.date].filter(Boolean).join('  ·  '), [
+      this.collect(),
+      ...this.again(async () => {
         this.set({ actions: [], card: false });
         await scene.glide('detail', 1320);
         this.unveiled();
-      },
-      'plain',
-    );
-    this.here(m.plinth, [m.you, m.guest, m.date].filter(Boolean).join('  ·  '), [this.collect(), ...(scene.roaming && !scene.reduced ? [again] : [])]);
+      }),
+    ]);
+  }
+  /** The room's cinematic moment once more (nothing with reduced motion). */
+  private again(fn: () => Promise<void>): Action[] {
+    return this.scene!.roaming && !this.scene!.reduced ? [this.act(this.o.copy.seeAgain, fn, 'plain')] : [];
   }
 
   letterTitle() {

@@ -106,7 +106,7 @@ for (part, kind), ps in nodes.items():
     P, C = np.concatenate([p[0] for p in ps]), np.concatenate([p[1] for p in ps])
     U = np.concatenate([p[2] for p in ps]) if kind != 'plain' else None
     if U is not None: U[:, 1] = 1 - U[:, 1]
-    material = {'plain': part.lower() if part in ('Water', 'Jets', 'Glass', 'Fan', 'Lamps') else 'colours', 'tile': 'tile', 'atlas': 'walls'}[kind]
+    material = {'plain': part.lower() if part in ('Water', 'Jets', 'Glass', 'Fan', 'Lamps', 'Prints', 'Plaque') else 'colours', 'tile': 'tile', 'atlas': 'walls'}[kind]
     n = add(f'{part}_{kind}', material, P, C, U)
     if part in I['pivots']: groups.setdefault(part, []).append(n)
     else: tops.append(n)

@@ -37,6 +37,8 @@ export type WalkPlan = {
   bounds?: { x: Point; z: Point };
   /** Behind the open gate, walked too (a stair, a gallery): its middle line, and how far to each side. */
   beyond?: { way: Point[]; half: number };
+  /** The way they came in by: only the view goes back into it. */
+  entry?: { way: Point[]; half: number };
   /** A raised round floor, or the floor's height anywhere. */
   ground?: { at: Point; r: number; y: number } | ((x: number, z: number) => number);
   /** Something thin that hangs there: walked round. */
@@ -76,6 +78,18 @@ const pull = (aside: number) => {
   };
 };
 export const PULL = { man: pull(-0.415), woman: pull(0.4) };
+/** Room 4: where the two stop under the jaws, and the footprints' line through the hall and the tunnel. */
+export const FOSSIL = {
+  stop: [3.21, 2.5] as Point,
+  /** The footprint number `i`: its middle, and the last one lit by their walk (the gate lights the rest). */
+  print: (i: number): Point => {
+    const x = -8.257 + 0.758 * i;
+    return [x, 1.967 + 1.23 * Math.exp(-(((x - 0.098) / 4.994) ** 2)) + (i % 2 ? -0.147 : 0.147)];
+  },
+  prints: 33,
+  walked: 3.76,
+  far: 17.2,
+};
 /** How each room is walked. */
 export const WALKS: Record<number, WalkPlan> = {
   // The owner's Invitation Court: the guest comes in alone by the south door, round the fountain, to the hand held out
@@ -140,11 +154,20 @@ export const WALKS: Record<number, WalkPlan> = {
       return -0.162 * Math.max(0, Math.min(24, turn + 0.5));
     },
   },
+  // The owner's Dinosaur Hall: in by the tunnel on the left, along the footprints under the skeleton to its plaque; then
+  // through the footprint gate and the fossil tunnel on the right.
   4: {
-    start: [-0.55, 0.95],
-    opening: { from: [0.017, 1.919, 4.49], to: [-0.13, 1.453, -0.971], fov: 44, width: 5.55 },
-    spots: { exhibit: ring(0.95, 0.75, 0.1, -0.6), stamp: stampAt(1.75, -3.15), door },
-    views: { exhibit: { from: [-0.7, 1.55, 3.2], to: [0.35, 1, -0.1], fov: 40, width: 3.1 } },
+    start: [-8.05, 2.02],
+    heading: Math.PI / 2,
+    bounds: { x: [-8.3, 8.25], z: [-1.4, 4.3] },
+    opening: { from: [-6.2, 2.25, 4.35], to: [-2.6, 1.95, -0.6], fov: 56, width: 6.4 },
+    spots: { exhibit: { at: FOSSIL.stop, face: [4.05, 0.09], mark: 'ring', near: 0.45 }, stamp: stampAt(5.75, 2.75), door: { at: [14.4, 1.96], mark: 'ring', near: 0.5 } },
+    views: {
+      plaque: { from: [1.62, 1.08, 3.05], to: [2.3, 0.7, 1.09], fov: 45, width: 2.6, tall: [0, 0] },
+      gate: { from: [3.7, 1.75, 1.75], to: [8.9, 1.5, 1.98], fov: 46, width: 3.6, tall: [0, 0] },
+    },
+    entry: { way: [[-14, 1.96], [-8, 1.96]], half: 0.8 },
+    beyond: { way: [[8.1, 1.96], [15.1, 1.96]], half: 0.62 },
   },
   5: {
     start: [-0.4, 1.5],
@@ -271,7 +294,7 @@ export function arrange(room: T.Object3D, plan: WalkPlan) {
 }
 
 const CELL = 0.1;
-const HALF_X = 9.6;
+const HALF_X = 17;
 const HALF_Z = 10.4;
 const COLS = Math.round((2 * HALF_X) / CELL);
 const ROWS = Math.round((2 * HALF_Z) / CELL);
@@ -559,9 +582,10 @@ export class Roam {
   private hidden(x: number, z: number) {
     const k = cell(x, z);
     if (k < 0 || this.high[k]) return true;
-    const { bounds, beyond } = this.plan;
+    const { bounds, beyond, entry } = this.plan;
     if (!bounds) return Math.abs(x) > 3.35 || z > 4.7 || z < -4.5;
     const inside = x > bounds.x[0] - 0.35 && x < bounds.x[1] + 0.35 && z > bounds.z[0] - 0.35 && z < bounds.z[1] + 0.35;
+    if (entry && beside(entry.way, x, z) < entry.half) return false;
     return !inside && !(this.open && beyond && beside(beyond.way, x, z) < beyond.half + 0.2);
   }
 

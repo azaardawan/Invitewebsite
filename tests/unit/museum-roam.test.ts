@@ -3,7 +3,7 @@ import { gunzipSync } from 'node:zlib';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { arrange, PULL, Roam, TASSEL, WALKS } from '../../themes/museum-for-two/v1/engine/roam';
+import { arrange, FOSSIL, PULL, Roam, TASSEL, WALKS } from '../../themes/museum-for-two/v1/engine/roam';
 
 const canvas = { width: 1, height: 1 } as HTMLCanvasElement;
 const DT = 1 / 30;
@@ -65,10 +65,10 @@ describe('Museum for Two: walking freely', () => {
 
   it('the joystick leads them, they stop at the exhibit and the closed gate, and stand still after', async () => {
     const pair = new T.Group();
-    const roam = new Roam(await roomOf(4), pair, WALKS[4]!, canvas);
+    const roam = new Roam(await roomOf(5), pair, WALKS[5]!, canvas);
     roam.steer(0, -1);
     run(roam, 4);
-    // Up is into the room, as far as the dinosaur's base and plate.
+    // Up is into the room, as far as the knights.
     expect(pair.position.z).toBeLessThan(0.9);
     expect(pair.position.z).toBeGreaterThan(-0.9);
     roam.steer(0, 0);
@@ -176,6 +176,44 @@ describe('Museum for Two: walking freely', () => {
       expect(pair.position.y).toBeLessThan(-1.2);
       expect(step).toBeLessThan(0.06);
     }
+  }, 30_000);
+
+  it('the dinosaur hall: led any way, never into the skeleton; the footprints lie on the way, and the tunnel opens only by the gate', async () => {
+    const pair = new T.Group();
+    const plan = WALKS[4]!;
+    const roam = new Roam(await roomOf(4), pair, plan, canvas);
+    // Up is on along the hall: by the button they walk on the footprints, more or less.
+    let there = false;
+    let aside = 0;
+    roam.aim('exhibit', () => (there = true));
+    roam.goTo(false);
+    run(roam, 25, () => {
+      const i = Math.max(0, Math.min(15, Math.round((pair.position.x + 8.257) / 0.758)));
+      aside = Math.max(aside, Math.abs(pair.position.z - FOSSIL.print(i)[1]));
+      return there;
+    });
+    expect(there).toBe(true);
+    expect(aside).toBeLessThan(1.4);
+    const { x, z } = pair.position;
+    expect(Math.hypot(x - FOSSIL.stop[0], z - FOSSIL.stop[1])).toBeLessThan(0.5);
+    for (let i = 0; i < 40; i++) {
+      roam.steer(Math.sin(i * 2.4), Math.cos(i * 1.7));
+      run(roam, 1.5, () => {
+        const { x: X, z: Z } = pair.position;
+        expect(Math.abs(X)).toBeLessThan(8.35);
+        expect(Z).toBeLessThan(4.35);
+        // The skeleton's island, and its plaque.
+        expect(X > -5.3 && X < 4 && Z < 1.2 && Z > -1.4).toBe(false);
+        return false;
+      });
+    }
+    roam.steer(0, 0);
+    there = false;
+    roam.open = true;
+    roam.aim('door', () => (there = true));
+    roam.goTo(false);
+    run(roam, 30, () => there);
+    expect(pair.position.x).toBeGreaterThan(13.5);
   }, 30_000);
 
   it('the court: the guest walks alone past the one who waits, then the two of them up the stair behind the doors', async () => {

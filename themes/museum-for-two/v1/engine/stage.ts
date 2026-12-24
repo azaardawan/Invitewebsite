@@ -9,12 +9,12 @@ import { gunzipSync } from 'three/addons/libs/fflate.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { COLOURS, dinosaurPlate, initials, lightWord, starWord, type DanceKey, type GiftKey, type Museum, type PoseKey } from './data';
 import { Heads } from './hair';
-import { paint, type Living } from './baked';
+import { halo, paint, type Living } from './baked';
 import { Couple, type Who } from './couple';
 import { BAKED, CAST, GIFT_MODELS, PATHS, ROOMS, SILK } from './models';
-import { loadPicture, stamp, writeFitted } from './pixels';
+import { loadPicture, plaque, stamp, writeFitted } from './pixels';
 import { Marble } from './marble';
-import { arrange, DANCE_SECONDS, PULL, Roam, TASSEL, WALKS, type Shot } from './roam';
+import { arrange, DANCE_SECONDS, FOSSIL, PULL, Roam, TASSEL, WALKS, type Shot } from './roam';
 import { Silk } from './silk';
 import type { Scene } from './scene';
 
@@ -68,6 +68,30 @@ const marbleShot = (u: number, pose: PoseKey): Shot => {
 /** The same view of the two of them, in the same pose. */
 const matchShot = (t: number): Shot =>
   round(STATUE.match, 1.474 + 0.024 * t, ((42 - 35 * t) * PI) / 180, 2.421 / STATUE.size + 0.246 * t, 36, 0.072 + 0.087 * t, 1);
+/** The dinosaur: they turn to it; along its ribs to the skull; the whole hall; a glance at each other, then up into the jaws; its plaque. */
+const FOSSILS = { turn: 700, ribs: 3200, wide: 1700, faces: 3000, plaque: 900 };
+const JAWS = v3(4.05, 3.41, 0.1);
+const PLAQUE = v3(2.36, 0.916, 1.09);
+/** The designer's own moments of the first move: when, from where, to where, with which lens. */
+const RIBS = [
+  { u: 0, from: v3(0.206, 1.181, 3.532), to: v3(1.066, 2.17, -0.036), mm: 40 },
+  { u: 0.345, from: v3(2.108, 1.814, 3.891), to: v3(2.04, 2.766, -0.028), mm: 39.3 },
+  { u: 0.776, from: v3(4.814, 2.686, 3.559), to: v3(3.818, 3.686, -0.049), mm: 35.6 },
+  { u: 1, from: v3(5.172, 2.738, 3.415), to: v3(3.989, 3.704, -0.058), mm: 34 },
+];
+const RIBS_FROM = new T.CatmullRomCurve3(RIBS.map((k) => k.from));
+const RIBS_TO = new T.CatmullRomCurve3(RIBS.map((k) => k.to));
+const ribShot = (u: number): Shot => {
+  const i = Math.max(1, RIBS.findIndex((k) => k.u >= u));
+  const [a, b] = [RIBS[i - 1]!, RIBS[i]!];
+  const t = (u - a.u) / (b.u - a.u);
+  const along = (i - 1 + t) / 3;
+  return { from: RIBS_FROM.getPoint(along).toArray(), to: RIBS_TO.getPoint(along).toArray(), fov: lens(a.mm + (b.mm - a.mm) * t), width: 1, near: 2.059 };
+};
+/** Over the south wall: the skeleton, the amber window and the two of them, small. */
+const hallShot = (t: number): Shot => ({ from: [-3.17 + 0.5 * t, 5.34, 15.65 - 0.4 * t], to: [-0.267, 2.57, -0.13], fov: lens(40.81), width: 14.6, near: 10.2 });
+/** From between the jaws, down to their faces. */
+const facesShot = (t: number): Shot => ({ from: [4.103 - 0.02 * t, 2.869 + 0.215 * t, 1.279 + 0.091 * t], to: [3.212, 1.33, 2.473], fov: lens(38 + 4 * t), width: 1.2 });
 /** The rooms where something moves as they come to it, and for how long (the others answer at once). */
 const PLAYS: Partial<Record<number, number>> = { 5: 1700, 6: 1320, 7: 1700, 8: 1320, 11: 1100, 12: DANCE_SECONDS * 1000 };
 /** How big each gift is in the hand, and where it rests against it. */
@@ -81,7 +105,7 @@ const HOLD: Record<GiftKey, { size: number; at: [number, number, number] }> = {
 };
 
 type Phase = 'intro' | 'still' | 'performance' | 'detail' | 'gate' | 'walking' | 'performanceDone' | 'detailDone' | 'gateDone' | 'walkingDone';
-type Special = { silk?: Silk; pulled?: number; sparks?: T.Mesh[]; meter?: T.Group; pointer?: T.Mesh; finger?: T.Mesh; mark?: T.Mesh; stars?: T.Mesh; badge?: T.Mesh; cover?: T.Object3D };
+type Special = { read?: number; silk?: Silk; pulled?: number; sparks?: T.Mesh[]; meter?: T.Group; pointer?: T.Mesh; finger?: T.Mesh; mark?: T.Mesh; stars?: T.Mesh; badge?: T.Mesh; cover?: T.Object3D };
 
 const isMesh = (o: T.Object3D): o is T.Mesh => (o as T.Mesh).isMesh;
 
@@ -244,7 +268,7 @@ export class Stage implements Scene {
 
   async init(progress: (share: number) => void) {
     // The plates are written on canvases: their typefaces must be there first.
-    await Promise.all([document.fonts.load(`40px ${FONT}`, 'Aa'), document.fonts.load(`40px ${FONT}`, 'نا')]).catch(() => {});
+    await Promise.all([document.fonts.load("40px 'MFT Sans'", 'Aa'), document.fonts.load(`40px ${FONT}`, 'Aa'), document.fonts.load(`40px ${FONT}`, 'نا')]).catch(() => {});
     const share = [0, 0];
     const both = (i: number, weight: number) => (s: number) => {
       share[i] = s * weight;
@@ -335,9 +359,10 @@ export class Stage implements Scene {
     this.acting = null;
     this.seated = this.posing = false;
     this.camera.near = 0.025;
+    this.renderer.toneMappingExposure = 1.4;
     this.second.visible = false;
     if (this.couple) {
-      this.couple.apart = this.couple.carved = this.couple.grip = null;
+      this.couple.apart = this.couple.carved = this.couple.grip = this.couple.gaze = null;
       this.couple.hand = { man: 1, woman: 1 };
       this.couple.seat = this.couple.glance = 0;
     }
@@ -381,6 +406,8 @@ export class Stage implements Scene {
     this.clearRoom();
     this.live = live;
     this.id = id;
+    // The dinosaur's hall is dark: less light on the two of them (the room's own is in its colours).
+    if (id === 4) this.renderer.toneMappingExposure = 1.05;
     this.museum = m;
     this.phase = 'still';
     this.p = 0;
@@ -404,7 +431,7 @@ export class Stage implements Scene {
     this.spot.position.set(0, 2.85, 0.24);
     this.spot.intensity = id === 6 ? 3 : 5.5;
     this.spot.color.set(id === 7 ? mine : id === 11 ? '#ffc6ad' : id === 12 ? '#ffb066' : '#ffcc89');
-    (this.scene.background as T.Color).set(id === 1 ? '#ffe9cd' : id === 2 ? '#0d0508' : id === 3 ? '#1b3a2e' : [7, 10, 11, 14].includes(id) ? '#101d35' : '#241629');
+    (this.scene.background as T.Color).set(id === 1 ? '#ffe9cd' : id === 2 ? '#0d0508' : id === 3 ? '#1b3a2e' : id === 4 ? '#0c0b14' : [7, 10, 11, 14].includes(id) ? '#101d35' : '#241629');
     this.pair.rotation.set(0, 0, 0);
     this.pair.position.set(id === 1 || id === 12 || id === 14 ? 0 : -0.843, id === 12 ? 0.085 : 0.024, [1, 12, 14].includes(id) ? 0.07 : 0.73);
     const cloth = DANCE_CLOTH[m.dance];
@@ -637,6 +664,32 @@ export class Stage implements Scene {
     this.roam!.stand(0, STATUE.match + 0.12, -PI / 2);
     this.roam!.behind();
   }
+  /** Room 4: along the bones to the skull; the two glance at each other and look up; then their plaque is lit. */
+  private async wonder() {
+    const [couple, roam, f] = [this.couple!, this.roam!, this.special];
+    const gaze = (couple.gaze = { other: 0, at: JAWS.clone(), w: 0 });
+    if (this.reduced) {
+      f.read = 1;
+      gaze.at.copy(PLAQUE);
+      gaze.w = 1;
+      return roam.view('plaque');
+    }
+    f.read = 0;
+    let t = 0;
+    roam.walkTo(...FOSSIL.stop, [JAWS.x, JAWS.z]);
+    await this.act((dt) => (t += dt * 1000) > FOSSILS.turn && (roam.still || t > 3500));
+    await this.during(FOSSILS.ribs, (u) => roam.hold(ribShot(ease(u))));
+    await this.during(FOSSILS.wide, (u) => roam.hold(hallShot(u)));
+    await this.during(FOSSILS.faces, (u) => {
+      roam.hold(facesShot(ease(u)));
+      gaze.other = ease(u / 0.24) * (1 - ease((u - 0.4) / 0.3));
+      gaze.w = ease((u - 0.4) / 0.3);
+    });
+    roam.view('plaque');
+    roam.cutTo();
+    gaze.at.copy(PLAQUE);
+    await this.during(FOSSILS.plaque, (u) => (f.read = ease(u)));
+  }
   private wants = false;
   /** Small steps that aren't a walk. */
   private shuffle = 0;
@@ -729,7 +782,11 @@ export class Stage implements Scene {
       else rows.forEach((row, i) => this.words(room, row, 0.98, 0, middle + 0.022 + (i ? -0.052 : 0.052), 0.872, '#efe7d2', null, 0.112));
       if (m.date) this.words(room, m.date, 0.8, 0, 0.318, 0.872, '#efe7d2', null, 0.11);
     }
-    if (id === 4) this.words(room, dinosaurPlate(m), 1.11, 0, 0.55, -0.053);
+    if (id === 4) {
+      const plate = panel(room, plaque(dinosaurPlate(m), m.city || m.date, m.joke, this.dir), 2.1, 0.76, 2.327, 0.663, 1.104);
+      plate.name = 'Inscription';
+      room.add(halo(this.live!, Array.from({ length: FOSSIL.prints }, (_, i) => FOSSIL.print(i)), 1.25, this.soft));
+    }
     if (id === 5) f.badge = this.words(room, initials(m), 0.682, 0, 1.39, -0.29, '#fff2ce', null);
     if (id === 6 || id === 7) {
       f.sparks = [];
@@ -850,7 +907,8 @@ export class Stage implements Scene {
     if (this.live) {
       // The way on is the room's own: a stair, a gallery.
       if (this.roam) this.roam.open = true;
-      return this.glide('gate', 1300);
+      if (n === 4) this.roam?.view('gate');
+      return this.glide('gate', n === 4 ? 1900 : 1300);
     }
     const { scene } = await this.model(PATHS[n - 1]!);
     if (!this.alive || !this.room) return;
@@ -892,11 +950,11 @@ export class Stage implements Scene {
 
   glide(mode: 'performance' | 'detail' | 'gate' | 'walking', duration: number): Promise<void> {
     // In a room the camera is the guest's: only what moves there takes time.
-    if (this.roam && ((mode === 'performance' && this.id <= 3) || (mode === 'detail' && this.id === 3))) {
+    if (this.roam && ((mode === 'performance' && this.id <= 4) || (mode === 'detail' && (this.id === 3 || this.id === 4)))) {
       this.phase = mode;
       this.p = 0;
       const { id, roam } = this;
-      return (id === 1 ? this.meet() : id === 2 ? this.sit() : this.unveil(this.museum!, mode === 'detail')).then(() => {
+      return (id === 1 ? this.meet() : id === 2 ? this.sit() : id === 4 ? this.wonder() : this.unveil(this.museum!, mode === 'detail')).then(() => {
         if (!this.alive || this.roam !== roam) return;
         this.phase = 'performanceDone';
         this.revealed = true;
@@ -979,6 +1037,13 @@ export class Stage implements Scene {
       couple.glance = Math.min(1, couple.glance + dt * 1.2) * clamp((9 - far) / 2);
       if (far < 1.9) couple.hand[couple.apart.guest === 'man' ? 'woman' : 'man'] = Math.min(0.62, couple.hand[couple.apart.guest === 'man' ? 'woman' : 'man'] + dt / 1.4);
     }
+    // They look ahead again as they walk on.
+    if (couple.gaze && !this.acting && (gait || !roam.still)) {
+      couple.gaze.w = Math.max(0, couple.gaze.w - dt * 1.6);
+      couple.gaze.other = 0;
+      if (!couple.gaze.w) couple.gaze = null;
+    }
+    if (this.id === 4) this.spot.position.set(this.pair.position.x + 0.5, 2.7, this.pair.position.z + 0.6);
     couple.pose(this.shuffle ? this.paces : time, this.shuffle || gait);
     if (this.live) this.live.time.value = t;
     if (this.id === 2) this.entered = clamp(this.entered + dt / 1.6);
@@ -989,8 +1054,9 @@ export class Stage implements Scene {
       this.camera.near = roam.nearest;
       this.camera.updateProjectionMatrix();
     }
-    // Seen from outside, over the wall behind the bench.
-    if (this.id === 2) for (const o of this.room!.children) if (o.name.startsWith('South_')) o.visible = this.camera.position.z < 3.02;
+    // Seen from outside, over the wall behind the bench; or the whole length of the dinosaur.
+    const south = this.id === 2 ? 3.02 : this.id === 4 ? 4.6 : 0;
+    if (south) for (const o of this.room!.children) if (o.name.startsWith('South_')) o.visible = this.camera.position.z < south;
     // A tall phone: as wide as it can be without bending the room.
     if (this.camera.fov > 74) {
       this.camera.fov = 74;
@@ -1013,7 +1079,8 @@ export class Stage implements Scene {
     for (const k of ['L', 'R'] as const) {
       const s = k === 'L' ? -1 : 1;
       const door = at(`Door${k}`);
-      if (door && this.live) door.rotation.y = -s * this.open * (N === 1 ? 1.66 : N === 3 ? 0.257 : 1.567);
+      if (door && N === 4) door.position.z = s * 1.384 * this.open;
+      else if (door && this.live) door.rotation.y = -s * this.open * (N === 1 ? 1.66 : N === 3 ? 0.257 : 1.567);
       else if (door) door.position.x = s * this.open * 1.17;
       // The doors they came in by close behind them.
       const back = this.live && at(`In${k}`);
@@ -1025,7 +1092,9 @@ export class Stage implements Scene {
         guard.rotation.x = 0.1 * Math.sin(shown * PI);
       }
     }
-    if (this.live) this.live.glow.value = this.open;
+    if (this.live) this.live.glow.value = N === 4 ? (f.read ?? 0) : this.open;
+    // The footprints come up before them as they walk; the gate lights those of the tunnel.
+    if (this.live && N === 4) this.live.lit.value = this.open ? FOSSIL.walked + (FOSSIL.far - FOSSIL.walked) * this.open : Math.max(this.live.lit.value, Math.min(FOSSIL.walked, this.pair.position.x + 1.35));
     if (N === 3) {
       const drop = f.pulled ?? 0;
       at('Tassel')!.position.y = 1.681 + drop;

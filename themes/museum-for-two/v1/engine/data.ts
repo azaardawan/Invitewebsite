@@ -111,5 +111,5 @@ export const initials = (m: Pick<Museum, 'you' | 'guest'>) => [first(m.you), fir
 export const lightWord = (m: Museum) => m.word || initials(m);
 /** What the stars say: the customer's words, else the date, else the initials. */
 export const starWord = (m: Museum) => m.sky || m.date || initials(m);
-/** The plate under the dinosaur. */
-export const dinosaurPlate = (m: Museum) => [m.you, m.guest, m.city || m.date].filter(Boolean).join('  ·  ');
+/** The two names on the dinosaur's plaque. */
+export const dinosaurPlate = (m: Pick<Museum, 'you' | 'guest'>) => [m.you, m.guest].filter(Boolean).join('  &  ');

@@ -22,6 +22,8 @@ type Rig = {
   /** Where they stand beside the middle of the two. */
   beside: number;
   sit: { at: T.Vector3; joints: Joints };
+  /** How the head's joint is turned while they look straight ahead. */
+  rest: T.Quaternion;
   /** The marble couple's three poses. */
   carved: Record<PoseKey, Joints>;
 };
@@ -38,6 +40,8 @@ export class Couple {
   hand = { man: 1, woman: 1 };
   /** How much the one who waits looks towards the guest. */
   glance = 0;
+  /** Both turn their heads: to each other (`other`, 0 to 1), then to a place in the world (`w`), hand in hand. */
+  gaze: { other: number; at: T.Vector3; w: number } | null = null;
   /** 0 standing, 1 seated. */
   seat = 0;
   /** They stand as their statue does. */
@@ -62,6 +66,12 @@ export class Couple {
       top.traverse((o) => {
         if ((o as T.Bone).isBone) joints.set(o.name.replace(/_\d+$/, ''), o);
       });
+      const rest = new T.Quaternion();
+      top.traverse((o) => {
+        const { skeleton } = o as T.SkinnedMesh;
+        const i = skeleton?.bones.indexOf(joints.get('Head') as T.Bone) ?? -1;
+        if (i >= 0) rest.setFromRotationMatrix(skeleton.boneInverses[i]!.clone().invert());
+      });
       const names = new Set([...joints.values()].map((o) => o.name));
       const own = new T.AnimationClip(who, clip.duration, clip.tracks.filter((t) => names.has(T.PropertyBinding.parseTrackName(t.name).nodeName)));
       const mixer = new T.AnimationMixer(top);
@@ -73,7 +83,7 @@ export class Couple {
           return o ? [[o, v3(m[0], m[1], m[2]), new T.Quaternion(m[3], m[4], m[5], m[6]), v3(m[7], m[8], m[9])] as Joints[number]] : [];
         });
       return {
-        root: top, joints, mixer, poses,
+        root: top, joints, mixer, poses, rest,
         inner: who === 'man' ? 'L' : 'R',
         outer: who === 'man' ? 'R' : 'L',
         beside: who === 'man' ? -0.264 : 0.264,
@@ -142,6 +152,7 @@ export class Couple {
           o.scale.copy(k);
         }
     if (this.grip?.w) this.grasp(this.grip);
+    if (this.gaze && this.gaze.other + this.gaze.w > 0) this.regard(this.gaze);
     if (this.seat > 0) this.sit();
     const low = this.seat > 0.55;
     this.lap.visible = low;
@@ -205,6 +216,34 @@ export class Couple {
       this.keep(o);
       const parent = o.parent!.getWorldQuaternion(new T.Quaternion());
       o.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(y.clone().applyQuaternion(parent.invert()), turn * share));
+    }
+  }
+
+  /** From their necks, as far as a neck goes: each from their own height, the held hands left as they are. */
+  private regard({ other, at, w }: NonNullable<Couple['gaze']>) {
+    const heads = { man: this.rigs.man.joints.get('Head')!, woman: this.rigs.woman.joints.get('Head')! };
+    this.pair.updateWorldMatrix(true, true);
+    const eyes = { man: heads.man.getWorldPosition(v3()), woman: heads.woman.getWorldPosition(v3()) };
+    const heading = this.pair.rotation.y;
+    // The owner's walk already turns their heads a little: where they look is set, not added.
+    const upright = new T.Quaternion().setFromAxisAngle(v3(0, 1, 0), heading);
+    const to = (from: T.Vector3, goal: T.Vector3) => {
+      const d = goal.clone().sub(from);
+      const off = Math.atan2(d.x, d.z) - heading;
+      const yaw = Math.atan2(Math.sin(off), Math.cos(off));
+      const pitch = Math.max(-0.42, Math.min(0.56, Math.atan2(d.y, Math.hypot(d.x, d.z))));
+      return upright.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(-pitch, Math.max(-0.92, Math.min(0.92, yaw)), 0, 'YXZ')));
+    };
+    for (const who of ['man', 'woman'] as const) {
+      const o = heads[who];
+      const { rest } = this.rigs[who];
+      const q = o
+        .getWorldQuaternion(new T.Quaternion())
+        .slerp(to(eyes[who], eyes[who === 'man' ? 'woman' : 'man']).multiply(rest), other)
+        .slerp(to(eyes[who], at).multiply(rest), w);
+      this.keep(o);
+      o.quaternion.copy(o.parent!.getWorldQuaternion(new T.Quaternion()).invert().multiply(q));
+      o.updateWorldMatrix(false, true);
     }
   }
 

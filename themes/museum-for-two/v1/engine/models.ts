@@ -1,5 +1,5 @@
 /**
- * The museum's models (the owner's Blender files, packed: gzip, no pictures inside). Each room is about 0.25 MB (the dinosaur's 0.7) and is
+ * The museum's models (the owner's Blender files, packed: gzip, no pictures inside). A room is 0.2 to 2.5 MB and is
  * loaded when the visit reaches it.
  */
 export const CAST = {
@@ -37,10 +37,14 @@ export const BAKED: Partial<Record<number, Partial<Record<'floor' | 'walls' | 't
     floor: new URL('../assets/models/rooms/03-floor.webp', import.meta.url).href,
     walls: new URL('../assets/models/rooms/03-walls.webp', import.meta.url).href,
   },
+  4: {
+    floor: new URL('../assets/models/rooms/04-floor.webp', import.meta.url).href,
+    walls: new URL('../assets/models/rooms/04-walls.webp', import.meta.url).href,
+  },
 };
 /** The light on the marble couple's silk (`silk.ts`). */
 export const SILK = new URL('../assets/models/rooms/03-silk.webp', import.meta.url).href;
-/** The passage after each room (none after the last; the first three rooms have their own way on). */
+/** The passage after each room (none after the last; the first four rooms have their own way on). */
 export const PATHS = [
   new URL('../assets/models/paths/01.glb', import.meta.url).href,
   new URL('../assets/models/paths/02.glb', import.meta.url).href,

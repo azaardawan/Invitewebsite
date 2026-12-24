@@ -3404,3 +3404,11 @@ rest live in the design (`themes/museum-for-two/v1`): tell us the correction.
 | --- | --- | --- |
 | See it again | دووبارە بیبینە | جارەکا دی ببینە |
 | We’ll turn your two characters into a marble sculpture in this pose. Your message and date will appear on its base. | هەردوو کارەکتەرەکەتان بەم وەستانە دەکەین بە پەیکەرێکی مەڕمەڕ. نووسینەکەت و ڕێکەوتەکە لەسەر بنکەکەی دەردەکەون. | ئەم دێ هەردوو کەسایەتیێن هەوە ب ڤێ ڕاوەستیانێ کەینە پەیکەرەکێ مەڕمەڕی. نڤیسینا تە و ڕێکەفت دێ ل سەر بنێ وی دیار بن. |
+
+### Room 4, the dinosaur hall (2026-12-24)
+
+| English | Sorani | Badini |
+| --- | --- | --- |
+| Your names and the joke will appear beneath the T. rex. Add a place or a date that means something to you, or leave that line blank. | ناوەکانتان و نوکتەکە لەژێر تی-ڕێکسەکە دەردەکەون. شوێنێک یان بەروارێک زیاد بکە کە بۆتان گرنگە، یان ئەو دێڕە بەتاڵ بهێڵەرەوە. | ناڤێن هەوە و یاری دێ ل بن تی-ڕێکسی دیار بن. جهەکی یان بەروارەکێ زێدە بکە کو بۆ هەوە گرنگە، یان وێ ڕێزێ ڤالا بهێلە. |
+| On the plaque, under the T. rex | لەسەر تابلۆکە، لەژێر تی-ڕێکسەکە | ل سەر تابلۆیێ، ل بن تی-ڕێکسی |
+| Shown under your names. Leave it empty and we use your date, if you gave one. | لەژێر ناوەکانتان دەردەکەوێت. بەتاڵی بهێڵەرەوە، ئەگەر بەروارتان نووسیبێت، ئەو بەکاردەهێنین. | ل بن ناڤێن هەوە دیار دبیت. ڤالا بهێلە، ئەگەر هەوە بەروار نڤیسی بیت، دێ وی ب کار ئینین. |
