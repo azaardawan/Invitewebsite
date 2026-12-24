@@ -3,7 +3,7 @@ import { gunzipSync } from 'node:zlib';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { thread } from '../../themes/museum-for-two/v1/engine/woven';
+import { RISEN, thread } from '../../themes/museum-for-two/v1/engine/woven';
 import { contact, GLOBE } from '../../themes/museum-for-two/v1/engine/globe';
 import { arrange, CREST, FOSSIL, CIRCLE, PLASMA, PULL, Roam, TASSEL, WALKS } from '../../themes/museum-for-two/v1/engine/roam';
 
@@ -267,8 +267,8 @@ describe('Museum for Two: walking freely', () => {
       expect(p.y).toBeCloseTo(right[i]!.y, 5);
       expect(p.y).toBeGreaterThan(0.01);
     });
-    // The way out goes under them.
-    for (const p of [...left, ...right]) if (Math.abs(p.x) < 0.75 && p.z < -1.2) expect(p.y).toBeGreaterThan(1.9);
+    // Walking out, what is left of them hangs over their heads.
+    for (const p of [...left, ...right].filter((_, i) => (i % left.length) / (left.length - 1) >= RISEN)) expect(p.y).toBeGreaterThan(2.1);
     expect(left.at(-1)!.distanceTo(right.at(-1)!)).toBeLessThan(0.12);
   });
 

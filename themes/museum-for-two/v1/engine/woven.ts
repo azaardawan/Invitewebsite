@@ -12,6 +12,8 @@ const WAY = [
   [2.11, 3.365, -1.419], [1.638, 3.912, -1.482], [0.928, 4.037, -1.522], [0.411, 3.861, -1.546], [0, 3.462, -1.58],
 ] as const;
 const STEPS = 220;
+/** From here on the threads stay over the two of them as they walk out: clear of their heads. */
+export const RISEN = 0.7;
 /** The word: its middle, and the picture it is on (metres). */
 const WORD = { at: [0, 2.7, -1.11] as const, w: 3.8, h: 1.6 };
 

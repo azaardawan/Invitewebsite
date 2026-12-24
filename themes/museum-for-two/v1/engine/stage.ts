@@ -15,7 +15,7 @@ import { BAKED, CAST, GIFT_MODELS, PATHS, ROOMS, SILK } from './models';
 import { loadPicture, plaque, stamp, writeFitted, writeLetter } from './pixels';
 import { Marble } from './marble';
 import { contact, Globe, SWUNG } from './globe';
-import { Woven } from './woven';
+import { RISEN, Woven } from './woven';
 import { arrange, CIRCLE, CREST, DANCE_SECONDS, FOSSIL, PLASMA, PULL, Roam, TASSEL, WALKS, type Shot } from './roam';
 import { Silk } from './silk';
 import type { Scene } from './scene';
@@ -1468,7 +1468,7 @@ export class Stage implements Scene {
         if (this.couple) this.couple.gaze = null;
       }
       const left = this.gone === null ? 0 : this.reduced ? 1 : ease((t - this.gone) / 1.5);
-      if (this.revealed) w.tail = 0.6 * left + 0.41 * this.open;
+      if (this.revealed) w.tail = RISEN * left + (1.01 - RISEN) * this.open;
       w.lit = 1 - this.open;
       w.play(t);
       f.tint!.charge.value = 0.5 + 0.6 * w.reach * (1 - 0.35 * left) + 0.15 * w.open;
