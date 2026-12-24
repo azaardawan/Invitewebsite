@@ -1,0 +1,625 @@
+/**
+ * The museum in 3D (three.js): the couple, the room they are in and the camera. From the owner's handoff
+ * ("Bahjaaa, a museum for two"): the characters, rooms, camera moves and hand hold are as approved there. Loaded on its
+ * own (dynamic import), one room at a time, and draws only when something moves.
+ */
+import * as T from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { gunzipSync } from 'three/addons/libs/fflate.module.js';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { COLOURS, dinosaurPlate, initials, lightWord, starWord, type DanceKey, type GiftKey, type Museum } from './data';
+import { CAST, GIFT_MODELS, PATHS, ROOMS } from './models';
+import { writeFitted } from './pixels';
+import type { Scene } from './scene';
+
+const v3 = (...p: [number, number, number]) => new T.Vector3(...p);
+const PI = Math.PI;
+const clamp = (t: number) => Math.min(1, Math.max(0, t));
+const ease = (t: number) => clamp(t) ** 2 * (3 - 2 * clamp(t));
+const FONT = "'MFT Serif', 'MFT Arabic', serif";
+
+/** Each dance's cloth and lights in the hall, and how the couple sways: [side, speed, turn]. */
+const DANCE_LOOK: Record<DanceKey, { cloth: [string, string, string]; sway: [number, number, number] }> = {
+  govend: { cloth: ['#145044', '#962a40', '#dda94e'], sway: [0.24, 3.44, 0.126] },
+  chobi: { cloth: ['#252c56', '#be6828', '#ad854d'], sway: [0.14, 5.63, 0.074] },
+  waltz: { cloth: ['#8b7056', '#e8bc92', '#f3dbac'], sway: [0.12, 2.04, 0.28] },
+};
+/** How big each gift is in the hand, and where it rests against it. */
+const HOLD: Record<GiftKey, { size: number; at: [number, number, number] }> = {
+  bear: { size: 0.369, at: [-0.067, 0.004, -0.044] },
+  flowers: { size: 0.415, at: [-0.079, -0.073, -0.025] },
+  globe: { size: 0.252, at: [-0.071, 0.006, -0.022] },
+  charm: { size: 0.183, at: [-0.076, -0.058, 0.016] },
+  car: { size: 0.158, at: [-0.067, 0.006, -0.011] },
+  fob: { size: 0.167, at: [-0.071, -0.066, 0.025] },
+};
+/** The height the camera looks at in each room. */
+const LOOK_AT = [0, 0, 1.91, 1.699, 1.693, 1.62, 1.64, 1.87, 1.152, 1.62, 2.13, 1.63, 0, 1.334, 0];
+
+type Phase = 'intro' | 'still' | 'performance' | 'detail' | 'gate' | 'walking' | 'performanceDone' | 'detailDone' | 'gateDone' | 'walkingDone';
+type Special = { sparks?: T.Mesh[]; meter?: T.Group; pointer?: T.Mesh; finger?: T.Mesh; mark?: T.Mesh; stars?: T.Mesh };
+
+const isMesh = (o: T.Object3D): o is T.Mesh => (o as T.Mesh).isMesh;
+
+function panel(parent: T.Object3D, c: HTMLCanvasElement, w: number, h: number, x: number, y: number, z: number) {
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  const o = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex, transparent: true, side: T.DoubleSide, toneMapped: false }));
+  o.position.set(x, y, z);
+  parent.add(o);
+  return o;
+}
+function strand(parent: T.Object3D, coords: T.Vector3[], color: string, radius = 0.013) {
+  const mesh = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(coords), 44, radius, 5, false), new T.MeshBasicMaterial({ color, toneMapped: false }));
+  parent.add(mesh);
+  return mesh;
+}
+/** Takes a model out of the scene and frees its memory (`keep`: a copy that shares its shapes with the couple). */
+function release(root: T.Object3D | null) {
+  if (!root) return;
+  root.removeFromParent();
+  root.traverse((o) => {
+    if (!isMesh(o)) return;
+    o.geometry.dispose();
+    for (const m of [o.material].flat() as T.MeshBasicMaterial[]) {
+      m.map?.dispose();
+      m.dispose();
+    }
+  });
+}
+
+export class Stage implements Scene {
+  readonly flat = false;
+  reduced = false;
+  revealed = false;
+  dance: DanceKey = 'govend';
+  private renderer: T.WebGLRenderer;
+  private scene = new T.Scene();
+  private camera = new T.PerspectiveCamera(42, 1, 0.025, 62);
+  private spot = new T.PointLight(0xffc075, 6, 5);
+  private shadow: T.Mesh;
+  private observer: ResizeObserver;
+  private pair!: T.Group;
+  private west!: T.Group;
+  private motion: T.AnimationMixer | null = null;
+  /** The guest's free hand, which carries the gift. */
+  private free!: T.Object3D;
+  private cloth = new Map<T.MeshStandardMaterial, T.Color>();
+  private room: T.Group | null = null;
+  private corridor: T.Group | null = null;
+  private statue: T.Object3D | null = null;
+  private marble: T.Material | null = null;
+  private present: T.Group | null = null;
+  private gift: GiftKey = 'bear';
+  private special: Special = {};
+  private unposed: [T.Object3D, T.Quaternion][] | null = null;
+  private id = 0;
+  private phase: Phase = 'intro';
+  private p = 0;
+  private open = 0;
+  private step = 0;
+  private dirty = true;
+  private alive = true;
+
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private dir: 'rtl' | 'ltr',
+  ) {
+    this.renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    this.renderer.toneMapping = T.AgXToneMapping;
+    this.renderer.toneMappingExposure = 1.4;
+    this.scene.background = new T.Color(0x112737);
+    this.scene.add(new T.HemisphereLight(0xffe7d4, 0xc1a5a2, 1.12));
+    for (const [x, y, z, c, n] of [
+      [-2, 2.8, 1.7, 0xffdfbc, 2.55],
+      [1.2, 1.7, 2, 0xffe0d3, 0.84],
+      [-0.55, 1.5, -1.34, 0xffcf8b, 4],
+      [2, 1, -1, 0xd3c9ee, 1.17],
+    ] as const) {
+      const l = new T.DirectionalLight(c, n);
+      l.position.set(x, y, z);
+      this.scene.add(l);
+    }
+    this.spot.position.set(0, 2.85, 0.24);
+    this.scene.add(this.spot);
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d')!;
+    const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, '#190e09dd');
+    grad.addColorStop(1, '#190e0900');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 128);
+    this.shadow = panel(this.scene, c, 1.78, 1.1, 0, 0.045, 0);
+    this.shadow.rotation.x = -PI / 2;
+    this.observer = new ResizeObserver(() => this.resize());
+    this.observer.observe(canvas);
+    this.resize();
+  }
+
+  private resize() {
+    const w = this.canvas.clientWidth;
+    const h = this.canvas.clientHeight;
+    const q = Math.min(window.devicePixelRatio || 1, 1.8, 1480 / Math.max(w, h, 1));
+    this.renderer.setSize(Math.max(1, w * q), Math.max(1, h * q), false);
+    this.camera.aspect = Math.max(1, w) / Math.max(1, h);
+    this.camera.updateProjectionMatrix();
+    this.dirty = true;
+  }
+
+  private async model(url: string, progress?: (share: number) => void) {
+    const res = await fetch(url);
+    if (!res.ok || !res.body) throw new Error(`model ${res.status}`);
+    const total = Number(res.headers.get('content-length')) || 0;
+    const parts: Uint8Array[] = [];
+    let got = 0;
+    for (const reader = res.body.getReader(); ; ) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parts.push(value);
+      got += value.length;
+      if (total) progress?.(Math.min(1, got / total));
+    }
+    let data = new Uint8Array(got);
+    let at = 0;
+    for (const part of parts) {
+      data.set(part, at);
+      at += part.length;
+    }
+    // Packed models are gzip; a server that already unpacked one sends plain glTF.
+    if (data[0] === 0x1f && data[1] === 0x8b) data = new Uint8Array(gunzipSync(data));
+    return new GLTFLoader().parseAsync(data.buffer, '');
+  }
+
+  async init(progress: (share: number) => void) {
+    // The plates are written on canvases: their typefaces must be there first.
+    await Promise.all([document.fonts.load(`40px ${FONT}`, 'Aa'), document.fonts.load(`40px ${FONT}`, 'نا')]).catch(() => {});
+    const share = [0, 0];
+    const both = (i: number, weight: number) => (s: number) => {
+      share[i] = s * weight;
+      progress(share[0]! + share[1]!);
+    };
+    const [b, w] = await Promise.all([this.model(CAST.couple, both(0, 0.93)), this.model(CAST.gallery, both(1, 0.07))]);
+    if (!this.alive) return;
+    this.pair = b.scene;
+    this.west = w.scene;
+    this.scene.add(this.pair, this.west);
+    this.motion = new T.AnimationMixer(this.pair);
+    this.motion.clipAction(b.animations[0]!).play();
+    this.free = this.pair.getObjectByName('HandL_1')!;
+    this.pair.traverse((o) => {
+      if (!isMesh(o)) return;
+      o.frustumCulled = false;
+      const m = o.material as T.MeshStandardMaterial;
+      if (/skin|ear/.test(m.name)) m.roughness = 0.86;
+      if (/Malachite|Cashmere/.test(m.name)) this.cloth.set(m, m.color.clone());
+    });
+    this.intro();
+    let last = performance.now();
+    this.renderer.setAnimationLoop((now) => {
+      if (document.hidden) return;
+      const d = Math.max(0, Math.min(0.06, (now - last) / 1000));
+      last = now;
+      const lively = !this.reduced && (this.id === 0 || ((this.id === 6 || this.id === 7) && this.phase === 'still'));
+      if (!this.dirty && !lively) return;
+      this.dirty = false;
+      this.tick(d);
+    });
+  }
+
+  dispose() {
+    this.alive = false;
+    this.observer.disconnect();
+    this.renderer.setAnimationLoop(null);
+    this.clearRoom();
+    release(this.pair ?? null);
+    release(this.west ?? null);
+    release(this.shadow);
+    this.renderer.dispose();
+  }
+
+  redraw() {
+    this.dirty = true;
+  }
+
+  /** The colours of the clothes: Aram's sweater and Noor's dress. */
+  dress(m: Museum) {
+    for (const [mat, base] of this.cloth) {
+      const dress = mat.name.startsWith('Malachite');
+      const v = dress ? m.dress : m.coat;
+      if (v === (dress ? 'emerald' : 'ivory')) mat.color.copy(base);
+      else mat.color.set(COLOURS[v]).multiplyScalar(/fold|ribbing|piping/.test(mat.name) ? 0.69 : 1);
+    }
+    this.dirty = true;
+  }
+
+  intro() {
+    this.clearRoom();
+    this.west.visible = true;
+    this.id = 0;
+    this.phase = 'intro';
+    this.pair.position.set(0, 0, 0);
+    this.pair.rotation.set(0, 0, 0);
+    this.spot.intensity = 0;
+    (this.scene.background as T.Color).set('#173239');
+    this.tick(0);
+  }
+
+  private clearRoom() {
+    if (this.statue) {
+      // It shares its shapes with the couple: only the marble is its own.
+      this.statue.removeFromParent();
+      this.marble?.dispose();
+      this.statue = null;
+    }
+    release(this.room);
+    this.room = null;
+    this.corridor = null;
+    this.special = {};
+    if (this.west) this.west.visible = false;
+  }
+
+  private words(parent: T.Object3D, text: string, w: number, x: number, y: number, z: number, color = '#ffe0ab', ground: string | null = '#102f29') {
+    const c = document.createElement('canvas');
+    c.width = 1024;
+    c.height = 228;
+    const g = c.getContext('2d')!;
+    if (ground) {
+      g.fillStyle = ground;
+      g.fillRect(0, 0, 1024, 228);
+      g.strokeStyle = color;
+      g.lineWidth = 6;
+      g.strokeRect(10, 10, 1004, 208);
+    }
+    g.direction = this.dir;
+    writeFitted(g, text, 512, 112, 940, 104, FONT, color);
+    return panel(parent, c, w, (w * 228) / 1024, x, y, z);
+  }
+
+  /** A room's part by the end of its name ("DoorL", "Glass"…). */
+  private part(root: T.Object3D, tag: string) {
+    return root.children.find((q) => q.name.endsWith(`_${tag}`)) ?? null;
+  }
+
+  async place(id: number, m: Museum, photo: HTMLCanvasElement | null) {
+    const { scene: room } = await this.model(ROOMS[id - 1]!);
+    if (!this.alive) return;
+    this.clearRoom();
+    this.id = id;
+    this.phase = 'still';
+    this.p = 0;
+    this.open = 0;
+    this.room = room;
+    this.scene.add(room);
+    const [mine, theirs] = m.lights;
+    this.spot.position.set(0, 2.85, 0.24);
+    this.spot.intensity = id === 6 ? 3 : 5.5;
+    this.spot.color.set(id === 7 ? mine : id === 11 ? '#ffc6ad' : id === 12 ? '#ffb066' : '#ffcc89');
+    (this.scene.background as T.Color).set([7, 10, 11, 14].includes(id) ? '#101d35' : '#241629');
+    this.pair.rotation.set(0, 0, 0);
+    this.pair.position.set(id === 1 || id === 12 || id === 14 ? 0 : -0.843, id === 12 ? 0.085 : 0.024, [1, 12, 14].includes(id) ? 0.07 : 0.73);
+    const cloth = DANCE_LOOK[m.dance].cloth;
+    room.traverse((o) => {
+      if (!isMesh(o)) return;
+      const mat = o.material as T.MeshStandardMaterial;
+      if (mat.name === '7CBBBC' || mat.name === '3E728C') {
+        mat.transparent = true;
+        mat.opacity = 0.23;
+        mat.depthWrite = false;
+        mat.roughness = 0.09;
+      }
+      if (id === 12) {
+        if (mat.name === '145044') mat.color.set(cloth[0]);
+        if (mat.name === '963349') mat.color.set(cloth[1]);
+        if (mat.name === 'DAA556') mat.color.set(cloth[2]);
+      }
+      if ((id === 6 || id === 7) && mat.name.endsWith('!')) mat.emissive.set(mat.name === '73DCD3!' ? mine : theirs);
+    });
+    this.dress(m);
+    this.furnish(id, room, m, photo);
+    this.tick(0);
+  }
+
+  /** The customer's words and pictures in the room. */
+  private furnish(id: number, room: T.Group, m: Museum, photo: HTMLCanvasElement | null) {
+    const f = this.special;
+    const [mine, theirs] = m.lights;
+    if (id === 1) this.words(room, `${m.you}   &   ${m.guest}`, 2.41, 0, 2.82, -2.44);
+    if (id === 2) {
+      if (photo) panel(room, photo, 2.25, 2.12, 0, 2.1, -2.039);
+      else this.words(room, initials(m), 1.87, 0, 2.05, -2.02, '#ffeac3', null);
+      this.words(room, m.portrait, 1.72, 0, 0.789, -1.72);
+    }
+    if (id === 3) {
+      const statue = (this.statue = clone(this.pair));
+      const marble = (this.marble = new T.MeshStandardMaterial({ color: 0xead9bb, roughness: 0.41 }));
+      statue.visible = true;
+      statue.traverse((o) => {
+        if (isMesh(o)) o.material = marble;
+      });
+      statue.position.set(0, 0.69, -1);
+      statue.scale.setScalar(1.17);
+      this.motion!.setTime(0);
+      room.add(statue);
+      this.words(room, m.plinth, 1.04, 0, 0.361, 0.14);
+    }
+    if (id === 4) this.words(room, dinosaurPlate(m), 1.11, 0, 0.55, -0.053);
+    if (id === 5) this.words(room, initials(m), 0.682, 0, 1.39, -0.29, '#fff2ce', null);
+    if (id === 6 || id === 7) {
+      f.sparks = [];
+      for (let k = 0; k < 2; k++) {
+        for (let j = 0; j < (id === 6 ? 8 : 2); j++) {
+          const ps: T.Vector3[] = [];
+          const a = k * PI + PI * (j - 3.5) * 0.116;
+          for (let n = 0; n <= 15; n++) {
+            const t = n / 15;
+            const b = a + 0.088 * Math.sin(t * 21 + j);
+            if (id === 6) ps.push(v3(0.74 * t * Math.cos(b), 1.82 + 0.74 * t * Math.sin(b), -1 + 0.081 * Math.sin(21 * t)));
+            else ps.push(v3((k ? 1 : -1) * (0.75 * Math.cos(t * 9 + j * 0.09)), 0.048 + 3.64 * t, -1 + 0.63 * Math.sin(9 * t + j * 0.3)));
+          }
+          f.sparks.push(strand(room, ps, k ? theirs : mine, id === 6 ? 0.009 : 0.022));
+        }
+      }
+      if (id === 6) {
+        const meter = (f.meter = new T.Group());
+        meter.position.set(0, 0.638, -0.392);
+        room.add(meter);
+        for (let i = 0; i <= 12; i++) {
+          const a = PI * (0.1 + (0.8 * i) / 12);
+          strand(meter, [v3(0.286 * Math.cos(a), 0.286 * Math.sin(a), 0), v3(0.349 * Math.cos(a), 0.349 * Math.sin(a), 0)], i < 3 ? theirs : '#ffe3b5', 0.009);
+        }
+        f.pointer = strand(meter, [v3(0, 0, 0.014), v3(0, 0.29, 0.014)], '#fb8570', 0.017);
+        f.finger = strand(room, [v3(0, 0, 0), v3(0.17, 0.069, 0.03), v3(0.38, -0.045, 0), v3(0.754, 0.001, 0)], mine, 0.022);
+        f.finger.position.set(0, 1.82, -0.99);
+        f.finger.rotation.z = 0.58;
+      } else {
+        f.mark = this.words(room, lightWord(m), 1.85, 0, 1.75, 0.087, '#fff9c9', '#151e33');
+      }
+    }
+    if (id === 8) this.words(room, m.guest, 0.683, 0, 0.881, -0.179);
+    if (id === 9) {
+      // A dream left empty has no frame.
+      m.dreams.forEach((d, j) => {
+        if (d) return;
+        for (const key of ['Dream', 'Cover']) {
+          const o = this.part(room, `${key}${j + 1}`);
+          if (o) o.visible = false;
+        }
+      });
+    }
+    if (id === 10) {
+      f.stars = strand(room, ([[-1, 2.27, -1.5], [-0.69, 2.7, -1.5], [-0.21, 2.64, -1.5], [0, 3.1, -1.5], [0.6, 2.883, -1.5], [1, 2.797, -1.5]] as const).map(([x, y, z]) => v3(x, y, z)), '#ffe4a0', 0.009);
+      f.mark = this.words(room, starWord(m), 1.923, 0, 1.86, -1.406, '#fce2b2', null);
+    }
+    if (id === 11) f.mark = this.words(room, m.garden, 2.31, 0, 2.283, -1.053);
+    if (id === 13) this.words(room, m.guest, 0.896, 0, 0.516, -0.445);
+  }
+
+  /** The globe's light follows the visitor's finger. */
+  trace(x: number, y: number) {
+    const finger = this.special.finger;
+    if (!finger || this.reduced) return;
+    const b = this.canvas.getBoundingClientRect();
+    const p = v3(0, 1.82, -1).project(this.camera);
+    finger.rotation.z = Math.atan2(b.top + b.height * (1 - p.y) * 0.5 - y, x - b.left - b.width * (1 + p.x) * 0.5);
+    this.dirty = true;
+  }
+
+  /** Lifts the curtain of dream `j` (from 0). */
+  reveal(j: number) {
+    const cover = this.room && this.part(this.room, `Cover${j + 1}`);
+    if (cover) cover.visible = false;
+    this.tick(0);
+  }
+
+  async displayGift(key: GiftKey, name: string) {
+    const { scene: item } = await this.model(GIFT_MODELS[key]);
+    if (!this.alive) return;
+    this.drop();
+    this.present = item;
+    this.gift = key;
+    this.words(item, name, key === 'car' ? 0.989 : 0.66, 0, key === 'bear' ? 0.357 : key === 'globe' ? 0.133 : 0.275, key === 'car' ? 0.49 : key === 'fob' ? 0.088 : 0.348, '#573126', '#ffdc95');
+    this.scene.add(item);
+    item.position.set(0, 1.114, -1.04);
+    item.scale.setScalar(0.69);
+    this.tick(0);
+  }
+
+  /** The guest takes the gift in their free hand. */
+  carry() {
+    const item = this.present;
+    if (!item) return;
+    item.removeFromParent();
+    this.free.add(item);
+    item.scale.setScalar(HOLD[this.gift].size);
+    this.tick(0);
+  }
+
+  drop() {
+    this.restoreArm();
+    release(this.present);
+    this.present = null;
+  }
+
+  private restoreArm() {
+    if (!this.unposed) return;
+    for (const [o, q] of this.unposed) o.quaternion.copy(q);
+    this.unposed = null;
+  }
+
+  /** Bends the free arm to hold the gift in front, whatever the walk does. */
+  private cradle() {
+    const hand = this.free;
+    const lower = hand.parent!;
+    const upper = lower.parent!;
+    this.unposed = [upper, lower, hand].map((o) => [o, o.quaternion.clone()]);
+    const base = this.pair.getWorldQuaternion(new T.Quaternion());
+    for (const [joint, dir] of [
+      [upper, [0.104, -0.235, 0.055]],
+      [lower, [-0.119, 0.021, 0.193]],
+      [hand, [-0.15, 0.014, 0.02]],
+    ] as [T.Object3D, [number, number, number]][]) {
+      const q = joint.getWorldQuaternion(new T.Quaternion());
+      const change = new T.Quaternion().setFromUnitVectors(v3(0, 1, 0).applyQuaternion(q), v3(...dir).normalize().applyQuaternion(base));
+      const parent = joint.parent!.getWorldQuaternion(new T.Quaternion()).invert();
+      joint.quaternion.copy(parent.multiply(change).multiply(q));
+      joint.updateMatrixWorld(true);
+    }
+    const upright = hand.getWorldQuaternion(new T.Quaternion()).invert().multiply(base);
+    this.present!.quaternion.copy(upright);
+    this.present!.position.copy(v3(...HOLD[this.gift].at).applyQuaternion(upright));
+  }
+
+  /** Opens the room's gate onto the passage behind it. */
+  async openGate(n: number) {
+    const { scene } = await this.model(PATHS[n - 1]!);
+    if (!this.alive || !this.room) return;
+    this.corridor = scene;
+    scene.position.set(0, 0, -10.73);
+    for (const o of this.room.children) if (!/_Shell$|_Door[LR]$/.test(o.name)) o.visible = false;
+    this.room.add(scene);
+    this.spot.position.set(0, 2.37, -6.22);
+    await this.glide('gate', 920);
+  }
+
+  /** The couple walks the passage to the next room. */
+  async path() {
+    const corridor = this.corridor;
+    if (!corridor) return;
+    corridor.removeFromParent();
+    this.clearRoom();
+    this.room = corridor;
+    corridor.position.set(0, 0, 0);
+    this.scene.add(corridor);
+    this.id = -1;
+    this.spot.position.set(0, 2.85, 0.24);
+    this.pair.position.set(0, 0.022, 0.8);
+    this.pair.rotation.set(0, 0, 0);
+    this.open = 0;
+    await this.glide('walking', 2700);
+  }
+
+  glide(mode: 'performance' | 'detail' | 'gate' | 'walking', duration: number): Promise<void> {
+    this.phase = mode;
+    this.p = 0;
+    return new Promise((done) => {
+      const start = performance.now();
+      const step = () => {
+        if (!this.alive) return done();
+        const f = this.reduced ? 1 : clamp((performance.now() - start) / duration);
+        if (!this.reduced) this.step = (f * duration) / 1000;
+        this.p = f;
+        this.tick(0);
+        if (f < 1) return void requestAnimationFrame(step);
+        this.phase = `${mode}Done`;
+        this.tick(0);
+        done();
+      };
+      step();
+    });
+  }
+
+  private look(x: number, y: number, z: number, lx: number, ly: number, lz: number, f = 43, minWidth = 0) {
+    const c = this.camera;
+    c.position.set(x, y, z);
+    c.lookAt(lx, ly, lz);
+    c.fov = Math.max(f, (2 * Math.atan(minWidth / (2 * c.aspect * Math.max(0.3, c.position.distanceTo(v3(lx, ly, lz))))) * 180) / PI);
+    c.updateProjectionMatrix();
+  }
+
+  private tick(dt: number) {
+    if (!this.motion || !this.alive) return;
+    const M = this.phase;
+    const N = this.id;
+    const t = this.reduced ? 0 : performance.now() / 1000;
+    const walking = M === 'walking' || M === 'intro' || (M === 'performance' && N === 12);
+    if (walking && !this.reduced) this.step += dt;
+    this.restoreArm();
+    this.motion.setTime(walking && !this.reduced ? this.step : 0);
+    const ac = this.pair;
+    const u = ease(this.p);
+    const active = M.startsWith('performance');
+    const p = active ? u : 0;
+    if (N === 0) this.look(-0.075, 1.06, 4.74, 0, 0.967, 0, 27.4, 1.66);
+    else if (N === -1) {
+      ac.position.z = -2.8 + u * 5.62;
+      this.look(0.25 * Math.sin(u * PI), 1.31, ac.position.z + 3.66, 0, 1.074, ac.position.z, 35, 2.14);
+    } else if (this.room) this.frameRoom(N, M, this.room, u, p, active, t);
+    if (this.present?.parent === this.free) this.cradle();
+    this.shadow.position.set(ac.position.x, ac.position.y + 0.014, ac.position.z);
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  /** A room's moving parts, the couple in it and the camera. */
+  private frameRoom(N: number, M: Phase, root: T.Group, u: number, p: number, active: boolean, t: number) {
+    const ac = this.pair;
+    const f = this.special;
+    if (M === 'gate') this.open = u;
+    const gate = this.open;
+    const at = (tag: string) => this.part(root, tag);
+    for (const k of ['L', 'R'] as const) {
+      const s = k === 'L' ? -1 : 1;
+      const door = at(`Door${k}`);
+      if (door) door.position.x = s * gate * 1.17;
+      const drape = N === 3 && at(`Drape${k}`);
+      if (drape) drape.position.x = s * Math.max(gate, this.revealed ? 1 : p) * 1.53;
+      const guard = N === 5 && at(`Guard${k}`);
+      if (guard) guard.rotation.x = -0.19 * Math.sin(p * PI) * (s === 1 ? p : 1 - p);
+    }
+    const glass = N === 8 && at('Glass');
+    if (glass) glass.position.y = this.revealed || gate ? 1.58 : p * 1.58;
+    if (f.pointer) f.pointer.rotation.z = 1.13 - 2.7 * (this.revealed ? 1 : p);
+    f.sparks?.forEach((o, i) => {
+      const drawn = N === 7 ? (this.revealed ? 1 : 0.3 + 0.7 * p) : 1;
+      o.geometry.setDrawRange(0, Math.floor((o.geometry.index!.count * drawn) / 3) * 3);
+      o.rotation.z = Math.sin(t * 2 + i * 0.8) * (N === 6 ? 0.016 : 0.032);
+    });
+    if (f.mark) f.mark.visible = N === 10 ? M.startsWith('detail') : this.revealed || p > 0.6;
+    if (f.stars) f.stars.visible = M.startsWith('detail') || M.startsWith('gate');
+    if (N === 12) {
+      const [side, speed, turn] = DANCE_LOOK[this.dance].sway;
+      ac.position.x = active ? (1 - p) * side * Math.sin(speed * t) : 0;
+      ac.rotation.y = active ? (1 - p) * turn * Math.sin(speed * 0.5 * t) : 0;
+    }
+    if (M === 'gate' || M === 'gateDone') this.look(0.07, 1.65, -1.26 - 0.5 * u, 0, 1.5, -4.825, 55, 3.94);
+    else if (N === 1 && active) {
+      const close = Math.sin(PI * p) ** 2;
+      this.look(0.1, 1.1 - close * 0.151, 4.21 - close * 3.23, 0, 1.02 - close * 0.098, 0.137, 32 - 13 * close, 1.76 - 1.45 * close);
+    } else if (N === 14 || N === 1 || N === 12) {
+      this.look(Math.sin(p * PI) * 0.62, 1.342, (N === 14 ? 3.58 : 4.21) - 0.708 * p, 0, 1.047 + 0.16 * p, 0, N === 14 ? 33 : 35, 1.94);
+    } else {
+      const zoom = M === 'detail' ? u : gate ? 0 : p;
+      this.look(
+        0.017 + Math.sin(zoom * PI) * 0.746,
+        1.919 - 0.236 * zoom,
+        4.49 - zoom * (N === 4 ? 0.39 : 1.59),
+        -0.13,
+        LOOK_AT[N]! - 0.24 * (1 - zoom),
+        -0.971,
+        44 - zoom * 11,
+        N === 4 ? 5.55 : N === 9 ? 4.68 : 3.99 - zoom * 0.9,
+      );
+    }
+  }
+
+  /** A picture of the couple where they stand; `cutout`: small, alone, on nothing (the passport's pixel couple). */
+  snapshot(cutout = false, take = 0): HTMLCanvasElement {
+    const ground = this.scene.background;
+    const backdrop = this.room ?? this.west;
+    if (cutout) this.scene.background = null;
+    this.shadow.visible = backdrop.visible = !cutout;
+    this.renderer.setSize(1000, 1200, false);
+    this.camera.aspect = 5 / 6;
+    this.look([0.047, 0.55, -0.56][take % 3]!, 1.24, 3.67, 0, 0.976, 0, 34, 1.68);
+    this.renderer.render(this.scene, this.camera);
+    const c = document.createElement('canvas');
+    c.width = cutout ? 110 : 1000;
+    c.height = cutout ? 132 : 1200;
+    c.getContext('2d')!.drawImage(this.canvas, 0, 0, c.width, c.height);
+    this.shadow.visible = backdrop.visible = true;
+    this.scene.background = ground;
+    this.resize();
+    this.tick(0);
+    return c;
+  }
+}

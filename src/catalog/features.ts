@@ -47,6 +47,8 @@ export const FEATURES = {
   collage_wall: { requires: [], requiresFields: [] },
   /** The customer adds one short video of their own (up to a minute, converted for phones); the design plays it at the top. */
   video: { requires: [], requiresFields: [] },
+  /** The customer records or uploads a voice note (up to a minute); the design plays it when the guest taps. */
+  voice_note: { requires: [], requiresFields: [] },
   /** The design's printable posters (landscape and portrait, A3), with the customer's photo and the shop's contact details. */
   couple_poster: { requires: [], requiresFields: [] },
   // The two posters sold separately (src/catalog/posters.ts); `couple_poster` above is both, from before the split.

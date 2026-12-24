@@ -7,8 +7,10 @@ import { recordAudit } from '@/server/audit/audit';
 import { fieldDefs } from '@/server/orders/common';
 import { validateFieldValues, type FieldError } from '@/server/orders/validation';
 import { setPhotoText } from '@/server/photos/photos';
+import { cleanLongText } from '@/lib/long-text';
+import { isLocale } from '@/i18n/config';
 import { slugFromNames } from '@/lib/ids';
-import { wordingDefault, type ThemeManifest } from '@/theme-sdk/manifest';
+import { LONG_TEXT_MAX, wordingStart, type ThemeManifest } from '@/theme-sdk/manifest';
 
 type InvitationRow = typeof invitations.$inferSelect;
 
@@ -19,7 +21,7 @@ export class TemplateTextError extends Error {
 }
 
 /** A key the template editor saves: a field, a wording line, or a photo's title or words. */
-const KEY = /^(?:field:([a-z][a-z0-9_]*)|wording:([a-z][a-zA-Z0-9]*)|photo:(\d{1,2}):(title|caption)|(palette)|(music))$/;
+const KEY = /^(?:field:([a-z][a-z0-9_]*)|wording:([a-z][a-zA-Z0-9]*)|photo:(\d{1,2}):(title|caption)|(palette)|(music)|(language))$/;
 
 /**
  * One text of a template design (manifest `editor: 'template'`), typed by the customer in place: `field:<key>` (a
@@ -38,8 +40,9 @@ export async function setTemplateText(
   opts: { published?: boolean } = {},
 ): Promise<string> {
   const m = KEY.exec(key);
-  if (!m || value.length > 2000) throw new TemplateTextError(m ? 'tooLong' : 'unknownKey');
-  const [, field, line, photo, part, palette, music] = m;
+  if (!m || value.length > LONG_TEXT_MAX * 2) throw new TemplateTextError(m ? 'tooLong' : 'unknownKey');
+  const [, field, line, photo, part, palette, music, language] = m;
+  if (line === undefined && value.length > 2000) throw new TemplateTextError('tooLong');
   // Only template designs are filled in place. Any other design changes its texts through the order form (before
   // checkout) or the counted self-edit (after publishing), never through this endpoint.
   const [version] = await db.select({ manifest: themeVersions.manifest }).from(themeVersions).where(eq(themeVersions.id, inv.themeVersionId));
@@ -84,6 +87,14 @@ export async function setTemplateText(
     });
   }
 
+  // The language of the design (guided designs ask for it in their form), until it is ordered.
+  if (language !== undefined) {
+    if (!manifest.guide || opts.published || inv.status !== 'DRAFT') throw new TemplateTextError('unknownKey');
+    if (!isLocale(value)) throw new TemplateTextError('invalidChoice');
+    await db.update(invitations).set({ locale: value }).where(eq(invitations.id, inv.id));
+    return value;
+  }
+
   if (photo !== undefined) {
     return db.transaction(async (tx) => {
       await setPhotoText(tx, inv.id, Number(photo), { [part!]: value });
@@ -112,7 +123,7 @@ export async function setTemplateText(
     }
     const def = manifest.wording?.find((w) => w.key === line);
     if (!def) throw new TemplateTextError('unknownKey');
-    const text = value.normalize('NFC').replace(/[\u0000-\u001F\u007F]/g, '').replace(/\s+/g, ' ').trim();
+    const text = def.multiline ? cleanLongText(value) : value.normalize('NFC').replace(/[\u0000-\u001F\u007F]/g, '').replace(/\s+/g, ' ').trim();
     if (text.length > def.maxLength) throw new TemplateTextError('tooLong');
     const offered = [def.ar, ...Object.values(def.versions ?? {}), ...(def.options ?? [])];
     if (text && def.custom === false && !offered.includes(text)) throw new TemplateTextError('invalidChoice');
@@ -121,6 +132,6 @@ export async function setTemplateText(
     else delete wording[def.key];
     await tx.update(invitations).set({ wording }).where(eq(invitations.id, locked.id));
     await audit(tx);
-    return text || wordingDefault(def, locked.locale);
+    return text || wordingStart(def, locked.locale);
   });
 }

@@ -19,7 +19,8 @@ import { MediaError } from '@/server/media/process';
 import { isBottleSize } from '@/catalog/products';
 import { BIRTH_DATE_DIGITS, BIRTH_DATE_STYLES } from '@/lib/birth-date-format';
 import type { Locale } from '@/i18n/config';
-import { wordingDefault, type DesignSwitch, type WordingLine } from '@/theme-sdk/manifest';
+import { wordingStart, type DesignSwitch, type WordingLine } from '@/theme-sdk/manifest';
+import { cleanLongText } from '@/lib/long-text';
 import { OrderError } from './common';
 
 type InvitationRow = typeof invitations.$inferSelect;
@@ -362,8 +363,8 @@ export async function extrasUpdate(
       const pick = extras.wording[line.key];
       if (!pick) continue;
       const version = inv.locale && inv.locale !== 'ar' ? line.versions?.[inv.locale] : undefined;
-      const text = cleanLine(pick.text);
-      const fallback = wordingDefault(line, inv.locale ?? 'ar');
+      const text = line.multiline ? cleanLongText(pick.text) : cleanLine(pick.text);
+      const fallback = wordingStart(line, inv.locale ?? 'ar');
       const keep = (value: string) => (value === fallback ? delete next[line.key] : (next[line.key] = value));
       const option = /^opt:(\d+)$/.exec(pick.choice);
       if (pick.choice === 'ar') keep(line.ar);

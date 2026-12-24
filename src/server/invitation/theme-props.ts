@@ -10,7 +10,7 @@ import { messagesFor } from '@/i18n/messages';
 import { eventStartIso, formatEventDate, formatEventTime, safeMapUrl, type CalendarNames } from '@/lib/invitation-format';
 import { DEFAULT_BIRTH_DATE_FORMAT, formatBirthDate, type BirthDateFormat } from '@/lib/birth-date-format';
 import type { InvitationMode, ThemeLabels, ThemeProps } from '@/theme-sdk/types';
-import { wordingDefault, type DesignSwitch, type WordingLine, ATTACHED_PHOTO_PLACE } from '@/theme-sdk/manifest';
+import { wordingDefault, wordingStart, type DesignSwitch, type WordingLine, ATTACHED_PHOTO_PLACE } from '@/theme-sdk/manifest';
 
 type InvitationMessages = ThemeLabels &
   CalendarNames & { previewRibbon: string; sampleRibbon: string; renderError: string; retry: string; previewExpired: string; and: string; youreInvited: string; endedTitle: string; endedBody: string; brand: string };
@@ -110,6 +110,8 @@ export function buildThemeProps(input: {
   /** Every video place (designs with several screens), and how many places the package sells. */
   videos?: readonly ({ src: string; poster: string; width: number; height: number } | null)[];
   videoPlaces?: number;
+  /** The customer's voice note (packages with `voice_note`), or null. */
+  voice?: { src: string; durationSeconds: number } | null;
   /** The couple's own opening film (designs with manifest `film`), once made; live invitations only. */
   film?: { src: string; poster: string | null } | null;
   /** The design's own words for the "Open" button (manifest `pageTexts.open`), for a design that is not an invitation. */
@@ -157,7 +159,7 @@ export function buildThemeProps(input: {
     occasion: input.occasion ?? null,
     eventWording: occasionEventWords(input.occasion, input.eventKind, input.eventName, input.locale),
     birthDate: birthDateParts(fields.birth_date, input.locale, cal, msgs, input.birthDateFormat ?? DEFAULT_BIRTH_DATE_FORMAT),
-    wording: resolveWording(input.wordingLines ?? [], input.wording ?? null, input.locale),
+    wording: resolveWording(input.wordingLines ?? [], input.wording ?? null, input.locale, input.mode === 'sample'),
     switches: resolveSwitches(input.switchDefs ?? [], input.switches ?? null),
     photos: resolvePhotos(features, input.mode, input.locale, input.photos ?? [], input.photoSpec ?? null),
     photoPlaces: features.includes('photos') ? (input.photoSpec?.max ?? 0) : 0,
@@ -167,6 +169,7 @@ export function buildThemeProps(input: {
       : Array.from({ length: Math.max(1, input.videoPlaces ?? input.videos?.length ?? 1) }, (_, i) =>
           input.mode === 'sample' ? null : ((i === 0 ? (input.video ?? input.videos?.[0]) : input.videos?.[i]) ?? null),
         ),
+    voice: features.includes('voice_note') ? (input.voice ?? null) : null,
     film: input.mode === 'live' && input.film ? input.film : null,
   };
 }
@@ -204,8 +207,9 @@ export function resolveSwitches(defs: readonly DesignSwitch[], chosen: Record<st
 }
 
 /** Each changeable line: the customer's text when they chose one, else the default for the language. */
-export function resolveWording(lines: readonly WordingLine[], chosen: Record<string, string> | null, locale: Locale): Record<string, string> {
-  return Object.fromEntries(lines.map((l) => [l.key, chosen?.[l.key]?.trim() || wordingDefault(l, locale)]));
+export function resolveWording(lines: readonly WordingLine[], chosen: Record<string, string> | null, locale: Locale, sample = false): Record<string, string> {
+  // Lines the customer starts empty (guided designs) show their example only in samples.
+  return Object.fromEntries(lines.map((l) => [l.key, chosen?.[l.key]?.trim() || (sample ? wordingDefault(l, locale) : wordingStart(l, locale))]));
 }
 
 /** The date of birth's parts plus its lines in the customer's chosen style. */

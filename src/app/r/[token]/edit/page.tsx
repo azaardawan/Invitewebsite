@@ -8,6 +8,7 @@ import { isLocale, type Locale } from '@/i18n/config';
 import { db } from '@/server/db/client';
 import { invitations, themeVersions, themes } from '@/server/db/schema';
 import type { ThemeManifest } from '@/theme-sdk/manifest';
+import { GuidedEditor } from '@/components/storefront/order/GuidedEditor';
 import { TemplateEditor } from '@/components/storefront/order/TemplateEditor';
 import { posterLabels, templateLabels } from '@/components/storefront/order/template-labels';
 import { PosterEditor } from '@/components/storefront/order/PosterEditor';
@@ -69,6 +70,15 @@ export default async function CustomerEditPage({ params, searchParams }: PagePro
     const template = await templateState(inv!, manifest);
     const live = invitationPath(inv!.slug, inv!.publicId);
     const receipt = `/r/${encodeURIComponent(token)}`;
+    // A guided design: its own form again.
+    if (template.guide) {
+      return (
+        <main className="mx-auto max-w-[1200px] px-4 py-10">
+          <p className="mb-6">{back}</p>
+          <GuidedEditor base={receipt} guide={template.guide} photos={photos.photos} locale={locale} previewUrl={live} continueHref={`${receipt}#edit`} published errors={templateLabels(ts, true).errors} />
+        </main>
+      );
+    }
     // With the posters: the page first, then the posters' step, as while ordering.
     if (template.posters && step === 'posters') {
       return (

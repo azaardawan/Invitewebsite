@@ -1,0 +1,359 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { formatNumber, webglAvailable, type InvitationLocale, type ThemePhoto, type ThemeVoice } from '@/theme-sdk';
+import { fill, type Copy } from './copy';
+import type { Museum } from './engine/data';
+import { SEAL } from './engine/models';
+import { expand, loadPicture, namedGift, oil, passport, stamp } from './engine/pixels';
+import type { Scene } from './engine/scene';
+import { Visit, type Ui } from './engine/visit';
+import { Fan } from './Fan';
+import s from './theme.module.css';
+
+const wait = (ms: number) => new Promise<void>((done) => window.setTimeout(done, ms));
+const never = () => () => {};
+
+type Props = { museum: Museum; copy: Copy; locale: InvitationLocale; photo: ThemePhoto | null; voice: ThemeVoice | null; reduced: boolean };
+
+/** The visit: the museum (3D, or pictures where there is none), the panel beside it and the passport. */
+export function MuseumVisit({ museum, copy, locale, photo, voice, reduced }: Props) {
+  const number = useCallback((n: number) => formatNumber(n, locale), [locale]);
+  const supported = useSyncExternalStore(never, webglAvailable, () => true);
+  const [failed, setFailed] = useState(false);
+  const flat = failed || !supported;
+  const [still, setStill] = useState(false);
+  const calm = reduced || still;
+  const [progress, setProgress] = useState<number | null>(0);
+  const [flying, setFlying] = useState<string | null>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const seal = useRef<HTMLDivElement>(null);
+  const passportButton = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const scene = useRef<Scene | null>(null);
+  const calmNow = useRef(calm);
+
+  // What the visit starts from: a change of the customer's texts (their preview) starts it again on the next load.
+  const [start] = useState(() => ({ museum, copy, photo, voice: Boolean(voice) }));
+  const [ui, setUi] = useState<Ui | null>(null);
+  const [visit, setVisit] = useState<Visit | null>(null);
+
+  const fly = useCallback(async (room: number) => {
+    const el = seal.current;
+    const to = passportButton.current;
+    if (calmNow.current || !el || !to) return;
+    if (room === 6) {
+      for (const src of SEAL) {
+        setFlying(src);
+        await wait(28);
+      }
+    }
+    setFlying(stamp(room - 1).toDataURL());
+    const a = el.parentElement!.getBoundingClientRect();
+    const b = to.getBoundingClientRect();
+    const x = b.left + b.width / 2 - (a.left + a.width / 2);
+    const y = b.top + b.height / 2 - (a.top + a.height / 2);
+    await el
+      .animate(
+        [
+          { transform: 'translate(-50%, -50%) scale(.35) rotate(-24deg)' },
+          { transform: 'translate(-50%, -50%) scale(1.16)', offset: 0.37 },
+          { transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(.14)`, opacity: 0.35 },
+        ],
+        { duration: 720, easing: 'ease-in-out' },
+      )
+      .finished.catch(() => {});
+    setFlying(null);
+  }, []);
+
+  useEffect(() => {
+    const el = canvas.current;
+    if (!el) return;
+    let gone = false;
+    const v = new Visit({
+      museum: start.museum,
+      copy: start.copy,
+      number,
+      voice: start.voice,
+      storageKey: `mft:${window.location.pathname}`,
+      photo: async () => {
+        const img = start.photo ? await loadPicture(start.photo.src) : null;
+        return img ? oil(img, start.photo!.focus) : null;
+      },
+      onChange: setUi,
+      fly,
+    });
+    setVisit(v);
+    setUi(v.state);
+    let made: Scene | null = null;
+    (async () => {
+      try {
+        made = flat ? new (await import('./engine/flat')).FlatScene(el) : new (await import('./engine/stage')).Stage(el, start.museum.dir);
+        if (gone) return made.dispose();
+        made.reduced = calmNow.current || flat;
+        await made.init((share) => !gone && setProgress(share));
+        if (gone) return;
+        scene.current = made;
+        v.attach(made);
+        setProgress(null);
+      } catch {
+        made?.dispose();
+        // No 3D after all (an old phone, or its files didn't arrive): the museum in pictures.
+        if (!gone && !flat) setFailed(true);
+      }
+    })();
+    return () => {
+      gone = true;
+      v.close();
+      scene.current = null;
+      made?.dispose();
+    };
+  }, [flat, start, number, fly]);
+
+  useEffect(() => {
+    calmNow.current = calm;
+    if (scene.current) {
+      scene.current.reduced = calm || scene.current.flat;
+      scene.current.redraw();
+    }
+  }, [calm]);
+
+  // A new screen starts at its top.
+  const title = ui?.title;
+  useEffect(() => {
+    if (panel.current) panel.current.scrollTop = 0;
+  }, [title]);
+
+  const [dodges, setDodges] = useState(0);
+  const dodge = calm ? undefined : { transform: `translate(${[0, 15, -4, 13][dodges % 4]}px, ${[0, 9, -12, -14][dodges % 4]}px)` };
+
+  return (
+    <main className={s.visit}>
+      <header className={s.header}>
+        <p className={s.brand}>
+          <Fan />
+          <span>{copy.museum}</span>
+        </p>
+        <button ref={passportButton} type="button" className={s.passportButton} aria-label={copy.passport} disabled={!ui || ui.busy} onClick={() => visit?.open('passport')} data-museum-count={ui?.count ?? 0}>
+          {number(ui?.count ?? 0)} / {number(14)}
+        </button>
+      </header>
+      <div className={s.layout}>
+        <section className={s.scene} aria-label={ui?.place || copy.entrance}>
+          <canvas
+            key={flat ? 'flat' : '3d'}
+            ref={canvas}
+            className={s.canvas}
+            aria-hidden="true"
+            onClick={() => visit?.tap()}
+            onPointerMove={(e) => visit?.trace(e.clientX, e.clientY)}
+            onPointerDown={(e) => visit?.trace(e.clientX, e.clientY)}
+          />
+          {progress !== null ? (
+            <div className={s.loading} role="status">
+              <span>{copy.loading}</span>
+              <span className={s.bar}>
+                <i style={{ transform: `scaleX(${Math.max(0.04, progress)})` }} />
+              </span>
+            </div>
+          ) : (
+            <>
+              <p className={s.place}>{ui?.place}</p>
+              {flat || reduced ? null : (
+                <button type="button" className={s.motion} aria-label={still ? copy.moreMotion : copy.stillMotion} title={still ? copy.moreMotion : copy.stillMotion} onClick={() => setStill(!still)}>
+                  <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+                    <path d={still ? 'M4 2l10 6-10 6z' : 'M3 2h4v12H3zM9 2h4v12H9z'} />
+                  </svg>
+                </button>
+              )}
+            </>
+          )}
+          <div ref={seal} className={s.seal} hidden={!flying}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- a stamp drawn in the browser */}
+            {flying ? <img src={flying} alt="" /> : null}
+          </div>
+        </section>
+        <section className={s.panel} ref={panel} data-museum-room={ui?.room ?? 0} data-museum-busy={ui?.busy ?? true}>
+          <div className={s.words} aria-live="polite">
+            {ui?.small ? <p className={s.eyebrow}>{ui.small}</p> : null}
+            <h1 className={s.title} dir="auto">
+              {ui?.title}
+            </h1>
+            <p className={s.text} dir="auto">
+              {ui?.text}
+            </p>
+          </div>
+          {ui?.voice && voice ? <audio className={s.audio} controls preload="none" src={voice.src} /> : null}
+          {ui?.shelf ? (
+            <div className={s.shelf} role="group" aria-label={copy.chooseGift}>
+              {ui.shelf.map((g) => (
+                <button key={g} type="button" className={s.chip} aria-pressed={g === ui.gift} disabled={ui.busy} onClick={() => visit?.pick(g)}>
+                  {copy.gifts[g]}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <div className={s.actions}>
+            {ui?.actions.map((a) =>
+              a.href ? (
+                <a key={a.label} className={`${s.button} ${s[a.kind]}`} href={a.href} target="_blank" rel="noopener noreferrer">
+                  {a.label}
+                </a>
+              ) : (
+                <button
+                  key={a.label}
+                  type="button"
+                  className={`${s.button} ${s[a.kind]}`}
+                  disabled={ui.busy}
+                  style={a.dodge ? dodge : undefined}
+                  onClick={() => {
+                    if (a.dodge) setDodges((n) => n + 1);
+                    a.run?.();
+                  }}
+                >
+                  {a.label}
+                </button>
+              ),
+            )}
+          </div>
+          {ui?.foot ? (
+            <p className={s.foot} dir="auto">
+              {ui.foot}
+            </p>
+          ) : null}
+          {ui && ui.room > 0 && !ui.busy ? (
+            <button type="button" className={s.over} onClick={() => visit?.open('reset')}>
+              {copy.startOver}
+            </button>
+          ) : null}
+        </section>
+      </div>
+      {ui && visit && ui.sheet ? <Sheets ui={ui} visit={visit} museum={start.museum} copy={copy} number={number} /> : null}
+    </main>
+  );
+}
+
+function Sheets({ ui, visit, museum, copy, number }: { ui: Ui; visit: Visit; museum: Museum; copy: Copy; number: (n: number) => string }) {
+  const close = () => visit.open(null);
+  if (ui.sheet === 'passport') {
+    return (
+      <SheetBox title={copy.passport} close={copy.close} onClose={close}>
+        <p className={s.sheetText}>{fill(copy.passportCount, { n: number(ui.count) })}</p>
+        <ul className={s.stamps}>
+          {copy.stops.map((stop, i) => (
+            <li key={i}>
+              {i < ui.count ? <Drawn draw={() => stamp(i)} alt="" className={s.pixel} /> : <span className={s.empty}>{number(i + 1)}</span>}
+              <span>{stop.stamp}</span>
+            </li>
+          ))}
+        </ul>
+        {ui.count === 14 && ui.still ? (
+          <button type="button" className={`${s.button} ${s.primary}`} onClick={() => visit.open('keepsakes')}>
+            {copy.openKeepsakes}
+          </button>
+        ) : null}
+      </SheetBox>
+    );
+  }
+  if (ui.sheet === 'letter') {
+    return (
+      <SheetBox title={visit.letterTitle()} close={copy.close} onClose={close}>
+        <p className={s.letter} dir="auto">
+          {museum.letter}
+        </p>
+        <button type="button" className={`${s.button} ${s.primary}`} onClick={() => visit.foldLetter()}>
+          {copy.fold}
+        </button>
+      </SheetBox>
+    );
+  }
+  if (ui.sheet === 'reset') {
+    return (
+      <SheetBox title={copy.startOver} close={copy.close} onClose={close}>
+        <p className={s.sheetText}>{copy.startOverText}</p>
+        <div className={s.actions}>
+          <button type="button" className={`${s.button} ${s.primary}`} onClick={() => visit.restart()}>
+            {copy.startOverYes}
+          </button>
+          <button type="button" className={`${s.button} ${s.plain}`} onClick={close}>
+            {copy.startOverNo}
+          </button>
+        </div>
+      </SheetBox>
+    );
+  }
+  if (ui.sheet === 'review') {
+    return (
+      <SheetBox title={copy.review} close={copy.close} onClose={close}>
+        {ui.still ? <Drawn draw={() => ui.still!} alt={copy.review} className={s.picture} /> : null}
+        <div className={s.actions}>
+          <button type="button" className={`${s.button} ${s.primary}`} onClick={() => visit.keepPhoto()}>
+            {copy.keep}
+          </button>
+          <button type="button" className={`${s.button} ${s.plain}`} onClick={() => visit.retake()}>
+            {copy.retake}
+          </button>
+        </div>
+      </SheetBox>
+    );
+  }
+  const names = [museum.you, museum.guest].filter(Boolean).join(' & ');
+  return (
+    <SheetBox title={copy.keepsakes} close={copy.close} onClose={close}>
+      {ui.still ? <Keepsake draw={() => ui.still!} alt={copy.review} save={copy.savePhoto} file="photograph" /> : null}
+      {ui.couple ? <Keepsake heading={copy.twoOfYou} draw={() => expand(ui.couple!, 8)} alt={copy.twoOfYou} save={copy.savePixels} file="couple" clear /> : null}
+      <Keepsake heading={copy.souvenir} draw={() => namedGift(ui.gift, museum.guest || copy.gifts[ui.gift])} alt={copy.gifts[ui.gift]} save={copy.savePixels} file="souvenir" clear />
+      <Keepsake
+        heading={copy.stamped}
+        draw={() => passport({ front: copy.museum, back: copy.passportBack, names, occasion: copy.occasion, date: museum.date, brand: 'Bahja', number }, 'both', ui.count, ui.couple)}
+        alt={copy.stamped}
+        save={copy.savePassport}
+        file="passport"
+      />
+      <p className={s.hint}>{copy.saveNote}</p>
+    </SheetBox>
+  );
+}
+
+function SheetBox({ title, close, onClose, children }: { title: string; close: string; onClose: () => void; children: ReactNode }) {
+  const box = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = box.current!;
+    if (!el.open) el.showModal();
+    return () => el.close();
+  }, []);
+  return (
+    <dialog ref={box} className={s.sheet} aria-label={title} onCancel={(e) => (e.preventDefault(), onClose())}>
+      <div className={s.sheetHead}>
+        <h2 dir="auto">{title}</h2>
+        <button type="button" className={s.closeButton} aria-label={close} onClick={onClose}>
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+            <path d="M3 3l10 10M13 3 3 13" />
+          </svg>
+        </button>
+      </div>
+      {children}
+    </dialog>
+  );
+}
+
+/** A picture drawn in the browser, as an image (so it can be pressed and saved). */
+function Drawn({ draw, alt, className }: { draw: () => HTMLCanvasElement; alt: string; className?: string }) {
+  // Drawn once: what it shows doesn't change while it is open.
+  const [src] = useState(() => draw().toDataURL('image/png'));
+  // eslint-disable-next-line @next/next/no-img-element -- drawn in the browser
+  return <img src={src} alt={alt} className={className} />;
+}
+function Keepsake({ heading, draw, alt, save, file, clear }: { heading?: string; draw: () => HTMLCanvasElement; alt: string; save: string; file: string; clear?: boolean }) {
+  const src = useMemo(() => draw().toDataURL('image/png'), []); // eslint-disable-line react-hooks/exhaustive-deps -- drawn once
+  return (
+    <section className={s.keepsake}>
+      {heading ? <h3>{heading}</h3> : null}
+      {/* eslint-disable-next-line @next/next/no-img-element -- drawn in the browser */}
+      <img src={src} alt={alt} className={clear ? `${s.picture} ${s.clear}` : s.picture} />
+      <a className={`${s.button} ${s.plain}`} href={src} download={`museum-${file}.png`}>
+        {save}
+      </a>
+    </section>
+  );
+}

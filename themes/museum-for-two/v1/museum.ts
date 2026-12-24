@@ -1,0 +1,83 @@
+import { COLOURS, DANCES, GIFTS, LIGHTS, dinosaurPlate, initials, lightWord, starWord, type ColourKey, type DanceKey, type GiftKey, type Museum } from './engine/data';
+import type { PictureKey } from './pictures';
+
+/** One of `keys`, or the first when the answer isn't one of them. */
+const oneOf = <T extends string>(keys: readonly T[], value: string | undefined): T => keys.find((k) => k === value) ?? keys[0]!;
+const colour = (value: string | undefined, fallback: ColourKey): ColourKey => (value && value in COLOURS ? (value as ColourKey) : fallback);
+
+/** The visit's data from the order's answers (`word(key)`: the wording line's text), the names and the date in words. */
+export function museumOf(word: (key: string) => string, names: { you: string; guest: string }, date: string, dir: 'rtl' | 'ltr'): Museum {
+  const w = (key: string) => word(key).trim();
+  const pair = Math.max(0, Object.keys(LIGHTS).indexOf(w('lights')));
+  const a = colour(w('colourA'), 'ivory');
+  const b = colour(w('colourB'), 'emerald');
+  // The colours follow the characters: the man's top and the woman's dress, whichever of the two is the customer.
+  const swapped = w('personA') === 'woman' && w('personB') === 'man';
+  const gift = w('gift');
+  return {
+    you: names.you.trim(),
+    guest: names.guest.trim(),
+    date,
+    line: w('line'),
+    coat: swapped ? b : a,
+    dress: swapped ? a : b,
+    portrait: w('portrait'),
+    plinth: w('plinth'),
+    city: w('city'),
+    joke: w('joke'),
+    lights: Object.values(LIGHTS)[pair]!,
+    pair,
+    glow: w('glow'),
+    word: w('word'),
+    letter: word('letter').trim(),
+    dreams: [w('dreamHome'), w('dreamJourney'), w('dreamCompanion')],
+    sky: w('sky'),
+    garden: w('garden'),
+    dance: oneOf<DanceKey>(DANCES, w('dance')),
+    gift: gift === 'guest' ? null : oneOf<GiftKey>(GIFTS, gift),
+    closing: w('closing'),
+    question: w('question'),
+    dir,
+  };
+}
+
+/** The picture of a room (1 to 14) and what is written on its plate. */
+export function roomPicture(room: number, m: Museum, gift: GiftKey): { key: PictureKey; text: string } {
+  switch (room) {
+    case 2:
+      return { key: 'portrait', text: m.portrait };
+    case 3:
+      return { key: 'statue', text: m.plinth };
+    case 4:
+      return { key: 'dino', text: dinosaurPlate(m) };
+    case 5:
+      return { key: 'crest', text: initials(m) };
+    case 6:
+      return { key: `globe${m.pair}` as PictureKey, text: '' };
+    case 7:
+      return { key: `lights${m.pair}` as PictureKey, text: lightWord(m) };
+    case 8:
+      return { key: 'letter', text: m.guest };
+    case 9:
+      return { key: 'dreams', text: '' };
+    case 10:
+      return { key: 'sky', text: starWord(m) };
+    case 11:
+      return { key: 'garden', text: m.garden };
+    case 12:
+      return { key: `dance-${m.dance}`, text: '' };
+    case 13:
+      return { key: `gift-${gift}`, text: m.guest };
+    case 14:
+      return { key: `end-${gift}`, text: m.guest };
+    default:
+      return { key: 'ticket', text: [m.you, m.guest].filter(Boolean).join('  &  ') };
+  }
+}
+
+/** Where each dream stands in the dreams picture: its share of the width from the left, [start, width]. */
+export const DREAM_SPANS = [
+  [0, 33.4],
+  [33.4, 33.2],
+  [66.6, 33.4],
+] as const;

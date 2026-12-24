@@ -1,0 +1,25 @@
+import type { DanceKey, GiftKey, Museum } from './data';
+
+/** What the visit asks of the museum around it: the 3D stage (`stage.ts`), or pictures where there is no 3D (`flat.ts`). */
+export interface Scene {
+  readonly flat: boolean;
+  reduced: boolean;
+  /** The room's surprise has been shown (the curtain is open, the glass lifted…). */
+  revealed: boolean;
+  dance: DanceKey;
+  init(progress: (share: number) => void): Promise<void>;
+  dispose(): void;
+  redraw(): void;
+  dress(m: Museum): void;
+  intro(): void;
+  place(id: number, m: Museum, photo: HTMLCanvasElement | null): Promise<void>;
+  trace(x: number, y: number): void;
+  reveal(dream: number): void;
+  displayGift(key: GiftKey, name: string): Promise<void>;
+  carry(): void;
+  drop(): void;
+  openGate(n: number): Promise<void>;
+  path(): Promise<void>;
+  glide(mode: 'performance' | 'detail' | 'gate' | 'walking', duration: number): Promise<void>;
+  snapshot(cutout?: boolean, take?: number): HTMLCanvasElement | null;
+}

@@ -15,10 +15,12 @@ export type {
   GuestbookMessage,
   ThemePhoto,
   ThemeVideo,
+  ThemeVoice,
 } from './types';
 export { hasFeature, formatNumber } from './types';
 export { ThemeBorder, Signature } from './border';
 export { Photo } from './photo';
+export type { GuideProps, GuidePhoto, GuideComponent } from './guide';
 export { EditableText, PhotoSlot, VideoSlot, useTemplateEditing } from './editing';
 export { Collage, COLLAGES } from './collage';
 export { Gallery3D, webglAvailable, useTouchScreen } from './gallery3d/Gallery3D';

@@ -582,6 +582,13 @@
       "when": 1797443590541,
       "tag": "0082_extra_card_style",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1798094420538,
+      "tag": "0083_famous_paper_doll",
+      "breakpoints": true
     }
   ]
 }

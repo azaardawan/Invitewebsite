@@ -26,6 +26,8 @@ export const THEME_TEXT_LIMITS: Readonly<Record<string, Readonly<Record<string, 
   // The story's paragraph fills its arch at the design's size; up to the 350 of every paragraph it is written smaller.
   'jardin-drape': { letter: 250 },
   'laurel-bloom': { person_1_name: 32, invitation_message: 205 },
+  // A name stands in the ticket's question and on the plates (written to fit).
+  'museum-for-two': { person_1_name: 24, person_2_name: 24 },
   'pearl-garden': { father_name: 11 },
   'pink-ribbon': { person_1_name: 28, invitation_message: 253 },
   'pink-ribbon-party': { person_1_name: 36 },
@@ -49,6 +51,7 @@ const CHECKED_MAX: Readonly<Record<string, Readonly<Record<string, number>>>> = 
   'erbil-hewler': { person_1_name: 17, person_2_name: 17 },
   'espresso-ivory': { person_2_name: 38, person_1_family: 49, person_2_family: 49 },
   'golden-stitch': { card_message: 292 },
+  'museum-for-two': { person_1_name: 24, person_2_name: 24 },
   'pink-ribbon': { person_1_name: 28 },
   'pink-ribbon-party': { person_1_name: 36 },
   'rosebird-garden': { baby_name: 10, father_name: 10, 'wording.sonOf': 9 },

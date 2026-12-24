@@ -148,6 +148,11 @@ export type ThemeManifest = {
    */
   editor?: 'template';
   /**
+   * With `editor: 'template'`: instead of tapping the design's texts, the customer fills it step by step in the design's
+   * own form, `Guide.tsx` next to `Theme.tsx` (see docs/THEME_CONTRACT.md, "Guided designs"; #35 Museum for Two).
+   */
+  guide?: true;
+  /**
    * Couple posters (features `couple_poster_landscape` / `couple_poster_portrait`): what the customer can change on each
    * poster at the poster step. `frames`: the big picture's frame (width ÷ height) on each poster, for framing their own
    * picture. `texts`: every text printed on the posters, each with its name on the poster step, the posters it is on
@@ -214,8 +219,20 @@ export type WordingLine = {
   options?: readonly string[];
   /** `false`: the customer cannot write their own text for this line (only the offered choices). */
   custom?: boolean;
+  /** A longer text: its line breaks are kept, and it may be up to 4000 letters (120 otherwise). */
+  multiline?: boolean;
+  /**
+   * The customer starts with nothing here (guided designs): `ar` / `versions` are only the example shown in samples.
+   * `optional`: the design leaves its place out while it is empty. `required`: the order can't be placed without it;
+   * lines with the same `group` need just one of them.
+   */
+  empty?: 'optional' | 'required';
+  group?: string;
   maxLength: number;
 };
+
+/** The longest a `multiline` wording line may be. */
+export const LONG_TEXT_MAX = 4000;
 
 export type DesignSwitch = {
   key: string;
@@ -241,6 +258,17 @@ export type PageTexts = {
 export function pageText(manifest: Pick<ThemeManifest, 'pageTexts'> | null | undefined, key: keyof PageTexts, locale: string): string | null {
   const t = manifest?.pageTexts?.[key];
   return t ? (t[locale as keyof ThemeText] ?? t.ar) : null;
+}
+
+/** What a line shows while the customer hasn't written it: its default, or nothing for a line that starts empty. */
+export function wordingStart(line: Pick<WordingLine, 'ar' | 'versions' | 'defaultIn' | 'empty'>, locale: string): string {
+  return line.empty ? '' : wordingDefault(line, locale);
+}
+
+/** The lines (guided designs) the order still needs: each `empty: 'required'` line, or its whole `group`, left empty. */
+export function missingWording(lines: readonly WordingLine[], chosen: Record<string, string> | null): string[] {
+  const filled = (k: string) => Boolean(chosen?.[k]?.trim());
+  return lines.filter((l) => l.empty === 'required' && !filled(l.key) && !(l.group && lines.some((x) => x.group === l.group && filled(x.key)))).map((l) => l.key);
 }
 
 export function wordingDefault(line: Pick<WordingLine, 'ar' | 'versions' | 'defaultIn'>, locale: string): string {
@@ -327,10 +355,13 @@ export const manifestSchema = z
           defaultIn: z.array(z.enum(['en', 'ckb', 'bdn'])).optional(),
           options: z.array(z.string().min(1)).max(8).optional(),
           custom: z.boolean().optional(),
-          maxLength: z.number().int().min(1).max(120),
+          multiline: z.boolean().optional(),
+          empty: z.enum(['optional', 'required']).optional(),
+          group: z.string().regex(/^[a-z][a-zA-Z0-9]*$/).optional(),
+          maxLength: z.number().int().min(1).max(LONG_TEXT_MAX),
         }),
       )
-      .max(20)
+      .max(60)
       .optional(),
     switches: z
       .array(z.object({ key: z.string().regex(/^[a-z][a-zA-Z0-9]*$/), label: z.object({ ar: z.string().min(1), en: z.string().min(1) }), default: z.boolean() }))
@@ -349,6 +380,7 @@ export const manifestSchema = z
       .optional(),
     videos: z.object({ max: z.number().int().min(2).max(MAX_VIDEOS), labels: z.array(themeText).max(MAX_VIDEOS).optional() }).optional(),
     editor: z.literal('template').optional(),
+    guide: z.literal(true).optional(),
     posters: z
       .object({
         frames: z.object({ landscape: z.number().min(0.3).max(4), portrait: z.number().min(0.3).max(4) }),
@@ -414,6 +446,13 @@ export const manifestSchema = z
     }
     if (m.features.includes('color_choice') && !m.colors) issue('color_choice requires colors.slots');
     if (m.colors && new Set(m.colors.slots.map((c) => c.key)).size !== m.colors.slots.length) issue('colors.slots contain duplicate keys');
+    if (m.guide && m.editor !== 'template') issue("guide requires editor: 'template'");
+    if (!m.guide && (m.wording?.length ?? 0) > 20) issue('wording: more than 20 lines need a guided form (guide)');
+    for (const w of m.wording ?? []) {
+      if (w.maxLength > 120 && !w.multiline) issue(`wording.${w.key}: more than 120 letters needs multiline`);
+      if ((w.empty || w.multiline) && !m.guide) issue(`wording.${w.key}: empty and multiline lines need a guided form (guide)`);
+      if (w.group && w.empty !== 'required') issue(`wording.${w.key}: group is for required lines`);
+    }
     if (m.wording && new Set(m.wording.map((w) => w.key)).size !== m.wording.length) issue('wording contains duplicate keys');
     if (m.switches && new Set(m.switches.map((w) => w.key)).size !== m.switches.length) issue('switches contain duplicate keys');
     for (const w of m.wording ?? []) {

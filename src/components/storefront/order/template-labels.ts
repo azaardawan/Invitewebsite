@@ -53,6 +53,7 @@ export function templateLabels(t: StoreT, published = false): TemplateEditorLabe
       unsupportedImage: t('photos.errors.unsupportedImage'),
       imageTooSmall: t('photos.errors.imageTooSmall'),
       unsupportedVideo: k('errors.unsupportedVideo'),
+      unsupportedAudio: k('errors.unsupportedAudio'),
       rateLimited: t('photos.errors.rateLimited'),
       tooLong: k('errors.tooLong'),
       invalidText: k('errors.invalidText'),

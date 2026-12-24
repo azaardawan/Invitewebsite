@@ -14,6 +14,7 @@ import { themeOccasions } from '@/server/catalog/occasions';
 import { boardOffered } from '@/server/board/data';
 import { photoSpec, setPhoto, setPhotoText, PHOTO_TEXT_LIMITS } from '@/server/photos/photos';
 import { setVideo, videoPlacesOf } from '@/server/video/video';
+import { setVoice, voiceIncluded } from '@/server/voice/voice';
 import { customMusicIncluded, setCustomSong } from '@/server/music/custom';
 import { newDeviceToken, deviceHashOf, newUploadToken, uploadGuestPhoto } from '@/server/guest-photos/service';
 import { invitationPath } from '@/lib/ids';
@@ -27,7 +28,7 @@ import { TEST_WORDS, testLine, testWishes, textOfLength, textUpTo, type TestLeve
 import { sampleSignature } from '@/components/board/samples';
 import { themeNumber } from '@/theme-registry';
 import { ATTACHED_PHOTO_PLACE } from '@/theme-sdk/places';
-import type { ThemeManifest } from '@/theme-sdk/manifest';
+import { wordingDefault, type ThemeManifest } from '@/theme-sdk/manifest';
 import type { Locale } from '@/i18n/config';
 import { CARD_BACK_LIMITS, type OrderExtras } from './extras';
 import { fieldDefs, OrderError } from './common';
@@ -110,9 +111,12 @@ async function testExtras(db: DbOrTx, level: TestLevel, locale: Locale, ctx: { t
   if (has('sticker')) extras.stickerShape = level === 'max' ? 'both' : 'round';
   if (has('bottle_label')) extras.bottleSize = level === 'max' ? BOTTLE_SIZE_KEYS[BOTTLE_SIZE_KEYS.length - 1]! : DEFAULT_BOTTLE_SIZE;
   const lines = ctx.manifest.wording ?? [];
-  if (lines.length && level !== 'medium') {
+  // Lines the customer must write have no words of their own: their example, whatever the level.
+  const needed = lines.filter((l) => l.empty === 'required');
+  if (lines.length && (level !== 'medium' || needed.length)) {
     extras.wording = {};
-    for (const l of lines) {
+    if (level !== 'max') for (const l of needed) extras.wording[l.key] = { choice: 'custom', text: wordingDefault(l, locale) };
+    for (const l of level === 'medium' ? [] : lines) {
       if (l.custom === false) {
         if (level === 'max' && l.options?.length) extras.wording[l.key] = { choice: `opt:${l.options.length - 1}`, text: '' };
         continue;
@@ -165,6 +169,11 @@ async function fillMedia(db: DbOrTx, invitationId: string, level: TestLevel, loc
       const clip = path.join(work, 'clip.mp4');
       await ffmpeg(['-f', 'lavfi', '-i', 'testsrc2=size=720x1280:rate=24', '-f', 'lavfi', '-i', 'sine=frequency=330', '-t', '6', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', '-y', clip]);
       for (let place = 0; place < videos; place++) await setVideo(db, await load(), clip, work, place);
+    }
+    if (voiceIncluded(inv) && level !== 'small') {
+      const voice = path.join(work, 'voice.mp3');
+      await ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=280:duration=8', '-y', voice]);
+      await setVoice(db, inv, voice);
     }
     if (customMusicIncluded(inv) && level !== 'small') {
       const song = path.join(work, 'song.mp3');

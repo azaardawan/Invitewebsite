@@ -2950,3 +2950,436 @@ designer's own, from the handoff's `language.js`).
 | `album.chooseCard` | کارت هەڵبژێرە | کارتەکێ هەلبژێرە |
 | `album.getQr` | داوای کۆد بکە | داخوازییا کۆدی بکە |
 | `album.newYear` | ساڵی نوێتان پیرۆز بێت | ساڵا نووی ل وە پیرۆز بیت |
+
+## Batch 110 — Museum for Two (#35): the visit and the customer's form — ✅ AUTO-APPROVED (2026-12-24, owner checks)
+
+The website's own texts (`voice_note`, `textsMissing`, `unsupportedAudio`) can be corrected in Admin → Translations. The
+rest live in the design (`themes/museum-for-two/v1`): tell us the correction.
+
+### The website
+
+| English | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| Your own voice note (up to a minute) | نامەیەکی دەنگی بە دەنگی خۆتان (تا خولەکێک) | نامەیەکا دەنگی ب دەنگێ هەوە (هەتا خولەکەکێ) |
+| Some of what this design needs is still empty. Go back and finish it before continuing. | هەندێک لەوەی ئەم دیزاینە پێویستی پێیەتی هێشتا بەتاڵە. تکایە بگەڕێنەوە و پێش بەردەوامبوون تەواوی بکەن. | هندەک ژ وان تشتێن ئەڤ دیزاینە پێدڤی پێ هەی هێشتا ڤالانە. هیڤیە بزڤڕن و بەری بەردەوامبوونێ تەمام بکەن. |
+| We couldn’t read this recording. Try another one. | نەمانتوانی ئەم تۆمارە بخوێنینەوە. یەکێکی تر تاقی بکەنەوە. | مە نەشیا ڤێ تۆمارێ بخوینین. ئێکا دی تاقی بکەن. |
+
+### The design's own words (the customer can change most of them)
+
+| English | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| Museum for Two | مۆزەخانەیەک بۆ دوو کەس | مۆزەخانەیەک بۆ دوو کەسان |
+| Enter the museum | بچۆ ناو مۆزەخانەکە | وەرە د ناڤ مۆزەخانێ دا |
+| I saved you a ticket. Fourteen rooms, just for the two of us. | بلیتێکم بۆت هەڵگرتووە. چواردە ژوور، تەنها بۆ هەردووکمان. | من بلیتەک بۆ تە هەلگرتیە. چاردە ژوور، بتنێ بۆ مە هەردووکان. |
+| This museum has closed | ئەم مۆزەخانەیە داخرا | ئەڤ مۆزەخانەیە هاتە گرتن |
+| Thank you for visiting. These rooms are no longer open. | سوپاس بۆ سەردانەکەت. ئەم ژوورانە ئیتر کراوە نین. | سوپاس بۆ سەرەدانا تە. ئەڤ ژوورە ئێدی ڤەکری نینن. |
+| A date that matters to you | بەروارێک کە بۆتان گرنگە | بەروارەکێ بۆ هەوە گرنگ |
+| 2027-02-14 | 2027-02-14 | 2027-02-14 |
+| The question on the ticket | پرسیاری سەر بلیتەکە | پرسیارا سەر بلیتێ |
+| Will you come inside with me? | لەگەڵم دێیتە ژوورەوە؟ | دێ دگەل من هێیە ژوور؟ |
+| Name of the painting | ناوی تابلۆکە | ناڤێ تابلۆیێ |
+| A moment I’d keep forever | ساتێک کە بۆ هەمیشە دەیپارێزم | دەمەکێ ئەز هەردەم دپارێزم |
+| Words under the statue | نووسینی ژێر پەیکەرەکە | نڤیسینا بن پەیکەری |
+| The two of us | هەردووکمان | ئەم هەردوو |
+| The dinosaur’s joke | نوکتەی دایناسۆرەکە | یاریا دایناسۆری |
+| Even a T. rex would’ve found a way to hug you. And look at those arms. | تەنانەت تی-ڕێکسیش ڕێگەیەکی دەدۆزییەوە بۆ ئەوەی باوەشت پێدا بکات. سەیری باڵەکانی بکە! | هەتا تی-ڕێکس ژی دا ڕێکەکێ بینیت کو تە هەمبێز بکەت. بەرێ خوە بدە دەستێن وی! |
+| Your city | شارەکەتان | باژێرێ هەوە |
+| Erbil | هەولێر | هەولێر |
+| What the meter says | پێوەرەکە چی دەڵێت | پیڤەر چ دبێژیت |
+| Still getting butterflies. | هێشتا دڵم لێدەدات بۆت. | هێشتا دلێ من بۆ تە لێددەت. |
+| The word written in lights | ئەو وشەیەی بە ڕووناکی نووسراوە | پەیڤا ب ڕوناهیێ نڤیسی |
+| Always | هەمیشە | هەردەم |
+| Your letter | نامەکەت | نامەیا تە |
+| My love, ⏎ If I could hang one ordinary day in a museum, I’d choose the one we spent walking with nowhere to be. ⏎ I hope we get a thousand more. | خۆشەویستەکەم، ⏎ ئەگەر بمتوانیبایە ڕۆژێکی ئاسایی لە مۆزەخانەیەکدا هەڵبواسم، ئەو ڕۆژەم هەڵدەبژارد کە بەبێ هیچ مەبەستێک پیاسەمان کرد. ⏎ هیوادارم هەزار ڕۆژی دیکەی لەو جۆرەمان هەبێت. | ئەڤینا من، ⏎ ئەگەر من شیابا ڕۆژەکا ئاسایی د مۆزەخانەیەکێ دا هەلاویسم، دا وێ ڕۆژێ هەلبژێرم یا ئەم بێ چ ئارمانج تێدا پیاسە کرین. ⏎ هیڤیدارم هزار ڕۆژێن دی یێن وەسا بۆ مە هەبن. |
+| A home | ماڵێک | مالەک |
+| A little home with a green door | ماڵێکی بچووک بە دەرگایەکی سەوز | خانیەکێ بچووک ب دەرگەهەکێ کەسک |
+| A journey | گەشتێک | گەشتەک |
+| One summer by the sea | هاوینێک لە کەنار دەریا | هاڤینەک ل بەر دەریایێ |
+| A little companion | هاوڕێیەکی بچووک | هەڤالەکێ بچووک |
+| A dog who steals both our shoes | سەگێک کە پێڵاوی هەردووکمان بدزێت | سەیەکێ کو پێلاڤێن مە هەردووکان بدزیت |
+| Words in the stars | وشەکانی ناو ئەستێرەکان | پەیڤێن ناڤ ستێران |
+| Written in the stars | لە ئەستێرەکاندا نووسراوە | د ستێران دا یا نڤیسی |
+| Words in the garden | وشەکانی ناو باخچەکە | پەیڤێن ناڤ باغچەی |
+| One more minute here with you. | خولەکێکی دیکە لێرە لەگەڵت. | خولەکەکا دی ل ڤێرێ دگەل تە. |
+| Your last words | دوا وشەکانت | دووماهیک پەیڤێن تە |
+| You’re my favorite part of every day. | تۆ خۆشترین بەشی هەموو ڕۆژێکمی. | تو خۆشترین پشکا هەر ڕۆژەکا منی. |
+| A question at the end | پرسیارێک لە کۆتاییدا | پرسیارەک ل دووماهیکێ |
+| Another museum date? | ژوانێکی دیکە لە مۆزەخانە؟ | ژڤانەکێ دی ل مۆزەخانێ؟ |
+| You: character | تۆ: کەسایەتی | تو: کەسایەتی |
+| You: hair (woman) | تۆ: قژ (ژن) | تو: پرچ (ژن) |
+| You: hair (man) | تۆ: قژ (پیاو) | تو: پرچ (زەلام) |
+| You: beard | تۆ: ڕیش | تو: ڕه |
+| You: glasses | تۆ: چاویلکە | تو: بەرچاڤک |
+| You: clothes | تۆ: جل | تو: جلک |
+| You: colour of the clothes | تۆ: ڕەنگی جلەکان | تو: ڕەنگێ جلکان |
+| Your guest: character | میوانەکەت: کەسایەتی | مێهڤانێ تە: کەسایەتی |
+| Your guest: hair (woman) | میوانەکەت: قژ (ژن) | مێهڤانێ تە: پرچ (ژن) |
+| Your guest: hair (man) | میوانەکەت: قژ (پیاو) | مێهڤانێ تە: پرچ (زەلام) |
+| Your guest: beard | میوانەکەت: ڕیش | مێهڤانێ تە: ڕه |
+| Your guest: glasses | میوانەکەت: چاویلکە | مێهڤانێ تە: بەرچاڤک |
+| Your guest: clothes | میوانەکەت: جل | مێهڤانێ تە: جلک |
+| Your guest: colour of the clothes | میوانەکەت: ڕەنگی جلەکان | مێهڤانێ تە: ڕەنگێ جلکان |
+| The statue’s pose | شێوازی وەستانی پەیکەرەکە | ڕاوەستیانا پەیکەری |
+| The two lights | دوو ڕووناکییەکە | هەردوو ڕوناهی |
+| The dance | سەماکە | سەما |
+| The gift | دیارییەکە | دیاری |
+| Your portrait | وێنەی ئێوە | وێنێ هەوە |
+| The asteroid was dramatic, but you should’ve seen me waiting for your first reply. | نەیزەکەکە دراماتیکی بوو، بەڵام خۆزگە منت دەبینی کاتێک چاوەڕێی یەکەم وەڵامت بووم. | نەیزەک یا دراماتیک بوو، بەلێ خوزی تە ئەز دیتبام دەمێ ل هیڤیا ئێکەم بەرسڤا تە. |
+| Scientists found two sets of footprints. Mine led to you. Yours led to the gift shop. | زانایان دوو شوێنپێیان دۆزییەوە: هی من بەرەو لای تۆ دەچوو، هی تۆش بەرەو دوکانی دیارییەکان. | زانایان دوو شوینپێ دیتن: یێن من بەر ب تە ڤە دچوون، یێن تە ژی بەر ب دکانا دیارییان ڤە. |
+
+### The visit
+
+| English | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| A museum for two | مۆزەخانەیەک بۆ دوو کەس | مۆزەخانەیەک بۆ دوو کەسان |
+| A date for two | ژوانێک بۆ دوو کەس | ژڤانەک بۆ دوو کەسان |
+| A ticket is waiting for you | بلیتێک چاوەڕێی تۆیە | بلیتەک ل هیڤیا تەیە |
+| The west gallery | هۆڵی ڕۆژئاوا | هۆلا ڕۆژئاڤا |
+| Lighting the gallery… | هۆڵەکە ڕووناک دەکەینەوە… | ئەم هۆلێ ڕوهن دکەین… |
+| Private admission | چوونەژوورەوەی تایبەت | چوونەژوورا تایبەت |
+| {guest}, I saved you a ticket. | {guest}، بلیتێکم بۆت هەڵگرتووە. | {guest}، من بلیتەک بۆ تە هەلگرتیە. |
+| I saved you a ticket. | بلیتێکم بۆت هەڵگرتووە. | من بلیتەک بۆ تە هەلگرتیە. |
+| Yes, let’s go | بەڵێ، با بڕۆین | بەلێ، دا بچین |
+| No | نەخێر | نەخێر |
+| Please? | تکایە؟ | هیڤیە؟ |
+| I need you on this date. | پێویستم بە تۆیە لەم ژوانەدا. | ئەز د ڤی ژڤانی دا پێدڤی تە مە. |
+| I even saved you the best seat. | باشترین شوێنیشم بۆت گرتووە. | من باشترین جهـ ژی بۆ تە گرتیە. |
+| Maybe later | لەوانەیە دواتر | بەلکی پاشی |
+| I’ll keep your ticket. | بلیتەکەت بۆ هەڵدەگرم. | ئەز دێ بلیتا تە هەلگرم. |
+| Come back whenever you feel like it. | هەر کاتێک حەزت کرد وەرەوە. | هەر دەمێ تە ڤیا وەرە. |
+| Open the ticket | بلیتەکە بکەرەوە | بلیتێ ڤەکە |
+| Carry on from room {n} | لە ژووری {n}ەوە بەردەوام بە | ژ ژوورا {n} بەردەوام بە |
+| Back to the last photograph | گەڕانەوە بۆ دوا وێنە | ڤەگەڕە وێنێ دووماهیکێ |
+| Your museum passport | پاسپۆرتی مۆزەخانەکەت | پاسپۆرتا تە یا مۆزەخانێ |
+| {n} of 14 stamps collected | {n} لە ١٤ مۆر کۆکرایەوە | {n} ژ ١٤ مۆران هاتنە کۆمکرن |
+| Less movement | جووڵەی کەمتر | لڤینا کێمتر |
+| More movement | جووڵەی زیاتر | لڤینا زێدەتر |
+| Start over | لە سەرەتاوە دەستپێبکەرەوە | ژ نوی دەستپێبکە |
+| Your stamps will be cleared and the museum starts again from the ticket. | مۆرەکانت دەسڕێنەوە و مۆزەخانەکە لە بلیتەکەوە دەست پێدەکاتەوە. | مۆرێن تە دێ هێنە ژێبرن و مۆزەخانە دێ ژ بلیتێ دەستپێکەتەڤە. |
+| Clear and start again | بیسڕەوە و دەستپێبکەرەوە | ژێببە و ژ نوی دەستپێبکە |
+| Keep my visit | سەردانەکەم بهێڵەوە | سەرەدانا من بهێلە |
+| Room {n} of 14 | ژووری {n} لە ١٤ | ژوورا {n} ژ ١٤ |
+| Opening the room… | ژوورەکە دەکەینەوە… | ئەم ژوورێ ڤەدکەین… |
+| Let’s try that again | با دووبارە هەوڵ بدەینەوە | دا جارەکا دی هەول بدەین |
+| Your stamps are safe. | مۆرەکانت پارێزراون. | مۆرێن تە پاراستینە. |
+| Try again | دووبارە هەوڵ بدەرەوە | جارەکا دی هەول بدە |
+| Back to the ticket | گەڕانەوە بۆ بلیتەکە | ڤەگەڕە بلیتێ |
+| Close | داخستن | گرتن |
+| Continue | بەردەوام بە | بەردەوام بە |
+| Collect the stamp | مۆرەکە وەربگرە | مۆرێ وەرگرە |
+| Just the two of you. | تەنها ئێوەی دووان. | بتنێ هوین هەردوو. |
+| A voice note from {you} | نامەیەکی دەنگی لە {you}ەوە | نامەیەکا دەنگی ژ {you} |
+| Stand up | با هەستین | دا ڕابین |
+| The plate is lit. | تابلۆکە ڕووناک بووەوە. | تابلۆ هاتە ڕوهنکرن. |
+| Read the plate | تابلۆکە بخوێنەرەوە | تابلۆیێ بخوینە |
+| A rare discovery | دۆزینەوەیەکی دەگمەن | دیتنەکا دەگمەن |
+| The guards bow as your crest comes together. | پاسەوانەکان کڕنۆش دەبەن کاتێک نیشانەکەتان یەک دەگرێت. | زێرەڤان خوە دچەمینن دەمێ نیشانا هەوە دبیتە ئێک. |
+| Off the scale | لە پێوەر دەرچوو | ژ پیڤەری دەرکەفت |
+| Two paths of light, one inscription. | دوو ڕێگەی ڕووناکی، یەک نووسین. | دوو ڕێکێن ڕوناهیێ، ئێک نڤیسین. |
+| For {guest} | بۆ {guest} | بۆ {guest} |
+| A letter for you | نامەیەک بۆ تۆ | نامەیەک بۆ تە |
+| Take all the time you want. | هەرچەندێک کاتت دەوێت. | هندی تە دڤێت دەمی وەرگرە. |
+| Break the seal | مۆرەکە بشکێنە | مۆرێ بشکێنە |
+| Fold the letter | نامەکە بپێچەرەوە | نامەیێ بپێچە |
+| One more star | یەک ئەستێرەی دیکە | ستێرەکا دی |
+| Connect it, and see what the stars say. | بیبەستەرەوە و بزانە ئەستێرەکان چی دەڵێن. | گرێ بدە، و ببینە ستێر چ دبێژن. |
+| Connect our stars | ئەستێرەکانمان ببەستەرەوە | ستێرێن مە گرێ بدە |
+| Our constellation | کۆمەڵە ئەستێرەی ئێمە | کۆما ستێرێن مە |
+| Under the wisteria | لەژێر گوڵەکاندا | ل بن گولان |
+| Share a hug | با یەکتر لە باوەش بگرین | دا ئێکدوو هەمبێز بکەین |
+| One more turn? | سوڕێکی دیکە؟ | سەمایەکا دی؟ |
+| Dance again | با دووبارە سەما بکەین | دا جارەکا دی سەما بکەین |
+| Dream {i} of {n} | خەونی {i} لە {n} | خەونا {i} ژ {n} |
+| Lift the curtain when you’re ready. | کاتێک ئامادە بوویت پەردەکە لابدە. | دەمێ تو ئامادە بووی پەردەیێ ڕاکە. |
+| Lift the curtain | پەردەکە لابدە | پەردەیێ ڕاکە |
+| Next dream | خەونی دواتر | خەونا دی |
+| A surprise for you | سوپرایزێک بۆ تۆ | سوپرایزەک بۆ تە |
+| Chosen by {you}. | {you} هەڵیبژاردووە. | {you} هەلبژارتیە. |
+| Choose a souvenir | یادگارییەک هەڵبژێرە | بیرهاتنەکێ هەلبژێرە |
+| Your name is on it. | ناوی تۆی لەسەرە. | ناڤێ تە یێ ل سەر. |
+| Unwrap it | بیکەرەوە | ڤەکە |
+| This one | ئەمەیان | ئەڤە |
+| It’s yours. You will carry it into the last photograph. | هی خۆتە. تا دوا وێنە لەگەڵ خۆتدا دەیبەیت. | یا تەیە. تو دێ هەتا وێنێ دووماهیکێ دگەل خوە بەی. |
+| Yes | بەڵێ | بەلێ |
+| Later | دواتر | پاشی |
+| Your answer stays on this phone unless you send it. | وەڵامەکەت لەسەر ئەم مۆبایلە دەمێنێتەوە، مەگەر بینێریت. | بەرسڤا تە ل سەر ڤێ مۆبایلێ دمینیت، هەکە تو نەهنێری. |
+| Send my answer | وەڵامەکەم بنێرە | بەرسڤا من بهنێرە |
+| “{question}” {answer} | «{question}» {answer} | «{question}» {answer} |
+| Ready? | ئامادەیت؟ | ئامادەی؟ |
+| Take the photo | وێنەکە بگرە | وێنەی بگرە |
+| Your photograph | وێنەکەتان | وێنێ هەوە |
+| Keep this photo | ئەم وێنەیە بهێڵەوە | ڤی وێنەی بهێلە |
+| Take another | یەکێکی دیکە بگرە | ئێکێ دی بگرە |
+| Stamp {n} of 14 | مۆری {n} لە ١٤ | مۆرا {n} ژ ١٤ |
+| Fourteen stamps, and one photograph to keep. | چواردە مۆر، و یەک وێنە بۆ هەڵگرتن. | چاردە مۆر، و ئێک وێنە بۆ هەلگرتنێ. |
+| Your keepsakes | یادگارییەکانت | بیرهاتنێن تە |
+| Open your keepsakes | یادگارییەکانت بکەرەوە | بیرهاتنێن خوە ڤەکە |
+| Walk again | دووبارە بگەڕێ | جارەکا دی بگەڕە |
+| The way is open | ڕێگەکە کراوەیە | ڕێک یا ڤەکریە |
+| Walk on | با بڕۆین | دا بچین |
+| Save the photograph | وێنەکە پاشەکەوت بکە | وێنەی پاشەکەفت بکە |
+| The two of you, in pixels | ئێوەی دووان بە پیکسڵ | هوین هەردوو ب پیکسلان |
+| Save the sticker | ستیکەرەکە پاشەکەوت بکە | ستیکەری پاشەکەفت بکە |
+| Your souvenir | یادگارییەکەت | بیرهاتنا تە |
+| Your stamped passport | پاسپۆرتە مۆرکراوەکەت | پاسپۆرتا تە یا مۆرکری |
+| Save the passport | پاسپۆرتەکە پاشەکەوت بکە | پاسپۆرتێ پاشەکەفت بکە |
+| If saving doesn’t start, press and hold the picture. The stickers have no background, ready for your stories. | ئەگەر پاشەکەوتکردن دەستی پێنەکرد، پەنجە لەسەر وێنەکە ڕابگرە. ستیکەرەکان بێ پاشبنەمان و ئامادەن بۆ ستۆرییەکانت. | هەکە پاشەکەفتکرن دەست پێنەکر، تبلا خوە ل سەر وێنەی بگرە. ستیکەر بێ پاشبنەمانە و ئامادەنە بۆ ستۆریێن تە. |
+| Fourteen stamps | چواردە مۆر | چاردە مۆر |
+| Teddy bear | ورچی بچووک | هرچێ بچووک |
+| Bouquet | چەپکە گوڵ | دەستەکا گولان |
+| Snow globe | تۆپی بەفرین | تۆپا بەفرێ |
+| Heart charm | دڵی هەڵواسراو | دلێ هەلاویستی |
+| Model car | ئۆتۆمبێلی بچووک | ترومبێلا بچووک |
+| Leather key ring | میداڵیای چەرم | میدالیا چەرمی |
+| Kurdish govend | هەڵپەڕکێی کوردی | گۆڤەندا کوردی |
+| Iraqi chobi | چۆبی عێراقی | چۆبیا عیراقی |
+| Slow waltz | واڵسی هێمن | والسا هێدی |
+| January | کانوونی دووەم | کانوونا دووێ |
+| February | شوبات | شوبات |
+| March | ئازار | ئادار |
+| April | نیسان | نیسان |
+| May | ئایار | گولان |
+| June | حوزەیران | حزیران |
+| July | تەممووز | تیرمەه |
+| August | ئاب | تەباخ |
+| September | ئەیلوول | ئیلون |
+| October | تشرینی یەکەم | چریا ئێکێ |
+| November | تشرینی دووەم | چریا دووێ |
+| December | کانوونی یەکەم | کانوونا ئێکێ |
+| The invitation | بانگهێشتەکە | بانگهێشتن |
+| Ticket | بلیت | بلیت |
+| Take my hand | دەستم بگرە | دەستێ من بگرە |
+| A ticket for two. | بلیتێک بۆ دوو کەس. | بلیتەک بۆ دوو کەسان. |
+| The lights come on over the doors. | ڕووناکی سەر دەرگاکان دادەگیرسێت. | ڕوناهی ل سەر دەرگەهان هەلدبن. |
+| The portrait bench | کورسی تابلۆکە | کورسیکا تابلۆیێ |
+| Gilded frame | چوارچێوەی زێڕین | چارچووڤێ زێڕین |
+| Sit together | با پێکەوە دابنیشین | دا پێکڤە ڕوینین |
+| A little time on the velvet bench. | کەمێک کات لەسەر کورسییە مەخمەڵییەکە. | پیچەک دەم ل سەر کورسیکا مەخمەلی. |
+| Two brass lamps glow along the walk. | دوو چرای زەرد ڕێگەکە ڕووناک دەکەنەوە. | دوو چرایێن زەر ڕێکێ ڕوهن دکەن. |
+| The marble couple | جووتە مەڕمەڕەکە | جووتێ مەڕمەڕی |
+| Marble bust | پەیکەری مەڕمەڕ | پەیکەرێ مەڕمەڕی |
+| Unveil the statue | پەردە لەسەر پەیکەرەکە لابدە | پەردەیێ ژ سەر پەیکەری ڕاکە |
+| Two figures are waiting behind the curtain. | دوو کەس لە پشت پەردەکەوە چاوەڕێن. | دوو کەس ل پشت پەردەیێ ل هیڤیێنە. |
+| A curved gate opens on the stairs. | دەروازەیەکی چەماوە بەرەو پلیکانەکان دەکرێتەوە. | دەرگەهەکێ چەمیای ل سەر دەرەجان ڤەدبیت. |
+| The dinosaur hall | هۆڵی دایناسۆر | هۆلا دایناسۆری |
+| Fossil footprint | شوێنپێی بەردبوو | شوینپێیا بەربووی |
+| Follow the footprints | دوای شوێنپێکان بکەوە | ل دویڤ شوینپێیان هەڕە |
+| A trail of gold leads beneath the skeleton. | شوێنێکی زێڕین بە ژێر ئێسکەپەیکەرەکەدا دەڕوات. | شوینەکا زێڕین د بن هەستیکان ڕا دچیت. |
+| Gold tracks lead through a fossil tunnel. | شوێنپێی زێڕین بە تونێلی بەردبووەکاندا دەڕوات. | شوینپێیێن زێڕین د تونێلا بەربوویان ڕا دچن. |
+| The hall of knights | هۆڵی سوارچاکەکان | هۆلا سوارچاکان |
+| Shield | قەڵغان | مەتال |
+| Join the crest | نیشانەکە یەک بخە | نیشانێ بکە ئێک |
+| Two halves of a crest. One way through. | دوو نیوەی نیشانەیەک، یەک ڕێگە. | دوو نیڤێن نیشانەکێ، ئێک ڕێک. |
+| Torchlight turns into a line of electricity. | ڕووناکی مەشخەڵەکان دەبێتە هێڵێکی کارەبا. | ڕوناهیا مەشخەلان دبیتە هێلەکا کارەبێ. |
+| The plasma globe | تۆپی پلازما | تۆپا پلازمایێ |
+| Spark | پریشک | چریسک |
+| Touch the globe | دەست لە تۆپەکە بدە | دەستێ خوە بدە تۆپێ |
+| Meet in the middle of the glass. | لە ناوەڕاستی شووشەکەدا یەک بگرنەوە. | ل ناڤەراستا شویشەی بگەهنە ئێک. |
+| Two coloured threads cross the dark. | دوو داوی ڕەنگاوڕەنگ بە تاریکیدا تێدەپەڕن. | دوو داڤێن ڕەنگین د تاریێ ڕا دبۆرن. |
+| The room of lights | ژووری ڕووناکییەکان | ژوورا ڕوناهیان |
+| Woven lights | ڕووناکی چنراو | ڕوناهیێن چناندی |
+| Step into the circle | بچۆ ناو بازنەکە | وەرە د ناڤ بازنەی دا |
+| Follow the two threads of light. | دوای دوو داوە ڕووناکییەکە بکەوە. | ل دویڤ هەردوو داڤێن ڕوناهیێ هەڕە. |
+| The light turns from blue to gold. | ڕووناکییەکە لە شینەوە دەبێتە زێڕین. | ڕوناهی ژ شین دبیتە زێڕین. |
+| The love letter | نامەی خۆشەویستی | نامەیا ئەڤینێ |
+| Wax seal | مۆری مۆم | مۆرا شەمێ |
+| Lift the glass | شووشەکە هەڵبگرە | شویشەی ڕاکە |
+| There is an envelope under glass. | زەرفێک لەژێر شووشەدایە. | زەرفەک یا ل بن شویشەی. |
+| A brass lift rises through the evening. | ئاسانسێرێکی زەرد بە ئێوارەدا سەردەکەوێت. | ئاسانسۆرەکا زەر د ئێڤاریێ ڕا بلند دبیت. |
+| Our dreams | خەونەکانمان | خەونێن مە |
+| House key | کلیلی ماڵ | کلیلا مالێ |
+| Open a dream | خەونێک بکەرەوە | خەونەکێ ڤەکە |
+| Your future, one curtain at a time. | داهاتووتان، پەردە بە پەردە. | پاشەڕۆژا هەوە، پەردە ب پەردە. |
+| Light escapes into a passage of stars. | ڕووناکی دەڕژێتە ناو ڕێڕەوێکی ئەستێرە. | ڕوناهی د ڕێڕەوەکێ ستێران دا دڕژیت. |
+| The planetarium | ئەستێرەخانە | ستێرخانە |
+| Constellation | کۆمەڵە ئەستێرە | کۆما ستێران |
+| Find the first star | یەکەم ئەستێرە بدۆزەرەوە | ستێرا ئێکێ ببینە |
+| Choose two points of light. | دوو خاڵی ڕووناکی هەڵبژێرە. | دوو خالێن ڕوناهیێ هەلبژێرە. |
+| A terrace, under the same sky. | بەرهەیوانێک لەژێر هەمان ئاسماندا. | بەربانکەک ل بن هەمان عەسمانی. |
+| The garden | باخچەکە | باغچە |
+| Blossom | گوڵ | گول |
+| Light the lantern | فانۆسەکە دابگیرسێنە | فانۆسی هەلکە |
+| One lantern is still dark. | هێشتا فانۆسێک کوژاوەیە. | هێشتا فانۆسەک یێ ڤەمریە. |
+| Vines lift from the gate. | لقەکان لەسەر دەروازەکە بەرز دەبنەوە. | چەق ژ سەر دەرگەهی بلند دبن. |
+| The dance hall | هۆڵی سەما | هۆلا سەمایێ |
+| Dancing shoes | پێڵاوی سەما | پێلاڤێن سەمایێ |
+| Take the floor | با سەما بکەین | دا سەما بکەین |
+| The floor is yours. | هۆڵەکە هی ئێوەیە. | هۆل یا هەوەیە. |
+| Velvet parts on a mirrored arcade. | مەخمەڵ لەسەر ڕێڕەوێکی ئاوێنە لادەچێت. | مەخمەل ل سەر ڕێڕەوەکێ خودیکان ڤەدبیت. |
+| The souvenir shop | دوکانی یادگاری | دکانا بیرهاتنان |
+| Gift bow | شریتی دیاری | شریتا دیاریێ |
+| Open the display | پیشانگاکە بکەرەوە | پێشانگەهێ ڤەکە |
+| Something to take home. | شتێک بۆ ئەوەی لەگەڵ خۆت بیبەیتەوە. | تشتەک دا دگەل خوە ببەیە مال. |
+| A glass bridge, over the fountain at night. | پردێکی شووشە بەسەر فوارەکەوە لە شەودا. | پرەکا شویشەی ل سەر فوارێ ب شەڤ. |
+| The last photograph | دوا وێنە | وێنێ دووماهیکێ |
+| Double heart | دوو دڵ | دوو دل |
+| Take our photograph | با وێنەکەمان بگرین | دا وێنێ خوە بگرین |
+| One last view over the fountain. | دوا سەیرکردنی فوارەکە. | دووماهیک دیتنا فوارێ. |
+
+### The form
+
+| English | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| Step {i} of {n}. | هەنگاوی {i} لە {n}. | پێنگاڤا {i} ژ {n}. |
+| Last step. | دوا هەنگاو. | پێنگاڤا دووماهیکێ. |
+| 1 step still needs you | هێشتا یەک هەنگاو پێویستی بە تۆیە | هێشتا ئێک پێنگاڤ پێدڤی تەیە |
+| {n} steps still need you | هێشتا {n} هەنگاو پێویستیان بە تۆیە | هێشتا {n} پێنگاڤ پێدڤی تەنە |
+| Everything needed is in | هەموو شتە پێویستەکان تەواون | هەمی تشتێن پێدڤی تەمامن |
+| All steps | هەموو هەنگاوەکان | هەمی پێنگاڤ |
+| Needs you | پێویستی بە تۆیە | پێدڤی تەیە |
+| Done | تەواو | تەمام |
+| Ready | ئامادەیە | ئامادەیە |
+| Ready. Change it only if you like | ئامادەیە. تەنها ئەگەر حەزت کرد بیگۆڕە | ئامادەیە. بتنێ هەکە تە ڤیا بگوهۆڕە |
+| optional | ئارەزوومەندانە | ب دلێ خوە |
+| Back | گەڕانەوە | ڤەگەڕیان |
+| Next: {name} | دواتر: {name} | پاشی: {name} |
+| e.g. {text} | بۆ نموونە: {text} | بۆ نموونە: {text} |
+| Saving… | پاشەکەوت دەکرێت… | دهێتە پاشەکەفتکرن… |
+| Saved | پاشەکەوت کرا | هاتە پاشەکەفتکرن |
+| Not saved. Check your connection. | پاشەکەوت نەکرا. ئینتەرنێتەکەت بپشکنە. | نەهاتە پاشەکەفتکرن. ئینتەرنێتا خوە بپشکنە. |
+| The museum room for: {name} | ژووری مۆزەخانە: {name} | ژوورا مۆزەخانێ: {name} |
+| The ticket | بلیتەکە | بلیت |
+| Your guest opens this ticket first. Your names hang over the museum’s entrance. | میوانەکەت سەرەتا ئەم بلیتە دەکاتەوە. ناوەکانتان لەسەر دەرگای مۆزەخانەکە هەڵدەواسرێن. | مێهڤانێ تە ئێکەم جار ڤێ بلیتێ ڤەدکەت. ناڤێن هەوە ل سەر دەرگەهێ مۆزەخانێ دهێنە هەلاویستن. |
+| The two of you | ئێوەی دووان | هوین هەردوو |
+| These two walk through the museum hand in hand. Dress each one the way you like. | ئەم دووانە دەست لە دەست بە مۆزەخانەکەدا دەگەڕێن. هەریەکەیان بەو شێوەیە بڕازێنەرەوە کە حەزت لێیەتی. | ئەڤ هەردووە دەست د دەستێن ئێک دا د مۆزەخانێ دا دگەڕن. هەر ئێکی وەکی تە دڤێت بخەملینە. |
+| Your portrait | تابلۆکەتان | تابلۆیا هەوە |
+| You sit together on the velvet bench and see your photo hanging as an oil painting. | پێکەوە لەسەر کورسییە مەخمەڵییەکە دادەنیشن و وێنەکەتان وەک تابلۆیەکی ڕۆنی دەبینن. | هوین پێکڤە ل سەر کورسیکا مەخمەلی دڕوینن و وێنێ خوە وەکی تابلۆیەکا ڕۆنی دبینن. |
+| Your statue | پەیکەرەکەتان | پەیکەرێ هەوە |
+| A curtain opens on the two of you, carved in marble. | پەردەیەک لەسەر ئێوەی دووان لادەچێت، لە مەڕمەڕ داتاشراون. | پەردەیەک ل سەر هەوە هەردووکان ڤەدبیت، ژ مەڕمەڕی هاتینە تراشین. |
+| The dinosaur | دایناسۆرەکە | دایناسۆر |
+| Your names are on a plate under the skeleton. A tap on it opens your joke. | ناوەکانتان لەسەر تابلۆیەکی ژێر ئێسکەپەیکەرەکەن. دەستلێدانێک نوکتەکەت دەکاتەوە. | ناڤێن هەوە ل سەر تابلۆیەکێ ل بن هەستیکانن. دەستلێدانەک یاریا تە ڤەدکەت. |
+| Shield and lights | قەڵغان و ڕووناکی | مەتال و ڕوناهی |
+| Three rooms share these: a knight’s shield, a plasma globe and a room of lights. | سێ ژوور ئەمانە بەکاردەهێنن: قەڵغانی سوارچاکێک، تۆپێکی پلازما و ژوورێکی ڕووناکی. | سێ ژوور ڤان ب کار دئینن: مەتالێ سوارچاکەکی، تۆپەکا پلازمایێ و ژوورەکا ڕوناهیان. |
+| Your guest lifts the glass, breaks the seal and reads this alone, for as long as they like. | میوانەکەت شووشەکە هەڵدەگرێت، مۆرەکە دەشکێنێت و بە تەنها دەیخوێنێتەوە، هەرچەندێک بیەوێت. | مێهڤانێ تە شویشەی ڕادکەت، مۆرێ دشکێنیت و ب تنێ دخوینیت، هندی بڤێت. |
+| Your dreams | خەونەکانتان | خەونێن هەوە |
+| Up to three things you hope for together. Each hides behind its own curtain. | تا سێ شت کە پێکەوە هیوای بۆ دەخوازن. هەریەکەیان لە پشت پەردەی خۆیەتی. | هەتا سێ تشتان یێن هوین پێکڤە هیڤی دکەن. هەر ئێک ل پشت پەردەیا خوەیە. |
+| Stars and garden | ئەستێرە و باخچە | ستێر و باغچە |
+| You find your own constellation, then hug under the flowers. | کۆمەڵە ئەستێرەی خۆتان دەدۆزنەوە، پاشان لەژێر گوڵەکاندا یەکتر لە باوەش دەگرن. | هوین کۆما ستێرێن خوە دبینن، پاشی ل بن گولان ئێکدوو هەمبێز دکەن. |
+| Your dance | سەماکەتان | سەمایا هەوە |
+| The curtains open and the two of you dance. The hall takes the colours of your dance. | پەردەکان دەکرێنەوە و ئێوەی دووان سەما دەکەن. هۆڵەکە ڕەنگی سەماکەتان وەردەگرێت. | پەردە ڤەدبن و هوین هەردوو سەما دکەن. هۆل ڕەنگێن سەمایا هەوە وەردگریت. |
+| At the souvenir shop your guest gets a gift with their name on it, and carries it to the end. | لە دوکانی یادگاری میوانەکەت دیارییەک بە ناوی خۆیەوە وەردەگرێت و تا کۆتایی لەگەڵ خۆیدا دەیبات. | ل دکانا بیرهاتنان مێهڤانێ تە دیاریەکێ ب ناڤێ خوە وەردگریت و هەتا دووماهیکێ دگەل خوە دبەت. |
+| One last picture of you two, with the gift. Your guest can save it. | دوا وێنەی ئێوەی دووان لەگەڵ دیارییەکە. میوانەکەت دەتوانێت پاشەکەوتی بکات. | دووماهیک وێنێ هەوە هەردووکان دگەل دیاریێ. مێهڤانێ تە دشێت پاشەکەفت بکەت. |
+| Check your museum | مۆزەخانەکەت بپشکنە | مۆزەخانا خوە بپشکنە |
+| Tap any room to change it. | دەست لە هەر ژوورێک بدە بۆ گۆڕینی. | دەستێ خوە بدە هەر ژوورەکێ دا بگوهۆڕی. |
+| Add both names | هەردوو ناوەکە زیاد بکە | هەردوو ناڤان زێدە بکە |
+| Add a photo of you two | وێنەیەکی خۆتان زیاد بکە | وێنەکێ خوە زێدە بکە |
+| Write your letter | نامەکەت بنووسە | نامەیا خوە بنڤیسە |
+| Write at least one dream | لانیکەم یەک خەون بنووسە | ب کێمی خەونەکێ بنڤیسە |
+| No question | بێ پرسیار | بێ پرسیار |
+| Your name | ناوی تۆ | ناڤێ تە |
+| Their name | ناوی میوانەکەت | ناڤێ مێهڤانێ تە |
+| You | تۆ | تو |
+| Your guest | میوانەکەت | مێهڤانێ تە |
+| Your guest’s name | ناوی میوانەکەت | ناڤێ مێهڤانێ تە |
+| The person who will open the museum. | ئەو کەسەی مۆزەخانەکە دەکاتەوە. | ئەو کەسێ دێ مۆزەخانێ ڤەکەت. |
+| Language of the museum | زمانی مۆزەخانەکە | زمانێ مۆزەخانێ |
+| Shown under the dinosaur and in the night sky. | لەژێر دایناسۆرەکە و لە ئاسمانی شەودا دەردەکەوێت. | ل بن دایناسۆری و ل عەسمانێ شەڤێ دیار دبیت. |
+| They can answer Yes, or tap a No that keeps running away. | دەتوانێت بە «بەڵێ» وەڵام بداتەوە، یان هەوڵی «نەخێر»ێک بدات کە هەر ڕادەکات. | دشێت ب «بەلێ» بەرسڤێ بدەت، یان «نەخێر»ەکێ بگریت یا هەر دڕەڤیت. |
+| Character | کەسایەتی | کەسایەتی |
+| Man | پیاو | زەلام |
+| Woman | ژن | ژن |
+| Hair | قژ | پرچ |
+| Long, wavy | درێژی شەپۆلاوی | درێژا پێلدار |
+| Long, straight | درێژی ڕاست | درێژا ڕاست |
+| Long, curly | درێژی لوول | درێژا خەلەک |
+| Shoulder length | تا سەر شان | هەتا سەر ملان |
+| Bob with fringe | کورت بە پرچەوە | کورت ب کەزی |
+| Ponytail | کلکە ئەسپ | کوریا هەسپی |
+| Bun | گرێدراو لە سەرەوە | گرێدای ل سەری |
+| Headscarf | سەرپۆش | سەرپۆش |
+| Swept back | بۆ دواوە | بەر ب پاش ڤە |
+| Side part | لا دابەشکراو | ل ڕەخەکی ڤەکری |
+| Fade | پلەپلە | پلەپلە |
+| Curly | لوول | خەلەک |
+| Wavy, longer | شەپۆلاوی درێژتر | پێلدارا درێژتر |
+| Tied back | بەستراو | گرێدای |
+| Buzz cut | زۆر کورت | گەلەک کورت |
+| Bald | بێ قژ | بێ پرچ |
+| Beard | ڕیش | ڕه |
+| None | بێ ڕیش | بێ ڕه |
+| Moustache | سمێڵ | سمبێل |
+| Stubble | ڕیشی کەم | ڕهێن کێم |
+| Goatee | ڕیشی چەناگە | ڕهێن ئەرزنکێ |
+| Short beard | ڕیشی کورت | ڕهێن کورت |
+| Full beard | ڕیشی پڕ | ڕهێن تژی |
+| Glasses | چاویلکە | بەرچاڤک |
+| None | بێ چاویلکە | بێ بەرچاڤک |
+| Clothes | جلوبەرگ | جلک |
+| Everyday | ڕۆژانە | ڕۆژانە |
+| Formal | فەرمی | فەرمی |
+| Kurdish | کوردی | کوردی |
+| Iraqi | عێراقی | عیراقی |
+| Colour of the clothes | ڕەنگی جلەکان | ڕەنگێ جلکان |
+| Ivory | عاجی | عاجی |
+| Black | ڕەش | ڕەش |
+| Beige | بێجی | بێجی |
+| Brown | قاوەیی | قەهوەیی |
+| Navy | سورمەیی | سورمەیی |
+| Sky blue | شینی ئاسمانی | شینێ عەسمانی |
+| Burgundy | شەرابی | شەرابی |
+| Emerald | زمرودی | زمرودی |
+| Your photo | وێنەکەتان | وێنێ هەوە |
+| Choose a photo | وێنەیەک هەڵبژێرە | وێنەکی هەلبژێرە |
+| Change the photo | وێنەکە بگۆڕە | وێنەی بگوهۆڕە |
+| One photo of the two of you. We turn it into a painting for you. | یەک وێنەی ئێوەی دووان. بۆتان دەیکەین بە تابلۆ. | ئێک وێنێ هەوە هەردووکان. ئەم بۆ هەوە دکەینە تابلۆ. |
+| Your photo goes here | وێنەکەتان لێرە دەبێت | وێنێ هەوە دێ ل ڤێرێ بیت |
+| Uploading… | باردەکرێت… | دهێتە بارکرن… |
+| Zoom in | نزیککردنەوە | نێزیککرن |
+| Move it sideways | بۆ لای ڕاست و چەپ بیجووڵێنە | بەر ب ڕاستێ و چەپێ ڤە بلڤینە |
+| Move it up or down | بۆ سەرەوە و خوارەوە بیجووڵێنە | بەر ب سەر و خوار ڤە بلڤینە |
+| Your voice | دەنگی تۆ | دەنگێ تە |
+| Record a voice note | نامەیەکی دەنگی تۆمار بکە | نامەیەکا دەنگی تۆمار بکە |
+| Stop and keep it | بیوەستێنە و بیهێڵەوە | ڕاوەستینە و بهێلە |
+| Recording… {s} seconds left | تۆمار دەکرێت… {s} چرکە ماوە | دهێتە تۆمارکرن… {s} چرکە ماینە |
+| Upload a recording | تۆمارێک باربکە | تۆمارەکێ بار بکە |
+| Remove it | لایببە | ژێ ببە |
+| Up to a minute. It plays by the painting only when your guest taps Play. | تا یەک خولەک. تەنها کاتێک لێدەدرێت کە میوانەکەت لای تابلۆکە دەست لە لێدان بدات. | هەتا خولەکەکێ. بتنێ دەمێ مێهڤانێ تە ل دەڤ تابلۆیێ دەستێ خوە بدەتە لێدانێ دهێتە بهیستن. |
+| The microphone is not available. Allow it in your browser, or upload a recording. | مایکرۆفۆنەکە بەردەست نییە. لە وێبگەڕەکەتەوە ڕێگەی پێ بدە، یان تۆمارێک باربکە. | مایکرۆفۆن بەردەست نینە. د وێبگەڕا خوە دا ڕێکێ بدێ، یان تۆمارەکێ بار بکە. |
+| How should you stand? | چۆن بوەستن؟ | هوین چاوا ڕاوەستن؟ |
+| Holding hands | دەست لە دەست | دەست د دەستی دا |
+| Foreheads touching | نێوچەوان بە نێوچەوان | ئەنی ب ئەنیێ ڤە |
+| Hugging | لە باوەشی یەکتردا | هەمبێزکری |
+| Words on the stand | نووسینی ژێر پەیکەرەکە | نڤیسینا بن پەیکەری |
+| Pick a joke | نوکتەیەک هەڵبژێرە | یاریەکێ هەلبژێرە |
+| Or write your own | یان هی خۆت بنووسە | یان یا خوە بنڤیسە |
+| When they tap the plate | کاتێک دەست لە تابلۆکە دەدات | دەمێ دەستێ خوە ددەتە تابلۆیێ |
+| Shown beside your names. Leave it empty and we use your date. | لەتەنیشت ناوەکانتان دەردەکەوێت. بەتاڵی بهێڵەرەوە، بەروارەکەتان بەکاردەهێنین. | ل ڕەخ ناڤێن هەوە دیار دبیت. ڤالا بهێلە، دێ بەروارێ هەوە ب کار ئینین. |
+| Globe | تۆپ | تۆپ |
+| Lights | ڕووناکی | ڕوناهی |
+| Your two light colours | دوو ڕەنگی ڕووناکیتان | هەردوو ڕەنگێن ڕوناهیا هەوە |
+| Colour pair {n} | جووتە ڕەنگی {n} | جووتێ ڕەنگان {n} |
+| One is yours, one is theirs. They meet in the globe and lead you into the next room. | یەکێکیان هی تۆیە و یەکێکیان هی ئەو. لە تۆپەکەدا یەک دەگرنەوە و دەتانبەنە ژووری دواتر. | ئێک یا تەیە و ئێک یا وی. د تۆپێ دا دگەهنە ئێک و هەوە دبەنە ژوورا دی. |
+| The meter swings past the end, then says | پێوەرەکە لە کۆتایی دەردەچێت، پاشان دەڵێت | پیڤەر ژ دووماهیکێ دەردکەڤیت، پاشی دبێژیت |
+| Word written in lights | وشەی بە ڕووناکی نووسراو | پەیڤا ب ڕوناهیێ نڤیسی |
+| Leave it empty for your initials. | بەتاڵی بهێڵەرەوە بۆ پیتی یەکەمی ناوەکانتان. | ڤالا بهێلە بۆ پیتێن ئێکێ یێن ناڤێن هەوە. |
+| Your lines stay exactly as you write them. | دێڕەکانت ڕێک وەک خۆیان دەمێننەوە. | ڕێزکێن تە وەکی خوە دمینن. |
+| My love, | خۆشەویستەکەم، | ئەڤینا من، |
+| Suggest a letter | نامەیەکم بۆ پێشنیار بکە | نامەیەکێ بۆ من پێشنیار بکە |
+| Inside the envelope | ناو زەرفەکە | د ناڤ زەرفێ دا |
+| Write at least one. An empty one is left out of the museum. | لانیکەم یەکێک بنووسە. ئەوەی بەتاڵ بێت لە مۆزەخانەکەدا نییە. | ب کێمی ئێکێ بنڤیسە. یا ڤالا د مۆزەخانێ دا دیار نابیت. |
+| Night sky | ئاسمانی شەو | عەسمانێ شەڤێ |
+| Garden | باخچە | باغچە |
+| Leave it empty and we use your date, or your initials. | بەتاڵی بهێڵەرەوە، بەروارەکەتان یان پیتی یەکەمی ناوەکانتان بەکاردەهێنین. | ڤالا بهێلە، دێ بەروارێ هەوە یان پیتێن ئێکێ یێن ناڤێن هەوە ب کار ئینین. |
+| Choose the dance | سەماکە هەڵبژێرە | سەمایێ هەلبژێرە |
+| Who chooses it? | کێ هەڵیدەبژێرێت؟ | کی هەلدبژێریت؟ |
+| My guest picks | میوانەکەم | مێهڤانێ من |
+| I choose, as a surprise | من، وەک سوپرایز | ئەز، وەکی سوپرایز |
+| Your guest chooses | میوانەکەت هەڵیدەبژێرێت | مێهڤانێ تە هەلدبژێریت |
+| What they will see on the shelf | ئەوەی لەسەر ڕەفەکە دەیبینێت | یا دێ ل سەر ڕەفێ بینیت |
+| Choose the gift | دیارییەکە هەڵبژێرە | دیاریێ هەلبژێرە |
+| {gift}, from you | {gift}، لە تۆوە | {gift}، ژ تە |
+| Last words | دوا وشەکان | دووماهیک پەیڤ |
+| Question | پرسیار | پرسیار |
+| Your last words to them | دوا وشەکانت بۆی | دووماهیک پەیڤێن تە بۆ وی |
+| Ask them something | شتێکی لێ بپرسە | تشتەکی ژێ بپرسە |
+| They can answer Yes, No or Later. You only see the answer if they choose to send it. | دەتوانێت بە بەڵێ، نەخێر یان دواتر وەڵام بداتەوە. تەنها ئەگەر بینێرێت وەڵامەکە دەبینیت. | دشێت ب بەلێ، نەخێر یان پاشی بەرسڤێ بدەت. بتنێ هەکە بهنێریت تو بەرسڤێ دبینی. |
+| Your question | پرسیارەکەت | پرسیارا تە |
+| Still missing: {list} | هێشتا ماوە: {list} | هێشتا مایە: {list} |
+| Everything else is ready. | هەموو شتەکانی دیکە ئامادەن. | هەمی تشتێن دی ئامادەنە. |
+| Try it first | سەرەتا تاقی بکەرەوە | ئێکەم جار تاقی بکە |
+| Walk through the whole museum yourself. Your guest’s visit stays untouched. | خۆت بە هەموو مۆزەخانەکەدا بگەڕێ. کار لە سەردانی میوانەکەت ناکات. | تو ب خوە د هەمی مۆزەخانێ دا بگەڕە. کارتێکرنێ ل سەرەدانا مێهڤانێ تە ناکەت. |
+| Walk through it | پێیدا بگەڕێ | تێدا بگەڕە |
+| After you pay | دوای پارەدان | پشتی پارەدانێ |
+| You get a private link to send on WhatsApp. When your guest opens it, the museum begins with their ticket. | بەستەرێکی تایبەت وەردەگریت بۆ ناردن بە واتساپ. کاتێک میوانەکەت دەیکاتەوە، مۆزەخانەکە بە بلیتەکەی دەست پێدەکات. | لینکەکا تایبەت دگەهیتە تە دا ب واتساپێ بهنێری. دەمێ مێهڤانێ تە ڤەدکەت، مۆزەخانە ب بلیتا وی دەست پێدکەت. |
+| Go to what’s missing | بڕۆ بۆ ئەوەی ماوە | هەڕە یا مای |
+| Continue to your order | بەردەوام بە بۆ داواکارییەکەت | بەردەوام بە بۆ داخوازیا خوە |

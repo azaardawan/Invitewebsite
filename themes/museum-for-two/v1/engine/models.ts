@@ -1,0 +1,72 @@
+/**
+ * The museum's models (the owner's Blender files, packed: gzip, no pictures inside). Each room is about 0.25 MB and is
+ * loaded when the visit reaches it.
+ */
+export const CAST = {
+  couple: new URL('../assets/models/cast/Bahjaaa_Hands.glb', import.meta.url).href,
+  gallery: new URL('../assets/models/cast/west.glb', import.meta.url).href,
+};
+export const ROOMS = [
+  new URL('../assets/models/rooms/01.glb', import.meta.url).href,
+  new URL('../assets/models/rooms/02.glb', import.meta.url).href,
+  new URL('../assets/models/rooms/03.glb', import.meta.url).href,
+  new URL('../assets/models/rooms/04.glb', import.meta.url).href,
+  new URL('../assets/models/rooms/05.glb', import.meta.url).href,
+  new URL('../assets/models/rooms/06.glb', import.meta.url).href,
+  new URL('../assets/models/rooms/07.glb', import.meta.url).href,
+  new URL('../assets/models/rooms/08.glb', import.meta.url).href,
+  new URL('../assets/models/rooms/09.glb', import.meta.url).href,
+  new URL('../assets/models/rooms/10.glb', import.meta.url).href,
+  new URL('../assets/models/rooms/11.glb', import.meta.url).href,
+  new URL('../assets/models/rooms/12.glb', import.meta.url).href,
+  new URL('../assets/models/rooms/13.glb', import.meta.url).href,
+  new URL('../assets/models/rooms/14.glb', import.meta.url).href,
+];
+/** The passage after each room (none after the last). */
+export const PATHS = [
+  new URL('../assets/models/paths/01.glb', import.meta.url).href,
+  new URL('../assets/models/paths/02.glb', import.meta.url).href,
+  new URL('../assets/models/paths/03.glb', import.meta.url).href,
+  new URL('../assets/models/paths/04.glb', import.meta.url).href,
+  new URL('../assets/models/paths/05.glb', import.meta.url).href,
+  new URL('../assets/models/paths/06.glb', import.meta.url).href,
+  new URL('../assets/models/paths/07.glb', import.meta.url).href,
+  new URL('../assets/models/paths/08.glb', import.meta.url).href,
+  new URL('../assets/models/paths/09.glb', import.meta.url).href,
+  new URL('../assets/models/paths/10.glb', import.meta.url).href,
+  new URL('../assets/models/paths/11.glb', import.meta.url).href,
+  new URL('../assets/models/paths/12.glb', import.meta.url).href,
+  new URL('../assets/models/paths/13.glb', import.meta.url).href,
+];
+export const GIFT_MODELS = {
+  bear: new URL('../assets/models/gifts/bear.glb', import.meta.url).href,
+  flowers: new URL('../assets/models/gifts/flowers.glb', import.meta.url).href,
+  globe: new URL('../assets/models/gifts/globe.glb', import.meta.url).href,
+  charm: new URL('../assets/models/gifts/charm.glb', import.meta.url).href,
+  car: new URL('../assets/models/gifts/car.glb', import.meta.url).href,
+  fob: new URL('../assets/models/gifts/fob.glb', import.meta.url).href,
+};
+/** The seal that spins before the globe's stamp. */
+export const SEAL = [
+  new URL('../assets/seal/s0.png', import.meta.url).href,
+  new URL('../assets/seal/s1.png', import.meta.url).href,
+  new URL('../assets/seal/s2.png', import.meta.url).href,
+  new URL('../assets/seal/s3.png', import.meta.url).href,
+  new URL('../assets/seal/s4.png', import.meta.url).href,
+  new URL('../assets/seal/s5.png', import.meta.url).href,
+  new URL('../assets/seal/s6.png', import.meta.url).href,
+  new URL('../assets/seal/s7.png', import.meta.url).href,
+  new URL('../assets/seal/s8.png', import.meta.url).href,
+  new URL('../assets/seal/s9.png', import.meta.url).href,
+  new URL('../assets/seal/s10.png', import.meta.url).href,
+  new URL('../assets/seal/s11.png', import.meta.url).href,
+  new URL('../assets/seal/s12.png', import.meta.url).href,
+  new URL('../assets/seal/s13.png', import.meta.url).href,
+  new URL('../assets/seal/s14.png', import.meta.url).href,
+  new URL('../assets/seal/s15.png', import.meta.url).href,
+  new URL('../assets/seal/s16.png', import.meta.url).href,
+  new URL('../assets/seal/s17.png', import.meta.url).href,
+  new URL('../assets/seal/s18.png', import.meta.url).href,
+  new URL('../assets/seal/s19.png', import.meta.url).href,
+  new URL('../assets/seal/s20.png', import.meta.url).href,
+];

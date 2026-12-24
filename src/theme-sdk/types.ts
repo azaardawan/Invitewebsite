@@ -174,6 +174,8 @@ export type ThemeProps = {
    * designs draw each with `<VideoSlot place={n}>`.
    */
   videos: readonly (ThemeVideo | null)[];
+  /** The customer's voice note (packages with `voice_note`): an MP3 of at most a minute, or null. Play it only on a tap. */
+  voice: ThemeVoice | null;
   /**
    * The couple's own opening film (designs with manifest `film`): an MP4 made for them after payment, or null (samples
    * and previews, or not ready yet: it takes about ten minutes, and again after the names or date change). A design
@@ -183,6 +185,9 @@ export type ThemeProps = {
    */
   film: { src: string; poster: string | null } | null;
 };
+
+/** The customer's voice note. */
+export type ThemeVoice = { src: string; durationSeconds: number };
 
 /** The customer's video: where it is, its still, and its pixel size. */
 export type ThemeVideo = { src: string; poster: string; width: number; height: number };

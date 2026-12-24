@@ -37,18 +37,18 @@ async function slot() {
 
 /**
  * Turns a customer's audio or video file (on disk) into the MP3 their invitation plays: the sound only, from `start`
- * seconds, at most 2 minutes (fading out when it is cut), 128 kbit/s stereo, with all metadata (titles, tags, cover
+ * seconds, at most `max` (2 minutes; a voice note one) (fading out when it is cut), 128 kbit/s stereo, with all metadata (titles, tags, cover
  * pictures, location) dropped. MediaError('unsupportedAudio') when it has no usable sound.
  */
-export async function processSong(file: string, start = 0) {
+export async function processSong(file: string, start = 0, max = SONG_MAX_SECONDS) {
   const from = Number.isFinite(start) ? Math.min(Math.max(0, start), SONG_MAX_START_SECONDS) : 0;
-  const fades = [...(from > 0 ? ['afade=t=in:d=0.5'] : []), `afade=t=out:st=${SONG_MAX_SECONDS - FADE_OUT_SECONDS}:d=${FADE_OUT_SECONDS}`];
+  const fades = [...(from > 0 ? ['afade=t=in:d=0.5'] : []), `afade=t=out:st=${max - FADE_OUT_SECONDS}:d=${FADE_OUT_SECONDS}`];
   const args = [
     '-hide_banner', '-nostdin', '-loglevel', 'error',
     '-protocol_whitelist', 'file', '-format_whitelist', FORMATS,
     ...(from > 0 ? ['-ss', from.toFixed(2)] : []),
     '-i', file,
-    '-t', String(SONG_MAX_SECONDS),
+    '-t', String(max),
     '-map', '0:a:0', '-vn', '-sn', '-dn', '-map_metadata', '-1', '-map_chapters', '-1',
     '-af', fades.join(','),
     '-ac', '2', '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '128k',
@@ -68,7 +68,7 @@ export async function processSong(file: string, start = 0) {
     throw new MediaError('unsupportedAudio');
   }
   if (!duration || duration < 1) throw new MediaError('unsupportedAudio');
-  return { data, mime: 'audio/mpeg', durationSeconds: Math.min(SONG_MAX_SECONDS, Math.round(duration)) };
+  return { data, mime: 'audio/mpeg', durationSeconds: Math.min(max, Math.round(duration)) };
 }
 
 function run(cmd: string, args: string[]) {

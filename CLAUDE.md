@@ -63,6 +63,12 @@ product spec's §74 business rules override assumptions.
   (manifest `posters.texts`) and its pictures, including a picture uploaded for that poster only (an `invitation_photos` row at
   place 100/101, never listed with the page's photos); drawn by the design's `print/CouplePoster.tsx`, with Bahja's website,
   WhatsApp/phone and Instagram from Settings at the bottom.
+- Guided designs (owner, 2026-12-24, #35 Museum for Two): a template design with manifest `guide: true` is filled in its own
+  form (`Guide.tsx`, one step a room, approved by the owner as a mock-up) through `GuidedEditor`; checkout follows at `?step=checkout`.
+  Lines may be long (`multiline`) or start `empty` (`missingWording` guards checkout). Its voice note (`voice_note`,
+  `invitations.voice_asset_id`, `src/server/voice/*`, a minute at most) is personal data, deleted with the photos. The museum: `engine/visit.ts`
+  (what is said and offered), `engine/stage.ts` (3D), `engine/flat.ts` (pictures, no WebGL). The owner will improve its rooms one
+  by one: don't redesign a room unasked. THEME_CONTRACT "Guided designs".
 - Several videos (owner, 2026-11-19): a design with more screens declares manifest `videos.max` (2–3) and gets `props.videos`
   by place; place 0 is `invitations.video_asset_id`, places 1–2 `invitation_videos`; packages sell `video_limit`. Packages
   can also offer only some of the design's colour sets (`packages.palette_ids`, null = all), copied onto the order.

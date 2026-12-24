@@ -1,0 +1,37 @@
+/*
+ * Museum for Two typefaces: Lora (titles, plates) and Jost (labels, buttons), Latin, from the owner's handoff; Noto Sans
+ * Arabic for Arabic and Kurdish. SIL Open Font License (fonts/*-OFL.txt, fonts/OFL-noto-sans-arabic.txt). The family names are theme-prefixed.
+ */
+@font-face {
+  font-family: 'MFT Serif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(./fonts/lora.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'MFT Serif';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url(./fonts/lora-italic.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'MFT Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(./fonts/jost.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'MFT Arabic';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(./fonts/noto-sans-arabic-arabic-wght-normal.woff2) format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0898-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+
+.root {
+  font-family: 'MFT Sans', 'MFT Arabic', system-ui, sans-serif;
+}

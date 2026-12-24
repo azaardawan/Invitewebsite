@@ -12,7 +12,7 @@ import { posterTextDefault } from '@/lib/poster-texts';
 import type { CoverFocus } from '@/lib/cover-focus';
 import { isPlaceOptional } from '@/catalog/fields';
 import { customMusicIncluded, customSong } from '@/server/music/custom';
-import { MAIN_CARD, chosenCards, shapeIncluded } from '@/catalog/features';
+import { MAIN_CARD, chosenCards, shapeIncluded, type FeatureKey } from '@/catalog/features';
 import { connection } from 'next/server';
 import { eq } from 'drizzle-orm';
 import { db } from '@/server/db/client';
@@ -21,7 +21,8 @@ import { cardOnSale, cardParagraphs, listExtraCards } from '@/server/extra-cards
 import { PARAGRAPH_MAX } from '@/catalog/extra-cards';
 import { listPhotos, photoSpec, POSTER_PHOTO_PLACE } from '@/server/photos/photos';
 import { customerVideos, videoIncluded, videoPlaces } from '@/server/video/video';
-import { cardBackPortrait, wordingDefault } from '@/theme-sdk/manifest';
+import { customerVoice } from '@/server/voice/voice';
+import { cardBackPortrait, codeRef, wordingStart } from '@/theme-sdk/manifest';
 import { manifestByCodeRef } from '@/theme-registry';
 import type { CardShape, DesignSwitch, ThemeManifest, WordingLine } from '@/theme-sdk/manifest';
 import type { Locale } from '@/i18n/config';
@@ -171,8 +172,8 @@ export async function templateState(inv: typeof invitations.$inferSelect, manife
         label: localized(w.label, locale),
         required: false,
         maxLength: themeTextLimit(manifest.key, `wording.${w.key}`, w.maxLength),
-        multiline: false,
-        value: inv.wording[w.key] ?? wordingDefault(w, locale),
+        multiline: Boolean(w.multiline),
+        value: inv.wording[w.key] ?? wordingStart(w, locale),
       })),
   ];
   const included = videoIncluded(inv);
@@ -186,7 +187,21 @@ export async function templateState(inv: typeof invitations.$inferSelect, manife
   const colors = inv.featureKeys.includes('color_choice') ? await paletteChoice(inv.themeId, inv.colors ?? null, locale, inv.paletteIds) : null;
   // Background music (packages with music): on, or off when the customer chose none.
   const music: 'on' | 'off' | null = inv.featureKeys.includes('music') ? (inv.musicOff ? 'off' : 'on') : null;
-  return { texts, videoIncluded: included, video, videos, videoLabels, posters, colors, music };
+  // A guided design (manifest `guide`) asks for every line in its own form, its choices included.
+  const wording = manifest.guide ? (manifest.wording ?? []) : [];
+  const starts = Object.fromEntries(wording.map((w) => [`wording:${w.key}`, wordingStart(w, locale)]));
+  const guide = manifest.guide
+    ? {
+        codeRef: codeRef(manifest),
+        designLocale: locale,
+        values: { ...starts, ...Object.fromEntries(texts.map((x) => [x.key, x.value])), ...Object.fromEntries(wording.flatMap((w) => (inv.wording[w.key] ? [[`wording:${w.key}`, inv.wording[w.key]!]] : []))) },
+        starts,
+        limits: { ...Object.fromEntries(wording.map((w) => [`wording:${w.key}`, w.maxLength])), ...Object.fromEntries(texts.map((x) => [x.key, x.maxLength])) },
+        features: inv.featureKeys as FeatureKey[],
+        voice: await customerVoice(db(), inv),
+      }
+    : null;
+  return { texts, videoIncluded: included, video, videos, videoLabels, posters, colors, music, guide };
 }
 
 /** The customer's own song (packages with `custom_music`): theirs so far, and whether the design has one of its own. */
