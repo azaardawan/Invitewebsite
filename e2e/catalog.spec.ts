@@ -112,9 +112,12 @@ test('owner configures a theme end to end: music → cover → package → revie
   const visitorContext = await browser.newContext({ baseURL: testInfo.project.use.baseURL });
   const visitor = await visitorContext.newPage();
   await visitor.goto('/');
-  await visitor.getByRole('button', { name: 'دولار' }).click();
-  await expect(visitor.getByRole('button', { name: 'دولار' })).toHaveAttribute('aria-pressed', 'true');
+  // The header's currency choice (its list opens on a tap).
+  const choice = visitor.locator('.bh-header .choice.currency');
+  await choice.getByRole('button').first().click();
+  await choice.getByRole('button', { name: 'دولار' }).click();
+  await expect(choice.getByRole('button').first()).toHaveText('USD');
   await visitor.reload();
-  await expect(visitor.getByRole('button', { name: 'دولار' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(choice.getByRole('button').first()).toHaveText('USD');
   await visitorContext.close();
 });
