@@ -8,7 +8,7 @@ export type Pictures = Partial<Record<'floor' | 'walls' | 'tile' | 'lights' | 'l
 /** What moves in a baked room: the water, lights that come up (`glow` 0 to 1), and how far along the way it is lit (`lit`, metres). */
 export type Living = { time: { value: number }; glow: { value: number }; lit: { value: number } };
 /** The two lights of a room that takes the couple's colours: the left one, the right one, and how strong they are now. */
-export type Tint = { left: T.Color; right: T.Color; charge: { value: number } };
+export type Tint = { left: T.Color; right: T.Color; charge: { value: number }; polish?: number };
 
 async function picture(url: string, repeats: boolean) {
   const map = await new T.TextureLoader().loadAsync(url);
@@ -98,19 +98,19 @@ void main() {
       fragmentShader: `varying vec3 vShown;\nvarying float vHigh;\nvoid main() {\n  ${mirror ? 'if (vHigh < 0.0) discard;' : ''}\n  gl_FragColor = vec4(vShown, 1.0);\n}`,
     });
   const polished = new T.ShaderMaterial({
-    uniforms: { ...uniforms, ground: { value: floor }, lamps: { value: lights } },
+    uniforms: { ...uniforms, ground: { value: floor }, lamps: { value: lights }, polish: { value: tint.polish ?? 0.22 } },
     transparent: true,
     blending: T.CustomBlending,
     blendSrc: T.OneFactor,
     blendDst: T.OneMinusSrcAlphaFactor,
     vertexShader: 'varying vec2 vUv;\nvarying vec3 vAt;\nvoid main() {\n  vUv = uv;\n  vec4 at = modelMatrix * vec4(position, 1.0);\n  vAt = at.xyz;\n  gl_Position = projectionMatrix * viewMatrix * at;\n}',
-    fragmentShader: `uniform sampler2D ground;\nuniform sampler2D lamps;\nuniform vec3 left;\nuniform vec3 right;\nuniform float charge;\nvarying vec2 vUv;\nvarying vec3 vAt;\n${LOOK}
+    fragmentShader: `uniform sampler2D ground;\nuniform sampler2D lamps;\nuniform vec3 left;\nuniform vec3 right;\nuniform float charge;\nuniform float polish;\nvarying vec2 vUv;\nvarying vec3 vAt;\n${LOOK}
 void main() {
   vec3 both = light(texture2D(lamps, vUv).rgb);
   vec3 c = shown(light(texture2D(ground, vUv).rgb) + (both.r * left + both.g * right) * charge);
   // The flatter one looks along it, the more it mirrors.
   float along = 1.0 - abs(normalize(cameraPosition - vAt).y);
-  gl_FragColor = vec4(c, 1.0 - (0.22 + 0.5 * along * along * along) * (1.0 - 0.7 * max(c.r, max(c.g, c.b))));
+  gl_FragColor = vec4(c, 1.0 - (polish + 0.5 * along * along * along) * (1.0 - 0.7 * max(c.r, max(c.g, c.b))));
 }`,
   });
   const [upright, mirrored] = [colours(false), colours(true)];

@@ -74,7 +74,7 @@ product spec's §74 business rules override assumptions.
   read from the room's model (`reread()` after something moves). On the screen only the joystick and the stamps: no label or
   panel; words come on a card when something happens at a place (`Visit.at`, `show`) and go as they walk on. The way is shown by
   a ring and an arrow on the floor. Its button is for keyboards and screen readers. `tests/unit/museum-roam.test.ts` walks every plan.
-  The owner redesigns the rooms one by one in Blender (2026-12-24, rooms 1 to 6 done): `scripts/museum/room.py` (needs a Python with
+  The owner redesigns the rooms one by one in Blender (2026-12-24, rooms 1 to 7 done): `scripts/museum/room.py` (needs a Python with
   `bpy`) bakes a room's own light into its colours, `pack.py` writes `NN.glb` and its pictures, `engine/baked.ts` shows them unlit
   (`BAKED` in `models.ts`); such a room has its own size, doors that swing and its own way on (`WALKS` `bounds`, `beyond`, `ground`).
   `engine/couple.ts` moves the two: apart, hand in hand, seated (`seated.json` from `scripts/museum/seated.py`). Room 1: the guest
@@ -92,6 +92,10 @@ product spec's §74 business rules override assumptions.
   layers (`LAYER=0|1|2` of `room.py`, each with `ONLY=floor` too), put together in `baked.ts` (`tinted`) with the designer's look (`06-look.webp`); its
   floor mirrors the room. They let go, walk round to their sides (`Couple.two`, `PLASMA`), a fingertip each on the glass (`Couple.tips`, `contact()`), the
   needle runs past 100 and only then the sender's words are lit; pushed on, they meet behind the globe (`rejoin`). Dragging moves both hands.
+  Room 7 (`Stage.circle`, `weave`, `engine/woven.ts`): lit in three layers like room 6. In the circle (`CIRCLE`) two bundles of threads, each the
+  other's mirror (`thread()`), grow from their shoes, sweep round, cross and close as a heart, almost touching; a card waits for «Weave the
+  lights» (or a tap), then they join and the customer's word (a whole line, never slanted or mirrored in Arabic or Kurdish; the initials when left empty) lights
+  up from its middle. Walking on, the threads let go of the floor, and the beads part on the mirrored walk.
   **Every finished room comes with an MP4 for the owner** (2026-12-24): the couple walking in it and its cinematic moment,
   `node scripts/museum/film.cjs <room> <file.mp4> [photo]` (1920 x 1080). On phones the museum is played
   horizontally only (held upright it asks to turn the phone, like Memory Museum), so pictures of it are horizontal too,

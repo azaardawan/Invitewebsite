@@ -92,6 +92,8 @@ export const FOSSIL = {
   walked: 3.76,
   far: 17.2,
 };
+/** Room 7: the middle of the lit circle. */
+export const CIRCLE: Point = [0, 1.33];
 /** Room 6: the globe's two sides. */
 export const PLASMA = {
   /** Where they stop before the globe, and where they meet again behind it. */
@@ -215,11 +217,20 @@ export const WALKS: Record<number, WalkPlan> = {
     entry: { way: [[0, 5.5], [0, 9]], half: 1 },
     beyond: { way: [[0, -3.2], [0, -9.4]], half: 0.62 },
   },
+  // The owner's Woven Lights: along the two lit lines to the circle, under the heart of light, and out through the curtain of beads.
   7: {
-    start: [-0.4, 1.5],
-    opening: enter(1.87),
-    spots: { exhibit: ring(0, -1, 0.3, 9), stamp: stampAt(1.8, -2.8), door },
-    views: { exhibit: { from: [0.7, 1.6, 2.7], to: [0, 1.55, -1], fov: 42, width: 2.9 } },
+    start: [0, 5],
+    heading: Math.PI,
+    bounds: { x: [-1.95, 1.95], z: [-3.55, 5.9] },
+    opening: { from: [0, 2.35, 7.2], to: [0, 1.95, -1], fov: 50, width: 5 },
+    spots: { exhibit: { at: CIRCLE, face: [0, -9], mark: 'ring', near: 0.3 }, stamp: stampAt(0.62, -2.6), door: { at: [0, -10.2], mark: 'ring', near: 0.5 } },
+    views: {
+      // The circle, the two of them in it, and the heart over them.
+      exhibit: { from: [0, 2.05, 6.04], to: [0, 1.72, -0.58], fov: 48, width: 4.6, tall: [0, 0] },
+      gate: { from: [0.3, 1.62, -0.75], to: [0, 1.6, -4.4], fov: 56, width: 3, tall: [0, 0] },
+    },
+    entry: { way: [[0, 5.7], [0, 9]], half: 1 },
+    beyond: { way: [[0, -3.4], [0, -10.8]], half: 0.72 },
   },
   8: {
     start: [-0.4, 1.5],

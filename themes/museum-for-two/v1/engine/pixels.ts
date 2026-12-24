@@ -33,6 +33,8 @@ const SOUVENIRS: Record<GiftKey, string[]> = {
 
 const INK: Record<string, string> = { K: '#172735', T: '#173d37', G: '#db9f50', W: '#fff1ce', R: '#d55254', P: '#fa9f8c', B: '#683023', O: '#c27a44', A: '#499460', C: '#74ced3', w: '#fff1ce' };
 export const FONT = "'MFT Sans', 'MFT Arabic', sans-serif";
+export const SERIF = "'MFT Serif', 'MFT Arabic', serif";
+export const ARABIC = /[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff]/;
 
 function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas');
@@ -107,13 +109,12 @@ export function writeBlock(g: CanvasRenderingContext2D, text: string, x: number,
 /** What the dinosaur's plaque says, on nothing: 600 dots a metre, 2.1 by 0.76 metres (the owner's own lay-out). */
 export function plaque(names: string, origin: string, joke: string, dir: 'rtl' | 'ltr') {
   const [c, g] = canvas(1260, 456);
-  const serif = "'MFT Serif', 'MFT Arabic', serif";
   // Heights from the plaque's middle, in metres up.
   const y = (up: number) => 228 - up * 600;
   g.direction = 'ltr';
   writeFitted(g, '04   /   TYRANNOSAURUS REX', 630, y(0.228), 520, 34, FONT, '#ecc383');
   g.direction = dir;
-  writeFitted(g, names, 630, y(0.119), 1170, 98, serif, '#ffdfac');
+  writeFitted(g, names, 630, y(0.119), 1170, 98, SERIF, '#ffdfac');
   if (origin) writeFitted(g, origin, 630, y(-0.012), 330, 36, FONT, '#ecc383');
   writeBlock(g, joke, 630, y(-0.19), 1180, 168, 54, FONT, '#ffe6c4');
   return c;

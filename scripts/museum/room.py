@@ -135,6 +135,24 @@ ROOMS = {
         eyes=[(x, y, z) for x in (-2.6, -1.2, 0, 1.2, 2.6) for y in (-5.4, -3.4, -1.7) for z in (.8, 1.7)] + [(s * x, y, z) for s in (-1, 1) for x, y in ((1.3, 0), (2.8, .6), (2.7, 2.4), (1, 2.2)) for z in (.7, 1.7)]
         + [(x, y, 1.6) for x in (-.6, .6) for y in (4.4, 6, 8)] + [(0, -7.5, 1.7), (0, 1.6, 2.6), (0, -.9, .8), (.5, -.9, 1.5), (-.5, -.9, 1.5)],
     ),
+    7: dict(
+        # Woven Lights: pleated silk round a mirror floor, from the globe's two lit walls (south) to the curtain of beads and its
+        # mirrored walk (north). In three layers like room 6. The woven threads light the room but are drawn in the browser.
+        frame=163,
+        floor=dict(size=(9.4, 23.6), px=3072, top=.001, slab=True, shape=[[(-4.7, -6.6), (4.7, -6.6), (4.7, 4.2), (-4.7, 4.2)], [(-1.45, 4.2), (1.45, 4.2), (1.45, 11.75), (-1.45, 11.75)], [(-1.3, -9.7), (1.3, -9.7), (1.3, -6.6), (-1.3, -6.6)]]),
+        floor_only=[], unseen=['Beaded light'], lit=['S07_Thread'], above=['Flower pools'],
+        gone=['Passport demonstration', 'Stardust', 'S07_Inscription', 'Inscription ornaments'],
+        drop=[], atlas=[], tiles=[],
+        parts={'DoorL': 'S07_VeilL', 'DoorR': 'S07_VeilR'},
+        named={}, beyond=[],
+        long={'': .5, 'Pleated silk • Moir': .42},
+        thin={'teardrops • Champagne': .3, 'teardrops • Core': .4, 'teardrops • Mono': .5, 'teardrops • ': .62, 'Flower pools • Opal': .4, 'Flower pools • Blush': .4, 'Flower pools • Porcelain': .4,
+              'curtain • Opal': .5, 'curtain • Lilac': .5, 'curtain • Rippled': .5, 'walkway • Champagne': .3, 'walkway • Core': .4, 'walkway • Porcelain': .7},
+        fans=[],
+        eye=(0, -4.6, 1.7),
+        eyes=[(x, y, z) for x in (-1.8, -.7, .7, 1.8) for y in (-5.4, -3.4, -1.4, .8, 2.6) for z in (.8, 1.7)] + [(0, -6, 2.05), (0, -5.1, 4.3), (0, -1.4, 5.6), (0, -3.4, 2.6)]
+        + [(x, y, 1.6) for x in (-.6, .6) for y in (4.9, 6.5, 8.5, 10)] + [(0, -7.8, 1.7), (0, 3.4, 1.5)],
+    ),
 }
 
 blend, number, out = sys.argv[-4:-1] if sys.argv[-1].isdigit() and sys.argv[-2].count('/') else sys.argv[-3:]
@@ -186,7 +204,7 @@ if layer:
     for m in bpy.data.materials:
         q = m.node_tree and m.node_tree.nodes.get('Principled BSDF')
         if not q: continue
-        its = 1 if m.name in ('Circuit 0', 'Plasma 0') else 2 if m.name in ('Circuit 1', 'Plasma 1') else 0
+        its = 1 if m.name in ('Circuit 0', 'Plasma 0', 'Thread 0') else 2 if m.name in ('Circuit 1', 'Plasma 1', 'Thread 1') else 0
         if its:
             q.inputs['Base Color'].default_value = (.2, .2, .2, 1)
             q.inputs['Emission Color'].default_value = (1, 1, 1, 1)
@@ -194,6 +212,9 @@ if layer:
     if layer:
         for n in sc.world.node_tree.nodes:
             if n.type == 'BACKGROUND': n.inputs['Strength'].default_value = 0
+# What lights the room but is drawn in the browser: never seen, nor mirrored.
+for o in sc.objects:
+    if hit(o.name, cfg.get('lit', [])): o.visible_camera = o.visible_glossy = False
 say('open', len(sc.objects))
 
 def picture(cam, w, h, path, n=160):
@@ -219,11 +240,11 @@ if number == 1:
     o.location = (1.2, 9, 5.5)
     sc.collection.objects.link(o)
 
-if number == 6:
-    # The entrance's floor goes on to the knights' hall: there before the floor is baked.
+if number in (6, 7):
+    # The entrance's floor goes on to the room before: there before the floor is baked.
     me = bpy.data.meshes.new('Entrance floor')
     me.from_pydata([(-1.3, -9.65, 0), (1.3, -9.65, 0), (1.3, -7.6, 0), (-1.3, -7.6, 0)], [], [(0, 1, 2, 3)])
-    me.materials.append(next(m for m in bpy.data.materials if m.name == 'Polished obsidian'))
+    me.materials.append(next(m for m in bpy.data.materials if m.name == ('Polished obsidian' if number == 6 else 'Lilac mirror')))
     sc.collection.objects.link(bpy.data.objects.new('Entrance floor', me))
 
 # ---- the floor, from above, under everything that stands on it ----
@@ -243,6 +264,8 @@ if 'floor' in os.environ.get('ONLY', ''):
         # A lamp's own reflection is only where the eye makes it: never in a floor seen from above.
         if layer != '' and x.type == 'LIGHT': x.visible_glossy = False
         if hit(x.name, cfg.get('unseen', [])): x.hide_render = True
+        # Pieces of their own, however flat: only their light and shadow on the floor.
+        if hit(x.name, cfg.get('above', [])): x.visible_camera = False
     if layer == '': picture(cam, round(f['size'][0] * k), round(f['size'][1] * k), f'{out}/floor.png', 12 if draft else 28)
     else:
         # As light, not as seen on a screen.
@@ -298,6 +321,31 @@ if number == 6:
     for i_, s_ in enumerate((-1, 1)):
         boxes('South', f'Circuit {i_}', [((min(s_ * a, s_ * b_), max(s_ * a, s_ * b_)), (y - .02, y + .02), z) for y in (-7, -7.8, -8.6) for a, b_, z in ((1.25, 1.29, (.2, 2.9)), (.02, 1.25, (2.9, 2.94)))]
               + [((s_ * 1.42 - .02, s_ * 1.42 + .02), (Y + .01, Y + .05), (.3, 4.6))])
+if number == 7:
+    # The silk goes on across the south, parted over the doorway from the globe; behind it the globe's own walk, its two lights.
+    from math import cos, sin
+    W, H = 1.25, 3.2
+    for s_ in (-1, 1):
+        for name, lo, hi, z0 in (('Silk', W, 4.75, -.1), ('Swag', 0, W, H)):
+            n_ = round((hi - lo) / .055)
+            rows_ = 12 if z0 < 0 else 6
+            vs, fs = [], []
+            for j in range(n_ + 1):
+                x = lo + (hi - lo) * j / n_
+                for h in range(rows_ + 1):
+                    z = z0 + (6.3 - z0) * h / rows_
+                    vs.append((s_ * x, -6.42 - .06 * cos(x * 29) - .035 * sin(x * 47 + z * .3) - .05 * cos(x * 6 + z * .8), z))
+                    a = len(vs) - 1
+                    if j and h: fs.append((a - rows_ - 2, a - rows_ - 1, a, a - 1))
+            me = bpy.data.meshes.new('South silk')
+            me.from_pydata(vs, [], fs)
+            me.polygons.foreach_set('use_smooth', [True] * len(fs))
+            me.materials.append(bpy.data.materials['Moiré 0'])
+            sc.collection.objects.link(bpy.data.objects.new('South silk • Moiré 0', me))
+    boxes('South', 'Champagne', [((s_ * W - .03, s_ * W + .03), (-6.62, -6.33), (0, H + .03)) for s_ in (-1, 1)] + [((-W, W), (-6.62, -6.33), (H - .03, H + .03))])
+    boxes('South', 'Deep plum', [((-1.6, -1.3), (-9.7, -6.6), (0, 3.3)), ((1.3, 1.6), (-9.7, -6.6), (0, 3.3)), ((-1.6, 1.6), (-9.7, -6.6), (3.1, 3.3)), ((-1.6, 1.6), (-9.8, -9.6), (0, 3.3)), ((-5, -1.5), (-6.9, -6.75), (0, 6.3)), ((1.5, 5), (-6.9, -6.75), (0, 6.3)), ((-1.6, 1.6), (-6.9, -6.75), (3.2, 6.3))])
+    for i_, s_ in enumerate((-1, 1)):
+        boxes('South', f'Circuit {i_}', [((min(s_ * a, s_ * b_), max(s_ * a, s_ * b_)), (y - .02, y + .02), z) for y in (-7.2, -7.9, -8.6) for a, b_, z in ((1.25, 1.29, (.2, 2.9)), (.02, 1.25, (2.9, 2.94)))])
 if number == 5:
     # A knight's sword stays planted on its stone while they bow: a part of its own, turning about its tip.
     for o in [o for o in sc.objects if o.name.startswith('Harness') and o.type == 'MESH']:
@@ -371,7 +419,7 @@ for o in list(sc.objects):
         bm.from_object(t, bpy.context.evaluated_depsgraph_get())
         bpy.data.objects.remove(t)
     # Nothing twice: what lies flat on the floor is in its picture.
-    flat = [] if hit(o.name, cfg.get('raised', [])) or (p.part == 'Beyond' and cfg.get('beyond_floor')) else [q for q in bm.faces if all(f.get('low', -99) < v.co.z < f['top'] and abs(v.co.x) < f['size'][0] / 2 - .01 and abs(v.co.y) < f['size'][1] / 2 - .01 for v in q.verts)]
+    flat = [] if hit(o.name, cfg.get('raised', [])) or (p.part == 'Beyond' and cfg.get('beyond_floor')) else [q for q in bm.faces if (f.get('slab') and all(v.co.z < f['top'] for v in q.verts)) or all(f.get('low', -99) < v.co.z < f['top'] and abs(v.co.x) < f['size'][0] / 2 - .01 and abs(v.co.y) < f['size'][1] / 2 - .01 for v in q.verts)]
     bmesh.ops.delete(bm, geom=flat, context='FACES')
     # What reaches through a wall is cut off there: a point and the way to keep.
     for at, way in (v for k, v in cfg.get('clip', {}).items() if k in o.name):

@@ -3419,3 +3419,12 @@ rest live in the design (`themes/museum-for-two/v1`): tell us the correction.
 | --- | --- | --- |
 | The knights bow as your crest comes together. | سوارچاکەکان کڕنۆش دەبەن کاتێک نیشانەکەتان یەک دەگرێت. | سوارچاک خوە دچەمینن دەمێ نیشانا هەوە دبیتە ئێک. |
 | Your initials will appear on a shield. When your guest touches their star, both of your characters will join the two halves. | پیتی یەکەمی ناوەکانتان لەسەر قەڵغانێک دەردەکەوێت. کاتێک میوانەکەت دەست لە ئەستێرەکەی دەدات، هەردوو کارەکتەرەکەتان دوو نیوەکە پێکەوە دەبەستنەوە. | پیتا ئێکێ یا ناڤێن هەوە دێ ل سەر مەتالەکێ دیار بیت. دەمێ مێهڤانێ تە دەستێ خوە ددەتە ستێرا خوە، هەردوو کەسایەتیێن هەوە دێ هەردوو نیڤان کەنە ئێک. |
+
+### Rooms 6 and 7, the plasma globe and the woven lights (2026-12-24)
+
+| English | Sorani | Badini |
+| --- | --- | --- |
+| Your two colours meet inside the globe. When the needle passes 100, your message appears beneath the dial. | هەردوو ڕەنگەکەتان لەناو تۆپەکەدا بەیەک دەگەن. کاتێک میلەکە لە ١٠٠ تێدەپەڕێت، پەیامەکەت لەژێر پێوەرەکە دەردەکەوێت. | هەردوو ڕەنگێن هەوە د ناڤ تۆپێ دا دگەهنە ئێک. دەمێ میل ژ ١٠٠ دەرباز دبیت، پەیاما تە ل بن پیڤەری دیار دبیت. |
+| Your word or date appears between the two lights. Leave it empty for your initials. | وشەکەت یان بەروارەکە لەنێوان دوو ڕووناکییەکە دەردەکەوێت. بەتاڵی بهێڵەرەوە بۆ پیتی یەکەمی ناوەکانتان. | پەیڤا تە یان بەروار دێ د ناڤبەرا هەردوو ڕوناهیان دا دیار بیت. ڤالا بهێلە بۆ پیتێن ئێکێ یێن ناڤێن هەوە. |
+| Weave the lights | ڕووناکییەکان بچنن | ڕوناهیان ڤەهینن |
+| Two lights, almost touching. | دوو ڕووناکی، نزیکن بەیەک بگەن. | دوو ڕوناهی، نێزیکن بگەهنە ئێک. |

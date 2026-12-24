@@ -3,8 +3,9 @@ import { gunzipSync } from 'node:zlib';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { thread } from '../../themes/museum-for-two/v1/engine/woven';
 import { contact, GLOBE } from '../../themes/museum-for-two/v1/engine/globe';
-import { arrange, CREST, FOSSIL, PLASMA, PULL, Roam, TASSEL, WALKS } from '../../themes/museum-for-two/v1/engine/roam';
+import { arrange, CREST, FOSSIL, CIRCLE, PLASMA, PULL, Roam, TASSEL, WALKS } from '../../themes/museum-for-two/v1/engine/roam';
 
 const canvas = { width: 1, height: 1 } as HTMLCanvasElement;
 const DT = 1 / 30;
@@ -255,6 +256,21 @@ describe('Museum for Two: walking freely', () => {
     run(roam, 30, () => there);
     expect(pair.position.z).toBeLessThan(-11.5);
   }, 30_000);
+
+  it('the woven lights: two threads, each other\'s mirror, from their shoes to one point over the heart', () => {
+    const [left, right] = [thread(-1), thread(1)];
+    expect(left).toHaveLength(right.length);
+    // They leave the floor inside the circle, one each side of where the two stand.
+    for (const p of [left[0]!, right[0]!]) expect(Math.hypot(p.x - CIRCLE[0], p.z - CIRCLE[1])).toBeLessThan(0.4);
+    left.forEach((p, i) => {
+      expect(p.x).toBeCloseTo(-right[i]!.x, 5);
+      expect(p.y).toBeCloseTo(right[i]!.y, 5);
+      expect(p.y).toBeGreaterThan(0.01);
+    });
+    // The way out goes under them.
+    for (const p of [...left, ...right]) if (Math.abs(p.x) < 0.75 && p.z < -1.2) expect(p.y).toBeGreaterThan(1.9);
+    expect(left.at(-1)!.distanceTo(right.at(-1)!)).toBeLessThan(0.12);
+  });
 
   it('the plasma globe: each round it on their own side, clear of its stand, a fingertip exactly on the glass', () => {
     for (const way of [PLASMA.there, PLASMA.on]) {

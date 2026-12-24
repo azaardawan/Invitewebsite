@@ -146,6 +146,17 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
     await hold(2.6);
     void doors;
     await walk('door', 40);
+  } else if (room === 7) {
+    // Along the two lit lines into the circle; the threads round them, the word; under the heart and out through the beads.
+    await walk('exhibit');
+    await during(stage.glide('performance', 1320));
+    await hold(1);
+    await during(stage.glide('detail', 1320));
+    await hold(1.8);
+    await walk('stamp', 40);
+    void stage.openGate(room);
+    await hold(2.6);
+    await walk('door', 40);
   } else {
     front(true);
     await walk('exhibit', 30, () => room === 2 && stage.pair.position.x < 0.9);

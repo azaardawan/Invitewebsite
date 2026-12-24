@@ -225,7 +225,7 @@ export class Visit {
 
   /** The picture was tapped: the globe and the lights answer to it. */
   tap() {
-    if (this.waits) return void this.run(() => this.perform());
+    if (this.waits) return void this.run(() => (this.ui.room === 7 ? this.weave() : this.perform()));
     if (this.ui.room === 6 || this.ui.room === 7) if (!this.scene?.roaming && !this.scene?.revealed) void this.run(() => this.perform());
   }
 
@@ -242,7 +242,7 @@ export class Visit {
     const { room } = this.ui;
     this.waits = false;
     this.set({ actions: [], card: false });
-    if (room !== 6) scene.view?.('exhibit');
+    if (room !== 6 && room !== 7) scene.view?.('exhibit');
     if (room === 9) return this.dream(0);
     if (room === 13) return this.shop();
     if (room === ROOMS) return this.question();
@@ -264,7 +264,10 @@ export class Visit {
       case 6:
         return this.here(copy.offScale, m.glow, [this.collect(), ...this.again(() => this.perform())]);
       case 7:
-        return this.here(lightWord(m), copy.twoPaths, [this.collect()]);
+        if (!scene.roaming) return this.here(lightWord(m), copy.twoPaths, [this.collect()]);
+        // The two ends almost touch: joined by a press, or a tap on the picture.
+        this.waits = true;
+        return this.here(this.stop.title, copy.almost, [this.act(copy.weave, () => this.weave())]);
       case 8:
         return this.here(this.letterTitle(), copy.takeTime, [{ label: copy.breakSeal, kind: 'primary', run: () => this.open('letter') }]);
       case 10:
@@ -289,6 +292,13 @@ export class Visit {
     }
   }
 
+  private async weave(): Promise<void> {
+    const { copy, museum: m } = this.o;
+    this.waits = false;
+    this.set({ actions: [], card: false });
+    await this.scene!.glide('detail', 1320);
+    this.here(lightWord(m), copy.twoPaths, [this.collect(), ...this.again(() => this.perform())]);
+  }
   /** The statue and the two of them beside it; once more, if they like. */
   private unveiled(): void {
     const { museum: m } = this.o;

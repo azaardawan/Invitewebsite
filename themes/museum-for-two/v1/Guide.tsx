@@ -348,7 +348,7 @@ export default function MuseumGuide(props: GuideProps) {
               ))}
             </div>
           </Group>
-          {text('wording:glow', copy.glow, { view: 1 })}
+          {text('wording:glow', copy.glow, { help: copy.glowHelp, view: 1 })}
           {text('wording:word', copy.word, { help: copy.wordHelp, optional: true, example: initials(shown), view: 2 })}
         </>
       ),

@@ -15,7 +15,8 @@ import { BAKED, CAST, GIFT_MODELS, PATHS, ROOMS, SILK } from './models';
 import { loadPicture, plaque, stamp, writeFitted, writeLetter } from './pixels';
 import { Marble } from './marble';
 import { contact, Globe, SWUNG } from './globe';
-import { arrange, CREST, DANCE_SECONDS, FOSSIL, PLASMA, PULL, Roam, TASSEL, WALKS, type Shot } from './roam';
+import { Woven } from './woven';
+import { arrange, CIRCLE, CREST, DANCE_SECONDS, FOSSIL, PLASMA, PULL, Roam, TASSEL, WALKS, type Shot } from './roam';
 import { Silk } from './silk';
 import type { Scene } from './scene';
 
@@ -122,6 +123,26 @@ const asLight = (hex: string) => {
   c.setRGB(c.r - low, c.g - low, c.b - low);
   return c.multiplyScalar(0.86 / Math.max(c.r, c.g, c.b));
 };
+/**
+ * The circle: from behind their heels the first threads leave their shoes; the camera climbs over the two loops and comes down
+ * before the heart, its two ends almost touching. Woven: they join, the word lights up from its middle, near, then all of it.
+ */
+const WEAVING = { turn: 300, heels: 1500, climb: 4600, join: 500, word: 1100, near: 3000, back: 900 };
+const APART = 0.972;
+const heelShot = (t: number): Shot => ({ from: [0, 0.36 + 0.06 * t, 3.05 - 0.2 * t], to: [0, 0.24, 1.3], fov: lens(32), width: 1.5, tall: [0, 0] });
+/** Over the circle and down again: where, looking at, lens; how far along. */
+const CLIMB: readonly (readonly [number, T.Vector3Tuple, T.Vector3Tuple, number])[] = [
+  [0, [0, 1.85, 5.45], [0, 0.55, 1], 26], [0.3, [0, 4.3, 4.7], [0, 0.21, 0.79], 25], [0.52, [0, 5.85, 1.45], [0, 0, 0.534], 25], [0.64, [0, 5.85, 1.45], [0, 0, 0.534], 25],
+  [1, [0, 2.05, 6.04], [0, 1.72, -0.58], 22.8],
+];
+const climbShot = (t: number): Shot => {
+  const i = Math.max(1, CLIMB.findIndex(([at]) => at >= t));
+  const [[a, p, q, m], [b, p1, q1, m1]] = [CLIMB[i - 1]!, CLIMB[i]!];
+  const u = ease((t - a) / (b - a));
+  const mix = (x: T.Vector3Tuple, y: T.Vector3Tuple) => x.map((v, k) => v + (y[k]! - v) * u) as T.Vector3Tuple;
+  return { from: mix(p, p1), to: mix(q, q1), fov: lens(m + (m1 - m) * u), width: 4.6, tall: [0, 0] };
+};
+const wordShot = (t: number): Shot => ({ from: [0, 2.62, 3.6 - 0.3 * t], to: [0, 2.66, -1.3], fov: lens(32), width: 3.7, tall: [0, 0] });
 /** One of the two on a way of their own: along it at a walk, slowing at its end, turning to a point over its last steps. */
 function stroll(way: readonly (readonly [number, number])[], side: -1 | 1, from: number, to: number) {
   const curve = new T.CatmullRomCurve3(way.map(([x, z]) => v3(side * x, 0, z)), false, 'centripetal');
@@ -143,7 +164,7 @@ function stroll(way: readonly (readonly [number, number])[], side: -1 | 1, from:
   };
 }
 /** The rooms where something moves as they come to it, and for how long (the others answer at once). */
-const PLAYS: Partial<Record<number, number>> = { 7: 1700, 8: 1320, 11: 1100, 12: DANCE_SECONDS * 1000 };
+const PLAYS: Partial<Record<number, number>> = {  8: 1320, 11: 1100, 12: DANCE_SECONDS * 1000 };
 /** How big each gift is in the hand, and where it rests against it. */
 const HOLD: Record<GiftKey, { size: number; at: [number, number, number] }> = {
   bear: { size: 0.369, at: [-0.067, 0.004, -0.044] },
@@ -155,7 +176,7 @@ const HOLD: Record<GiftKey, { size: number; at: [number, number, number] }> = {
 };
 
 type Phase = 'intro' | 'still' | 'performance' | 'detail' | 'gate' | 'walking' | 'performanceDone' | 'detailDone' | 'gateDone' | 'walkingDone';
-type Special = { globe?: Globe; tint?: Tint;  crest?: { apart: number; risen: number; bows: number }; star?: T.Mesh; read?: number; silk?: Silk; pulled?: number; sparks?: T.Mesh[]; mark?: T.Mesh; stars?: T.Mesh; cover?: T.Object3D };
+type Special = { globe?: Globe; woven?: Woven; tint?: Tint; crest?: { apart: number; risen: number; bows: number }; star?: T.Mesh; read?: number; silk?: Silk; pulled?: number; mark?: T.Mesh; stars?: T.Mesh; cover?: T.Object3D };
 
 const isMesh = (o: T.Object3D): o is T.Mesh => (o as T.Mesh).isMesh;
 
@@ -224,6 +245,8 @@ export class Stage implements Scene {
   private marble: Marble | null = null;
   /** Each stands on their side of the globe, a finger on the glass; pushed or called, they meet again behind it. */
   private parted = false;
+  /** When they walked out of the circle (null: not yet): the threads let go of their shoes. */
+  private gone: number | null = null;
   /** How much higher or lower the guest drew their fingers. */
   private slide = 0;
   /** They stand in the statue's pose; pushed or called, they take each other's hand again. */
@@ -322,7 +345,7 @@ export class Stage implements Scene {
 
   async init(progress: (share: number) => void) {
     // The plates are written on canvases: their typefaces must be there first.
-    await Promise.all([document.fonts.load("40px 'MFT Sans'", 'Aa'), document.fonts.load(`40px ${FONT}`, 'Aa'), document.fonts.load(`40px ${FONT}`, 'نا')]).catch(() => {});
+    await Promise.all([document.fonts.load("40px 'MFT Sans'", 'Aa'), document.fonts.load("italic 40px 'MFT Serif'", 'Aa'), document.fonts.load(`40px ${FONT}`, 'Aa'), document.fonts.load(`40px ${FONT}`, 'نا')]).catch(() => {});
     const share = [0, 0];
     const both = (i: number, weight: number) => (s: number) => {
       share[i] = s * weight;
@@ -413,6 +436,7 @@ export class Stage implements Scene {
     this.acting = null;
     this.seated = this.posing = this.parted = false;
     this.slide = 0;
+    this.gone = null;
     this.camera.near = 0.025;
     this.renderer.toneMappingExposure = 1.4;
     this.second.visible = false;
@@ -456,9 +480,9 @@ export class Stage implements Scene {
     const { scene: room } = await this.model(ROOMS[id - 1]!);
     const pictures = BAKED[id];
     const [mine, theirs] = m.lights;
-    // Room 6 is lit by their two colours, each on its own side: hers on the left.
+    // Rooms 6 and 7 are lit by their two colours, each on its own side: hers on the left.
     const [left, right] = m.guestIs === 'woman' ? [theirs, mine] : [mine, theirs];
-    const tint = id === 6 ? { left: asLight(left), right: asLight(right), charge: { value: 1 } } : undefined;
+    const tint = id === 6 || id === 7 ? { left: asLight(left), right: asLight(right), charge: { value: id === 7 ? 0.45 : 1 }, polish: id === 7 ? 0.5 : 0.22 } : undefined;
     const live = pictures ? await paint(room, pictures, tint) : null;
     const silk = id === 3 ? await loadPicture(SILK) : null;
     if (!this.alive) return;
@@ -468,7 +492,7 @@ export class Stage implements Scene {
     // The dinosaur's hall is dark: less light on the two of them (the room's own is in its colours).
     if (id === 4) this.renderer.toneMappingExposure = 1.05;
     if (id === 5) this.renderer.toneMappingExposure = 1.2;
-    if (id === 6) this.renderer.toneMappingExposure = 0.78;
+    if (id === 6 || id === 7) this.renderer.toneMappingExposure = 0.78;
     this.museum = m;
     this.phase = 'still';
     this.p = 0;
@@ -491,8 +515,8 @@ export class Stage implements Scene {
     this.spot.position.set(0, 2.85, 0.24);
     this.spot.intensity = 5.5;
     if (tint) this.special.tint = tint;
-    this.spot.color.set(id === 7 ? mine : id === 11 ? '#ffc6ad' : id === 12 ? '#ffb066' : '#ffcc89');
-    (this.scene.background as T.Color).set(id === 1 ? '#ffe9cd' : id === 2 ? '#0d0508' : id === 3 ? '#1b3a2e' : id === 4 ? '#0c0b14' : id === 5 ? '#0b0d1a' : id === 6 ? '#05040b' : [7, 10, 11, 14].includes(id) ? '#101d35' : '#241629');
+    this.spot.color.set(id === 11 ? '#ffc6ad' : id === 12 ? '#ffb066' : '#ffcc89');
+    (this.scene.background as T.Color).set(id === 1 ? '#ffe9cd' : id === 2 ? '#0d0508' : id === 3 ? '#1b3a2e' : id === 4 ? '#0c0b14' : id === 5 ? '#0b0d1a' : id === 6 ? '#05040b' : id === 7 ? '#07040f' : [10, 11, 14].includes(id) ? '#101d35' : '#241629');
     this.pair.rotation.set(0, 0, 0);
     this.pair.position.set(id === 1 || id === 12 || id === 14 ? 0 : -0.843, id === 12 ? 0.085 : 0.024, [1, 12, 14].includes(id) ? 0.07 : 0.73);
     const cloth = DANCE_CLOTH[m.dance];
@@ -510,7 +534,6 @@ export class Stage implements Scene {
         if (mat.name === '963349') mat.color.set(cloth[1]);
         if (mat.name === 'DAA556') mat.color.set(cloth[2]);
       }
-      if (id === 7 && mat.name.endsWith('!')) mat.emissive.set(mat.name === '73DCD3!' ? mine : theirs);
     });
     this.dress(m);
     if (silk) room.add((this.special.silk = new Silk(silk)).group);
@@ -888,6 +911,61 @@ export class Stage implements Scene {
     });
     roam.view('exhibit');
   }
+  /** Room 7: in the circle, the two threads leave their shoes, sweep apart, cross and climb to the crown, almost touching. */
+  private async circle() {
+    const [couple, roam, w] = [this.couple!, this.roam!, this.special.woven!];
+    const gaze = (couple.gaze = { other: 0, at: v3(0, 2.72, -1.28), w: 0 });
+    Object.assign(w, { reach: 0, tail: 0, open: 0, lit: 1 });
+    this.gone = null;
+    if (this.reduced) {
+      w.reach = APART;
+      gaze.w = 1;
+      return roam.view('exhibit');
+    }
+    let t = 0;
+    roam.walkTo(...CIRCLE, [0, -9]);
+    await this.act((dt) => (t += dt * 1000) > WEAVING.turn && (roam.still || t > 3500));
+    roam.hold(heelShot(0));
+    roam.cutTo();
+    const all = WEAVING.heels + WEAVING.climb;
+    const grow = (ms: number) => (w.reach = APART * (0.12 * clamp(ms / WEAVING.heels) + 0.88 * ease((ms - WEAVING.heels * 0.7) / (all * 0.96 - WEAVING.heels * 0.7))));
+    await this.during(WEAVING.heels, (u) => {
+      grow(u * WEAVING.heels);
+      roam.hold(heelShot(u));
+    });
+    roam.hold(climbShot(0));
+    roam.cutTo();
+    await this.during(WEAVING.climb, (u) => {
+      grow(WEAVING.heels + u * WEAVING.climb);
+      // They look at each other as the lights sweep round them, then up.
+      gaze.w = ease((u - 0.5) / 0.25);
+      gaze.other = ease(u / 0.15) * (1 - ease((u - 0.45) / 0.2));
+      roam.hold(climbShot(u));
+    });
+    roam.view('exhibit');
+  }
+  /** The two ends join; the word lights up between them. */
+  private async weave() {
+    const [couple, roam, w] = [this.couple!, this.roam!, this.special.woven!];
+    this.gone = null;
+    couple.gaze ??= { other: 0, at: v3(0, 2.72, -1.28), w: 1 };
+    const gaze = couple.gaze;
+    if (this.reduced) {
+      Object.assign(w, { reach: 1, open: 1 });
+      return roam.view('exhibit');
+    }
+    await this.during(WEAVING.join, (u) => (w.reach = APART + (1 - APART) * ease(u)));
+    await this.during(WEAVING.word, (u) => (w.open = ease(u)));
+    roam.hold(wordShot(0));
+    roam.cutTo();
+    await this.during(WEAVING.near, (u) => roam.hold(wordShot(ease(u))));
+    roam.view('exhibit');
+    roam.cutTo();
+    await this.during(WEAVING.back, (u) => {
+      gaze.other = ease(u);
+      gaze.w = 1 - gaze.other;
+    });
+  }
   /** Their fingers leave the glass; they go on round it and take each other's hand behind it. */
   private rejoin() {
     if (!this.parted || this.acting) return;
@@ -985,7 +1063,6 @@ export class Stage implements Scene {
   /** The customer's words and pictures in the room. */
   private furnish(id: number, room: T.Group, m: Museum, photo: HTMLCanvasElement | null) {
     const f = this.special;
-    const [mine, theirs] = m.lights;
     // Over the court's doors, on the blue lintel.
     if (id === 1) this.words(room, [m.you, m.guest].filter(Boolean).join('   &   '), 2.1, 0, 3.335, -5.558, '#ffe6b0', null, 0.155);
     if (id === 2) {
@@ -1068,29 +1145,15 @@ export class Stage implements Scene {
       mat.blending = T.AdditiveBlending;
       mat.depthWrite = false;
     }
-    if (id === 6) {
+    if (id === 6 || id === 7) {
       const { left, right } = f.tint!;
-      room.add((f.globe = new Globe([left, right], m.glow, this.dir, this.soft)).group);
+      room.add((id === 6 ? (f.globe = new Globe([left, right], m.glow, this.dir, this.soft)) : (f.woven = new Woven([left, right], lightWord(m), this.dir))).group);
       // The two lights on the two of them too.
       for (const [x, color] of [[-3.4, left], [3.4, right]] as const) {
         const l = new T.PointLight(color, 26, 9, 1.6);
-        l.position.set(x, 2.3, 0.4);
+        l.position.set(x, 2.3, id === 6 ? 0.4 : -0.6);
         room.add(l);
       }
-    }
-    if (id === 7) {
-      f.sparks = [];
-      for (let k = 0; k < 2; k++) {
-        for (let j = 0; j < 2; j++) {
-          const ps: T.Vector3[] = [];
-          for (let n = 0; n <= 15; n++) {
-            const t = n / 15;
-            ps.push(v3((k ? 1 : -1) * (0.75 * Math.cos(t * 9 + j * 0.09)), 0.048 + 3.64 * t, -1 + 0.63 * Math.sin(9 * t + j * 0.3)));
-          }
-          f.sparks.push(strand(room, ps, k ? theirs : mine, 0.022));
-        }
-      }
-      f.mark = this.words(room, lightWord(m), 1.85, 0, 2.5, -0.3, '#fff9c9', '#151e33');
     }
     if (id === 8) this.words(room, m.guest, 0.683, 0, 0.881, -0.179);
     if (id === 9) {
@@ -1180,14 +1243,14 @@ export class Stage implements Scene {
     if (this.live) {
       // The way on is the room's own: a stair, a gallery.
       if (this.roam) this.roam.open = true;
-      if (n === 4 || n === 6) this.roam?.view('gate');
+      if (n === 4 || n === 6 || n === 7) this.roam?.view('gate');
       if (n === 5) {
         this.roam?.view('gate');
         // The swords first, then the doors.
         await this.glide('gate', 2600);
         return this.roam?.reread();
       }
-      return this.glide('gate', n === 4 || n === 6 ? 1900 : 1300);
+      return this.glide('gate', n === 4 || n === 6 || n === 7 ? 1900 : 1300);
     }
     const { scene } = await this.model(PATHS[n - 1]!);
     if (!this.alive || !this.room) return;
@@ -1229,11 +1292,11 @@ export class Stage implements Scene {
 
   glide(mode: 'performance' | 'detail' | 'gate' | 'walking', duration: number): Promise<void> {
     // In a room the camera is the guest's: only what moves there takes time.
-    if (this.roam && ((mode === 'performance' && this.id <= 6) || (mode === 'detail' && (this.id === 3 || this.id === 4)))) {
+    if (this.roam && ((mode === 'performance' && this.id <= 7) || (mode === 'detail' && (this.id === 3 || this.id === 4 || this.id === 7)))) {
       this.phase = mode;
       this.p = 0;
       const { id, roam } = this;
-      return (id === 1 ? this.meet() : id === 2 ? this.sit() : id === 4 ? this.wonder() : id === 5 ? this.ceremony() : id === 6 ? this.resonance() : this.unveil(this.museum!, mode === 'detail')).then(() => {
+      return (id === 1 ? this.meet() : id === 2 ? this.sit() : id === 4 ? this.wonder() : id === 5 ? this.ceremony() : id === 6 ? this.resonance() : id === 7 ? (mode === 'detail' ? this.weave() : this.circle()) : this.unveil(this.museum!, mode === 'detail')).then(() => {
         if (!this.alive || this.roam !== roam) return;
         this.phase = 'performanceDone';
         this.revealed = true;
@@ -1322,7 +1385,7 @@ export class Stage implements Scene {
       couple.gaze.other = 0;
       if (!couple.gaze.w) couple.gaze = null;
     }
-    if (this.id === 4 || this.id === 5 || this.id === 6) this.spot.position.set(this.pair.position.x + 0.5, 2.7, this.pair.position.z + 0.6);
+    if (this.id === 4 || this.id === 5 || this.id === 6 || this.id === 7) this.spot.position.set(this.pair.position.x + 0.5, 2.7, this.pair.position.z + 0.6);
     couple.pose(this.shuffle ? this.paces : time, this.shuffle || gait);
     if (this.live) this.live.time.value = t;
     if (this.id === 2) this.entered = clamp(this.entered + dt / 1.6);
@@ -1365,7 +1428,7 @@ export class Stage implements Scene {
       const s = k === 'L' ? -1 : 1;
       const door = at(`Door${k}`);
       if (N === 5) continue;
-      if (door && N === 6) door.position.x = s * 1.236 * this.open;
+      if (door && (N === 6 || N === 7)) door.position.x = s * (N === 6 ? 1.236 : 1.46) * this.open;
       else if (door && N === 4) door.position.z = s * 1.384 * this.open;
       else if (door && this.live) door.rotation.y = -s * this.open * (N === 1 ? 1.66 : N === 3 ? 0.257 : 1.567);
       else if (door) door.position.x = s * this.open * 1.17;
@@ -1396,12 +1459,19 @@ export class Stage implements Scene {
       f.globe.play(t);
       f.tint!.charge.value = 0.82 + 0.4 * f.globe.reach;
     }
-    f.sparks?.forEach((o, i) => {
-      const drawn = 0.3 + 0.7 * shown;
-      o.geometry.setDrawRange(0, Math.floor((o.geometry.index!.count * drawn) / 3) * 3);
-      o.rotation.z = Math.sin(t * 2 + i * 0.8) * 0.032;
-    });
-    // The date among the stars hangs in their way out: gone once the gate opens.
+    if (f.woven) {
+      const w = f.woven;
+      // They walk out from under it: the threads let go of their shoes, the heart stays over them until the curtain opens.
+      if (this.roam && w.open && !this.acting && this.gone === null && Math.hypot(this.pair.position.x - CIRCLE[0], this.pair.position.z - CIRCLE[1]) > 0.35) {
+        this.gone = t;
+        if (this.couple) this.couple.gaze = null;
+      }
+      const left = this.gone === null ? 0 : this.reduced ? 1 : ease((t - this.gone) / 1.5);
+      if (this.revealed) w.tail = 0.6 * left + 0.41 * this.open;
+      w.lit = 1 - this.open;
+      w.play(t);
+      f.tint!.charge.value = 0.5 + 0.6 * w.reach * (1 - 0.35 * left) + 0.15 * w.open;
+    }
     if (f.mark) f.mark.visible = N === 10 ? joined > 0.6 && !this.open : shown > 0.6;
     if (f.stars) {
       f.stars.visible = joined > 0;

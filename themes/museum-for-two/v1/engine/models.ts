@@ -47,6 +47,11 @@ export const BAKED: Partial<Record<number, Partial<Record<'floor' | 'walls' | 't
     lights: new URL('../assets/models/rooms/06-floor-lights.webp', import.meta.url).href,
     look: new URL('../assets/models/rooms/06-look.webp', import.meta.url).href,
   },
+  7: {
+    floor: new URL('../assets/models/rooms/07-floor.webp', import.meta.url).href,
+    lights: new URL('../assets/models/rooms/07-floor-lights.webp', import.meta.url).href,
+    look: new URL('../assets/models/rooms/07-look.webp', import.meta.url).href,
+  },
 };
 /** The light on the marble couple's silk (`silk.ts`). */
 export const SILK = new URL('../assets/models/rooms/03-silk.webp', import.meta.url).href;
