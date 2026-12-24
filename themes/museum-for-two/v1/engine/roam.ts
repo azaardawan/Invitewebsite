@@ -191,7 +191,7 @@ export const WALKS: Record<number, WalkPlan> = {
     heading: Math.PI,
     bounds: { x: [-2.8, 2.8], z: [-5, 7.2] },
     opening: { from: [0, 1.95, 8.75], to: [0, 2.2, -2.6], fov: 52, width: 5.2 },
-    spots: { exhibit: { at: CREST.stop, face: [0, -9], mark: 'ring', near: 0.45 }, stamp: stampAt(0.55, -4.35), door: { at: [0, -12.3], mark: 'ring', near: 0.5 } },
+    spots: { exhibit: { at: CREST.stop, face: [0, -9], mark: 'ring', near: 0.45 }, stamp: stampAt(0.55, -4.35), door: { at: [0, -12.3], face: [0, -30], mark: 'ring', near: 0.5 } },
     views: {
       exhibit: { from: [0, 1.5, -3.33], to: [0, 1.44, -3.916], fov: 40, width: 2.3, tall: [0, 0], near: 0.2, most: 86 },
       crest: { from: [0, 1.72, 0.35], to: [0, 2.32, -5.6], fov: 50, width: 4.4, tall: [0, 0] },
@@ -206,7 +206,7 @@ export const WALKS: Record<number, WalkPlan> = {
     heading: Math.PI,
     bounds: { x: [-3.3, 3.3], z: [-3.35, 5.7] },
     opening: { from: [0, 1.95, 7.1], to: [0, 1.72, -1], fov: 46, width: 5 },
-    spots: { exhibit: { at: PLASMA.stop, face: [0, -9], mark: 'ring', near: 0.45 }, stamp: stampAt(0.62, -2.75), door: { at: [0, -8.9], mark: 'ring', near: 0.5 } },
+    spots: { exhibit: { at: PLASMA.stop, face: [0, -9], mark: 'ring', near: 0.45 }, stamp: stampAt(0.62, -2.75), door: { at: [0, -8.9], face: [0, -30], mark: 'ring', near: 0.5 } },
     views: {
       ready: { from: [0, 1.62, 4.35], to: [0, 1.36, 0], fov: 38, width: 3.3, tall: [0, 0] },
       exhibit: { from: [0, 1.55, 2.834], to: [0, 1.5, 0], fov: 35, width: 2.95, tall: [0, 0] },
@@ -223,11 +223,11 @@ export const WALKS: Record<number, WalkPlan> = {
     heading: Math.PI,
     bounds: { x: [-1.95, 1.95], z: [-3.55, 5.9] },
     opening: { from: [0, 2.35, 7.2], to: [0, 1.95, -1], fov: 50, width: 5 },
-    spots: { exhibit: { at: CIRCLE, face: [0, -9], mark: 'ring', near: 0.3 }, stamp: stampAt(0.62, -2.6), door: { at: [0, -10.2], mark: 'ring', near: 0.5 } },
+    spots: { exhibit: { at: CIRCLE, face: [0, -9], mark: 'ring', near: 0.3 }, stamp: stampAt(-0.7, -2.6), door: { at: [0, -10.2], face: [0, -30], mark: 'ring', near: 0.5 } },
     views: {
       // The circle, the two of them in it, and the heart over them.
       exhibit: { from: [0, 2.05, 6.04], to: [0, 1.72, -0.58], fov: 48, width: 4.6, tall: [0, 0] },
-      gate: { from: [0.3, 1.62, -0.75], to: [0, 1.6, -4.4], fov: 56, width: 3, tall: [0, 0] },
+      gate: { from: [0.1, 1.62, -0.4], to: [0.1, 1.6, -4.4], fov: 56, width: 3, tall: [0, 0] },
     },
     entry: { way: [[0, 5.7], [0, 9]], half: 1 },
     beyond: { way: [[0, -3.4], [0, -10.8]], half: 0.72 },
@@ -455,6 +455,8 @@ export class Roam {
   private ring: T.Mesh;
   private gem: T.Mesh;
   private stamp: T.Mesh;
+  /** Something is acted in the room. */
+  busy = false;
   /** On the floor by them, pointing the way to the next place. */
   private arrow: T.Mesh;
   private wayOn = { at: -1, turn: 0 };
@@ -847,8 +849,10 @@ export class Roam {
     // Where they already are (its words are on the screen): nothing to find.
     this.mark.visible = Boolean(at) && (!goal || goal.armed || !this.near(goal.spot));
     if (!at) return;
-    this.stamp.visible = goal?.spot.mark === 'stamp';
-    this.gem.visible = !this.stamp.visible;
+    const stamp = goal?.spot.mark === 'stamp';
+    // Never in the way of a view that is acted, or of them meeting again.
+    this.stamp.visible = stamp && !this.busy;
+    this.gem.visible = !stamp;
     this.mark.position.set(at[0], this.floorAt(...at), at[1]);
     if (!this.arrow.visible) return;
     if (Math.abs(t - this.wayOn.at) > 0.3) {

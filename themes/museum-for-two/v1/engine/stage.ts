@@ -1367,6 +1367,7 @@ export class Stage implements Scene {
   }
 
   private roamed(roam: Roam, dt: number, t: number) {
+    roam.busy = Boolean(this.acting);
     this.acting?.(dt);
     const { time, gait } = roam.step(dt, this.reduced);
     // The visit may have moved on at the step's arrival.
