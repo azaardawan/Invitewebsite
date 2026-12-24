@@ -31,19 +31,18 @@ def soften(P, N, C):
 def fill(P, N, C):
     """A corner buried in another shape is black: it takes the colour of the lit corners of its own shape nearest to it."""
     up = C.max(1)
-    dark = np.flatnonzero(up < .3 * np.median(up[up > .02]) if (up > .02).any() else np.zeros(len(up), bool))
-    lit = np.flatnonzero(up > .02)
+    low = .45 * np.quantile(up, .75)
+    dark, lit = np.flatnonzero(up < low), np.flatnonzero(up >= low)
     out = C.copy()
     if not len(dark) or not len(lit): return out
     for k in np.array_split(dark, len(dark) // 400 + 1):
-        away = ((P[k][:, None] - P[lit][None]) ** 2).sum(2) + 4 * (N[k] @ N[lit].T < .5)
+        away = ((P[k][:, None] - P[lit][None]) ** 2).sum(2) + .3 * (N[k] @ N[lit].T < .5)
         near = lit[np.argpartition(away, min(30, len(lit) - 1), 1)[:, :31]]
         near_up = up[near]
         best = np.take_along_axis(near, np.argsort(near_up, 1)[:, near.shape[1] // 2][:, None], 1)[:, 0]
-        # Only where the shape around it is far lighter: a shadow stays.
-        gain = up[best] > 3 * up[k]
-        close = away[np.arange(len(k)), :].min(1) < .06
-        out[k[gain & close]] = C[best[gain & close]]
+        # Only near by: a deep shadow stays.
+        close = away.min(1) < 1
+        out[k[close]] = C[best[close]]
     return out
 
 nodes = {}
