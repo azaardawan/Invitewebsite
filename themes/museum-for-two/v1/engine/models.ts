@@ -1,5 +1,5 @@
 /**
- * The museum's models (the owner's Blender files, packed: gzip, no pictures inside). Each room is about 0.25 MB and is
+ * The museum's models (the owner's Blender files, packed: gzip, no pictures inside). Each room is about 0.25 MB (the dinosaur's 0.7) and is
  * loaded when the visit reaches it.
  */
 export const CAST = {
