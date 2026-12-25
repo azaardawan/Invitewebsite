@@ -16,6 +16,8 @@ export interface Scene {
   intro(): void;
   /** `scenes`: the customer's photos for the little stages of room 9, by dream (null: its own little world). */
   place(id: number, m: Museum, photo: HTMLCanvasElement | null, scenes?: Scenes): Promise<void>;
+  /** Room `room` comes next: it is downloaded while they are here (3D only). */
+  ahead?(room: number, dance: DanceKey, gift: GiftKey): void;
   /** The next dream shown is this one (from 0). */
   reveal(dream: number): void;
   displayGift(key: GiftKey, name: string): Promise<void>;

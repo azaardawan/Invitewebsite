@@ -76,7 +76,9 @@ product spec's §74 business rules override assumptions.
   a ring and an arrow on the floor. Its button is for keyboards and screen readers. `tests/unit/museum-roam.test.ts` walks every plan.
   The owner redesigns the rooms one by one in Blender (2026-12-24, all fourteen done): `scripts/museum/room.py` (needs a Python with
   `bpy`) bakes a room's own light into its colours, `pack.py` writes `NN.glb` and its pictures, `engine/baked.ts` shows them unlit
-  (`BAKED` in `models.ts`); such a room has its own size, doors that swing and its own way on (`WALKS` `bounds`, `beyond`, `ground`).
+  (`BAKED` in `models.ts`);
+  then `node scripts/museum/squeeze.mjs NN.glb` halves the file, nothing lost (`engine/unpack.ts` opens it). The next two rooms download while
+  the couple is in this one (`engine/ahead.ts`, owner 2026-12-25), so a new file a room needs goes in `filesOf` (`models.ts`); such a room has its own size, doors that swing and its own way on (`WALKS` `bounds`, `beyond`, `ground`).
   `engine/couple.ts` moves the two: apart, hand in hand, seated (`seated.json` from `scripts/museum/seated.py`). Room 1: the guest
   walks in alone and takes the hand held out. Room 2: they sit on the bench before the painting (the owner's `oil.js`, 4 to 3).
   Room 3: the guest's free hand pulls the tassel (`Couple.grip`), the silk opens on its round rail (`engine/silk.ts`), and the

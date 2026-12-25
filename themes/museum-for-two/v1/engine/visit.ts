@@ -5,7 +5,7 @@
 import type { GuestAnswer } from '@/theme-sdk';
 import { fill, type Copy } from '../copy';
 import { GIFTS, initials, lightWord, skyLines, type GiftKey, type Museum } from './data';
-import { loadPicture } from './pixels';
+import { loadArt, loadPicture } from './pixels';
 import type { Scene, Scenes } from './scene';
 
 export type Action = { label: string; kind: 'primary' | 'plain' | 'quiet'; run?: () => void; href?: string; dodge?: boolean; /** Walked freely: they go there themselves; the button is for those who can't lead them (keyboard, screen readers). */ assist?: boolean };
@@ -186,6 +186,13 @@ export class Visit {
     scene.dress(this.o.museum);
     scene.intro();
     this.set({ busy: false });
+    this.ahead(this.ui.count < ROOMS ? this.ui.count + 1 : 1);
+  }
+  /** The room they are likely to enter next comes while they are still here. */
+  private ahead(room: number) {
+    void loadArt()
+      .catch(() => {})
+      .then(() => !this.closed && this.scene?.ahead?.(room, this.o.museum.dance, this.ui.gift));
   }
   close() {
     this.closed = true;
@@ -256,9 +263,12 @@ export class Visit {
     scene.revealed = false;
     scene.drop();
     this.waits = null;
+    // The stamps float in the rooms.
+    await loadArt().catch(() => {});
     await scene.place(room, m, room === 2 ? await this.o.photo() : null, room === 9 ? await this.o.scenes() : []);
     if (room >= 13) await scene.displayGift(this.ui.gift, m.guest);
     if (room === ROOMS) scene.carry();
+    this.ahead(room + 1);
     const text = room === 12 ? copy.dances[m.dance] : this.stop.cue;
     this.set({ roaming: Boolean(scene.roaming), free: Boolean(scene.roaming) });
     this.here(this.stop.title, text, [this.offer('exhibit', this.stop.action, () => this.perform())]);

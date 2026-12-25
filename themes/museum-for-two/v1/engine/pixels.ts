@@ -141,7 +141,15 @@ export function plaque(names: string, origin: string, joke: string, dir: 'rtl' |
 const SHEETS = { coins: new URL('../assets/keepsakes/coins.webp', import.meta.url).href, gifts: new URL('../assets/keepsakes/gifts.webp', import.meta.url).href };
 const art: Partial<Record<keyof typeof SHEETS, HTMLImageElement>> = {};
 const ENGRAVED = "'MFT Engraved', 'MFT Arabic', serif";
-export async function loadArt() {
+let artwork: Promise<void> | null = null;
+/** Downloaded once; tried again if it didn't arrive. */
+export function loadArt() {
+  return (artwork ??= fetchArt().catch((e) => {
+    artwork = null;
+    throw e;
+  }));
+}
+async function fetchArt() {
   await Promise.all([
     ...(['coins', 'gifts'] as const).map(async (k) => {
       art[k] ??= (await loadPicture(SHEETS[k])) ?? undefined;

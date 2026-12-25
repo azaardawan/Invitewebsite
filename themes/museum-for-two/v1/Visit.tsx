@@ -104,8 +104,8 @@ export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduce
         made = flat ? new (await import('./engine/flat')).FlatScene(el) : new (await import('./engine/stage')).Stage(el, start.museum.dir);
         if (gone) return made.dispose();
         made.reduced = calmNow.current || flat;
-        // Its stamps and stickers first: they float in the rooms.
-        await Promise.all([made.init((share) => !gone && setProgress(share)), loadArt().catch(() => {})]);
+        // The stamps and stickers aren't on the ticket (`Visit.enter` waits for them), unless some were already given.
+        await Promise.all([made.init((share) => !gone && setProgress(share)), v.state.count ? loadArt().catch(() => {}) : null]);
         if (gone) return;
         scene.current = made;
         v.attach(made);

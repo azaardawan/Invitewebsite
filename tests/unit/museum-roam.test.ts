@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
-import { gunzipSync } from 'node:zlib';
 import * as T from 'three';
 import { figure, type Body } from '../../themes/museum-for-two/v1/engine/dance';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { RISEN, thread } from '../../themes/museum-for-two/v1/engine/woven';
+import { inflate, unpack } from '../../themes/museum-for-two/v1/engine/unpack';
 import { contact, GLOBE } from '../../themes/museum-for-two/v1/engine/globe';
 import { arrange, CREST, DESK, FOSSIL, CIRCLE, PLASMA, PULL, Roam, stages, TASSEL, THEATER, WALKS } from '../../themes/museum-for-two/v1/engine/roam';
 
@@ -12,8 +12,8 @@ const canvas = { width: 1, height: 1 } as HTMLCanvasElement;
 const DT = 1 / 30;
 
 async function roomOf(id: number) {
-  const file = gunzipSync(readFileSync(`themes/museum-for-two/v1/assets/models/rooms/${id === 12 ? '12-govend' : String(id).padStart(2, '0')}.glb`));
-  const { scene } = await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.length) as ArrayBuffer, '');
+  const file = await inflate(new Uint8Array(readFileSync(`themes/museum-for-two/v1/assets/models/rooms/${id === 12 ? '12-govend' : String(id).padStart(2, '0')}.glb`)));
+  const { scene } = await new GLTFLoader().parseAsync(unpack(file), '');
   arrange(scene, WALKS[id]!);
   return scene;
 }

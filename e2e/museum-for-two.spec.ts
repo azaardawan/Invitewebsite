@@ -178,11 +178,15 @@ test('the guest walks the fourteen rooms in 3D and leaves with keepsakes', async
   const own = await page.request.post(`/p/${token}/photos/50`, { multipart: { file: { name: 'home.jpg', mimeType: 'image/jpeg', buffer: await photo() } } });
   expect(own.ok()).toBe(true);
   const errors = watchErrors(page);
+  const models: string[] = [];
+  page.on('request', (r) => /\.glb/.test(r.url()) && models.push(r.url().split('/').pop()!));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(`/p/${token}`);
   await page.screenshot({ path: info.outputPath('cover.png') });
   await page.getByRole('button', { name: 'Enter the museum' }).click();
   await expect(page.getByRole('heading', { name: /Noor/ })).toBeVisible();
+  // The first two rooms arrive while the ticket is read; the others follow as they walk, each model once.
+  await expect.poll(() => models.filter((m) => /^0\d\./.test(m)).map((m) => m.slice(0, 2)), { timeout: 60_000 }).toEqual(['01', '02']);
   const rooms = await walk(page, async (room, screen) => {
     // Every room is walked freely, with the joystick; the ticket is only answered.
     await expect(page.locator('[data-museum-roaming]')).toHaveAttribute('data-museum-roaming', String(room > 0));
@@ -190,6 +194,9 @@ test('the guest walks the fourteen rooms in 3D and leaves with keepsakes', async
     await page.screenshot({ path: info.outputPath(`room-${String(room).padStart(2, '0')}-${screen}.png`) });
   });
   expect(rooms.size).toBe(15);
+  // The gift is asked for in both of the last rooms (the browser has it by then).
+  const rooms3d = models.filter((m) => /^\d\d[.-]/.test(m));
+  expect([rooms3d.length, new Set(rooms3d).size]).toEqual([14, 14]);
   await expect(page.locator('[data-museum-count]')).toHaveAttribute('data-museum-count', '14');
   await expect(page.getByRole('dialog').locator('a[download]')).toHaveCount(6);
   await page.getByRole('dialog').screenshot({ path: info.outputPath('keepsakes.png') });

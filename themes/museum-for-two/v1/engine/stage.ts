@@ -5,7 +5,6 @@
  */
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { gunzipSync } from 'three/addons/libs/fflate.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { COLOURS, dinosaurPlate, initials, letterOf, lightWord, pairOf, skyLines, type DanceKey, type GiftKey, type Museum, type PoseKey } from './data';
 import { Heads } from './hair';
@@ -14,7 +13,9 @@ import { Couple, type Who } from './couple';
 import { Kerchief, PHRASE, ROUNDS } from './dance';
 import { Fireflies } from './fireflies';
 import { Souvenir } from './souvenir';
+import { Ahead } from './ahead';
 import { BAKED, CAST, GIFT_MODELS, HALLS, PATHS, ROOMS, SILK } from './models';
+import { unpack } from './unpack';
 import { loadPicture, page, PANE, pixelled, plaque, stamp, writeFitted, writeLetter } from './pixels';
 import { Marble } from './marble';
 import { Mirrors } from './mirrors';
@@ -416,28 +417,14 @@ export class Stage implements Scene {
     this.dirty = true;
   }
 
+  /** What is downloaded, now and ahead. */
+  private files = new Ahead();
+  /** Room `room` comes next: it is downloaded in the background. */
+  ahead(room: number, dance: DanceKey, gift: GiftKey) {
+    void this.files.from(room, dance, gift);
+  }
   private async model(url: string, progress?: (share: number) => void) {
-    const res = await fetch(url);
-    if (!res.ok || !res.body) throw new Error(`model ${res.status}`);
-    const total = Number(res.headers.get('content-length')) || 0;
-    const parts: Uint8Array[] = [];
-    let got = 0;
-    for (const reader = res.body.getReader(); ; ) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      parts.push(value);
-      got += value.length;
-      if (total) progress?.(Math.min(1, got / total));
-    }
-    let data = new Uint8Array(got);
-    let at = 0;
-    for (const part of parts) {
-      data.set(part, at);
-      at += part.length;
-    }
-    // Packed models are gzip; a server that already unpacked one sends plain glTF.
-    if (data[0] === 0x1f && data[1] === 0x8b) data = new Uint8Array(gunzipSync(data));
-    return new GLTFLoader().parseAsync(data.buffer, '');
+    return new GLTFLoader().parseAsync(unpack(await this.files.model(url, progress)), '');
   }
 
   async init(progress: (share: number) => void) {
@@ -479,6 +466,7 @@ export class Stage implements Scene {
 
   dispose() {
     this.alive = false;
+    this.files.close();
     this.observer.disconnect();
     this.renderer.setAnimationLoop(null);
     this.clearRoom();

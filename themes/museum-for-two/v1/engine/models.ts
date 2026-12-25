@@ -1,8 +1,8 @@
 /**
- * The museum's models (the owner's Blender files, packed: gzip, no pictures inside). A room is 0.2 to 2.5 MB and is
- * loaded when the visit reaches it.
+ * The museum's models (the owner's Blender files, packed: `unpack.ts`, no pictures inside). A room is 0.4 to 1.5 MB, and
+ * its pictures; the next rooms are downloaded while the couple is still in this one (`ahead.ts`).
  */
-import type { DanceKey } from './data';
+import type { DanceKey, GiftKey } from './data';
 
 export const CAST = {
   couple: new URL('../assets/models/cast/Bahjaaa_Hands.glb', import.meta.url).href,
@@ -114,3 +114,12 @@ export const GIFT_MODELS = {
   car: new URL('../assets/models/gifts/car.glb', import.meta.url).href,
   fob: new URL('../assets/models/gifts/fob.glb', import.meta.url).href,
 };
+
+/** Everything a room needs: its models, and the pictures on them. */
+export function filesOf(room: number, dance: DanceKey, gift: GiftKey): { models: string[]; pictures: string[] } {
+  const hall = room === 12 ? HALLS[dance] : null;
+  return {
+    models: [hall ? hall.room : ROOMS[room - 1]!, ...(room >= 13 ? [GIFT_MODELS[gift]] : [])],
+    pictures: hall ? [hall.floor] : [...Object.values(BAKED[room] ?? {}), ...(room === 3 ? [SILK] : [])],
+  };
+}

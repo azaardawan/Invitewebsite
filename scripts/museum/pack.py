@@ -155,4 +155,5 @@ for a in sys.argv[4:]:
     name, path = a.split('=')
     im = Image.open(path).convert('RGB')
     im.resize((512, round(512 * im.height / im.width)) if im.width != im.height else (512, 512), Image.LANCZOS).save(f'{dst}/{file}-{name}.webp', quality=84, method=6)
+# Then: node scripts/museum/squeeze.mjs <rooms folder>/NN.glb (about half as big to download, nothing lost).
 print('triangles', total, 'packed', len(gz) // 1024, 'KB')
