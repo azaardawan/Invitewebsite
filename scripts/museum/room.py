@@ -237,6 +237,23 @@ ROOMS = {
         eye=(0, -4.6, 1.7), eye_beyond=(0, 3.4, 1.6),
         eyes=[(x, y, z) for x in (-3.8, -1.9, 0, 1.9, 3.8) for y in (-5, -3.4, -1.4, .6, 2.2) for z in (.5, 1.7, 2.8)] + [(x, y, z) for x in (-.8, 0, .8) for y in (3.6, 4.4, 5.6, 7) for z in (1, 1.7)],
     ),
+    13: dict(
+        # The souvenir boutique: from the dance hall's doors (south, our own) between the counters to the walnut stand, and north
+        # by the sliding doors onto the glass bridge over the fountain. The stand is on the giver's side, whoever that is: a part
+        # of its own (`apart`), its shadow drawn in the browser. The gift and its tray are the browser's too.
+        frame=1,
+        floor=dict(size=(8.2, 17.6), px=3072, top=.03, slab=True, shape=[[(-3.76, -4.75), (3.76, -4.75), (3.76, 3.33), (-3.76, 3.33)], [(-1.026, 3.33), (1.026, 3.33), (1.026, 8.8), (-1.026, 8.8)]]),
+        floor_only=['Bridge • Bridge glass', 'Bridge slats'], unseen=['Stand •', 'Pocket door'],
+        gone=['Passport demonstration', 'S13_Route'],
+        drop=[], atlas=[], tiles=[],
+        parts={'DoorL': 'Door-1', 'DoorR': 'Door1'},
+        named={'Stand': ['Stand •'], 'Jets': ['Bridge • Jet'], 'Water': ['Bridge • Azure glass']}, pivots={'Stand': (-.427, -.557, 0)},
+        beyond=['Bridge'], beyond_floor=True, apart=['Stand'],
+        long={'': .45, 'Midnight': 3, 'Azure glass': .7, 'Printed linen': .35, 'Gift_': 9, 'Plinths': .035},
+        thin={'Gift_': .6, 'Sweetshop • Champagne': .55, 'Sweetshop • Porcelain': .5, 'Bridge • Opaline': .4, 'Bridge • Champagne': .6, 'Sweetshop • Opaline': .6},
+        eye=(0, -4.2, 1.6), eye_beyond=(0, 3.4, 1.6),
+        eyes=[(x, y, z) for x in (-1.1, 0, 1.1) for y in (-4.3, -3.4, -2.3, -1, .4, 1.8, 2.7) for z in (.6, 1.5, 2.6)] + [(x, y, z) for x in (-2.6, 2.6) for y in (-3.2, -2.2) for z in (.8, 1.7)] + [(x, y, z) for x in (-.8, 0, .8) for y in (3.5, 4.4, 5.8) for z in (.7, 1.7)],
+    ),
 }
 
 blend, number, out = sys.argv[-4:-1] if sys.argv[-1].isdigit() and sys.argv[-2].count('/') else sys.argv[-3:]
@@ -514,6 +531,75 @@ if number == 12:
     sc.collection.objects.link(o)
     bpy.context.view_layer.update()
 
+def split(o, test, name):
+    """The loose shapes of an object that pass (their corners in the room), as an object of its own; the rest stays."""
+    new = o.copy()
+    new.data = o.data.copy()
+    new.name = name
+    sc.collection.objects.link(new)
+    for x, keep in ((new, True), (o, False)):
+        bm = bmesh.new()
+        bm.from_mesh(x.data)
+        left, away = set(bm.verts), []
+        while left:
+            todo, isle = [left.pop()], []
+            while todo:
+                v = todo.pop()
+                isle.append(v)
+                for e in v.link_edges:
+                    n = e.other_vert(v)
+                    if n in left:
+                        left.remove(n)
+                        todo.append(n)
+            if bool(test([x.matrix_world @ v.co for v in isle])) != keep: away += isle
+        bmesh.ops.delete(bm, geom=away, context='VERTS')
+        bm.to_mesh(x.data)
+        bm.free()
+    return new
+if number == 13:
+    from math import pi
+    from mathutils import Matrix
+    # The gift on its tray is drawn in the browser: the chosen one, with the guest's name.
+    for o in [o for o in sc.objects if o.parent and o.parent.name.startswith('Gift • handoff')]: bpy.data.objects.remove(o, do_unlink=True)
+    for o in [o for o in sc.objects if o.name.startswith('Sweetshop')]:
+        split(o, lambda P: all((v.x + .427) ** 2 + (v.y + .557) ** 2 < .36 ** 2 for v in P) and max(v.z for v in P) > .02, o.name.replace('Sweetshop', 'Stand'))
+    split(bpy.data.objects['Bridge • Champagne brass'], lambda P: max(v.z for v in P) < .01 and min(v.z for v in P) > -.1, 'Bridge slats')
+    # The doors slide into the wall, behind the shelves.
+    for k_ in ('Door-1', 'Door1'): bpy.data.objects[k_].location.y = 3.28
+    bpy.context.view_layer.update()
+    # The south wall, open in the design: its own north wall turned round (shelves, awning, arch), the doors in it shut.
+    turn = Matrix.Translation((0, -1.4, 0)) @ Matrix.Rotation(pi, 4, 'Z')
+    for o in [o for o in sc.objects if o.type == 'MESH' and o.name.startswith(('Sweetshop', 'Pocket door', 'Gift_')) and not o.hide_render]:
+        if o.name.startswith('Sweetshop'):
+            keep = split(o, lambda P: min(v.y for v in P) > 2 and max(v.z for v in P) > .05, 'North')
+            new = keep.copy()
+        elif o.name.startswith('Pocket') or o.location.y > 2.5: new = o.copy()
+        else: continue
+        w = o.matrix_world.copy()
+        new.name = 'South • ' + o.name
+        sc.collection.objects.link(new)
+        new.parent = None
+        new.matrix_world = turn @ w
+        if o.name.startswith('Sweetshop'): keep.name = o.name.replace('Sweetshop', 'Sweetshop • North')
+    # The wall round the doors is seen from the bridge, with the doors open; the round plinths darken only at their foot.
+    bpy.data.objects['Sweetshop • North • Printed linen'].name = 'Bridge wall • Printed linen'
+    split(bpy.data.objects['Sweetshop • Porcelain'], lambda P: max(v.z for v in P) < 1.01 and min(v.z for v in P) > .9 and all(1.4 < abs(v.x) < 1.95 for v in P), 'Plinths • Porcelain')
+    boxes_ = lambda n_, m_, all_: [quad3(n_, m_, *b_) for b_ in all_]
+    def quad3(n_, m_, x_, y_, z_):
+        me = bpy.data.meshes.new(n_)
+        vs = [(x, y, z) for x in x_ for y in y_ for z in z_]
+        me.from_pydata(vs, [], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+        me.materials.append(bpy.data.materials[m_])
+        sc.collection.objects.link(bpy.data.objects.new(f'{n_} • {m_}', me))
+    boxes_('South end', 'Printed linen', [((s_ * 3.84 - .1, s_ * 3.84 + .1), (-4.9, -4), (0, 4.34)) for s_ in (-1, 1)])
+    boxes_('South end', 'Porcelain', [((-4, 4), (-4.9, -4), (4.07, 4.27))])
+    l = bpy.data.lights.new('Door lamp', 'AREA')
+    l.energy, l.size, l.color = 90, 2.4, (1, .87, .74)
+    o = bpy.data.objects.new('Door lamp', l)
+    o.location, o.rotation_euler = (0, -2.5, 3.3), (-1.1, 0, 0)
+    sc.collection.objects.link(o)
+    bpy.context.view_layer.update()
+
 if number in (6, 7):
     # The entrance's floor goes on to the room before: there before the floor is baked.
     me = bpy.data.meshes.new('Entrance floor')
@@ -749,7 +835,7 @@ for o in list(sc.objects):
         bm.from_object(t, bpy.context.evaluated_depsgraph_get())
         bpy.data.objects.remove(t)
     # Nothing twice: what lies flat on the floor is in its picture.
-    flat = [] if hit(o.name, cfg.get('raised', []) + cfg.get('kept', [])) or (p.part == 'Beyond' and cfg.get('beyond_floor')) else [q for q in bm.faces if (f.get('slab') and all(v.co.z < f['top'] for v in q.verts)) or all(f.get('low', -99) < v.co.z < f['top'] and abs(v.co.x) < f['size'][0] / 2 - .01 and abs(v.co.y) < f['size'][1] / 2 - .01 for v in q.verts)]
+    flat = [] if hit(o.name, cfg.get('raised', []) + cfg.get('kept', [])) or ((p.part == 'Beyond' or hit(o.name, cfg['beyond'])) and cfg.get('beyond_floor')) else [q for q in bm.faces if (f.get('slab') and all(v.co.z < f['top'] for v in q.verts)) or all(f.get('low', -99) < v.co.z < f['top'] and abs(v.co.x) < f['size'][0] / 2 - .01 and abs(v.co.y) < f['size'][1] / 2 - .01 for v in q.verts)]
     bmesh.ops.delete(bm, geom=flat, context='FACES')
     # What reaches through a wall is cut off there: a point and the way to keep.
     for at, way in (v for k, v in cfg.get('clip', {}).items() if k in o.name):

@@ -363,6 +363,40 @@ describe('Museum for Two: walking freely', () => {
     expect(Math.abs(pair.position.z - 1.27)).toBeLessThan(0.95);
   }, 30_000);
 
+  it('the souvenir boutique: led any way, never into the counters or the stand (on either side), nor onto the bridge before the doors', async () => {
+    for (const side of [-1, 1]) {
+      const pair = new T.Group();
+      const room = await roomOf(13);
+      const stand = room.children.find((o) => o.name.endsWith('_Stand'))!;
+      stand.position.x = side * 0.427;
+      const roam = new Roam(room, pair, WALKS[13]!, canvas);
+      let there = false;
+      roam.aim('exhibit', () => (there = true));
+      roam.goTo(false);
+      run(roam, 30, () => there);
+      expect(there).toBe(true);
+      expect(Math.hypot(pair.position.x, pair.position.z + 0.2)).toBeLessThan(0.45);
+      for (let i = 0; i < 40; i++) {
+        roam.steer(Math.sin(i * 2.4), Math.cos(i * 1.7));
+        run(roam, 1.5, () => {
+          expect(pair.position.z).toBeGreaterThan(-2.8);
+          expect(Math.abs(pair.position.x)).toBeLessThan(1.32);
+          expect(Math.hypot(pair.position.x - side * 0.427, pair.position.z - 0.557)).toBeGreaterThan(0.334);
+          return false;
+        });
+      }
+      roam.steer(0, 0);
+      roam.open = true;
+      there = false;
+      roam.aim('door', () => (there = true));
+      roam.goTo(false);
+      run(roam, 40, () => there);
+      expect(there).toBe(true);
+      expect(pair.position.z).toBeLessThan(-5);
+      expect(Math.abs(pair.position.x)).toBeLessThan(0.45);
+    }
+  }, 30_000);
+
   it('the woven lights: two threads, each other\'s mirror, from their shoes to one point over the heart', () => {
     const [left, right] = [thread(-1), thread(1)];
     expect(left).toHaveLength(right.length);

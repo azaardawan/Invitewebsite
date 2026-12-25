@@ -48,17 +48,8 @@ export type WalkPlan = {
   aside?: { part: string; where: (x: number, y: number, z: number) => boolean; to: (p: T.Vector3) => void }[];
 };
 
-const door: Spot = { at: [0, -4.2], face: [0, -9], mark: 'ring', near: 0.5 };
-const enter = (height: number, width = 3.99): Shot => ({ from: [0.017, 1.919, 4.49], to: [-0.13, height - 0.24, -0.971], fov: 44, width });
 const ring = (x: number, z: number, faceX: number, faceZ: number, near = 0.45): Spot => ({ at: [x, z], face: [faceX, faceZ], mark: 'ring', near });
 const stampAt = (x: number, z: number): Spot => ({ at: [x, z], mark: 'stamp', near: 0.6 });
-/** The two vases by the gate, a little nearer to the walls. */
-const vases = (by: number) => ({
-  part: 'Shell',
-  where: (x: number, y: number, z: number) => Math.abs(x) > 2.48 && Math.abs(x) < 3.14 && y > -0.001 && y < 1.32 && z > -2.6 && z < -1.96,
-  to: (p: T.Vector3) => void (p.x += Math.sign(p.x) * by),
-});
-
 /** The middle of the court's marble stair, `turn` round it. */
 const STAIR = (turn: number): Point => [6.747 - 6.742 * Math.cos(turn), -6.285 - 6.742 * Math.sin(turn)];
 /** Room 3's stair down, `n` steps along it. */
@@ -329,12 +320,19 @@ export const WALKS: Record<number, WalkPlan> = {
     },
     beyond: { way: [[0, -2.5], [0, -7.5]], half: 0.62 },
   },
+  // The souvenir boutique: between the counters past the stand to where they turn to it; north by the sliding doors, over the
+  // glass bridge to the fountain.
   13: {
-    start: [-0.4, 1.5],
-    opening: enter(1.334 + 0.2),
-    spots: { exhibit: ring(0.5, 0.4, 0, -1), stamp: stampAt(1.2, -2.8), door },
-    views: { exhibit: { from: [-0.75, 1.65, 1.9], to: [0.05, 1.15, -0.9], fov: 40, width: 3, tall: [0.75, 0.3] } },
-    aside: [vases(0.35), { part: 'Exhibit', where: () => true, to: (p) => void (p.x *= 0.9) }],
+    start: [0.05, 2.95],
+    heading: Math.PI,
+    bounds: { x: [-1.3, 1.3], z: [-2.75, 3.6] },
+    opening: { from: [0.18, 1.6, 4.25], to: [0, 1.4, 0], fov: 60, width: 4.2, tall: [0, 0] },
+    spots: { exhibit: { at: [0, -0.2], face: [0, 30], mark: 'ring', near: 0.4 }, stamp: stampAt(-0.78, -0.95), door: { at: [0, -5.6], face: [0, -30], mark: 'ring', near: 0.5 } },
+    views: {
+      exhibit: { from: [0.18, 1.427, 4.265], to: [0.18, 1.248, 0], fov: 38.5, width: 3.2, tall: [0, 0] },
+      gate: { from: [0, 1.415, -1.35], to: [0, 1.29, -4], fov: 45.7, width: 2.2, tall: [0, 0] },
+    },
+    beyond: { way: [[0, -2.5], [0, -5.9]], half: 0.42 },
   },
   14: {
     start: [0, 1.3],

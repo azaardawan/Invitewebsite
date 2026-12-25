@@ -68,6 +68,13 @@ export class Couple {
   two: Record<Who, { at: T.Vector3; heading: number; time: number; gait: number }> | null = null;
   /** The hands that held each other, each with its fingertips on something: where (in the world), and how far (0 to 1). */
   tips: { man: T.Vector3; woman: T.Vector3; w: number } | null = null;
+  /**
+   * The gift on its tray (room 13): where the tray is by itself (`at`, `turn`), how far it is in the guest's own carry (`carried`,
+   * 0 to 1), whose hands are on it (0 to 1, the hand that held the other's and the free one), and how far each leans over it.
+   */
+  serve: { tray: T.Object3D; who: Who; at: T.Vector3; turn: number; carried: number; hands: Record<Who, { inner: number; outer: number }>; lean: Record<Who, number> } | null = null;
+  /** The farthest a hand on the tray was from its place on it (metres): nobody's arm is stretched to reach it. */
+  readonly missed: Record<string, number> = {};
   /** They dance (room 12): a moment of it, and how far they have come into it from how they stand (or `from` another moment). */
   dance: { key: DanceKey; at: Moment; w: number; from: Record<Who, Figure> | null } | null = null;
   /** How they were last drawn, dancing. */
@@ -207,6 +214,7 @@ export class Couple {
     }
     if (this.tips?.w) for (const who of ['man', 'woman'] as const) this.finger(who, this.tips[who], this.tips.w);
     if (this.press?.w) for (const who of ['man', 'woman'] as const) this.touch(who, this.press[who], this.press.w);
+    if (this.serve) this.tend(this.serve);
     if (this.seat > 0) this.sit();
     if (this.gaze && this.gaze.other + this.gaze.w > 0) this.regard(this.gaze);
     if (this.point?.u) this.raise(this.point.who, this.point.u);
@@ -575,6 +583,85 @@ export class Couple {
     hand.updateWorldMatrix(false, true);
   }
 
+  /** The tray where it is now, and the hands on it: the giver's on its two sides, the guest's under it. */
+  private tend({ tray, who, at, turn, carried, hands, lean }: NonNullable<Couple['serve']>) {
+    for (const w of ['man', 'woman'] as const) {
+      if (!lean[w]) continue;
+      const [chest, head] = [this.rigs[w].joints.get('Chest')!, this.rigs[w].joints.get('Head')!];
+      this.keep(chest, head);
+      this.rigs[w].root.updateWorldMatrix(true, true);
+      const across = v3(1, 0, 0).applyQuaternion(this.rigs[w].root.getWorldQuaternion(new T.Quaternion()));
+      spin(chest, across, lean[w]);
+      chest.updateWorldMatrix(false, true);
+      spin(head, across, -lean[w] * 0.5);
+    }
+    const y = v3(0, 1, 0);
+    const guest = this.rigs[who];
+    guest.root.updateWorldMatrix(true, true);
+    const heading = this.two?.[who].heading ?? this.pair.rotation.y;
+    // Carried, it goes with their body, step by step.
+    const chest = guest.joints.get('Chest')!.getWorldPosition(v3());
+    const mine = v3(...(CARRY[who])).applyAxisAngle(y, heading).add(chest);
+    const way = turn + Math.atan2(Math.sin(heading - turn), Math.cos(heading - turn)) * carried;
+    const p = at.clone().lerp(mine, carried);
+    tray.quaternion.setFromAxisAngle(y, way);
+    tray.position.copy(p);
+    if (tray.parent) {
+      tray.parent.updateWorldMatrix(true, false);
+      tray.parent.worldToLocal(tray.position);
+      tray.quaternion.premultiply(tray.parent.getWorldQuaternion(new T.Quaternion()).invert());
+    }
+    for (const w of ['man', 'woman'] as const) {
+      const { inner, outer } = hands[w];
+      const rig = this.rigs[w];
+      if (inner) this.support(rig, rig.inner, p, way, inner, w !== who);
+      if (outer) this.support(rig, rig.outer, p, way, outer, w !== who);
+    }
+  }
+  /** A hand on the tray: its palm on the rim beside it (`side`), or under it with the fingers to its middle. */
+  private support(rig: Rig, k: 'L' | 'R', tray: T.Vector3, turn: number, w: number, side: boolean) {
+    const s = smooth(w);
+    const hand = rig.joints.get('Hand' + k)!;
+    // The hand that held the other's hangs from a joint of its own.
+    const top = k === rig.inner ? hand.parent! : hand;
+    this.keep(rig.joints.get('Sleeve' + k)!, rig.joints.get('Forearm' + k)!, top);
+    rig.root.updateWorldMatrix(true, true);
+    const facing = rig.root.getWorldQuaternion(new T.Quaternion());
+    const [p, q] = [hand.getWorldPosition(v3()), hand.getWorldQuaternion(new T.Quaternion())];
+    // Hanging, the palm faces the body.
+    const inward = k === 'R' ? 1 : -1;
+    const palm = v3(inward, 0, 0).applyQuaternion(facing).applyQuaternion(q.clone().invert());
+    const round = new T.Quaternion().setFromAxisAngle(v3(0, 1, 0), turn);
+    let [wrist, fingers, face]: T.Vector3[] = [];
+    if (side) {
+      wrist = v3(-inward * RIM.beside, RIM.up, -RIM.back);
+      fingers = v3(inward * 0.2, -0.04, 1);
+      face = v3(inward, 0.1, 0);
+    } else if (k === rig.inner) {
+      // From behind it, where the giver's hands aren't.
+      wrist = v3(inward * -0.045, UNDER.down, -UNDER.out);
+      fingers = v3(inward * 0.25, 0.04, 1);
+      face = v3(0, 1, 0);
+    } else {
+      wrist = v3(-inward * 0.1, UNDER.down, -0.125);
+      fingers = v3(inward * 0.6, 0.04, 1);
+      face = v3(0, 1, 0);
+    }
+    const goal = basis(fingers!.applyQuaternion(round), face!.applyQuaternion(round)).multiply(basis(v3(0, 1, 0), palm).invert());
+    wrist!.applyQuaternion(round).add(tray);
+    // Up and over the stand's edge on its way.
+    const now = p.lerp(wrist!, s).add(v3(0, (side ? 0.1 : -0.09) * Math.sin(s * Math.PI), 0));
+    this.reach(rig, k, now);
+    // On the wrist, wherever the arm could take it.
+    const lower = rig.joints.get('Forearm' + k)!;
+    const end = lower.localToWorld(v3().copy(rig.joints.get('Hand' + rig.outer)!.position));
+    if (w === 1) this.missed[(side ? 'giver ' : 'guest ') + (k === rig.inner ? 'inner' : 'outer')] = end.distanceTo(wrist!);
+    const world = new T.Matrix4().compose(end, q.slerp(goal, s), v3().setFromMatrixScale(hand.matrixWorld));
+    if (top !== hand) world.multiply(new T.Matrix4().compose(hand.position, hand.quaternion, hand.scale).invert());
+    world.premultiply(top.parent!.matrixWorld.clone().invert()).decompose(top.position, top.quaternion, v3());
+    top.updateWorldMatrix(false, true);
+  }
+
   /** The hand that held the other's reaches out, and the tip of its longest finger rests on a point, the palm down. */
   private finger(who: Who, at: T.Vector3, w: number) {
     const rig = this.rigs[who];
@@ -665,6 +752,11 @@ export class Couple {
 
 /** The wrist from what the hand holds: to the outside, up, and back towards them. */
 const GRIP = { beside: 0.068, up: -0.01, reach: 0.092 };
+/** The tray from the guest's chest as they carry it (metres: aside, up, in front). */
+const CARRY: Record<Who, [number, number, number]> = { man: [-0.17, -0.09, 0.33], woman: [0.165, -0.035, 0.32] };
+/** The wrist from the tray's middle: at its side, and under it. */
+const RIM = { beside: 0.218, up: -0.012, back: 0.075 };
+const UNDER = { out: 0.17, down: -0.062 };
 /** The wrist from what the palm lies on: below it, and off it; how far the fingers lean inwards. */
 const PALM = { below: -0.085, off: 0.045, lean: 0.12 };
 /** How far in their hands go in the hug, to lie on the other's back (metres). */

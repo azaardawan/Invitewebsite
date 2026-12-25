@@ -375,6 +375,14 @@ function Sheets({ ui, visit, museum, copy, number }: { ui: Ui; visit: Visit; mus
       </SheetBox>
     );
   }
+  if (ui.sheet === 'souvenir') {
+    return (
+      <SheetBox title={copy.souvenir} close={copy.close} onClose={close}>
+        <Keepsake draw={() => namedGift(ui.gift, museum.guest || copy.gifts[ui.gift])} alt={copy.gifts[ui.gift]} save={copy.savePixels} file="souvenir" clear />
+        <p className={s.hint}>{copy.saveNote}</p>
+      </SheetBox>
+    );
+  }
   if (ui.sheet === 'review') {
     return (
       <SheetBox title={copy.review} close={copy.close} onClose={close}>

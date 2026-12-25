@@ -74,7 +74,7 @@ product spec's §74 business rules override assumptions.
   read from the room's model (`reread()` after something moves). On the screen only the joystick and the stamps: no label or
   panel; words come on a card when something happens at a place (`Visit.at`, `show`) and go as they walk on. The way is shown by
   a ring and an arrow on the floor. Its button is for keyboards and screen readers. `tests/unit/museum-roam.test.ts` walks every plan.
-  The owner redesigns the rooms one by one in Blender (2026-12-24, rooms 1 to 12 done): `scripts/museum/room.py` (needs a Python with
+  The owner redesigns the rooms one by one in Blender (2026-12-24, rooms 1 to 13 done): `scripts/museum/room.py` (needs a Python with
   `bpy`) bakes a room's own light into its colours, `pack.py` writes `NN.glb` and its pictures, `engine/baked.ts` shows them unlit
   (`BAKED` in `models.ts`); such a room has its own size, doors that swing and its own way on (`WALKS` `bounds`, `beyond`, `ground`).
   `engine/couple.ts` moves the two: apart, hand in hand, seated (`seated.json` from `scripts/museum/seated.py`). Room 1: the guest
@@ -121,6 +121,11 @@ product spec's §74 business rules override assumptions.
   hands uncrossed. In the govend whoever invited (never by gender) leads with the handkerchief (`Kerchief`). They look at each other until they dance again or walk on. The far
   curtain opens only after the stamp, on two long mirrors that really show them (`Mirrors`: the scene drawn again in a stencil, only while in view).
   Folk steps are paired adaptations: the designer asks that people who know them check before selling.
+  Room 13 (`Stage.display`, `give`, `engine/souvenir.ts`): the gift waits wrapped on a tray with the guest's name, on a stand before whoever gives it (the customer,
+  never by gender: the stand changes sides). «Open the display»: along the counter, then the gift turning on its stand (the guest changes it there when the customer let them choose);
+  «This one» / «Unwrap it»: the giver lifts the tray by its rim, the guest's palms come under it before the giver lets go (`Couple.serve`, `tend`, `support`; `missed` = how far a hand is
+  from its place, all under 5 cm), then they join hands and the guest carries it in their free hand from there on, into room 14 (`Stage.carry`). «See again» never adds a stamp. The wall
+  behind them is ours (the design was open there). The form's gift pictures are taken in this room.
   **A button in every room, now and in new ones** (owner, 2026-12-25): walking to a place plays nothing. A card waits there with its button
   and the scene plays when it is pressed (`Visit.offer`; each dream, the last star and the hug too). Stamps and gates need no button.
   **Every finished room comes with an MP4 for the owner** (2026-12-24): the couple walking in it and its cinematic moment,

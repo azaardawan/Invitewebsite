@@ -65,6 +65,7 @@ export const BAKED: Partial<Record<number, Partial<Record<'floor' | 'burning' | 
     floor: new URL('../assets/models/rooms/11-floor.webp', import.meta.url).href,
     burning: new URL('../assets/models/rooms/11-floor-lit.webp', import.meta.url).href,
   },
+  13: { floor: new URL('../assets/models/rooms/13-floor.webp', import.meta.url).href },
 };
 /** The dance hall: one for each dance, only the chosen one is loaded. */
 export const HALLS: Record<DanceKey, { room: string; floor: string }> = {

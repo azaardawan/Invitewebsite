@@ -7,7 +7,7 @@ import { GIFTS, initials, lightWord, skyLines, type GiftKey, type Museum } from 
 import type { Scene, Scenes } from './scene';
 
 export type Action = { label: string; kind: 'primary' | 'plain' | 'quiet'; run?: () => void; href?: string; dodge?: boolean; /** Walked freely: they go there themselves; the button is for those who can't lead them (keyboard, screen readers). */ assist?: boolean };
-export type Sheet = 'passport' | 'letter' | 'review' | 'keepsakes' | 'sky' | 'reset';
+export type Sheet = 'passport' | 'letter' | 'review' | 'keepsakes' | 'sky' | 'souvenir' | 'reset';
 export type Screen = {
   small: string;
   title: string;
@@ -214,10 +214,8 @@ export class Visit {
     scene.drop();
     this.waits = null;
     await scene.place(room, m, room === 2 ? await this.o.photo() : null, room === 9 ? await this.o.scenes() : []);
-    if (room === ROOMS) {
-      await scene.displayGift(this.ui.gift, m.guest);
-      scene.carry();
-    }
+    if (room >= 13) await scene.displayGift(this.ui.gift, m.guest);
+    if (room === ROOMS) scene.carry();
     const text = room === 12 ? copy.dances[m.dance] : room === ROOMS ? m.closing : this.stop.cue;
     this.set({ roaming: Boolean(scene.roaming), free: Boolean(scene.roaming) });
     this.here(this.stop.title, text, [this.offer('exhibit', this.stop.action, () => this.perform())]);
@@ -412,6 +410,10 @@ export class Visit {
     const { copy, museum: m } = this.o;
     const scene = this.scene!;
     const chosen = m.gift;
+    if (scene.roaming) {
+      await scene.glide('performance', 1320);
+      return this.choose();
+    }
     const take = async () => {
       this.keep();
       this.set({ actions: [], shelf: null });
@@ -422,6 +424,20 @@ export class Visit {
     };
     await scene.displayGift(this.ui.gift, m.guest);
     this.here(chosen ? copy.surprise : copy.chooseGift, chosen && m.you ? this.words(copy.chosenBy) : copy.nameOnIt, [this.act(chosen ? copy.unwrap : copy.thisOne, take)], { shelf: chosen ? null : [...GIFTS] });
+  }
+  /** On its stand: the gift the customer chose, or any of the six, turned to them one after another. */
+  private choose() {
+    const { copy, museum: m } = this.o;
+    const chosen = m.gift;
+    this.here(chosen ? copy.surprise : copy.chooseGift, chosen && m.you ? this.words(copy.chosenBy) : m.guest ? copy.nameOnIt : '', [this.act(chosen ? copy.unwrap : copy.thisOne, () => this.receive())], { shelf: chosen ? null : [...GIFTS] });
+  }
+  private async receive(): Promise<void> {
+    const { copy } = this.o;
+    this.keep();
+    this.set({ actions: [], shelf: null, card: false });
+    await this.scene!.come?.('exhibit');
+    await this.scene!.glide('detail', 1320);
+    this.here(copy.gifts[this.ui.gift], copy.giftNote, [this.collect(), { label: copy.savePixels, kind: 'plain', run: () => this.open('souvenir') }, ...this.again(() => this.receive())]);
   }
   pick(gift: GiftKey) {
     void this.run(async () => {

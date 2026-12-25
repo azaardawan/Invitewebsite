@@ -239,6 +239,32 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
     void curtain;
     await walk('door', 40);
     await hold(1);
+  } else if (room === 13) {
+    // Between the counters; the display, the gift turning on its stand, the hand-over; the doors, over the bridge to the fountain.
+    await stage.displayGift((look.gift ?? 'bear') as Any, 'Noor');
+    await hold(0.8);
+    await walk('exhibit', 30, () => stage.pair.position.z < 2.2);
+    front(true);
+    await walk('exhibit', 30, () => stage.pair.position.z < 0.9);
+    front(false);
+    await walk('exhibit');
+    stage.view('exhibit');
+    await hold(1);
+    await during(stage.glide('performance', 1320));
+    await hold(1.6);
+    await during(stage.glide('detail', 1320));
+    await hold(1.4);
+    stage.revealed = true;
+    await walk('stamp', 40);
+    const doors = stage.openGate(room);
+    await hold(2.2);
+    void doors;
+    await walk('door', 40, () => stage.pair.position.z < -3.4);
+    front(true);
+    await walk('door', 40, () => stage.pair.position.z < -4.7);
+    front(false);
+    await walk('door', 40);
+    await hold(1);
   } else if (room === 9) {
     // From the lift to the circle; the three stages, one after another; to the right by the star doors, down the star walk.
     await walk('exhibit', 30, () => stage.pair.position.z < 4.3);
