@@ -74,7 +74,7 @@ product spec's §74 business rules override assumptions.
   read from the room's model (`reread()` after something moves). On the screen only the joystick and the stamps: no label or
   panel; words come on a card when something happens at a place (`Visit.at`, `show`) and go as they walk on. The way is shown by
   a ring and an arrow on the floor. Its button is for keyboards and screen readers. `tests/unit/museum-roam.test.ts` walks every plan.
-  The owner redesigns the rooms one by one in Blender (2026-12-24, rooms 1 to 9 done): `scripts/museum/room.py` (needs a Python with
+  The owner redesigns the rooms one by one in Blender (2026-12-24, rooms 1 to 11 done): `scripts/museum/room.py` (needs a Python with
   `bpy`) bakes a room's own light into its colours, `pack.py` writes `NN.glb` and its pictures, `engine/baked.ts` shows them unlit
   (`BAKED` in `models.ts`); such a room has its own size, doors that swing and its own way on (`WALKS` `bounds`, `beyond`, `ground`).
   `engine/couple.ts` moves the two: apart, hand in hand, seated (`seated.json` from `scripts/museum/seated.py`). Room 1: the guest
@@ -105,6 +105,16 @@ product spec's §74 business rules override assumptions.
   brass circle and look at the stage being shown; «Lift the curtain» sends the view to it, its curtain (a morph, `pleats`) goes up, and its
   words stay until «Next dream» is pressed. A dream may have the customer's own photo in place of its miniature (manifest
   `photos.attached: 3`, `DREAM_PLACES`, `scenery()` in `pixels.ts`; one that doesn't load leaves the miniature). The key opens the star doors to the right.
+  Room 10 (`Stage.firstStar`, `connect`, `engine/swans.ts`, `sky.ts`): round the recliner to its front; «Find the first star»: they sit and lean back
+  (`Couple.recline`, `moves.json` from `scripts/museum/moves.py`), the guest points up (`Couple.point`) and two stars come; «Connect our stars» (or a tap)
+  draws two swans in gold wire, the owner's own points and order (`SWAN`, `WIRE`, `MOMENTS`), then the date (or the initials) and the
+  dedication (`skyLines`: `date`, `sky`, 64 letters, may be empty). The card switches to the whole dome and offers «Save our sky» (1080 x 1350, drawn in
+  the browser, never sent). Its entrance from the star walk is ours; the two shutters open on a moonlit terrace.
+  Room 11 (`Stage.lantern`, `embrace`, `relax`, `engine/fireflies.ts`): baked twice, its lanterns dark and burning (`LIT=1` of `room.py`; `_LIT` colours,
+  `burning()` in `baked.ts`), so the light runs along the path from the first lantern (`spark`, `run`) as they walk to the middle. The message (`garden`, 66 letters,
+  left empty = no message) is on the card only; «Share a hug»: hands let go, they turn (`Stage.faced`), arms round each other, the palms turned to the other's
+  back (`Couple.hug`, `rest()`), as often as they like; walking on, their arms relax and their hands meet again. A free inner hand is the outer one's mirror,
+  skinned to forearm and hand (`opened()`).
   **A button in every room, now and in new ones** (owner, 2026-12-25): walking to a place plays nothing. A card waits there with its button
   and the scene plays when it is pressed (`Visit.offer`; each dream, the last star and the hug too). Stamps and gates need no button.
   **Every finished room comes with an MP4 for the owner** (2026-12-24): the couple walking in it and its cinematic moment,

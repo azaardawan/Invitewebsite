@@ -278,25 +278,42 @@ export const WALKS: Record<number, WalkPlan> = {
     },
     beyond: { way: [[4, 1.27], [10.7, 1.27]], half: 0.95 },
   },
+  // The owner's Planetarium: from the star walk round the recliner; they lean back under the dome; then through the two
+  // shutters to the moonlit terrace over the lake.
   10: {
-    start: [-0.4, 1.5],
-    opening: enter(2.13),
-    spots: { exhibit: ring(0.3, 0.7, 0, -3), star: ring(-1.3, 0.3, 0, -2), stamp: stampAt(1.6, -2.7), door },
+    start: [0, 4.35],
+    heading: Math.PI,
+    bounds: { x: [-5.1, 5.1], z: [-4.75, 5.2] },
+    opening: { from: [0, 2.1, 7.7], to: [0, 1.95, -1], fov: 48, width: 3.4, tall: [0, 0] },
+    spots: { exhibit: { at: [0, 0.1], face: [0, -30], mark: 'ring', near: 0.42 }, stamp: stampAt(1.75, -2.6), door: { at: [0, -10], face: [0, -30], mark: 'ring', near: 0.5 } },
     views: {
-      exhibit: { from: [-0.8, 1.5, 3.1], to: [0, 1.95, -1.5], fov: 44, width: 3.8 },
-      star: { from: [-1.7, 1.7, 3.6], to: [-0.2, 2, -1.5], fov: 46, width: 3.8, tall: [0.2, 0] },
+      exhibit: { from: [-0.95, 1.8, 4.1], to: [0, 1.85, -1.2], fov: 50, width: 3.8, tall: [0, 0] },
+      side: { from: [-2.5, 1.55, -1.35], to: [0.05, 1.02, 0.75], fov: 34, width: 2.3, tall: [0, 0] },
+      sky: { from: [0, 1.598, 2.648], to: [0, 4.42, -2.46], fov: 37.5, width: 6.1, tall: [0, 0] },
+      // Beside their card, once it is there.
+      swans: { from: [1.25, 1.598, 3.05], to: [1.25, 4.4, -2.46], fov: 41, width: 7.4, tall: [0, 0] },
+      dome: { from: [0, 1.25, 3.7], to: [0, 4.3, -1.3], fov: 82, width: 7, tall: [0, 0], most: 95 },
+      gate: { from: [0, 1.6, -1.5], to: [0, 1.5, -5.34], fov: 54, width: 3.4, tall: [0, 0] },
     },
-    // The lowest ring hung over their heads.
-    aside: [{ part: 'Exhibit', where: (x, y, z) => y > 1.7 && y < 1.9 && Math.hypot(x, z + 1) > 2.6, to: (p) => void (p.y += 0.27) }],
+    entry: { way: [[0, 5], [0, 8.4]], half: 0.9 },
+    beyond: { way: [[0, -4.5], [0, -10.4]], half: 1.3 },
   },
+  // The owner's garden: the path between the streams, from the dark lantern to the middle under the wisteria; through the iron
+  // gate and the flower arcade to the dance hall's doors.
   11: {
-    start: [-0.4, 1.95],
-    opening: enter(1.63),
-    spots: { exhibit: ring(0.3, 1, 0, -1), hug: ring(0, -1.2, 0.3, 9), stamp: stampAt(0.2, -2.9), door },
+    start: [0, 4.75],
+    heading: Math.PI,
+    bounds: { x: [-0.78, 0.78], z: [-2.7, 6.3] },
+    opening: { from: [0.1, 1.95, 6.75], to: [0, 1.75, -1], fov: 52, width: 3.6, tall: [0, 0] },
+    spots: { exhibit: { at: [-0.2, 2.3], face: [-0.5, -30], mark: 'ring', near: 0.42 }, hug: { at: [0, 0], face: [0, -30], mark: 'ring', near: 0.4 }, stamp: stampAt(0.5, -1.75), door: { at: [0, -8], face: [0, -30], mark: 'ring', near: 0.5 } },
     views: {
-      exhibit: { from: [-0.6, 1.7, 4.3], to: [0, 1.75, -1], fov: 42, width: 3.8 },
-      hug: { from: [0.5, 1.45, 2.3], to: [0, 1.5, -1.2], fov: 38, width: 2.75, tall: [0.4, 0] },
+      exhibit: { from: [0.75, 1.75, 4.6], to: [-0.5, 1.05, 2], fov: 44, width: 2.6, tall: [0, 0] },
+      wide: { from: [0.19, 1.529, 4.98], to: [0, 1.565, 0], fov: 45.4, width: 3.4, tall: [0, 0] },
+      hug: { from: [0.52, 1.712, 2.401], to: [0, 1.401, 0], fov: 24, width: 1.5, tall: [0, 0] },
+      gate: { from: [0, 1.6, 0.6], to: [0, 1.52, -4.1], fov: 50, width: 3, tall: [0, 0] },
     },
+    entry: { way: [[0, 6], [0, 6.8]], half: 0.9 },
+    beyond: { way: [[0, -2.5], [0, -8.3]], half: 0.85 },
   },
   12: {
     start: [-0.4, 1.7],

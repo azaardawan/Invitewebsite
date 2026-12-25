@@ -1,4 +1,4 @@
-import { COLOURS, DANCES, GIFTS, LIGHTS, POSES, SCARVES, SKINS, dinosaurPlate, letterOf, lightWord, pairOf, starWord, type ColourKey, type DanceKey, type GiftKey, type Museum, type PoseKey, type ScarfKey, type SkinKey } from './engine/data';
+import { COLOURS, DANCES, GIFTS, LIGHTS, POSES, SCARVES, SKINS, dinosaurPlate, letterOf, lightWord, pairOf, skyLines, type ColourKey, type DanceKey, type GiftKey, type Museum, type PoseKey, type ScarfKey, type SkinKey } from './engine/data';
 import type { PictureKey } from './pictures';
 import { BEARDS, MEN_HAIR, WOMEN_HAIR } from './texts';
 
@@ -73,7 +73,7 @@ export function roomPicture(room: number, m: Museum, gift: GiftKey): { key: Pict
     case 9:
       return { key: 'dreams', text: '' };
     case 10:
-      return { key: 'sky', text: starWord(m) };
+      return { key: 'sky', text: skyLines(m).join('\n') };
     case 11:
       return { key: 'garden', text: m.garden };
     case 12:

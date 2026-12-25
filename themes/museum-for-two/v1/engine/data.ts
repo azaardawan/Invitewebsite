@@ -116,7 +116,7 @@ export const pairOf = (m: Pick<Museum, 'you' | 'guest' | 'guestIs'>) => (m.guest
 export const initials = (m: Pick<Museum, 'you' | 'guest'>) => [first(m.you), first(m.guest)].filter(Boolean).join(' + ');
 /** The word written in lights: the customer's, or the initials. */
 export const lightWord = (m: Museum) => m.word || initials(m);
-/** What the stars say: the customer's words, else the date, else the initials. */
-export const starWord = (m: Museum) => m.sky || m.date || initials(m);
+/** What the stars say under the swans: the date, or the initials; then the customer's words. */
+export const skyLines = (m: Pick<Museum, 'you' | 'guest' | 'date' | 'sky'>): [string, string] => [m.date || initials(m), m.sky];
 /** The two names on the dinosaur's plaque. */
 export const dinosaurPlate = (m: Pick<Museum, 'you' | 'guest'>) => [m.you, m.guest].filter(Boolean).join('  &  ');

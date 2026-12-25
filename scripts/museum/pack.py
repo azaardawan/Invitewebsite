@@ -11,6 +11,8 @@ number, src, dst = int(sys.argv[1]), sys.argv[2], sys.argv[3]
 tinted = os.path.exists(f'{src}/room-0.npz')
 z = np.load(f'{src}/room-0.npz' if tinted else f'{src}/room.npz')
 layers = [np.load(f'{src}/room-{i}.npz') for i in range(3)] if tinted else []
+# A room whose lamps come on is lit twice: before, and with all of them burning.
+lit = np.load(f'{src}/room-lit.npz') if os.path.exists(f'{src}/room-lit.npz') else None
 # Light up to 12, small steps in the dark (engine/baked.ts reads it back).
 packed = lambda c: np.clip(np.nan_to_num(c) / 12, 0, 1) ** (1 / 3)
 I = json.loads(str(z['info']))
@@ -55,6 +57,7 @@ for i, p in enumerate(I['pieces']):
     P, N, U, C = (z[f'{k}{i}'].astype('f8') for k in 'pnuc')
     N, C = np.nan_to_num(N), np.nan_to_num(C)
     if tinted: C = np.concatenate([packed(l[f'l{i}'].astype('f8')) for l in layers], 1)
+    if lit is not None: C = np.concatenate([C, np.nan_to_num(lit[f'c{i}'].astype('f8'))], 1)
     if p['kind'] == 'tile':
         C = srgb(lin(C) / np.array(p['mean']) / 2)
     if p['kind'] == 'plain' and any(k in p['name'] for k in ('Palm relief', 'Cove', 'Pistils', 'Pearl trim', 'Lift doors', 'world • Bluebird', 'world • Peony', 'Sea • Bluebird')): C = fill(P, N, C)
@@ -93,7 +96,8 @@ def add(name, material, P, C, U, move=(0, 0, 0)):
     back = np.zeros(len(u), int); back[order] = np.arange(len(order))
     f, i = first[order], back[tri].ravel()
     at = {'POSITION': put(Q[f], 34962, 'VEC3', 5122, True, 8, [Q[f][:, :3].min(0).tolist(), Q[f][:, :3].max(0).tolist()]), 'COLOR_0': put(K[f][:, :4], 34962, 'VEC4', 5121, True)}
-    if K.shape[1] > 4: at |= {'_LEFT': put(K[f][:, 4:8], 34962, 'VEC4', 5121, True), '_RIGHT': put(K[f][:, 8:], 34962, 'VEC4', 5121, True)}
+    if K.shape[1] == 8: at['_LIT'] = put(K[f][:, 4:], 34962, 'VEC4', 5121, True)
+    if K.shape[1] > 8: at |= {'_LEFT': put(K[f][:, 4:8], 34962, 'VEC4', 5121, True), '_RIGHT': put(K[f][:, 8:], 34962, 'VEC4', 5121, True)}
     if U is not None: at['TEXCOORD_0'] = put(U[f].astype('<f4'), 34962, 'VEC2', 5126)
     big = len(f) > 65535
     if material not in mats: mats.append(material)
@@ -138,6 +142,7 @@ if tinted:
     # The designer's look: a table of 33 squares side by side.
     save(np.load(f'{src}/look.npy').transpose(1, 0, 2, 3).reshape(33, 33 * 33, 3), 'look', lossless=True)
 else: Image.open(f'{src}/floor.png').convert('RGB').save(f'{dst}/{number:02}-floor.webp', quality=82, method=6)
+if lit is not None: Image.open(f'{src}/floor-lit.png').convert('RGB').save(f'{dst}/{number:02}-floor-lit.webp', quality=82, method=6)
 if any(k == 'atlas' for _, k in nodes):
     a = (np.load(f'{src}/atlas.npy') >> 8).astype('u1')[::-1]
     Image.fromarray(a).save(f'{dst}/{number:02}-walls.webp', quality=80, method=6)

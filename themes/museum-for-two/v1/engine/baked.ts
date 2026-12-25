@@ -4,9 +4,9 @@
  */
 import * as T from 'three';
 
-export type Pictures = Partial<Record<'floor' | 'walls' | 'tile' | 'lights' | 'look', string>>;
-/** What moves in a baked room: the water, lights that come up (`glow` 0 to 1), and how far along the way it is lit (`lit`, metres). */
-export type Living = { time: { value: number }; glow: { value: number }; lit: { value: number } };
+export type Pictures = Partial<Record<'floor' | 'burning' | 'walls' | 'tile' | 'lights' | 'look', string>>;
+/** What moves in a baked room: the water, lights that come up (`glow` 0 to 1), how far along the way it is lit (`lit`, metres), and the first lamp (`from`). */
+export type Living = { time: { value: number }; glow: { value: number }; lit: { value: number }; from: { value: T.Vector3 } };
 /** The two lights of a room that takes the couple's colours: the left one, the right one, and how strong they are now. */
 export type Tint = { left: T.Color; right: T.Color; charge: { value: number }; polish?: number };
 
@@ -19,19 +19,55 @@ async function picture(url: string, repeats: boolean) {
   return map;
 }
 
-/** Colours at the corners are kept as a screen shows them; `code` may change them further. */
-function painted(settings: T.MeshBasicMaterialParameters, live: Living, code = '') {
+const living = (): Living => ({ time: { value: 0 }, glow: { value: 0 }, lit: { value: -99 }, from: { value: new T.Vector3() } });
+/**
+ * A garden baked twice, its lanterns dark and burning: how much of the burning one is seen at a place. The first lantern lights
+ * what is round it (`glow`); then the light runs along the path, away from where they came in (`lit`).
+ */
+const BURNING = /* glsl */ `
+uniform vec3 from;
+float burning(vec3 at) {
+  vec3 d = at - from;
+  return clamp(smoothstep(0.0, 1.7, lit - 3.4 + at.z) + glow * exp(-dot(d, d) * 0.9), 0.0, 1.0);
+}`;
+/** Colours at the corners are kept as a screen shows them; `code` may change them further. `twice`: baked dark and burning. */
+function painted(settings: T.MeshBasicMaterialParameters, live: Living, code = '', twice = false) {
   const m = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false, ...settings });
   m.onBeforeCompile = (shader) => {
     shader.uniforms.time = live.time;
     shader.uniforms.glow = live.glow;
     shader.uniforms.lit = live.lit;
+    shader.uniforms.from = live.from;
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = (modelMatrix * vec4(position, 1.0)).xyz;');
+    if (twice)
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', `#include <common>\nuniform float glow;\nuniform float lit;\nattribute vec4 _lit;\nvarying vec4 vLit;\n${BURNING}`)
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvLit = vec4(_lit.rgb, burning(vAt));');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vAt;\nuniform float time;\nuniform float glow;\nuniform float lit;')
-      .replace('#include <color_fragment>', `diffuseColor.rgb *= pow(vColor.rgb, vec3(2.2));\n${code}`);
+      .replace('#include <common>', '#include <common>\nvarying vec3 vAt;\nuniform float time;\nuniform float glow;\nuniform float lit;' + (twice ? '\nvarying vec4 vLit;' : ''))
+      .replace('#include <color_fragment>', `diffuseColor.rgb *= pow(${twice ? 'mix(vColor.rgb, vLit.rgb, vLit.a)' : 'vColor.rgb'}, vec3(2.2));\n${code}`);
   };
-  m.customProgramCacheKey = () => code;
+  m.customProgramCacheKey = () => `${twice}${code}`;
+  return m;
+}
+
+/** The garden's floor: the path and, beside it, the two streams, dark and burning. */
+function streams(dark: T.Texture, burning: T.Texture, live: Living) {
+  const m = new T.MeshBasicMaterial({ map: dark, toneMapped: false });
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { time: live.time, glow: live.glow, lit: live.lit, from: live.from, lamps: { value: burning } });
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <project_vertex>', '#include <project_vertex>\nvAt = (modelMatrix * vec4(position, 1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vAt;\nuniform float time;\nuniform float glow;\nuniform float lit;\nuniform sampler2D lamps;\n${BURNING}`)
+      .replace(
+        '#include <map_fragment>',
+        `float side = abs(vAt.x);
+float water = smoothstep(1.4, 1.46, side) * (1.0 - smoothstep(3.18, 3.24, side));
+float w = sin(vAt.x * 11.0 + time * 1.1) * sin(vAt.z * 7.0 + time * 1.6) + 0.6 * sin((vAt.x - vAt.z) * 15.0 + time * 2.3);
+vec2 at = vMapUv + water * 0.0012 * vec2(sin(vAt.z * 9.0 + time * 1.7), 0.4 * sin(vAt.x * 12.0 + time));
+diffuseColor.rgb = mix(texture2D(map, at).rgb, texture2D(lamps, at).rgb, burning(vAt)) * (1.0 + 0.12 * water * w);`,
+      );
+  };
   return m;
 }
 
@@ -78,7 +114,7 @@ const table = async (url: string) => {
  * together here as light and then shown with the designer's look. Its floor is polished: the room stands on its head under it.
  */
 async function tinted(room: T.Object3D, pictures: Pictures, tint: Tint): Promise<Living> {
-  const live: Living = { time: { value: 0 }, glow: { value: 0 }, lit: { value: -99 } };
+  const live = living();
   const [floor, lights, look] = await Promise.all([picture(pictures.floor!, false), picture(pictures.lights!, false), table(pictures.look!)]);
   floor.colorSpace = lights.colorSpace = T.NoColorSpace;
   const uniforms = { look: { value: look }, left: { value: tint.left }, right: { value: tint.right }, charge: tint.charge };
@@ -137,15 +173,16 @@ void main() {
 /** Gives a baked room its materials. */
 export async function paint(room: T.Object3D, pictures: Pictures, tint?: Tint): Promise<Living> {
   if (tint) return tinted(room, pictures, tint);
-  const live: Living = { time: { value: 0 }, glow: { value: 0 }, lit: { value: -99 } };
+  const live = living();
+  const twice = Boolean(pictures.burning);
   const maps = Object.fromEntries(await Promise.all(Object.entries(pictures).map(async ([k, url]) => [k, await picture(url, k === 'tile')] as const))) as Partial<Record<keyof Pictures, T.Texture>>;
   const looks: Record<string, () => T.Material> = {
-    colours: () => painted({ side: T.DoubleSide }, live),
-    floor: () => new T.MeshBasicMaterial({ map: maps.floor, toneMapped: false }),
+    colours: () => painted({ side: T.DoubleSide }, live, '', twice),
+    floor: () => (maps.burning ? streams(maps.floor!, maps.burning, live) : new T.MeshBasicMaterial({ map: maps.floor, toneMapped: false })),
     walls: () => new T.MeshBasicMaterial({ map: maps.walls, toneMapped: false, side: T.DoubleSide }),
     tile: () => painted({ map: maps.tile, side: T.DoubleSide }, live, 'diffuseColor.rgb *= 2.0;'),
     fan: () => painted({ side: T.DoubleSide }, live, 'diffuseColor.rgb *= 1.0 + 0.55 * glow;'),
-    lamps: () => painted({}, live, 'diffuseColor.rgb *= 1.0 + 0.3 * glow;'),
+    lamps: () => (twice ? painted({}, live, 'diffuseColor.rgb *= mix(vec3(1.0), vec3(1.0, 0.8, 0.5), vLit.a);\ndiffuseColor.rgb *= 1.0 + 0.06 * vLit.a * sin(time * 7.0 + vAt.z * 5.0 + vAt.x * 3.0) * sin(time * 4.3 + vAt.z);', true) : painted({}, live, 'diffuseColor.rgb *= 1.0 + 0.3 * glow;')),
     // The dinosaur's footprints come up one after another; its plaque, when they stand before it.
     prints: () => painted({ side: T.DoubleSide }, live, 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.96, 0.44, 0.3), smoothstep(0.0, 0.5, lit - vAt.x));'),
     plaque: () => painted({ side: T.DoubleSide }, live, 'diffuseColor.rgb *= 0.55 + 0.45 * glow;'),

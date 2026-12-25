@@ -9,6 +9,7 @@ NN.npz and pictures; pack.py makes the .glb and .webp files of `themes/museum-fo
 Scripts inside the .blend are never run.
 """
 import json, os, random, sys, time
+from math import cos as _cos, pi as _pi, sin as _sin
 import bpy, bmesh
 import numpy as np
 from mathutils import Vector
@@ -188,6 +189,38 @@ ROOMS = {
         eyes=[(x, y, z) for x in (-4, -2, 0, 2, 4) for y in (-7, -4.6, -2.4, -.6) for z in (.8, 1.7, 2.8)] + [(s * x, .4, z) for s in (-1, 1) for x in (1.4, 4.2) for z in (1, 2)]
         + [(x, -.8, z) for x in (-2.87, -1.4, 0, 1.4, 2.87) for z in (1.6, 2.3)] + [(x, -1.27 + y, z) for x in (5.2, 7, 9, 10.8) for y in (-.7, .7) for z in (.8, 1.7, 2.6)],
     ),
+    10: dict(
+        # The planetarium: from the star walk (south, a portal of our own) round the recliner under the dome, then through two
+        # sliding shutters to the moonlit terrace (north). The swans, their gold wire and the words are drawn in the browser.
+        frame=1,
+        floor=dict(size=(12.4, 22.4), px=3072, top=.045, slab=True, shape=[[(5.62 * _cos(i * _pi / 24), 5.62 * _sin(i * _pi / 24)) for i in range(48)], [(-1.95, 5.2), (1.95, 5.2), (1.95, 11), (-1.95, 11)], [(-1.2, -8.7), (1.2, -8.7), (1.2, -5.3), (-1.2, -5.3)]]),
+        floor_only=['Astrolabe floor'], unseen=['Sliding shutters'], kept=['terrace • Lake', 'terrace • Moonstone', 'terrace • Opal'],
+        gone=['Passport demonstration', 'S10_Route', 'S10_Text', 'Facets', 'Star wire', 'Gold dust'],
+        drop=[], atlas=['Cobalt hemisphere • Dust lanes'], atlas_px=2560, tiles=[], bevel=['Twin recliner'],
+        parts={'DoorL': 'S10_DoorL', 'DoorR': 'S10_DoorR'},
+        named={'Water': ['terrace • Lake']}, beyond=['Moon terrace'],
+        long={'': .5, 'Twin recliner': .16, 'terrace • Lake': 1.1, 'terrace • Dust': 1.6, 'Cobalt hemisphere • Dust': 9, 'stars': 9, 'Opal': 1},
+        thin={'hemisphere • Brushed': .4, 'lapis • Brushed': .7, 'lapis • Opal': .5, 'shutters • Brushed': .5, 'terrace • Opal': .5, 'terrace • Solar': .5},
+        eye=(0, -4.6, 1.7), eye_beyond=(0, 5.6, 1.6),
+        eyes=[(r * _sin(a * _pi / 4), r * _cos(a * _pi / 4), z) for r in (1.9, 4.3) for a in range(8) for z in (.9, 1.8)] + [(0, 0, 1.6), (0, -2.65, 1.6), (.12, -4.56, 1.43), (-.41, .55, 2.15), (-1.29, -2.52, 1.3), (0, -1, 1.1), (0, -7.6, 1.7)]
+        + [(x, y, 1.6) for x in (-.8, .8) for y in (5.8, 7.4, 9.6)],
+    ),
+    11: dict(
+        # The garden at night: from the hedge (south, our own) between the two streams, under the wisteria, through the iron gate and
+        # the flower arcade to the dance hall's doors (north). Lit twice: its lanterns dark, and all of them burning (LIT=1);
+        # the browser lets the light run along the path (`lit` in engine/baked.ts).
+        frame=72, twice=['Honey'], core='Lantern core',
+        floor=dict(size=(7, 18.4), px=2560, top=.02, slab=True, shape=[[(-3.42, -7), (3.42, -7), (3.42, 9), (-3.42, 9)]]),
+        floor_only=[], unseen=['Garden gate'],
+        gone=['Passport demonstration', 'S11_Route', 'Firefly •', 'Fireflies'],
+        drop=[], atlas=[], tiles=[],
+        parts={'DoorL': 'S11_GateL', 'DoorR': 'S11_GateR'},
+        named={'Lamps': ['Light • Lantern core']}, beyond=[],
+        long={'': .5, 'Mulberry': 2, 'Silk window': 1, 'Honey limestone': .4},
+        thin={'gate • Antique brass': .28, 'limestone • Forest iron': .4, 'limestone • Silk window': .4, 'limestone • Antique': .6, 'garden • Silk window': .4, 'racemes • Wisteria': .5, 'Trailing wisteria • Wisteria': .5},
+        eye=(0, -4.8, 1.6),
+        eyes=[(x, y, z) for x in (-1, 0, 1) for y in (-6.6, -4.6, -2.6, -.8, 1, 2.6) for z in (.9, 1.8)] + [(s * 1.7, -3.9, 1) for s in (-1, 1)] + [(x, y, z) for x in (-.6, .6) for y in (4, 5.6, 7.6) for z in (1, 1.8)],
+    ),
 }
 
 blend, number, out = sys.argv[-4:-1] if sys.argv[-1].isdigit() and sys.argv[-2].count('/') else sys.argv[-3:]
@@ -216,6 +249,16 @@ for name, values in cfg.get('set', {}).items():
     for k, v in values.items(): o[k] = v
     o.update_tag()
 bpy.context.view_layer.update()
+# A room with lights that come on is lit twice: without them, and with all of them.
+burning = os.environ.get('LIT') == '1'
+if cfg.get('twice') and not burning:
+    for o in sc.objects:
+        if o.type == 'LIGHT' and hit(o.name, cfg['twice']):
+            o.data.animation_data_clear()
+            o.data.energy = 0
+    q = bpy.data.materials[cfg['core']].node_tree.nodes['Principled BSDF']
+    q.inputs['Emission Strength'].default_value = .02
+    q.inputs['Base Color'].default_value = (.12, .05, .02, 1)
 sc.render.use_compositing = False
 sc.render.use_simplify = False
 cy = sc.cycles
@@ -397,6 +440,29 @@ if number == 9:
     o.rotation_euler = (-.75, 0, 0)
     bpy.context.view_layer.update()
 
+def quad(name, material, x0, x1, y0, y1, z):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], [], [(0, 1, 2, 3)])
+    me.materials.append(bpy.data.materials[material])
+    sc.collection.objects.link(bpy.data.objects.new(name, me))
+if number == 10:
+    quad('Entrance floor', 'Night enamel', -1.3, 1.3, -8.7, -5.5, 0)
+    # The way in from the star walk: the dome and its rails open for it (the design's own opening is lower than they are tall).
+    for o in sc.objects:
+        if o.type != 'MESH' or not o.name.startswith(('Cobalt hemisphere', 'Fluted lapis')): continue
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        w = o.matrix_world
+        away = [q for q in bm.faces if (c := w @ q.calc_center_median()).y < -5 and abs(c.x) < (1.45 if 'Dust' in o.name else 1.72) and c.z < (2.8 if 'Dust' in o.name else 3.02)]
+        bmesh.ops.delete(bm, geom=away, context='FACES')
+        bm.to_mesh(o.data)
+        bm.free()
+    l = bpy.data.lights.new('Portal lamp', 'AREA')
+    l.energy, l.size, l.color = 60, 1, (.45, .6, 1)
+    o = bpy.data.objects.new('Portal lamp', l)
+    o.location = (0, -7, 2.6)
+    sc.collection.objects.link(o)
+
 if number in (6, 7):
     # The entrance's floor goes on to the room before: there before the floor is baked.
     me = bpy.data.meshes.new('Entrance floor')
@@ -423,7 +489,7 @@ if 'floor' in os.environ.get('ONLY', ''):
         if hit(x.name, cfg.get('unseen', [])): x.hide_render = True
         # Pieces of their own, however flat: only their light and shadow on the floor.
         if hit(x.name, cfg.get('above', [])): x.visible_camera = False
-    if layer == '': picture(cam, round(f['size'][0] * k), round(f['size'][1] * k), f'{out}/floor.png', 12 if draft else 28)
+    if layer == '': picture(cam, round(f['size'][0] * k), round(f['size'][1] * k), f'{out}/floor{"-lit" if burning else ""}.png', 12 if draft else 28)
     else:
         # As light, not as seen on a screen.
         picture(cam, round(f['size'][0] * k), round(f['size'][1] * k), f'{out}/floor-{layer}.exr', 12 if draft else 28)
@@ -527,6 +593,24 @@ if number == 9:
           + [((s_ * x - .012, s_ * x + .012), (Y + .015, Y + .04), (.12, H - .1)) for s_ in (-1, 1) for x in (.06, .3, .54, .78, 1.02)] + [((lo, hi), (Y, Y + .12), (z - .03, z + .03)) for lo, hi in ((-4.65, -W - .1), (W + .1, 4.65)) for z in (.18, 4.27)])
     boxes('South', 'Alabaster', [((lo, hi), (Y, Y + .12), (z - .045, z + .045)) for lo, hi in ((-4.65, -W - .1), (W + .1, 4.65)) for z in (.38, 4.62)])
     boxes('South', 'Peacock', [((-W, -.008), (Y - .02, Y + .02), (0, H)), ((.008, W), (Y - .02, Y + .02), (0, H)), ((-5, 5), (Y - .25, Y - .15), (0, 5.6))])
+if number == 10:
+    # The portal: night enamel in a brass frame, and behind it the end of the star walk.
+    Y, W, H = -5.42, 1.1, 2.6
+    boxes('South', 'Night enamel', [((-1.78, -W), (Y - .12, Y), (0, 3.04)), ((W, 1.78), (Y - .12, Y), (0, 3.04)), ((-W, W), (Y - .12, Y), (H, 3.04)),
+          ((-1.4, -1.2), (-8.7, Y - .1), (0, 2.9)), ((1.2, 1.4), (-8.7, Y - .1), (0, 2.9)), ((-1.4, 1.4), (-8.7, Y - .1), (2.75, 2.9)), ((-1.4, 1.4), (-8.8, -8.6), (0, 2.9))])
+    boxes('South', 'Lapis mosaic', [((s_ * x - .045, s_ * x + .045), (Y, Y + .03), (.14, 2.9)) for s_ in (-1, 1) for x in (1.27, 1.41, 1.55)])
+    boxes('South', 'Brushed brass', [((s_ * x - .035, s_ * x + .035), (Y - .16, Y + .07), (0, z)) for s_ in (-1, 1) for x, z in ((W, H + .035), (1.75, 3.08))] + [((-W, W), (Y - .16, Y + .07), (H - .035, H + .035)), ((-1.78, 1.78), (Y - .16, Y + .07), (3.02, 3.09))]
+          + [((s_ * 1.17 - .03, s_ * 1.17 + .03), (y - .03, y + .03), (0, 2.75)) for s_ in (-1, 1) for y in (-6.4, -7.3, -8.2)] + [((-1.2, 1.2), (y - .03, y + .03), (2.69, 2.75)) for y in (-6.4, -7.3, -8.2)])
+    rng = random.Random(10)
+    boxes('South', 'Opal', [((s_ * 1.195 - .003, s_ * 1.195 + .003), (y - .005, y + .005), (z - .005, z + .005)) for s_ in (-1, 1) for y, z in ((rng.uniform(-8.5, -5.7), rng.uniform(.3, 2.65)) for _ in range(90))] + [((x - .006, x + .006), (-8.6, -8.59), (z - .006, z + .006)) for x, z in ((rng.uniform(-1.1, 1.1), rng.uniform(.3, 2.65)) for _ in range(60))])
+if number == 11:
+    # The garden's south end, open in the design: a clipped hedge, and the stone arch and iron gate they came in by, shut.
+    Y, W, H = -6.95, 1.27, 2.62
+    boxes('South', 'Boxwood', [((min(s_ * a, s_ * b_), max(s_ * a, s_ * b_)), (Y - .4 - d, Y - d), (0, z)) for s_ in (-1, 1) for a, b_, z, d in ((1.5, 2.6, 2.9, 0), (2.6, 3.7, 3.25, .05), (3.7, 4.9, 2.95, 0), (4.9, 6.9, 3.3, .05))])
+    boxes('South', 'Honey limestone', [((s_ * 1.42 - .16, s_ * 1.42 + .16), (Y - .34, Y + .05), (0, H + .1)) for s_ in (-1, 1)] + [((-1.72, 1.72), (Y - .36, Y + .08), (H, H + .24))])
+    boxes('South', 'Antique brass', [((-1.75, 1.75), (Y - .38, Y + .1), (H + .24, H + .28))] + [((s_ * 1.42 - .18, s_ * 1.42 + .18), (Y - .36, Y + .07), (z, z + .04)) for s_ in (-1, 1) for z in (.18, H - .1)])
+    boxes('South', 'Forest iron', [((x - .016, x + .016), (Y - .16, Y - .13), (0, H)) for x in [i * .126 for i in range(-9, 10)]] + [((-W, W), (Y - .17, Y - .12), (z - .02, z + .02)) for z in (.12, 1.2, 1.36, 2.4)])
+    boxes('South', 'Mulberry dusk', [((-7, 7), (-8.3, -8.2), (-1, 10.4))])
 if number == 5:
     # A knight's sword stays planted on its stone while they bow: a part of its own, turning about its tip.
     for o in [o for o in sc.objects if o.name.startswith('Harness') and o.type == 'MESH']:
@@ -572,7 +656,7 @@ dg = bpy.context.evaluated_depsgraph_get()
 class Piece: pass
 pieces = []
 for o in sc.objects:
-    if o.type != 'MESH' or o.hide_render: continue
+    if o.type != 'MESH' or o.hide_render or hit(o.name, cfg.get('bevel', [])): continue
     for m in o.modifiers:
         if m.type == 'BEVEL': m.show_render = m.show_viewport = False
 bpy.context.view_layer.update()
@@ -586,7 +670,8 @@ for o in list(sc.objects):
     p.kind = 'atlas' if hit(o.name, cfg['atlas']) else 'tile' if hit(o.name, cfg['tiles']) else 'plain'
     thin = next((v for k, v in cfg['thin'].items() if k in o.name), 1)
     bm = bmesh.new()
-    bm.from_mesh(o.data)
+    if hit(o.name, cfg.get('bevel', [])): bm.from_object(o, bpy.context.evaluated_depsgraph_get())
+    else: bm.from_mesh(o.data)
     bm.transform(o.matrix_world)
     if thin < 1:
         me = bpy.data.meshes.new('t')
@@ -600,7 +685,7 @@ for o in list(sc.objects):
         bm.from_object(t, bpy.context.evaluated_depsgraph_get())
         bpy.data.objects.remove(t)
     # Nothing twice: what lies flat on the floor is in its picture.
-    flat = [] if hit(o.name, cfg.get('raised', [])) or (p.part == 'Beyond' and cfg.get('beyond_floor')) else [q for q in bm.faces if (f.get('slab') and all(v.co.z < f['top'] for v in q.verts)) or all(f.get('low', -99) < v.co.z < f['top'] and abs(v.co.x) < f['size'][0] / 2 - .01 and abs(v.co.y) < f['size'][1] / 2 - .01 for v in q.verts)]
+    flat = [] if hit(o.name, cfg.get('raised', []) + cfg.get('kept', [])) or (p.part == 'Beyond' and cfg.get('beyond_floor')) else [q for q in bm.faces if (f.get('slab') and all(v.co.z < f['top'] for v in q.verts)) or all(f.get('low', -99) < v.co.z < f['top'] and abs(v.co.x) < f['size'][0] / 2 - .01 and abs(v.co.y) < f['size'][1] / 2 - .01 for v in q.verts)]
     bmesh.ops.delete(bm, geom=flat, context='FACES')
     # What reaches through a wall is cut off there: a point and the way to keep.
     for at, way in (v for k, v in cfg.get('clip', {}).items() if k in o.name):
@@ -783,6 +868,8 @@ def bake(ps):
         p.light = np.where(w > 0, a, mid).reshape(-1, 3)
         bpy.data.objects.remove(o)
 
+# The far side of the doors, seen from there.
+far = lambda p: p.part == 'Beyond' or ('eye_beyond' in cfg and hit(p.name, cfg['beyond']))
 doors = [o for o in sc.objects if o.parent and part_of.get(o.parent.name, '').startswith('Door')]
 # Small things that lie on each other and come apart later: each in the open, without the others' shadow under it.
 alone = [p for p in pieces if hit(p.name, cfg.get('alone', []))]
@@ -790,7 +877,7 @@ for p in alone: p.src.hide_render = True
 # What may be elsewhere, or not there at all: the room is lit without it, and it by itself in the room.
 aside = [p for p in pieces if p not in alone and p.part.startswith(apart)]
 for p in aside: p.src.hide_render = True
-bake([p for p in pieces if p.kind != 'atlas' and p.part != 'Beyond' and p not in alone and p not in aside])
+bake([p for p in pieces if p.kind != 'atlas' and not far(p) and p not in alone and p not in aside])
 for p in aside: p.src.hide_render = False
 bake(aside)
 for p in alone:
@@ -800,7 +887,8 @@ for p in alone:
 for p in alone: p.src.hide_render = False
 say('corners')
 for o in doors: o.hide_render = True
-bake([p for p in pieces if p.kind != 'atlas' and p.part == 'Beyond'])
+if 'eye_beyond' in cfg: eye.location = cfg['eye_beyond']
+bake([p for p in pieces if p.kind != 'atlas' and far(p)])
 for o in doors: o.hide_render = False
 say('beyond')
 
@@ -928,5 +1016,5 @@ if layer == 0:
     # The designer's look as a table: scene light in (log2 of light + 2^-10, 14 stops from 2^-10), what a screen shows out.
     k = 2 ** (np.arange(33) / 32 * 14 - 10) - 2 ** -10
     np.save(f'{out}/look.npy', grade(np.array([(k[r_], k[g_], k[b_]) for b_ in range(33) for g_ in range(33) for r_ in range(33)], 'f4')).reshape(33, 33, 33, 3))
-np.savez_compressed(f'{out}/room{"" if layer == "" else f"-{layer}"}.npz', info=json.dumps(dict(pieces=info, pivots=pivots, floor=cfg['floor']['size'], shape=cfg['floor'].get('shape'))), **data)
+np.savez_compressed(f'{out}/room{"-lit" if burning else "" if layer == "" else f"-{layer}"}.npz', info=json.dumps(dict(pieces=info, pivots=pivots, floor=cfg['floor']['size'], shape=cfg['floor'].get('shape'))), **data)
 say('done', sum(i['tris'] for i in info))

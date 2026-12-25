@@ -178,6 +178,48 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
     void doors;
     await walk('door', 40);
     await during(stage.path());
+  } else if (room === 10) {
+    // From the star walk to the recliner; the first star, the swans, their words; the whole dome; out to the moonlit terrace.
+    await walk('exhibit', 30, () => stage.pair.position.z < 2.9);
+    front(true);
+    await walk('exhibit', 30, () => stage.pair.position.z < 0.9);
+    front(false);
+    await walk('exhibit');
+    stage.view('exhibit');
+    await hold(1.4);
+    await during(stage.glide('performance', 1320));
+    await hold(1.6);
+    await during(stage.glide('detail', 850));
+    await hold(3);
+    stage.view('dome');
+    await hold(3.2);
+    stage.revealed = true;
+    await walk('stamp', 40);
+    const doors = stage.openGate(room);
+    await hold(2.6);
+    void doors;
+    await walk('door', 40);
+    await hold(2);
+  } else if (room === 11) {
+    // Between the streams to the dark lantern; the lights run on; the hug; through the gate and the flowers.
+    await walk('exhibit', 30, () => stage.pair.position.z < 3.6);
+    front(true);
+    await walk('exhibit', 30, () => stage.pair.position.z < 2.6);
+    front(false);
+    await walk('exhibit');
+    stage.view('exhibit');
+    await hold(1.4);
+    await during(stage.glide('performance', 1320));
+    await hold(2.4);
+    await during(stage.glide('detail', 1100));
+    await hold(2.6);
+    stage.revealed = true;
+    await walk('stamp', 40);
+    const gate = stage.openGate(room);
+    await hold(2.4);
+    void gate;
+    await walk('door', 40);
+    await hold(1);
   } else if (room === 9) {
     // From the lift to the circle; the three stages, one after another; to the right by the star doors, down the star walk.
     await walk('exhibit', 30, () => stage.pair.position.z < 4.3);

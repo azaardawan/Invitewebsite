@@ -94,6 +94,25 @@ describe('Museum for Two: walking freely', () => {
     }
   }, 30_000);
 
+  it.each([
+    [10, (x: number, z: number) => Math.abs(x) < 1.1 && z > 0.65 && z < 1.75],
+    [11, (x: number) => Math.abs(x) > 0.82],
+  ] as const)('room %i: led any way, never into the recliner, the lanterns or the streams, nor through the shut gate', async (id, solid) => {
+    const pair = new T.Group();
+    const roam = new Roam(await roomOf(id), pair, WALKS[id]!, canvas);
+    const { z } = WALKS[id]!.bounds!;
+    for (let i = 0; i < 40; i++) {
+      roam.steer(Math.sin(i * 2.4), Math.cos(i * 1.7));
+      run(roam, 1.5, () => {
+        const { x, z: at } = pair.position;
+        expect(solid(x, at), `${x}, ${at}`).toBe(false);
+        expect(at).toBeGreaterThan(z[0] - 0.1);
+        expect(at).toBeLessThan(z[1] + 0.1);
+        return false;
+      });
+    }
+  }, 30_000);
+
   it('they dance with real steps and end where they began', async () => {
     const pair = new T.Group();
     const roam = new Roam(await roomOf(12), pair, WALKS[12]!, canvas);

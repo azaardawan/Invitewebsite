@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { formatNumber, type GuideProps } from '@/theme-sdk';
 import { COPY, dateWords, fill } from './copy';
-import { COLOURS, DANCES, GIFTS, LIGHTS, POSES, SCARVES, SKINS, initials, lightWord, skinOf, type ColourKey, type GiftKey, type ScarfKey, type SkinKey } from './engine/data';
+import { COLOURS, DANCES, GIFTS, LIGHTS, POSES, SCARVES, SKINS, initials, lightWord, skyLines, skinOf, type ColourKey, type GiftKey, type ScarfKey, type SkinKey } from './engine/data';
 import { loadPicture, oil } from './engine/pixels';
 import { GUIDE_COPY, LANGUAGES, type GuideCopy } from './guide-copy';
 import { Head } from './Head';
@@ -93,7 +93,7 @@ export default function MuseumGuide(props: GuideProps) {
       `${lightWord(shown)} · ${m.glow}`,
       m.letter || c.writeLetter,
       m.dreams.filter(Boolean).join(' · ') || c.writeDream,
-      m.garden,
+      [...skyLines(shown), m.garden].filter(Boolean).join(' · '),
       COPY[locale].dances[m.dance],
       m.gift ? fill(c.fromYou, { gift: COPY[locale].gifts[m.gift] }) : c.guestWillChoose,
       m.closing,
@@ -427,8 +427,8 @@ export default function MuseumGuide(props: GuideProps) {
       picture: () => room(view === 0 ? 10 : 11),
       form: () => (
         <>
-          {text('wording:sky', copy.sky, { help: copy.skyHelp, optional: true, view: 0 })}
-          {text('wording:garden', copy.garden, { view: 1 })}
+          {text('wording:sky', copy.sky, { help: copy.skyHelp, optional: true, view: 0, example: example(TEXTS.find((t) => t.key === 'sky')!.text) })}
+          {text('wording:garden', copy.garden, { help: copy.gardenHelp, optional: true, view: 1, example: example(TEXTS.find((t) => t.key === 'garden')!.text) })}
         </>
       ),
     },

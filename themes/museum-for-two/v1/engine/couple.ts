@@ -4,6 +4,7 @@
  * feet on the floor stay where they are.
  */
 import * as T from 'three';
+import moves from './moves.json';
 import posed from './posed.json';
 import seated from './seated.json';
 import type { PoseKey } from './data';
@@ -22,6 +23,9 @@ type Rig = {
   /** Where they stand beside the middle of the two. */
   beside: number;
   sit: { at: T.Vector3; joints: Joints };
+  /** Their upper body leaning back under the dome (room 10), and in the hug (room 11): arms half way round, then closed. */
+  recline: Joints;
+  hug: [Joints, Joints];
   /** How the head's joint is turned while they look straight ahead. */
   rest: T.Quaternion;
   /** The marble couple's three poses. */
@@ -44,6 +48,12 @@ export class Couple {
   gaze: { other: number; at: T.Vector3; w: number } | null = null;
   /** 0 standing, 1 seated. */
   seat = 0;
+  /** Seated, they lean back and look up (room 10's recliner). */
+  recline = false;
+  /** One points up with their free arm: 0 by their side, 1 half way, 2 pointing (`side`: 1, his right arm; -1, her left one). */
+  point: { who: Who; u: number } | null = null;
+  /** How far their arms are round each other, 0 to 1: they stand face to face then (`two`). */
+  hug = 0;
   /** They stand as their statue does. */
   carved: PoseKey | null = null;
   /** Someone's free hand on something in the room: where (in the world), and how far the hand is there (0 to 1). */
@@ -98,6 +108,8 @@ export class Couple {
           at: v3(...(pose.at as [number, number, number])),
           joints: read(pose.bones),
         },
+        recline: read(Object.fromEntries(Object.entries(moves.recline[who]).filter(([name]) => name !== 'Hold'))),
+        hug: [read(moves.near[who]), read(moves.hug[who])],
         carved: { hands: read(posed.hands[who]), foreheads: read(posed.foreheads[who]), hug: read(posed.hug[who]) },
       };
     };
@@ -161,6 +173,7 @@ export class Couple {
           o.quaternion.copy(q);
           o.scale.copy(k);
         }
+    if (this.hug > 0) for (const who of ['man', 'woman'] as const) this.embrace(this.rigs[who], this.hug);
     if (this.grip?.w) this.grasp(this.grip);
     for (const who of ['man', 'woman'] as const) {
       const [free, { closed, open }] = [Boolean(this.two) && this.hand[who] < 0.5, this.open[who]];
@@ -170,10 +183,11 @@ export class Couple {
         o.material = (o.userData.of as T.Mesh).material;
       }
     }
-    if (this.tips?.w) for (const who of ['man', 'woman'] as const) this.point(who, this.tips[who], this.tips.w);
+    if (this.tips?.w) for (const who of ['man', 'woman'] as const) this.finger(who, this.tips[who], this.tips.w);
     if (this.press?.w) for (const who of ['man', 'woman'] as const) this.touch(who, this.press[who], this.press.w);
-    if (this.gaze && this.gaze.other + this.gaze.w > 0) this.regard(this.gaze);
     if (this.seat > 0) this.sit();
+    if (this.gaze && this.gaze.other + this.gaze.w > 0) this.regard(this.gaze);
+    if (this.point?.u) this.raise(this.point.who, this.point.u);
     const low = this.seat > 0.55;
     this.lap.visible = low;
     if (this.pleats) this.pleats.visible = !low;
@@ -250,7 +264,8 @@ export class Couple {
       const d = goal.clone().sub(from);
       const off = Math.atan2(d.x, d.z) - heading;
       const yaw = Math.atan2(Math.sin(off), Math.cos(off));
-      const pitch = Math.max(-0.42, Math.min(0.56, Math.atan2(d.y, Math.hypot(d.x, d.z))));
+      // Leaning back, the neck goes farther up.
+      const pitch = Math.max(-0.42, Math.min(this.recline && this.seat === 1 ? 0.78 : 0.56, Math.atan2(d.y, Math.hypot(d.x, d.z))));
       return upright.multiply(new T.Quaternion().setFromEuler(new T.Euler(-pitch, Math.max(-0.92, Math.min(0.92, yaw)), 0, 'YXZ')));
     };
     for (const who of ['man', 'woman'] as const) {
@@ -313,6 +328,12 @@ export class Couple {
         o.quaternion.copy(q);
         o.scale.copy(k);
       }
+      if (this.recline)
+        for (const [o, p, q, k] of rig.recline) {
+          o.position.copy(p);
+          o.quaternion.copy(q);
+          o.scale.copy(k);
+        }
       // The pair faces the picture (half round), the owner's pose with them.
       rig.root.position.set(-rig.sit.at.x, 0, -SEAT_BACK);
       const to = middle();
@@ -328,6 +349,91 @@ export class Couple {
       rig.joints.get('Hips')!.position.add(from.lerp(to, s).sub(middle()));
       if (s < 1) this.reach(rig, rig.inner, rig.joints.get('Hand' + rig.inner)!.getWorldPosition(v3()));
     }
+  }
+
+  /** The free arm goes up and points, the hand along it (the owner's own directions for a pair that faces -z). */
+  private raise(who: Who, u: number) {
+    const rig = this.rigs[who];
+    const s = rig.outer === 'R' ? 1 : -1;
+    rig.root.updateWorldMatrix(true, true);
+    POINT.forEach(([name, half, up]) => {
+      const o = rig.joints.get(name + rig.outer)!;
+      this.keep(o);
+      const q = o.getWorldQuaternion(new T.Quaternion());
+      const now = v3(0, 1, 0).applyQuaternion(q);
+      const [a, b] = [half, up].map(([x, y, z]) => v3(x! * s, y, z).normalize()) as [T.Vector3, T.Vector3];
+      const way = now.clone().lerp(a, smooth(Math.min(1, u))).normalize();
+      way.lerp(b, smooth(Math.max(0, u - 1))).normalize();
+      o.quaternion.copy(o.parent!.getWorldQuaternion(new T.Quaternion()).invert().multiply(new T.Quaternion().setFromUnitVectors(now, way).multiply(q)));
+      o.updateWorldMatrix(false, true);
+    });
+  }
+
+  /** Arms round each other: from where they are, half way round, then closed. The legs stay as they stand. */
+  private embrace(rig: Rig, w: number) {
+    const forearm = rig.joints.get('Forearm' + rig.inner)!;
+    const hold = rig.joints.get('Hand' + rig.inner)!.parent!;
+    rig.root.updateWorldMatrix(true, true);
+    // The hand that held the other's hangs from a joint of its own: led by its forearm.
+    const on = forearm.matrixWorld.clone().invert().multiply(hold.matrixWorld);
+    // Hanging, the palms face the body.
+    const facing = rig.root.getWorldQuaternion(new T.Quaternion());
+    const palms = (['L', 'R'] as const).map((k) => v3(k === 'R' ? 1 : -1, 0, 0).applyQuaternion(facing.clone().premultiply(rig.joints.get('Hand' + k)!.getWorldQuaternion(new T.Quaternion()).invert())));
+    const [near, closed] = rig.hug;
+    // Her head leans a little less far than in the film: her neck stays under the hijab.
+    const head = rig === this.rigs.woman ? rig.joints.get('Head')! : null;
+    const neck = head?.position.clone();
+    const [a, b] = [smooth(Math.min(1, w * 2)), smooth(Math.max(0, w * 2 - 1))];
+    near.forEach(([o, p, q, k], i) => {
+      const [, p1, q1, k1] = closed[i]!;
+      const own: Pose = [v3(), new T.Quaternion(), v3()];
+      if (o === hold) on.decompose(...own);
+      else {
+        own[0].copy(o.position);
+        own[1].copy(o.quaternion);
+        own[2].copy(o.scale);
+      }
+      own[0].lerp(p, a).lerp(p1, b);
+      own[1].slerp(q, a).slerp(q1, b);
+      own[2].lerp(k, a).lerp(k1, b);
+      this.keep(o);
+      if (o === hold) on.compose(...own);
+      else {
+        o.position.copy(own[0]);
+        o.quaternion.copy(own[1]);
+        o.scale.copy(own[2]);
+      }
+    });
+    if (neck) head!.position.lerp(neck, HUG_NECK);
+    rig.root.updateWorldMatrix(true, true);
+    hold.parent!.matrixWorld.clone().invert().multiply(forearm.matrixWorld).multiply(on).decompose(hold.position, hold.quaternion, hold.scale);
+    rig.root.updateWorldMatrix(true, true);
+    (['L', 'R'] as const).forEach((k, i) => this.rest(rig, k, palms[i]!, b));
+  }
+  /** In the hug: the palm turned to the other's back and laid on it, the forearm with it. */
+  private rest(rig: Rig, side: 'L' | 'R', palm: T.Vector3, w: number) {
+    if (!w) return;
+    const other = this.rigs[rig === this.rigs.man ? 'woman' : 'man'];
+    const [lower, hand] = ['Forearm', 'Hand'].map((k) => rig.joints.get(k + side)!) as [T.Object3D, T.Object3D];
+    const [p, q] = [hand.getWorldPosition(v3()), hand.getWorldQuaternion(new T.Quaternion())];
+    const f = v3(0, 1, 0).applyQuaternion(q);
+    const spine = other.joints.get('Chest')!.getWorldPosition(v3());
+    const goal = v3(spine.x - p.x, 0, spine.z - p.z);
+    const flat = goal.clone().normalize();
+    goal.addScaledVector(f, -goal.dot(f)).normalize();
+    const now = palm.clone().applyQuaternion(q);
+    const angle = Math.atan2(now.clone().cross(goal).dot(f), now.dot(goal)) * w;
+    const wrist = p.addScaledVector(flat, HUG_IN[rig === this.rigs.man ? 'man' : 'woman'] * w);
+    this.reach(rig, side, wrist);
+    const along = v3(0, 1, 0).applyQuaternion(lower.getWorldQuaternion(new T.Quaternion()));
+    spin(lower, along, angle * 0.6);
+    lower.updateWorldMatrix(false, true);
+    const world = new T.Matrix4().compose(wrist, q.premultiply(new T.Quaternion().setFromAxisAngle(f, angle)), hand.getWorldScale(v3()));
+    // The inner hand hangs from a joint of its own.
+    const top = side === rig.inner ? hand.parent! : hand;
+    if (top !== hand) world.multiply(new T.Matrix4().compose(hand.position, hand.quaternion, hand.scale).invert());
+    world.premultiply(top.parent!.matrixWorld.clone().invert()).decompose(top.position, top.quaternion, v3());
+    top.updateWorldMatrix(false, true);
   }
 
   /** The free hand reaches forward and closes on something hanging: the palm beside it, the fingers past it. */
@@ -369,7 +475,7 @@ export class Couple {
   }
 
   /** The hand that held the other's reaches out, and the tip of its longest finger rests on a point, the palm down. */
-  private point(who: Who, at: T.Vector3, w: number) {
+  private finger(who: Who, at: T.Vector3, w: number) {
     const rig = this.rigs[who];
     const s = smooth(w);
     const hand = rig.joints.get('Hand' + rig.inner)!;
@@ -394,7 +500,6 @@ export class Couple {
   /** The hand that holds the other's is made closed: this is the outer one, open, as its mirror, for when it is free. */
   private opened(rig: Rig) {
     const bone = rig.joints.get('Hand' + rig.outer) as T.Bone;
-    const hand = rig.joints.get('Hand' + rig.inner)!;
     const [closed, open]: [T.SkinnedMesh[], T.Mesh[]] = [[], []];
     const tip = v3();
     rig.root.traverse((o) => {
@@ -402,24 +507,27 @@ export class Couple {
       if (!mesh.isSkinnedMesh) return;
       if (new RegExp(`(hand|nails)${rig.inner}$`).test(mesh.name.replace(/_\d+$/, ''))) closed.push(mesh);
       if (new RegExp(`(hand|nails)${rig.outer}$`).test(mesh.name.replace(/_\d+$/, ''))) {
-        const g = new T.BufferGeometry();
-        const m = mesh.skeleton.boneInverses[mesh.skeleton.bones.indexOf(bone)]!.clone().multiply(mesh.bindMatrix).premultiply(new T.Matrix4().makeScale(-1, 1, 1));
-        for (const [name, a] of Object.entries(mesh.geometry.attributes)) if (!name.startsWith('skin')) g.setAttribute(name, a.clone());
-        const index = mesh.geometry.index ? Array.from(mesh.geometry.index.array) : Array.from({ length: g.attributes.position!.count }, (_, i) => i);
+        const g = mesh.geometry.clone();
+        const index = g.index ? Array.from(g.index.array) : Array.from({ length: g.attributes.position!.count }, (_, i) => i);
         // A mirror turns every face inside out: wound the other way.
         for (let i = 0; i < index.length; i += 3) [index[i], index[i + 1]] = [index[i + 1]!, index[i]!];
         g.setIndex(index);
-        g.applyMatrix4(m);
+        // Every joint of the outer arm for the inner one's, seen in a mirror (his bare forearm goes with the hand, bent at the wrist).
+        const mirror = new T.Matrix4().makeScale(-1, 1, 1);
+        const { bones, boneInverses } = mesh.skeleton;
+        const mine = new T.SkinnedMesh(g, mesh.material);
+        const swap = (o: T.Object3D) => ['Sleeve', 'Forearm', 'Hand'].map((k) => (rig.joints.get(k + rig.outer) === o ? rig.joints.get(k + rig.inner)! : null)).find(Boolean) as T.Bone | null;
+        mine.bind(new T.Skeleton(bones.map((o) => swap(o) ?? o), boneInverses.map((m, i) => (swap(bones[i]!) ? m.clone().premultiply(mirror) : m.clone()))), mesh.bindMatrix);
+        const m = boneInverses[bones.indexOf(bone)]!.clone().multiply(mesh.bindMatrix).premultiply(mirror);
         const at = v3();
-        for (let i = 0; i < g.attributes.position!.count; i++) if (at.fromBufferAttribute(g.attributes.position as T.BufferAttribute, i).y > tip.y) tip.copy(at);
-        const mine = new T.Mesh(g, mesh.material);
+        for (let i = 0; i < g.attributes.position!.count; i++) if (at.fromBufferAttribute(g.attributes.position as T.BufferAttribute, i).applyMatrix4(m).y > tip.y) tip.copy(at);
         mine.userData.of = mesh;
         mine.visible = false;
         mine.frustumCulled = false;
         open.push(mine);
       }
     });
-    if (open.length) hand.add(...open);
+    if (open.length) rig.root.add(...open);
     return { closed, open, tip };
   }
 
@@ -458,6 +566,20 @@ export class Couple {
 const GRIP = { beside: 0.068, up: -0.01, reach: 0.092 };
 /** The wrist from what the palm lies on: below it, and off it; how far the fingers lean inwards. */
 const PALM = { below: -0.085, off: 0.045, lean: 0.12 };
+/** How far in their hands go in the hug, to lie on the other's back (metres). */
+const HUG_IN = { man: 0, woman: 0.02 };
+const HUG_NECK = 0.75;
+/** Turns a joint round an axis of the world. */
+const spin = (o: T.Object3D, axis: T.Vector3, angle: number) => {
+  const q = o.getWorldQuaternion(new T.Quaternion()).premultiply(new T.Quaternion().setFromAxisAngle(axis, angle));
+  o.quaternion.copy(o.parent!.getWorldQuaternion(new T.Quaternion()).invert().multiply(q));
+};
+/** The arm that points at a star: its three joints half way up, and up (for his right arm; her left one is its mirror). */
+const POINT = [
+  ['Sleeve', [0.38, 0.02, -0.94], [0.28, 0.42, -0.95]],
+  ['Forearm', [0.01, 0.43, -1], [-0.16, 1.33, -1]],
+  ['Hand', [-0.05, 0.6, -1], [-0.23, 1.18, -1]],
+] as const;
 /** How much the fingers that reach out point up. */
 const FINGER_UP = 0.3;
 /** The turn that brings +y along `fingers` and +z towards `face`. */

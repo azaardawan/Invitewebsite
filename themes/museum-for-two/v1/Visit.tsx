@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { formatNumber, Joystick, useTouchScreen, webglAvailable, type InvitationLocale, type ThemePhoto, type ThemeVoice } from '@/theme-sdk';
 import { fill, type Copy } from './copy';
-import type { Museum } from './engine/data';
+import { skyLines, type Museum } from './engine/data';
 import { SEAL } from './engine/models';
 import { expand, loadPicture, namedGift, oil, passport, stamp, scenery } from './engine/pixels';
 import type { Scene } from './engine/scene';
+import { skyPicture } from './engine/sky';
 import { Visit, type Ui } from './engine/visit';
 import { Fan } from './Fan';
 import s from './theme.module.css';
@@ -363,6 +364,14 @@ function Sheets({ ui, visit, museum, copy, number }: { ui: Ui; visit: Visit; mus
             {copy.startOverNo}
           </button>
         </div>
+      </SheetBox>
+    );
+  }
+  if (ui.sheet === 'sky') {
+    return (
+      <SheetBox title={copy.saveSky} close={copy.close} onClose={close}>
+        <Keepsake draw={() => skyPicture(skyLines(museum), museum.dir, copy.museum)} alt={[copy.constellation, ...skyLines(museum)].filter(Boolean).join(', ')} save={copy.saveSky} file="sky" />
+        <p className={s.hint}>{copy.saveNote}</p>
       </SheetBox>
     );
   }

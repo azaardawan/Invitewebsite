@@ -3,11 +3,11 @@
  * leads: nothing moves on without a tap. `Visit.tsx` draws it.
  */
 import { fill, type Copy } from '../copy';
-import { GIFTS, initials, lightWord, starWord, type GiftKey, type Museum } from './data';
+import { GIFTS, initials, lightWord, skyLines, type GiftKey, type Museum } from './data';
 import type { Scene, Scenes } from './scene';
 
 export type Action = { label: string; kind: 'primary' | 'plain' | 'quiet'; run?: () => void; href?: string; dodge?: boolean; /** Walked freely: they go there themselves; the button is for those who can't lead them (keyboard, screen readers). */ assist?: boolean };
-export type Sheet = 'passport' | 'letter' | 'review' | 'keepsakes' | 'reset';
+export type Sheet = 'passport' | 'letter' | 'review' | 'keepsakes' | 'sky' | 'reset';
 export type Screen = {
   small: string;
   title: string;
@@ -255,6 +255,35 @@ export class Visit {
     });
   }
 
+  /** Room 10: the two stars joined, the swans, their date and words; seen near, or with the whole dome. */
+  private async connect() {
+    this.waits = null;
+    this.set({ actions: [], card: false });
+    await this.scene!.glide('detail', 850);
+    this.scene!.view?.('swans');
+    this.constellation(false);
+  }
+  private constellation(dome: boolean) {
+    const { copy, museum: m } = this.o;
+    const look = this.act(dome ? copy.ourSwans : copy.wholeSky, () => (this.scene!.view?.(dome ? 'swans' : 'dome'), this.constellation(!dome)), 'plain');
+    this.here(copy.constellation, skyLines(m).filter(Boolean).join(' · '), [
+      this.collect(this.scene!.roaming ? copy.standUp : undefined),
+      ...(this.scene!.roaming ? [look] : []),
+      { label: copy.saveSky, kind: 'plain', run: () => this.open('sky') },
+      ...this.again(() => this.perform()),
+    ]);
+  }
+  /** Room 11: in each other's arms, as often as they like. */
+  private async hug(): Promise<void> {
+    const { copy } = this.o;
+    const scene = this.scene!;
+    this.waits = null;
+    this.set({ actions: [], card: false });
+    await scene.come?.('hug');
+    await scene.glide('detail', 1100);
+    if (!scene.roaming) return this.reward();
+    this.here(copy.stayAwhile, copy.noHurry, [this.collect(), ...(scene.reduced ? [] : [this.act(copy.hugAgain, () => this.hug(), 'plain')])]);
+  }
   private async perform(): Promise<void> {
     const { copy, museum: m } = this.o;
     const scene = this.scene!;
@@ -293,22 +322,13 @@ export class Visit {
         this.waits = () => this.unseal();
         return this.here(this.letterTitle(), copy.takeTime, [this.act(copy.breakSeal, () => this.unseal())]);
       case 10:
-        return this.here(copy.oneMoreStar, copy.oneMoreText, [
-          this.offer('star', copy.connect, async () => {
-            scene.view?.('star');
-            await scene.glide('detail', 850);
-            this.here(copy.constellation, starWord(m), [this.collect()]);
-          }),
-        ]);
+        // The second star: joined by its button, or a tap on the sky.
+        this.waits = () => this.connect();
+        return this.here(copy.oneMoreStar, copy.oneMoreText, [this.act(copy.connect, () => this.connect())]);
       case 11:
-        return this.here(copy.wisteria, m.garden, [
-          this.offer('hug', copy.hug, async () => {
-            scene.view?.('hug');
-            await scene.glide('detail', 1100);
-            if (scene.roaming) this.here(copy.wisteria, m.garden, [this.collect()]);
-            else await this.reward();
-          }),
-        ]);
+        // The customer's words, if they wrote any; then the hug, by its button or a tap on the picture.
+        this.waits = () => this.hug();
+        return this.here(copy.wisteria, m.garden, [this.act(copy.hug, () => this.hug())]);
       case 12:
         return this.here(copy.oneMoreTurn, copy.dances[m.dance], [this.collect(), this.act(copy.danceAgain, () => this.perform(), 'plain')]);
     }

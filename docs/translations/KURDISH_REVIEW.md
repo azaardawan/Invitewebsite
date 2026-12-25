@@ -3452,3 +3452,25 @@ rest live in the design (`themes/museum-for-two/v1`): tell us the correction.
 | Write at least one. Each caption opens its own curtain. Leave a caption blank to skip it. Add a photo to replace the miniature. | لانیکەم یەکێک بنووسە. هەر نووسینێک پەردەی خۆی هەیە. ئەوەی بەتاڵ بێت پیشان نادرێت. وێنەیەک زیاد بکە بۆ ئەوەی شوێنی دیمەنە بچووکەکە بگرێتەوە. | ب کێمی ئێکێ بنڤیسە. هەر نڤیسینەکێ پەردەیا خۆ هەیە. یا ڤالا ناهێتە نیشاندان. وێنەکی زێدە بکە دا جهێ دیمەنێ بچووک بگریت. |
 | Add a photo | وێنەیەک زیاد بکە | وێنەکی زێدە بکە |
 | Remove the photo | وێنەکە لاببە | وێنەی ژێ ببە |
+
+### Room 10, the planetarium (2026-12-25)
+
+| English | Sorani | Badini |
+| --- | --- | --- |
+| Lean back. The first star is yours. | پاڵ بدەنەوە. یەکەم ئەستێرە هی ئێوەیە. | پال بدەن. ستێرا ئێکێ یا هەوەیە. |
+| See the whole sky | هەموو ئاسمان ببینە | هەمی عەسمانی ببینە |
+| Back to our swans | گەڕانەوە بۆ قووەکانمان | زڤڕین بۆ قوویێن مە |
+| Save our sky | ئاسمانەکەمان پاشەکەوت بکە | عەسمانێ مە پاشەکەفت بکە |
+| Your date and dedication will appear below the swans. Leave the date blank to use your initials. | بەروارەکەتان و نووسینەکەت لەژێر قووەکاندا دەردەکەون. بەروارەکە بەتاڵ بهێڵەرەوە بۆ ئەوەی پیتی یەکەمی ناوەکانتان بەکاربێت. | بەروارێ هەوە و نڤیسینا تە ل بن قوویان دیار دبن. بەرواری ڤالا بهێلە دا پیتێن ئێکێ یێن ناڤێن هەوە بهێنە بکارئینان. |
+| Wherever we go, the same sky. | بۆ هەر کوێ بچین، هەمان ئاسمان. | کیڤە بچین ژی، هەمان عەسمان. |
+
+### Room 11, the garden (2026-12-25)
+
+| English | Sorani | Badini |
+| --- | --- | --- |
+| Through the flowers, to the music. | بەناو گوڵەکاندا، بەرەو مۆسیقاکە. | د ناڤ گولان ڕا، بەرەڤ مۆزیکێ. |
+| Stay a while | کەمێک بمێننەوە | پیچەکێ بمینن |
+| The garden isn’t in a hurry. | باخچەکە پەلەی نییە. | باغچە یا ب لەز نینە. |
+| One more hug | باوەشێکی دیکە | هەمبێزەکا دی |
+| They’ll read this under the wisteria before the hug. Leave it blank to skip the message. | پێش باوەشەکە ئەمە لەژێر گوڵە شۆڕەکاندا دەخوێنرێتەوە. بەتاڵی بهێڵەرەوە بۆ ئەوەی نامەکە پیشان نەدرێت. | بەری هەمبێزێ ئەڤە ل بن گولێن شۆڕ دێ هێتە خواندن. ڤالا بهێلە دا پەیام نەهێتە نیشادان. |
+| I’d take the long way home with you every time. | هەموو جارێک ڕێگا درێژەکەی ماڵەوە لەگەڵ تۆ هەڵدەبژێرم. | هەر جار دێ دگەل تە ڕێکا درێژتر یا مالێ هەلبژێرم. |
