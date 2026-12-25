@@ -72,11 +72,11 @@ KIND_HEART_SATIN, KIND_CORD = 2.0, 3.0   # stitch kind, stored in point radius
 
 # Camera
 LENS_MM = 65.0
-CLOSE_DIST = 0.58                       # the date line, divider, heart and nearby text in view
-CLOSE_ELEVATION = math.radians(30.0)
-CLOSE_AZIMUTH = math.radians(50.0)      # camera sits front-left of the stitch
-CLOSE_ROLL = math.radians(-14.0)        # slight dutch angle: text and needle run diagonally
-CAMERA_SMOOTHING = 24                   # frames either side: a calm pan that follows the needle
+CLOSE_DIST = 0.414                       # the date line, divider, heart and nearby text in view
+CLOSE_ELEVATION = math.radians(39.0)
+CLOSE_AZIMUTH = math.radians(26.0)      # camera sits front-left of the stitch
+CLOSE_ROLL = math.radians(-8.0)        # slight dutch angle: text and needle run diagonally
+CAMERA_SMOOTHING = 16                   # frames either side: a calm pan that follows the needle
 FINAL_DIST = CARD_H * 1.025 / (2 * math.tan(math.atan(18.0 / LENS_MM)))
 
 
@@ -324,22 +324,28 @@ def make_linen_material():
         and under each other at every crossing, with uneven (slubby) thickness along the threads and small gaps."""
         f = 1.0 / pitch
         sep = N.new("ShaderNodeSeparateXYZ")
-        L.new(texco.outputs["Object"], sep.inputs["Vector"])
+        # Small changes of direction from yarn tension.
+        jitter = N.new("ShaderNodeTexNoise")
+        jitter.inputs["Scale"].default_value = 24
+        jitter.inputs["Detail"].default_value = 2
+        L.new(texco.outputs["Object"], jitter.inputs[0])
+        offset = N.new("ShaderNodeVectorMath")
+        offset.operation = "MULTIPLY_ADD"
+        L.new(jitter.outputs["Color"], offset.inputs[0])
+        offset.inputs[1].default_value = (0.007,0.007,0)
+        L.new(texco.outputs["Object"], offset.inputs[2])
+        L.new(offset.outputs[0], sep.inputs["Vector"])
         u = math("MULTIPLY", sep.outputs["X"], f)
         v = math("MULTIPLY", sep.outputs["Y"], f)
         # a thread's round profile across it: 1 in the middle, 0 at the gap
         def profile(t):
             frac = math("FRACT", t, 0.0)
             d = math("ABSOLUTE", math("SUBTRACT", frac, 0.5))
-            return math("POWER", math("MAXIMUM", math("SUBTRACT", 1.0, math("MULTIPLY", d, 2.15)), 0.0), 0.6)
-        warp_p, weft_p = profile(u), profile(v)
-        # over/under: which thread is on top alternates at every crossing (a checkerboard of crossings)
-        par = math("FRACT", math("MULTIPLY", math("ADD", math("FLOOR", u), math("FLOOR", v)), 0.5), 0.0)
-        on_top = math("MULTIPLY", par, 2.0)            # 0 or 1
-        # along its length a thread rises over the crossing and dips under the next one
-        rise_u = math("MULTIPLY_ADD", math("SINE", math("MULTIPLY", v, 3.14159)), 0.0, 0.0)
-        warp_h = math("MULTIPLY", warp_p, math("MULTIPLY_ADD", on_top, 0.35, 0.45))
-        weft_h = math("MULTIPLY", weft_p, math("MULTIPLY_ADD", math("SUBTRACT", 1.0, on_top), 0.45, 0.55))
+            return math("POWER", math("MAXIMUM", math("SUBTRACT", 1.0, math("MULTIPLY", math("MULTIPLY", d, d), 4.55)), 0.0), 0.58)
+        # Continuous rise and fall across the alternating warp and weft.
+        cross = math("MULTIPLY", math("SINE", math("MULTIPLY", u, 3.14159265)), math("SINE", math("MULTIPLY", v, 3.14159265)))
+        warp_h = math("MULTIPLY", profile(u), math("MULTIPLY_ADD", cross, 0.32, 0.64))
+        weft_h = math("MULTIPLY", profile(v), math("MULTIPLY_ADD", cross, -0.32, 0.64))
         # slubs: some weft threads thicker for a stretch (the soft horizontal ridges), some warp threads too
         slub_w = N.new("ShaderNodeTexNoise")
         slub_w.inputs["Scale"].default_value = 1.0
@@ -349,13 +355,26 @@ def make_linen_material():
         slub_v.inputs["Scale"].default_value = 1.0
         slub_v.inputs["Detail"].default_value = 2.0
         L.new(mapping((f * 1.0, f * 0.05, 1.0)), slub_v.inputs["Vector"])
-        thick_w = math("MULTIPLY_ADD", math("MAXIMUM", math("SUBTRACT", sock(slub_w.outputs, "Fac"), 0.5), 0.0), 2.6, 1.0)
-        thick_v = math("MULTIPLY_ADD", math("MAXIMUM", math("SUBTRACT", sock(slub_v.outputs, "Fac"), 0.52), 0.0), 1.8, 1.0)
+        thick_w = math("MULTIPLY_ADD", math("MAXIMUM", math("SUBTRACT", sock(slub_w.outputs, "Fac"), 0.5), 0.0), 1.95, 1.0)
+        thick_v = math("MULTIPLY_ADD", math("MAXIMUM", math("SUBTRACT", sock(slub_v.outputs, "Fac"), 0.52), 0.0), 1.65, 1.0)
         weft_h = math("MULTIPLY", weft_h, thick_w)
         warp_h = math("MULTIPLY", warp_h, thick_v)
-        return math("MAXIMUM", warp_h, weft_h)
+        # Grain runs along each yarn. Switch direction where the top yarn changes.
+        def strand(scale):
+            n = N.new("ShaderNodeTexNoise")
+            n.inputs["Scale"].default_value = 1
+            n.inputs["Detail"].default_value = 2
+            L.new(mapping(scale),n.inputs[0])
+            return math("SUBTRACT",n.outputs["Fac"],0.5)
+        vertical = strand((2300,110,1))
+        horizontal = strand((105,2300,1))
+        def spun(h, fibre, slub, tone):
+            shade = math("MULTIPLY_ADD",fibre,.91,math("MULTIPLY_ADD",slub.outputs["Fac"],.62,tone))
+            return math("MULTIPLY",h,shade)
+        fibres = math("MAXIMUM",spun(warp_h,vertical,slub_v,.74),spun(weft_h,horizontal,slub_w,.61))
+        return math("MAXIMUM",warp_h,weft_h), fibres
 
-    weave = plain_weave(0.0036)
+    weave, flax = plain_weave(0.00335)
 
     grain = N.new("ShaderNodeTexNoise")         # fibre grain
     grain.inputs["Scale"].default_value = 1400.0
@@ -366,7 +385,7 @@ def make_linen_material():
     slub.inputs["Detail"].default_value = 4.0
     L.new(texco.outputs["Object"], slub.inputs["Vector"])
 
-    fine = math("MULTIPLY_ADD", sock(grain.outputs, "Fac"), 0.18, weave)
+    fine = math("MULTIPLY_ADD", sock(grain.outputs, "Fac"), 0.33, math("MULTIPLY_ADD", flax, 0.54, math("MULTIPLY",weave,.64)))
 
     # The weave is under a millimetre: in the full-card view it would alias, so the fine weave fades with distance
     # into a larger version of the same weave (the fine cross-hatch with faint streaks of the Lovan reference).
@@ -398,19 +417,30 @@ def make_linen_material():
 
     bump = N.new("ShaderNodeBump")
     bump.inputs["Distance"].default_value = 0.0009
-    L.new(math("MULTIPLY_ADD", fade.outputs[0], 0.35, 0.6), bump.inputs["Strength"])     # 0.6 far away, as before
+    L.new(math("MULTIPLY_ADD", fade.outputs[0], 0.36, 0.6), bump.inputs["Strength"])     # 0.6 far away, as before
     L.new(height, bump.inputs["Height"])
     L.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
     col = ramp(nt, hex_to_linear(LINEN_SHADOW), hex_to_linear(LINEN_LIT), 0.25, 1.5)
     mid = col.color_ramp.elements.new(0.85)
     mid.color = hex_to_linear(LINEN_MID)
-    L.new(math("MULTIPLY_ADD", fade.outputs[0], 0.24, height), sock(col.inputs, "Fac"))
+    L.new(math("MULTIPLY_ADD", fade.outputs[0], 0.14, height), sock(col.inputs, "Fac"))
     warm = N.new("ShaderNodeHueSaturation")          # the view transform mutes warm tones
     warm.inputs["Saturation"].default_value = 1.35
     warm.inputs["Value"].default_value = 1.0
     L.new(col.outputs["Color"], warm.inputs["Color"])
-    L.new(warm.outputs["Color"], bsdf.inputs["Base Color"])
+    # Soft taupe between yarns, pearl and ivory on the raised fibres.
+    dye = ramp(nt,hex_to_linear("#514B44"),hex_to_linear("#F0EDE6"),.11,1.)
+    for value,tone in [(.31,"#756F66"),(.54,"#A39D91"),(.74,"#C8C2B6")]:
+        dye.color_ramp.elements.new(value).color = hex_to_linear(tone)
+    dye.color_ramp.interpolation = "B_SPLINE"
+    tone = math("MULTIPLY_ADD",flax,.76,math("MULTIPLY_ADD",grain.outputs["Fac"],.31,math("MULTIPLY_ADD",slub.outputs["Fac"],.22,-.16)))
+    L.new(tone,dye.inputs[0])
+    mix = N.new("ShaderNodeMixRGB")
+    L.new(fade.outputs[0], mix.inputs[0])
+    L.new(warm.outputs[0],mix.inputs[1])
+    L.new(dye.outputs[0],mix.inputs[2])
+    L.new(mix.outputs[0],bsdf.inputs["Base Color"])
 
     rough = N.new("ShaderNodeMapRange")
     L.new(sock(grain.outputs, "Fac"), rough.inputs[0])
@@ -504,6 +534,23 @@ def make_thread_material():
     L.new(col.outputs["Color"], bsdf.inputs["Base Color"])
     bsdf.inputs["Metallic"].default_value = 0.85
     bsdf.inputs["Roughness"].default_value = 0.33
+    # Camera distance keeps the web handoff on the inherited gold.
+    fade = N.new("ShaderNodeMapRange")
+    L.new(N.new("ShaderNodeCameraData").outputs["View Distance"], fade.inputs[0])
+    fade.inputs[1].default_value, fade.inputs[2].default_value = 0.7, 1.55
+    silk = ramp(nt, hex_to_linear("#89704C"), hex_to_linear("#EBD6A4"), 0.1, 1)
+    L.new(twist.outputs["Fac"], silk.inputs[0])
+    mix = N.new("ShaderNodeMixRGB")
+    L.new(fade.outputs[0], mix.inputs[0])
+    L.new(silk.outputs[0], mix.inputs[1])
+    L.new(col.outputs[0], mix.inputs[2])
+    L.new(mix.outputs[0], bsdf.inputs["Base Color"])
+    for target, near, far in [(bsdf.inputs["Roughness"],.25,.33),(bump.inputs["Strength"],.105,.35),(bsdf.inputs["Metallic"],.73,.85)]:
+        value = N.new("ShaderNodeMath")
+        value.operation = "MULTIPLY_ADD"
+        L.new(fade.outputs[0],value.inputs[0])
+        value.inputs[1].default_value, value.inputs[2].default_value = far-near, near
+        L.new(value.outputs[0],target)
     return mat
 
 
@@ -520,6 +567,48 @@ def make_simple_material(name, hex_or_rgb, metallic, roughness):
 # --------------------------------------------------------------------------------------
 # Card, table
 # --------------------------------------------------------------------------------------
+def surface_flax(col):
+    # Tapered flyaway fibres, fixed in card space so highlights track with the camera.
+    import random
+    rng = random.Random(471)
+    rand = rng.uniform
+    verts, faces, shades = [],[],[]
+    for i in range(8400):
+        x,y = rand(-.49,.49),rand(-.49,-.125)
+        if rand(0,1)>min((.49-abs(x))*12,(.49+y)*24,(-.125-y)*24):
+            continue
+        a = rng.choice([0,math.pi/2])+rng.gauss(0,.32)
+        dx,dy = math.cos(a), math.sin(a)
+        length = rand(.001,.006)
+        height = rand(.00013,.00055)
+        bend = rand(-.0008,.0008)
+        width = rand(.000023,.000056)
+        first=len(verts)
+        shade = int(rand(0,1)<.27)
+        for j in range(6):
+            t = j/5
+            q = math.sin(t*math.pi)
+            for side in (-1,1):
+                b = q*bend+side*width*(.24+.76*q)
+                verts.append((x+dx*t*length-dy*b,y+dy*t*length+dx*b,height*q-.000035))
+            if j:
+                k=first+j*2
+                faces.append((k-2,k,k+1,k-1))
+                shades.append(shade)
+    me=bpy.data.meshes.new("Flax filaments")
+    me.from_pydata(verts,[],faces)
+    for name,tone in [("Flax | pearl","#EEECE6"),("Flax | straw","#867E70")]:
+        me.materials.append(make_simple_material(name,tone,0,.84))
+    me.polygons.foreach_set("material_index",shades)
+    ob=link(bpy.data.objects.new("Flax filaments",me),col)
+    for frame,z in [(225,0),(270,-.001)]:
+        ob.location.z=z
+        ob.keyframe_insert("location",frame=frame)
+    for frame,hide in [(270,False),(271,True)]:
+        ob.hide_render=hide
+        ob.keyframe_insert("hide_render",frame=frame)
+
+
 def build_card(mat_linen, col, cutter=None):
     me = bpy.data.meshes.new("Card")
     hw, hh = CARD_W / 2, CARD_H / 2
@@ -1264,10 +1353,14 @@ def build_stitch_node_group(thread_mat):
 
     geo = store(delete.outputs[0], "stitch_bump", bump, "POINT", 0)
 
+    # A three-lobed cord profile rotates around the live trimmed path.
+    # Transition back to the original eight-sided circle during the pullback.
+    frame = node("GeometryNodeInputSceneTime", -400,-1200).outputs["Frame"]
+    close = math_node("MINIMUM", 1., math_node("MAXIMUM",0., math_node("MULTIPLY_ADD",frame,-1/40,275/40)))
     radius = math_node("MULTIPLY", math_node("MULTIPLY_ADD", bump, 0.6, 0.4), mult)
     set_rad = node("GeometryNodeSetCurveRadius", 250, 0)
     L.new(geo, set_rad.inputs[0])
-    L.new(radius, sock(set_rad.inputs, "Radius"))
+    L.new(math_node("MULTIPLY",radius,math_node("MULTIPLY_ADD",close,0.19,1.)), sock(set_rad.inputs, "Radius"))
 
     # thread arches above the linen and dives into it where it enters the fabric
     z = math_node("MULTIPLY", math_node("MULTIPLY_ADD", bump, 1.05, -0.45), mult)
@@ -1284,10 +1377,29 @@ def build_stitch_node_group(thread_mat):
 
     untilt = node("GeometryNodeSetCurveTilt", 620, 0)                      # no profile twist
     L.new(setpos.outputs[0], untilt.inputs[0])
-    sock(untilt.inputs, "Tilt").default_value = 0.0
+    phase = math_node("MULTIPLY",along, 2*math.pi/0.009)
+    L.new(math_node("MULTIPLY", math_node("MULTIPLY",phase,math_node("MULTIPLY_ADD",is_heart,-0.78,1.0)),math_node("GREATER_THAN",close,0.001)),sock(untilt.inputs,"Tilt"))
+    detail = node("GeometryNodeCurvePrimitiveCircle",200,-1500)
+    sock(detail.inputs,"Resolution").default_value = 18
+    sock(detail.inputs,"Radius").default_value = THREAD_RADIUS
+    theta = node("GeometryNodeSplineParameter",0,-1400).outputs["Factor"]
+    lobes = math_node("COSINE",math_node("MULTIPLY",theta,6*math.pi))
+    delta = math_node("MULTIPLY",math_node("MULTIPLY_ADD",lobes,0.165,0.04),close)
+    vec = node("ShaderNodeVectorMath",450,-1500)
+    vec.operation = "SCALE"
+    L.new(node("GeometryNodeInputPosition",200,-1600).outputs[0],vec.inputs[0])
+    L.new(delta,vec.inputs["Scale"])
+    form = node("GeometryNodeSetPosition",650,-1500)
+    L.new(detail.outputs[0],form.inputs[0])
+    L.new(vec.outputs[0],form.inputs["Offset"])
+    switch = node("GeometryNodeSwitch",850,-1350)
+    switch.input_type = "GEOMETRY"
+    L.new(math_node("GREATER_THAN",close,0.001),switch.inputs["Switch"])
+    L.new(profile.outputs[0],switch.inputs["False"])
+    L.new(form.outputs[0],switch.inputs["True"])
     c2m = node("GeometryNodeCurveToMesh", 750, 0)
     L.new(untilt.outputs[0], c2m.inputs[0])
-    L.new(profile.outputs[0], sock(c2m.inputs, "Profile Curve"))
+    L.new(switch.outputs[0], sock(c2m.inputs, "Profile Curve"))
     try:
         sock(c2m.inputs, "Fill Caps").default_value = True
     except KeyError:
@@ -1421,29 +1533,52 @@ def build_needle_rig(col, chrome, steel, thread_mat):
         thread_mat, THREAD_RADIUS * 0.45)), col)
     upper.parent = needle
 
-    # lower thread: from the eye straight down to the stitch; its length is keyed per frame
+    # lower thread: from the eye around the shaft and down to the stitch; its length is keyed per frame
     lower = link(bpy.data.objects.new("Needle_ThreadLower", _thread_curve(
-        "Needle_ThreadLower", [(0.0, 0.0, 0.0), (0.0, 0.0, 1.0)], thread_mat,
+        "Needle_ThreadLower", [(0,0,0),(.00075,-.0008,.22),(.001,-.00095,.65),(.00086,-.0009,.93),(0,0,1)], thread_mat,
         THREAD_RADIUS * 0.45)), col)
     lower.parent = ctrl
-    lower.location = (THREAD_SIDE, -THREAD_SIDE, 0.0)
+    lower.location = (0,0,0)
 
     # --- presser foot: hovering behind-right of the needle, never over the active stitch -
     bm = bmesh.new()
-    _box(bm, (0.009, 0.012, 0.010), (0.0, 0.0, 0.005))                         # foot block
-    _box(bm, (0.009, 0.006, 0.004), (0.0, 0.008, 0.0025), (math.radians(-25), "X"))  # toe
+    # Split polished toes curve upward at the leading edge.
+    for side in [-1,1]:
+        prev = None
+        for y,z,w,h in [(.005,.0005,.00165,.0036),(-.004,.0005,.00165,.0036),(-.008,.0006,.00165,.0031),(-.010,.001,.0016,.0028),(-.012,.002,.0015,.0025),(-.013,.003,.00128,.0022),(-.0135,.0037,.0009,.0015)]:
+            ring=[bm.verts.new((side*.0032+dx,y,z+dz)) for dx,dz in [(-w,0),(w,0),(w,h),(-w,h)]]
+            if prev is None:
+                bm.faces.new(ring)
+            else:
+                for j in range(4):
+                    bm.faces.new([prev[j-1],prev[j],ring[j],ring[j-1]])
+            prev=ring
+        bm.faces.new(prev)
+    bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
+    _cyl(bm,.005,.005,.0035,.007,x=.0006,y=-.002)
+    _cyl(bm,.005,.004,.007,.009,x=.0006,y=-.002,mat_index=1)
+    _cyl(bm,.0051,.0051,.0063,.0071,x=.0006,y=-.002,mat_index=2)
     _box(bm, (0.006, 0.006, 0.050), (0.002, -0.003, 0.038), mat_index=1)       # shank
     _cyl(bm, 0.0022, 0.0022, 0.050, 0.057, x=0.0065, y=-0.003, mat_index=1, segments=24,
          axis=Matrix.Rotation(math.radians(90), 4, "Y"))                       # thumb screw
     _cyl(bm, 0.0024, 0.0024, 0.062, 0.70, x=0.002, y=-0.003, segments=24)              # bar
+    # Turned spindle, champagne ferrules and a recessed pivot pin.
+    for z,r,h,m in [(0.058,.0036,.006,1),(.063,.00325,.0014,2),(.066,.003,.001,2),(.082,.0026,.0006,2),(.085,.0026,.0006,2)]:
+        _cyl(bm,r,r,z,z+h,x=.002,y=-.003,mat_index=m)
+    _cyl(bm,.0035,.0035,.009,.015,x=.002,y=-.003,mat_index=2)
+    for r,x,m in [(.0036,-.0014,2),(.00265,-.002,1),(.00155,-.0026,0)]:
+        _cyl(bm,r,r,.030,.0312,x=x,y=-.003,mat_index=m,axis=Matrix.Rotation(math.pi/2,4,"Y"))
+
     foot = link(bpy.data.objects.new("PresserFoot", mesh_from_bm("PresserFoot", bm)), col)
     foot.data.materials.append(chrome)
     foot.data.materials.append(steel)
+    foot.data.materials.append(make_simple_material("Champagne trim","#D4BD94",.78,.23))
     bev = foot.modifiers.new("Bevel", "BEVEL")
-    bev.width, bev.segments = 0.0005, 2
+    bev.width, bev.segments = 0.00026, 3
+    foot.modifiers.new("Polished surfaces", "WEIGHTED_NORMAL")
     set_attr(bev, "limit_method", "ANGLE")
     foot.parent = ctrl
-    foot.location = (0.016, 0.020, 0.012)
+    foot.location = (0.018, 0.015, 0.0006)
     return {"ctrl": ctrl, "needle": needle, "foot": foot, "thread": upper, "lower": lower}
 
 
@@ -1484,17 +1619,17 @@ def setup_lights(col, focus):
     # Pool of light riding with the needle (child of the focus target), from the upper left:
     # a close soft point light, so the card falls off into warm shadow with distance.
     pool_d = bpy.data.lights.new("Key_Pool", "POINT")
-    pool_d.color = (1.0, 0.77, 0.56)
+    pool_d.color = (1.0, 0.969, 0.926)
     set_attr(pool_d, "shadow_soft_size", 0.07)
     set_attr(pool_d, "use_shadow", True)
     pool = link(bpy.data.objects.new("Key_Pool", pool_d), col)
     pool.parent = focus
-    pool.location = (-0.05, 0.26, 0.21)
+    pool.location = (-0.115, 0.20, 0.135)
 
 
 # light energy (W, or W/m2 for the sun) in the close-up and in the full-card view
-LIGHT_LEVELS = {"Key_Pool": (11.0, 0.0), "Key_Raking": (0.45, 4.2),
-                "Fill_Warm": (10.0, 140.0), "Top_Glint": (8.0, 120.0)}
+LIGHT_LEVELS = {"Key_Pool": (5.85, 0.0), "Key_Raking": (0.45, 4.2),
+                "Fill_Warm": (21.0, 140.0), "Top_Glint": (16.0, 120.0)}
 WORLD_LEVELS = (0.23, 0.55)
 
 
@@ -1521,7 +1656,9 @@ def build_camera(col):
     cd.clip_start = 0.005
     cd.clip_end = 50.0
     cd.dof.use_dof = True
-    cd.dof.aperture_fstop = 1.8
+    for frame, aperture in [(1, 4.8), (220, 4.8), (305, 1.8), (345, 1.8)]:
+        cd.dof.aperture_fstop = aperture
+        cd.dof.keyframe_insert("aperture_fstop", frame=frame)
     set_attr(cd.dof, "aperture_blades", 7)
     cam = link(bpy.data.objects.new("Camera", cd), col)
     cam.rotation_mode = "QUATERNION"
@@ -1679,10 +1816,11 @@ def main():
         thread_mat = make_thread_material()
         # satin steel: lit by the warm pool instead of mirroring the dim studio
         chrome = make_simple_material("Needle_Chrome", (0.86, 0.85, 0.83, 1.0), 0.6, 0.26)
-        steel = make_simple_material("Machine_Steel", (0.66, 0.64, 0.61, 1.0), 0.55, 0.32)
+        steel = make_simple_material("Machine_Steel", (0.16, 0.18, 0.21, 1.0), 0.65, 0.26)
 
         cutter = make_deboss_cutter(col_emboss, ink)
         build_card(linen, col_card, cutter)
+        surface_flax(col_card)
 
         # --- letterpress lettering (debossed) and printed ornaments, top to bottom ------
         import_svg_as_gold_mesh(SVG_WREATH, "Wreath", (0.0, 0.58), 0.60, ink, col_emboss, **ORNAMENT)
@@ -1729,6 +1867,7 @@ def main():
         bake_animation(scene, sampler, stitch, mod, ident, rig, cam, focus)
 
         scene.frame_set(FRAME_START)
+        bpy.ops.file.pack_all()
         bpy.ops.wm.save_as_mainfile(filepath=OUTPUT_BLEND)
         log(f"saved {OUTPUT_BLEND}")
     finally:
