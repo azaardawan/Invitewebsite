@@ -286,7 +286,10 @@ export class Visit {
         this.waits = () => this.weave();
         return this.here(this.stop.title, copy.almost, [this.act(copy.weave, () => this.weave())]);
       case 8:
-        return this.here(this.letterTitle(), copy.takeTime, [{ label: copy.breakSeal, kind: 'primary', run: () => this.open('letter') }]);
+        if (!scene.roaming) return this.here(this.letterTitle(), copy.takeTime, [{ label: copy.breakSeal, kind: 'primary', run: () => this.open('letter') }]);
+        // The seal: pressed by its button, or by a tap on the picture.
+        this.waits = () => this.unseal();
+        return this.here(this.letterTitle(), copy.takeTime, [this.act(copy.breakSeal, () => this.unseal())]);
       case 10:
         return this.here(copy.oneMoreStar, copy.oneMoreText, [
           this.offer('star', copy.connect, async () => {
@@ -339,11 +342,22 @@ export class Visit {
   }
   foldLetter() {
     this.set({ sheet: null });
-    void this.run(() => {
-      if (!this.scene?.roaming) return this.reward();
-      this.hide();
-      this.here(this.letterTitle(), this.o.copy.takeTime, [this.collect()]);
+    void this.run(async () => {
+      const { scene } = this;
+      if (!scene?.roaming) return this.reward();
+      this.set({ actions: [], card: false });
+      await scene.fold?.();
+      const { copy } = this.o;
+      this.here(this.letterTitle(), '', [this.collect(), this.act(copy.readAgain, () => this.unseal(), 'plain')]);
     });
+  }
+  /** The seal is pressed, the page rises; then the whole letter, for as long as they like. */
+  private async unseal(): Promise<void> {
+    this.waits = null;
+    this.set({ actions: [], card: false });
+    await this.scene!.glide('detail', 1320);
+    this.quiet = true;
+    this.open('letter');
   }
 
   private dream(i: number): void {
@@ -454,13 +468,14 @@ export class Visit {
       return;
     }
     await this.scene!.openGate(room);
-    this.here(copy.wayOpen, this.stop.path, [
-      this.at('door', copy.walkOn, async () => {
-        this.hide();
-        this.set({ actions: [], roaming: false });
-        await this.scene!.path();
-        await this.enter(room + 1);
-      }),
-    ]);
+    const on = async () => {
+      this.hide();
+      this.set({ actions: [], roaming: false });
+      await this.scene!.path();
+      await this.enter(room + 1);
+    };
+    // The lift is ridden: a button of its own, once they are in it.
+    const lift = room === 8 && this.scene!.roaming;
+    this.here(copy.wayOpen, this.stop.path, [lift ? this.offer('door', copy.walkOn, on, { title: copy.lift, text: this.stop.path, label: copy.rideLift }) : this.at('door', copy.walkOn, on)]);
   }
 }

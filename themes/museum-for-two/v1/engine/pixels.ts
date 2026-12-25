@@ -106,6 +106,62 @@ export function writeBlock(g: CanvasRenderingContext2D, text: string, x: number,
   g.textBaseline = 'middle';
   rows.forEach((r, i) => g.fillText(r, x, y + (i - (rows.length - 1) / 2) * s * 1.34));
 }
+/** The love letter's own page (0.676 by 0.708 metres): the lines as they were written, as many as can be read on it. */
+export function page(text: string) {
+  const [c, g] = canvas(1000, 1047);
+  const ground = g.createLinearGradient(0, 0, 0, 1047);
+  ground.addColorStop(0, '#f0dcc0');
+  ground.addColorStop(1, '#e3cbab');
+  g.fillStyle = ground;
+  g.fillRect(0, 0, 1000, 1047);
+  g.strokeStyle = '#b98645';
+  g.lineWidth = 2.5;
+  for (const pad of [14, 28]) g.strokeRect(pad, pad, 1000 - 2 * pad, 1047 - 2 * pad);
+  // The owner's heart.
+  g.beginPath();
+  for (let i = 0; i <= 64; i++) {
+    const t = (i / 64) * 2 * Math.PI;
+    g.lineTo(500 + 42 * Math.sin(t) ** 3, 128 - (42 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))) / 16);
+  }
+  g.fillStyle = '#c8363a';
+  g.fill();
+  const [top, room] = [205, 760];
+  const lines = text.replace(/\r/g, '').split('\n');
+  let rows: string[] = [];
+  let size = 62;
+  const font = (row: string) => `${ARABIC.test(row) ? '' : 'italic '}${size}px ${SERIF}`;
+  for (; ; size *= 0.94) {
+    rows = [];
+    for (const line of lines) {
+      g.font = font(line);
+      let row = '';
+      for (const word of line.trim().split(/\s+/)) {
+        const more = row ? `${row} ${word}` : word;
+        if (row && g.measureText(more).width > 830) {
+          rows.push(row);
+          row = word;
+        } else row = more;
+      }
+      rows.push(row);
+    }
+    if (rows.length * size * 1.45 <= room || size < 34) break;
+  }
+  const step = size * 1.45;
+  const fits = Math.floor(room / step);
+  const first = top + Math.max(0, room - rows.length * step) / 2 + step / 2;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  rows.slice(0, fits).forEach((row, i) => {
+    g.direction = ARABIC.test(row) ? 'rtl' : 'ltr';
+    g.font = font(row);
+    // A longer letter goes on in the reader: its last lines here fade.
+    g.globalAlpha = rows.length > fits ? Math.min(1, (fits - i) / 4) : 1;
+    g.fillStyle = '#401321';
+    g.fillText(row, 500, first + i * step, 860);
+  });
+  g.globalAlpha = 1;
+  return c;
+}
 /** What the dinosaur's plaque says, on nothing: 600 dots a metre, 2.1 by 0.76 metres (the owner's own lay-out). */
 export function plaque(names: string, origin: string, joke: string, dir: 'rtl' | 'ltr') {
   const [c, g] = canvas(1260, 456);

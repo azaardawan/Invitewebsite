@@ -331,13 +331,15 @@ function Sheets({ ui, visit, museum, copy, number }: { ui: Ui; visit: Visit; mus
   }
   if (ui.sheet === 'letter') {
     return (
-      <SheetBox title={visit.letterTitle()} close={copy.close} onClose={close}>
+      <SheetBox title={visit.letterTitle()} close={copy.close} onClose={ui.free ? () => visit.foldLetter() : close}>
         <p className={s.letter} dir="auto">
           {museum.letter}
         </p>
-        <button type="button" className={`${s.button} ${s.primary}`} onClick={() => visit.foldLetter()}>
-          {copy.fold}
-        </button>
+        <div className={s.letterFoot}>
+          <button type="button" className={`${s.button} ${s.primary}`} onClick={() => visit.foldLetter()}>
+            {copy.fold}
+          </button>
+        </div>
       </SheetBox>
     );
   }

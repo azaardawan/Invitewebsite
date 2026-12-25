@@ -153,6 +153,23 @@ ROOMS = {
         eyes=[(x, y, z) for x in (-1.8, -.7, .7, 1.8) for y in (-5.4, -3.4, -1.4, .8, 2.6) for z in (.8, 1.7)] + [(0, -6, 2.05), (0, -5.1, 4.3), (0, -1.4, 5.6), (0, -3.4, 2.6)]
         + [(x, y, 1.6) for x in (-.6, .6) for y in (4.9, 6.5, 8.5, 10)] + [(0, -7.8, 1.7), (0, 3.4, 1.5)],
     ),
+    8: dict(
+        # The archive: from Room 07's walk (south) round the writing desk to the brass lift (north), which rises 3.85 m past the
+        # shaft's painted dusk to the first stars. The letter itself is drawn in the browser, never the sample's words.
+        frame=1,
+        floor=dict(size=(8.8, 17), px=2560, top=.03, slab=True, shape=[[(-4.2, -7), (4.2, -7), (4.2, 3.9), (-4.2, 3.9)], [(-1.3, -8.5), (1.3, -8.5), (1.3, -7), (-1.3, -7)]]),
+        floor_only=['Parquet and runner'], unseen=['Lift doors', 'Brass car', 'Car lanterns'], raised=['Brass car'],
+        gone=['Passport demonstration', 'S08_Line', 'Stationery', 'S08_Route'],
+        drop=[], atlas=[], tiles=[],
+        parts={'DoorL': 'S08_DoorL', 'DoorR': 'S08_DoorR', 'Lift': 'S08_Lift', 'Lid': 'S08_Glass', 'Envelope': 'S08_Envelope', 'Flap': 'S08_Flap', 'Wax': 'S08_Wax'},
+        pivots={'Glass': (0, .362, 1.05)},
+        named={'Glass': ['Pane']}, beyond=[], alone=['Envelope', 'Gilt folds', 'Heart in wax', 'Hinged display', 'Pane'],
+        long={'': .5, 'Damask': .22, 'Partners desk': .07, 'Envelope': .03, 'Gilt folds': .03, 'Pane': .2, 'Brass car': .12, 'Shaft at dusk': .3, 'First stars • Blue': .3},
+        thin={'Cabinets and fanlights • Old gold': .42, 'Cabinets and fanlights • Opal': .5, 'Partners desk • Old gold': .45, 'Partners desk • Gilt': .3, 'Shaft at dusk • Opal': .3},
+        eye=(0, -4.6, 1.7),
+        eyes=[(x, y, z) for x in (-2.6, -1.2, 0, 1.2, 2.6) for y in (-6.2, -4, -1.9) for z in (.9, 1.7, 2.7)] + [(s * x, y, z) for s in (-1, 1) for x, y in ((2.2, 0), (2, 1.6), (.8, 2.8)) for z in (.9, 1.8)]
+        + [(0, -1, 2.6), (0, -.6, 2.3), (.7, -1.3, 1.9), (-.7, -1.3, 1.9)] + [(x, y, z) for x in (-.7, 0, .7) for y in (4.2, 5) for z in (1.5, 3, 4.4, 5.5)] + [(0, -8, 1.7)],
+    ),
 }
 
 blend, number, out = sys.argv[-4:-1] if sys.argv[-1].isdigit() and sys.argv[-2].count('/') else sys.argv[-3:]
@@ -239,6 +256,49 @@ if number == 1:
     o = bpy.data.objects.new('Stair sky', l)
     o.location = (1.2, 9, 5.5)
     sc.collection.objects.link(o)
+
+if number == 8:
+    # The case's pane is seen through: a part of its own beside its gilt frame, on the same hinge.
+    o = next(o for o in sc.objects if o.name.startswith('Hinged display') and o.data.materials[0].name == 'Glass')
+    w = o.matrix_world.copy()
+    o.parent, o.name = None, 'Pane'
+    o.matrix_world = w
+    # The room's ceiling runs on over the shaft: it ends before it, so that the lift can rise.
+    o = next(o for o in sc.objects if o.name.startswith('Cabinets and fanlights') and o.data.materials[0].name == 'Espresso')
+    for v in o.data.vertices:
+        p = o.matrix_world @ v.co
+        if p.z > 5.4 and p.y > 3.95: v.co = o.matrix_world.inverted() @ Vector((p.x, 3.95, p.z))
+    # The wall's 240 rings are thinner than a line: flat ones in their place, and the stars as they are.
+    o = next(o for o in sc.objects if o.name.startswith('Cabinets and fanlights') and o.data.materials[0].name == 'Brocade')
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    left, rings, away = set(bm.verts), [], []
+    while left:
+        todo, isle = [left.pop()], []
+        while todo:
+            v = todo.pop()
+            isle.append(v)
+            for e in v.link_edges:
+                n = e.other_vert(v)
+                if n in left:
+                    left.remove(n)
+                    todo.append(n)
+        lo, hi = [Vector([g(v.co[i] for v in isle) for i in range(3)]) for g in (min, max)]
+        if hi.x - lo.x > .2:
+            away += isle
+            rings.append((lo + hi) / 2)
+    bmesh.ops.delete(bm, geom=away, context='VERTS')
+    from math import cos, pi, sin
+    for c in rings:
+        vs = [[bm.verts.new((c.x + r * cos(i * pi / 14), 3.962, c.z + r * sin(i * pi / 14))) for i in range(28)] for r in (.107, .117)]
+        for i in range(28): bm.faces.new((vs[0][i], vs[0][(i + 1) % 28], vs[1][(i + 1) % 28], vs[1][i]))
+    bm.to_mesh(o.data)
+    bm.free()
+    say('rings', len(rings), len(o.data.polygons))
+    me = bpy.data.meshes.new('Entrance floor')
+    me.from_pydata([(-1.3, -8.55, 0), (1.3, -8.55, 0), (1.3, -7, 0), (-1.3, -7, 0)], [], [(0, 1, 2, 3)])
+    me.materials.append(bpy.data.materials['Espresso'])
+    sc.collection.objects.link(bpy.data.objects.new('Entrance floor', me))
 
 if number in (6, 7):
     # The entrance's floor goes on to the room before: there before the floor is baked.
@@ -346,6 +406,15 @@ if number == 7:
     boxes('South', 'Deep plum', [((-1.6, -1.3), (-9.7, -6.6), (0, 3.3)), ((1.3, 1.6), (-9.7, -6.6), (0, 3.3)), ((-1.6, 1.6), (-9.7, -6.6), (3.1, 3.3)), ((-1.6, 1.6), (-9.8, -9.6), (0, 3.3)), ((-5, -1.5), (-6.9, -6.75), (0, 6.3)), ((1.5, 5), (-6.9, -6.75), (0, 6.3)), ((-1.6, 1.6), (-6.9, -6.75), (3.2, 6.3))])
     for i_, s_ in enumerate((-1, 1)):
         boxes('South', f'Circuit {i_}', [((min(s_ * a, s_ * b_), max(s_ * a, s_ * b_)), (y - .02, y + .02), z) for y in (-7.2, -7.9, -8.6) for a, b_, z in ((1.25, 1.29, (.2, 2.9)), (.02, 1.25, (2.9, 2.94)))])
+if number == 8:
+    # The archive's south wall, open in the design: damask over walnut, and the doorway from the mirrored walk.
+    Y, W, H = -7, 1.25, 3.2
+    boxes('South', 'Damask', [((-4.2, -W), (Y - .2, Y - .05), (0, 5.5)), ((W, 4.2), (Y - .2, Y - .05), (0, 5.5)), ((-W, W), (Y - .2, Y - .05), (H, 5.5))])
+    boxes('South', 'Walnut', [((lo, hi), (Y - .1, Y), (.02, 1.06)) for lo, hi in ((-3.5, -W - .1), (W + .1, 3.5))] + [((s_ * 1.42 - .13, s_ * 1.42 + .13), (Y - .1, Y + .06), (0, 5.4)) for s_ in (-1, 1)] + [((-3.6, 3.6), (Y - .1, Y + .06), (5.2, 5.42))])
+    boxes('South', 'Old gold', [((s_ * W - .03, s_ * W + .03), (Y - .25, Y + .08), (0, H + .04)) for s_ in (-1, 1)] + [((-W, W), (Y - .25, Y + .08), (H - .03, H + .04))]
+          + [((lo, hi), (Y - .02, Y + .03), (z - .02, z + .02)) for lo, hi in ((-3.45, -1.56), (1.56, 3.45)) for z in (.12, 1.08, 1.16, 4.81, 4.94)])
+    boxes('South', 'Espresso', [((-1.6, -1.3), (-8.5, Y - .1), (0, 3.4)), ((1.3, 1.6), (-8.5, Y - .1), (0, 3.4)), ((-1.6, 1.6), (-8.5, Y - .1), (3.2, 3.4)), ((-1.6, 1.6), (-8.6, -8.45), (0, 3.4))])
+    boxes('South', 'Opal', [((s_ * 1.27 - .012, s_ * 1.27 + .012), (y - .012, y + .012), (.3, 2.8)) for s_ in (-1, 1) for y in (-7.5, -8.1)])
 if number == 5:
     # A knight's sword stays planted on its stone while they bow: a part of its own, turning about its tip.
     for o in [o for o in sc.objects if o.name.startswith('Harness') and o.type == 'MESH']:
@@ -445,7 +514,7 @@ def tree(ps):
         fs.extend([n + v.index for v in q.verts] for q in p.bm.faces)
     return BVHTree.FromPolygons(vs, fs, epsilon=0)
 clear = ('Water', 'Jets', 'Glass')
-moving = ('Door', 'Sword', 'Crest', 'Bow', 'Blade')
+moving = ('Door', 'Sword', 'Crest', 'Bow', 'Blade', 'Lift', 'Lid', 'Envelope', 'Flap', 'Wax')
 shut = tree([p for p in pieces if p.part not in clear and not p.part.startswith(moving)])
 eyes = [Vector(e) for e in cfg['eyes']]
 # A door hides itself only: it stands open or closed.
@@ -599,7 +668,15 @@ def bake(ps):
         bpy.data.objects.remove(o)
 
 doors = [o for o in sc.objects if o.parent and part_of.get(o.parent.name, '').startswith('Door')]
-bake([p for p in pieces if p.kind != 'atlas' and p.part != 'Beyond'])
+# Small things that lie on each other and come apart later: each in the open, without the others' shadow under it.
+alone = [p for p in pieces if hit(p.name, cfg.get('alone', []))]
+for p in alone: p.src.hide_render = True
+bake([p for p in pieces if p.kind != 'atlas' and p.part != 'Beyond' and p not in alone])
+for p in alone:
+    p.src.hide_render = False
+    bake([p])
+    p.src.hide_render = True
+for p in alone: p.src.hide_render = False
 say('corners')
 for o in doors: o.hide_render = True
 bake([p for p in pieces if p.kind != 'atlas' and p.part == 'Beyond'])

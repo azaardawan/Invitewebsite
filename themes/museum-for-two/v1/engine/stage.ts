@@ -12,11 +12,11 @@ import { Heads } from './hair';
 import { halo, paint, type Living, type Tint } from './baked';
 import { Couple, type Who } from './couple';
 import { BAKED, CAST, GIFT_MODELS, PATHS, ROOMS, SILK } from './models';
-import { loadPicture, plaque, stamp, writeFitted, writeLetter } from './pixels';
+import { loadPicture, page, plaque, stamp, writeFitted, writeLetter } from './pixels';
 import { Marble } from './marble';
 import { contact, Globe, SWUNG } from './globe';
 import { RISEN, Woven } from './woven';
-import { arrange, CIRCLE, CREST, DANCE_SECONDS, FOSSIL, PLASMA, PULL, Roam, TASSEL, WALKS, type Shot } from './roam';
+import { arrange, CIRCLE, CREST, DANCE_SECONDS, DESK, FOSSIL, PLASMA, PULL, Roam, TASSEL, WALKS, type Shot } from './roam';
 import { Silk } from './silk';
 import type { Scene } from './scene';
 
@@ -143,6 +143,34 @@ const climbShot = (t: number): Shot => {
   return { from: mix(p, p1), to: mix(q, q1), fov: lens(m + (m1 - m) * u), width: 4.6, tall: [0, 0] };
 };
 const wordShot = (t: number): Shot => ({ from: [0, 2.62, 3.6 - 0.3 * t], to: [0, 2.66, -1.3], fov: lens(32), width: 3.7, tall: [0, 0] });
+/**
+ * The letter: a step to the desk, the guest's hand on the case's knob, the case lifted; the envelope slides out and leans to
+ * them; the seal pressed; the flap, the page rising out of it, held; folded, back in its envelope.
+ */
+const LETTER = { turn: 250, step: 650, reach: 650, lift: 800, open: 900, back: 650, slide: 950, press: 620, wax: 420, flap: 620, rise: 1000, held: 1100, fold: 900 };
+/** In radians: how far the case opens, how far the hand goes with it, how the envelope leans, the flap; the page's own place. */
+const CASE = { open: -1.37, led: -0.42, knob: [0.704, 0.128] } as const;
+const LEAN = { y: 1.313, z: 0.461, turn: 0.752 };
+const FLAP = -2.55;
+const PAGE = { w: 0.676, h: 0.708, y: 1.422, z: 0.454, turn: 1.097 - PI / 2 };
+/** The knob, with the case so far open. */
+const knobAt = (turn: number) => {
+  const [r, up] = CASE.knob;
+  return v3(0, 1.05 + up * Math.cos(turn) - r * Math.sin(turn), -0.362 + up * Math.sin(turn) + r * Math.cos(turn));
+};
+/** From the seal to what the hand closes on (`GRIP` in couple.ts), so that its fingertips are on the heart. */
+const TOUCH = { side: 0.068, up: 0.03, back: 0.085 };
+/** Beside the guest's free hand (`s`: 1 on the right): the case; from above: the envelope. */
+const caseShot = (s: number, t: number): Shot => ({ from: [s * (1.42 - 0.1 * t), 1.92, 1.62 - 0.1 * t], to: [s * 0.1, 1.18, 0.12], fov: lens(30), width: 1.7, tall: [0, 0] });
+const sealShot = (t: number): Shot => ({ from: [0, 2.5 - 0.1 * t, 0.98], to: [0, 1.22 + 0.05 * t, 0.36], fov: lens(33 + 5 * t), width: 1, tall: [0, 0] });
+/** The designer's shoulder and reading views. */
+const shoulderShot = (t: number): Shot => ({ from: [-0.72 + 0.12 * t, 2.02, 1.68], to: [0, 1.28, 0.27], fov: lens(30), width: 1.4, tall: [0, 0] });
+const readShot = (t: number): Shot => ({ from: [0, 2.0, 1.36 - 0.08 * t], to: [0, 1.422, 0.454], fov: lens(24 + t), width: 0.95, tall: [0, 0] });
+/** The lift: its doors close on the two of them; from inside, up past the dusk to the first stars. */
+const LIFT = { height: 3.85, doors: 1500, rise: 5600, stars: 1500 };
+const doorsShot = (t: number): Shot => ({ from: [0, 1.62, -0.9 - 0.25 * t], to: [0, 1.5, -5], fov: lens(26), width: 2.4, tall: [0, 0] });
+/** The camera rides behind them: the wall over the doors, between it and them, is not drawn (`near`). */
+const rideShot = (t: number, up: number): Shot => ({ from: [0.34 - 0.1 * t, 1.62 + up, -4.02], to: [-0.1, 1.5 + up, -6.2], fov: lens(20), width: 1.8, tall: [0, 0], most: 86, near: 0.7 });
 /** One of the two on a way of their own: along it at a walk, slowing at its end, turning to a point over its last steps. */
 function stroll(way: readonly (readonly [number, number])[], side: -1 | 1, from: number, to: number) {
   const curve = new T.CatmullRomCurve3(way.map(([x, z]) => v3(side * x, 0, z)), false, 'centripetal');
@@ -164,7 +192,7 @@ function stroll(way: readonly (readonly [number, number])[], side: -1 | 1, from:
   };
 }
 /** The rooms where something moves as they come to it, and for how long (the others answer at once). */
-const PLAYS: Partial<Record<number, number>> = {  8: 1320, 11: 1100, 12: DANCE_SECONDS * 1000 };
+const PLAYS: Partial<Record<number, number>> = { 11: 1100, 12: DANCE_SECONDS * 1000 };
 /** How big each gift is in the hand, and where it rests against it. */
 const HOLD: Record<GiftKey, { size: number; at: [number, number, number] }> = {
   bear: { size: 0.369, at: [-0.067, 0.004, -0.044] },
@@ -176,7 +204,10 @@ const HOLD: Record<GiftKey, { size: number; at: [number, number, number] }> = {
 };
 
 type Phase = 'intro' | 'still' | 'performance' | 'detail' | 'gate' | 'walking' | 'performanceDone' | 'detailDone' | 'gateDone' | 'walkingDone';
-type Special = { globe?: Globe; woven?: Woven; tint?: Tint; crest?: { apart: number; risen: number; bows: number }; star?: T.Mesh; read?: number; silk?: Silk; pulled?: number; mark?: T.Mesh; stars?: T.Mesh; cover?: T.Object3D };
+type Special = { globe?: Globe; woven?: Woven; tint?: Tint; crest?: { apart: number; risen: number; bows: number }; letter?: Letter; star?: T.Mesh; read?: number; silk?: Silk; pulled?: number; mark?: T.Mesh; stars?: T.Mesh; cover?: T.Object3D };
+
+/** The case and what is in it; how far each has moved. */
+type Letter = { lid: T.Object3D[]; envelope: T.Object3D; flap: T.Object3D; wax: T.Object3D; page: T.Object3D; lifted: number; out: number; pressed: number; torn: number; shown: number };
 
 const isMesh = (o: T.Object3D): o is T.Mesh => (o as T.Mesh).isMesh;
 
@@ -437,6 +468,7 @@ export class Stage implements Scene {
     this.seated = this.posing = this.parted = false;
     this.slide = 0;
     this.gone = null;
+    this.risen = 0;
     this.camera.near = 0.025;
     this.renderer.toneMappingExposure = 1.4;
     this.second.visible = false;
@@ -493,6 +525,7 @@ export class Stage implements Scene {
     if (id === 4) this.renderer.toneMappingExposure = 1.05;
     if (id === 5) this.renderer.toneMappingExposure = 1.2;
     if (id === 6 || id === 7) this.renderer.toneMappingExposure = 0.78;
+    if (id === 8) this.renderer.toneMappingExposure = 1.1;
     this.museum = m;
     this.phase = 'still';
     this.p = 0;
@@ -510,13 +543,14 @@ export class Stage implements Scene {
       const { spot, view } = PULL[m.guestIs];
       walk = { ...walk, spots: { ...walk.spots, exhibit: spot }, views: { ...walk.views, exhibit: view } };
     }
+    if (id === 8) walk = { ...walk, spots: { ...walk.spots, exhibit: { ...walk.spots.exhibit!, at: [DESK.aside[m.guestIs], DESK.stop] } } };
     arrange(room, walk);
     this.scene.add(room);
     this.spot.position.set(0, 2.85, 0.24);
     this.spot.intensity = 5.5;
     if (tint) this.special.tint = tint;
     this.spot.color.set(id === 11 ? '#ffc6ad' : id === 12 ? '#ffb066' : '#ffcc89');
-    (this.scene.background as T.Color).set(id === 1 ? '#ffe9cd' : id === 2 ? '#0d0508' : id === 3 ? '#1b3a2e' : id === 4 ? '#0c0b14' : id === 5 ? '#0b0d1a' : id === 6 ? '#05040b' : id === 7 ? '#07040f' : [10, 11, 14].includes(id) ? '#101d35' : '#241629');
+    (this.scene.background as T.Color).set(id === 1 ? '#ffe9cd' : id === 2 ? '#0d0508' : id === 3 ? '#1b3a2e' : id === 4 ? '#0c0b14' : id === 5 ? '#0b0d1a' : id === 6 ? '#05040b' : id === 7 ? '#07040f' : id === 8 ? '#1a0709' : [10, 11, 14].includes(id) ? '#101d35' : '#241629');
     this.pair.rotation.set(0, 0, 0);
     this.pair.position.set(id === 1 || id === 12 || id === 14 ? 0 : -0.843, id === 12 ? 0.085 : 0.024, [1, 12, 14].includes(id) ? 0.07 : 0.73);
     const cloth = DANCE_CLOTH[m.dance];
@@ -966,6 +1000,147 @@ export class Stage implements Scene {
       gaze.w = 1 - gaze.other;
     });
   }
+  /** Room 8: to the desk; the guest's hand lifts the case, and the envelope comes to them. */
+  private async uncover() {
+    const [couple, roam, l] = [this.couple!, this.roam!, this.special.letter!];
+    const guest = this.museum!.guestIs;
+    const [x, s] = [DESK.aside[guest], guest === 'man' ? 1 : -1];
+    const seal = v3(0, 1.32, 0.5);
+    if (this.reduced) {
+      Object.assign(l, { lifted: 1, out: 1 });
+      roam.stand(x, DESK.press, PI);
+      return roam.hold(sealShot(1));
+    }
+    let t = 0;
+    roam.walkTo(x, DESK.press, [x, -30]);
+    await this.act((dt) => (t += dt * 1000) > LETTER.turn && (roam.still || t > 3500));
+    roam.hold(caseShot(s, 0));
+    const from = roam.place;
+    const gaze = (couple.gaze = { other: 0, at: knobAt(0), w: 0 });
+    await this.during(LETTER.step, (u) => {
+      roam.stand(from.x + (x - from.x) * ease(u), from.z + (DESK.near - from.z) * ease(u), PI);
+      this.shuffle = Math.sin(u * PI) * 0.6;
+      gaze.w = 0.8 * ease(u);
+    });
+    this.shuffle = 0;
+    const grip = (couple.grip = { who: guest, at: knobAt(0), w: 0 });
+    await this.during(LETTER.reach, (u) => (grip.w = u));
+    // The hand goes up with the knob; the case opens the rest of the way on its hinge.
+    await this.during(LETTER.lift, (u) => {
+      l.lifted = (CASE.led / CASE.open) * ease(u);
+      grip.at.copy(knobAt(CASE.open * l.lifted));
+      gaze.at.copy(grip.at);
+      roam.hold(caseShot(s, ease(u)));
+    });
+    const led = l.lifted;
+    await this.during(LETTER.open, (u) => {
+      l.lifted = led + (1 - led) * (1 - (1 - u) ** 2);
+      grip.w = 1 - clamp(u * 1.5);
+      gaze.at.lerp(seal, 0.1);
+      gaze.w = 0.8;
+    });
+    couple.grip = null;
+    await this.during(LETTER.back, (u) => {
+      roam.stand(x, DESK.near + (DESK.press - DESK.near) * ease(u), PI);
+      this.shuffle = Math.sin(u * PI) * 0.6;
+    });
+    this.shuffle = 0;
+    roam.hold(sealShot(0));
+    await this.during(LETTER.slide, (u) => {
+      l.out = ease(u);
+      roam.hold(sealShot(ease(u)));
+    });
+  }
+  /** The guest presses the heart in the wax; the flap opens and the page rises (again: from the desk). */
+  private async unseal() {
+    const [couple, roam, l] = [this.couple!, this.roam!, this.special.letter!];
+    const guest = this.museum!.guestIs;
+    const [x, s] = [DESK.aside[guest], guest === 'man' ? 1 : -1];
+    const gaze = (couple.gaze ??= { other: 0, at: v3(0, 1.3, 0.5), w: 0 });
+    const over = () => {
+      Object.assign(l, { lifted: 1, out: 0, pressed: 1, torn: 1, shown: 1 });
+      couple.grip = null;
+      roam.stand(0, DESK.read, PI);
+      gaze.at.set(0, 1.42, 0.454);
+      gaze.w = 0.85;
+      roam.hold(readShot(1));
+    };
+    if (this.reduced) return over();
+    if (l.out < 1) {
+      // Read again: it comes to them once more.
+      roam.stand(x, DESK.press, PI);
+      await this.during(LETTER.slide, (u) => {
+        l.out = ease(u);
+        roam.hold(sealShot(ease(u)));
+      });
+    }
+    const wax = l.wax.getWorldPosition(v3(0, 0, 0));
+    // The fingertips, ahead of the hand's middle, come to the heart.
+    const grip = (couple.grip = { who: guest, at: wax.clone().add(v3(-s * TOUCH.side, TOUCH.up, TOUCH.back)), w: 0 });
+    await this.during(LETTER.press, (u) => (grip.w = u));
+    const y = grip.at.y;
+    await this.during(LETTER.wax, (u) => {
+      l.pressed = ease(u);
+      grip.at.y = y - 0.012 * ease(u);
+    });
+    await this.during(LETTER.flap, (u) => {
+      grip.w = 1 - clamp(u * 1.7);
+      l.torn = ease((u - 0.3) / 0.7);
+    });
+    couple.grip = null;
+    // Behind them now, both heads over the page.
+    roam.stand(0, DESK.read, PI);
+    gaze.at.set(0, 1.42, 0.454);
+    gaze.w = 0.85;
+    roam.hold(shoulderShot(0));
+    await this.during(LETTER.rise, (u) => {
+      l.out = 1 - ease(u);
+      l.shown = ease((u - 0.1) / 0.9);
+      roam.hold(shoulderShot(ease(u)));
+    });
+    roam.hold(readShot(0));
+    await this.during(LETTER.held, (u) => roam.hold(readShot(ease(u))));
+  }
+  /** The page goes back into its envelope, under its seal. */
+  async fold() {
+    const [couple, roam, l] = [this.couple!, this.roam!, this.special.letter];
+    if (!l || !roam || this.id !== 8) return;
+    const over = () => {
+      Object.assign(l, { out: 0, pressed: 0, torn: 0, shown: 0 });
+      couple.gaze = null;
+      roam.view('exhibit');
+    };
+    if (this.reduced) return over();
+    roam.hold(shoulderShot(1));
+    await this.during(LETTER.fold, (u) => {
+      l.shown = 1 - ease(u / 0.6);
+      l.torn = 1 - ease((u - 0.55) / 0.4);
+      l.pressed = 1 - ease((u - 0.55) / 0.4);
+    });
+    over();
+    roam.cutTo();
+    roam.steer(...this.stick);
+  }
+  /** The brass lift closes on the two of them and carries them up, from the last daylight to the first stars. */
+  private async ride() {
+    const [couple, roam] = [this.couple!, this.roam!];
+    if (this.reduced) return;
+    roam.stand(...DESK.board, PI);
+    const gaze = (couple.gaze = { other: 0, at: v3(0, 1.6, -9), w: 0 });
+    roam.hold(doorsShot(0));
+    await this.during(LIFT.doors, (u) => {
+      this.open = 1 - ease(u);
+      roam.hold(doorsShot(u));
+    });
+    await this.during(LIFT.rise, (u) => {
+      this.risen = LIFT.height * ease(u);
+      gaze.at.y = 1.6 + this.risen;
+      gaze.other = ease((u - 0.12) / 0.12) * (1 - ease((u - 0.42) / 0.14));
+      gaze.w = ease((u - 0.42) / 0.14);
+      roam.hold(rideShot(ease(u), this.risen));
+    });
+    await this.during(LIFT.stars, () => {});
+  }
   /** Their fingers leave the glass; they go on round it and take each other's hand behind it. */
   private rejoin() {
     if (!this.parted || this.acting) return;
@@ -1013,6 +1188,8 @@ export class Stage implements Scene {
       })
       .then(over);
   }
+  /** How high the lift has carried them. */
+  private risen = 0;
   private wants = false;
   /** Small steps that aren't a walk. */
   private shuffle = 0;
@@ -1165,7 +1342,21 @@ export class Stage implements Scene {
         room.add(l);
       }
     }
-    if (id === 8) this.words(room, m.guest, 0.683, 0, 0.881, -0.179);
+    if (id === 8) {
+      const [envelope, flap, wax] = [this.part(room, 'Envelope')!, this.part(room, 'Flap')!, this.part(room, 'Wax')!];
+      room.updateWorldMatrix(true, true);
+      // The seal is on the flap, the flap on its envelope.
+      flap.attach(wax);
+      envelope.attach(flap);
+      const sheet = new T.Group();
+      // From its foot up, out of the envelope.
+      const paper = panel(sheet, page(m.letter), PAGE.w, PAGE.h, 0, PAGE.h / 2, 0);
+      (paper.material as T.Material).transparent = false;
+      sheet.userData.air = true;
+      sheet.visible = false;
+      room.add(sheet);
+      f.letter = { lid: [this.part(room, 'Lid')!, this.part(room, 'Glass')!], envelope, flap, wax, page: sheet, lifted: 0, out: 0, pressed: 0, torn: 0, shown: 0 };
+    }
     if (id === 9) {
       // A dream left empty has no frame.
       m.dreams.forEach((d, j) => {
@@ -1253,14 +1444,14 @@ export class Stage implements Scene {
     if (this.live) {
       // The way on is the room's own: a stair, a gallery.
       if (this.roam) this.roam.open = true;
-      if (n === 4 || n === 6 || n === 7) this.roam?.view('gate');
+      if (n === 4 || n >= 6) this.roam?.view('gate');
       if (n === 5) {
         this.roam?.view('gate');
         // The swords first, then the doors.
         await this.glide('gate', 2600);
         return this.roam?.reread();
       }
-      return this.glide('gate', n === 4 || n === 6 || n === 7 ? 1900 : 1300);
+      return this.glide('gate', n === 4 || n >= 6 ? 1900 : 1300);
     }
     const { scene } = await this.model(PATHS[n - 1]!);
     if (!this.alive || !this.room) return;
@@ -1283,6 +1474,7 @@ export class Stage implements Scene {
 
   /** The couple walks the passage to the next room. */
   async path() {
+    if (this.id === 8) return this.ride();
     const corridor = this.corridor;
     // Already walked.
     if (!corridor) return;
@@ -1302,11 +1494,11 @@ export class Stage implements Scene {
 
   glide(mode: 'performance' | 'detail' | 'gate' | 'walking', duration: number): Promise<void> {
     // In a room the camera is the guest's: only what moves there takes time.
-    if (this.roam && ((mode === 'performance' && this.id <= 7) || (mode === 'detail' && (this.id === 3 || this.id === 4 || this.id === 7)))) {
+    if (this.roam && ((mode === 'performance' && this.id <= 8) || (mode === 'detail' && [3, 4, 7, 8].includes(this.id)))) {
       this.phase = mode;
       this.p = 0;
       const { id, roam } = this;
-      return (id === 1 ? this.meet() : id === 2 ? this.sit() : id === 4 ? this.wonder() : id === 5 ? this.ceremony() : id === 6 ? this.resonance() : id === 7 ? (mode === 'detail' ? this.weave() : this.circle()) : this.unveil(this.museum!, mode === 'detail')).then(() => {
+      return (id === 1 ? this.meet() : id === 2 ? this.sit() : id === 4 ? this.wonder() : id === 5 ? this.ceremony() : id === 6 ? this.resonance() : id === 7 ? (mode === 'detail' ? this.weave() : this.circle()) : id === 8 ? (mode === 'detail' ? this.unseal() : this.uncover()) : this.unveil(this.museum!, mode === 'detail')).then(() => {
         if (!this.alive || this.roam !== roam) return;
         this.phase = 'performanceDone';
         this.revealed = true;
@@ -1382,6 +1574,7 @@ export class Stage implements Scene {
     const { time, gait } = roam.step(dt, this.reduced);
     // The visit may have moved on at the step's arrival.
     if (this.roam !== roam) return;
+    if (this.risen) this.pair.position.y += this.risen;
     const couple = this.couple!;
     if (this.shuffle) this.paces -= dt * 0.9;
     if (couple.apart && !this.acting) {
@@ -1396,7 +1589,7 @@ export class Stage implements Scene {
       couple.gaze.other = 0;
       if (!couple.gaze.w) couple.gaze = null;
     }
-    if (this.id === 4 || this.id === 5 || this.id === 6 || this.id === 7) this.spot.position.set(this.pair.position.x + 0.5, 2.7, this.pair.position.z + 0.6);
+    if (this.id === 4 || this.id === 5 || this.id === 6 || this.id === 7 || this.id === 8) this.spot.position.set(this.pair.position.x + 0.5, this.risen + 2.7, this.pair.position.z + 0.6);
     couple.pose(this.shuffle ? this.paces : time, this.shuffle || gait);
     if (this.live) this.live.time.value = t;
     if (this.id === 2) this.entered = clamp(this.entered + dt / 1.6);
@@ -1440,6 +1633,7 @@ export class Stage implements Scene {
       const door = at(`Door${k}`);
       if (N === 5) continue;
       if (door && (N === 6 || N === 7)) door.position.x = s * (N === 6 ? 1.236 : 1.46) * this.open;
+      else if (door && N === 8) door.position.x = s * 1.08 * this.open;
       else if (door && N === 4) door.position.z = s * 1.384 * this.open;
       else if (door && this.live) door.rotation.y = -s * this.open * (N === 1 ? 1.66 : N === 3 ? 0.257 : 1.567);
       else if (door) door.position.x = s * this.open * 1.17;
@@ -1455,8 +1649,24 @@ export class Stage implements Scene {
       at('Tassel')!.position.y = 1.681 + drop;
       at('Cord')!.scale.y = 1 - drop / 2.189;
     }
-    const glass = N === 8 && at('Glass');
-    if (glass) glass.position.y = shown * 1.58;
+    if (f.letter) {
+      const l = f.letter;
+      for (const o of l.lid) o.rotation.x = CASE.open * l.lifted;
+      l.envelope.position.set(0, 1.055 + (LEAN.y - 1.055) * l.out, LEAN.z * l.out);
+      l.envelope.rotation.x = LEAN.turn * l.out;
+      // Pressed flat it lets go of the paper, and stays on the flap.
+      l.wax.scale.set(1 + 0.1 * l.pressed, 1 - 0.5 * l.pressed, 1 + 0.1 * l.pressed);
+      l.flap.rotation.x = FLAP * l.torn;
+      l.page.visible = l.shown > 0;
+      l.page.rotation.x = PAGE.turn;
+      const foot = PAGE.h / 2;
+      const [sin, cos] = [Math.sin(PAGE.turn), Math.cos(PAGE.turn)];
+      const u = Math.max(0.02, l.shown);
+      l.page.scale.set(1, u, 1);
+      l.page.position.set(0, 1.09 + (PAGE.y - cos * foot - 1.09) * u, 0.02 + (PAGE.z - sin * foot - 0.02) * u);
+    }
+    const lift = N === 8 && at('Lift');
+    if (lift) lift.position.y = this.risen;
     if (N === 11) this.spot.intensity = this.open ? 5.5 : 1.6 + 5 * shown;
     if (f.cover) {
       f.cover.scale.y = 1 - 0.97 * joined;

@@ -602,8 +602,19 @@
 .letter {
   margin-bottom: 24px !important;
   text-align: start;
+  /* Each paragraph from its own side: a letter may mix Arabic and English. */
+  unicode-bidi: plaintext;
   white-space: pre-wrap;
   font: 18px/1.8 'MFT Serif', 'MFT Arabic', serif;
+}
+/* Folding it is always at hand, however long it is. */
+.letterFoot {
+  position: sticky;
+  bottom: -26px;
+  margin: 0 -24px -26px;
+  padding: 12px 24px 14px;
+  background: var(--cream);
+  border-top: 1px solid #d8ba89;
 }
 .stamps {
   display: grid;

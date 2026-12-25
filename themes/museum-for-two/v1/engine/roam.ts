@@ -94,6 +94,16 @@ export const FOSSIL = {
 };
 /** Room 7: the middle of the lit circle. */
 export const CIRCLE: Point = [0, 1.33];
+/** Room 8: before the desk so that the guest's free hand comes to the case and the seal; at the case, at the letter, in the lift. */
+export const DESK = {
+  /** How far the middle of the two is to the side: he is on the right, she on the left. */
+  aside: { man: -0.3, woman: 0.3 },
+  stop: 1.36,
+  near: 0.84,
+  press: 1.14,
+  read: 1.33,
+  board: [0, -5.32] as Point,
+};
 /** Room 6: the globe's two sides. */
 export const PLASMA = {
   /** Where they stop before the globe, and where they meet again behind it. */
@@ -232,11 +242,19 @@ export const WALKS: Record<number, WalkPlan> = {
     entry: { way: [[0, 5.7], [0, 9]], half: 1 },
     beyond: { way: [[0, -3.4], [0, -10.8]], half: 0.72 },
   },
+  // The owner's Love Letter: along the runner to the desk, round it, and into the brass lift.
   8: {
-    start: [-0.4, 1.5],
-    opening: enter(1.152 + 0.3),
-    spots: { exhibit: ring(0.35, 0.45, 0, -1), stamp: stampAt(1.7, -2.3), door },
-    views: { exhibit: { from: [-0.95, 1.9, 2.3], to: [0, 1.25, -0.9], fov: 40, width: 3 } },
+    start: [0, 5.3],
+    heading: Math.PI,
+    bounds: { x: [-2.9, 2.9], z: [-3.1, 6.3] },
+    opening: { from: [1.35, 2.5, 6.55], to: [-0.1, 1.72, -0.6], fov: 52, width: 5.4 },
+    spots: { exhibit: { at: [0, DESK.stop], face: [0, -30], mark: 'ring', near: 0.4 }, stamp: stampAt(1.35, -2.45), door: { at: DESK.board, face: [0, -30], mark: 'ring', near: 0.4 } },
+    views: {
+      exhibit: { from: [0, 2.35, 3.7], to: [0, 1.25, -0.2], fov: 44, width: 3.4, tall: [0, 0] },
+      gate: { from: [0.25, 1.75, -0.75], to: [0, 1.62, -4.6], fov: 54, width: 3.3, tall: [0, 0] },
+    },
+    entry: { way: [[0, 6.2], [0, 8.2]], half: 1 },
+    beyond: { way: [[0, -3], [0, -5.6]], half: 0.55 },
   },
   9: {
     start: [-0.4, 1.7],

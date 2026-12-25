@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { RISEN, thread } from '../../themes/museum-for-two/v1/engine/woven';
 import { contact, GLOBE } from '../../themes/museum-for-two/v1/engine/globe';
-import { arrange, CREST, FOSSIL, CIRCLE, PLASMA, PULL, Roam, TASSEL, WALKS } from '../../themes/museum-for-two/v1/engine/roam';
+import { arrange, CREST, DESK, FOSSIL, CIRCLE, PLASMA, PULL, Roam, TASSEL, WALKS } from '../../themes/museum-for-two/v1/engine/roam';
 
 const canvas = { width: 1, height: 1 } as HTMLCanvasElement;
 const DT = 1 / 30;
@@ -255,6 +255,39 @@ describe('Museum for Two: walking freely', () => {
     roam.goTo(false);
     run(roam, 30, () => there);
     expect(pair.position.z).toBeLessThan(-11.5);
+  }, 30_000);
+
+  it('the love letter: led any way, never into the desk or the cabinets, nor in the lift before the stamp; then round the desk into it', async () => {
+    const pair = new T.Group();
+    const plan = WALKS[8]!;
+    const roam = new Roam(await roomOf(8), pair, plan, canvas);
+    const clear = () => {
+      const { x, z } = pair.position;
+      expect(Math.abs(x)).toBeLessThanOrEqual(2.9);
+      // The desk: 2.56 by about 1.4 metres, and their feet.
+      expect(Math.abs(x) < 1.3 && Math.abs(z) < 0.75).toBe(false);
+      return false;
+    };
+    for (let i = 0; i < 40; i++) {
+      roam.steer(Math.sin(i * 2.4), Math.cos(i * 1.7));
+      run(roam, 1.5, () => {
+        expect(pair.position.z).toBeGreaterThanOrEqual(-3.3);
+        return clear();
+      });
+    }
+    roam.steer(0, 0);
+    for (const at of ['exhibit', 'stamp', 'door'] as const) {
+      let there = false;
+      if (at === 'door') roam.open = true;
+      roam.aim(at, () => (there = true));
+      roam.goTo(false);
+      run(roam, 30, () => clear() || there);
+      expect(there, at).toBe(true);
+      if (at === 'exhibit') expect(pair.position.z).toBeGreaterThan(DESK.near);
+    }
+    // Both of them inside, before its back wall.
+    expect(pair.position.z).toBeLessThan(-5);
+    expect(pair.position.z).toBeGreaterThan(-5.9);
   }, 30_000);
 
   it('the woven lights: two threads, each other\'s mirror, from their shoes to one point over the heart', () => {

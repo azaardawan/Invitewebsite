@@ -69,7 +69,7 @@ export function roomPicture(room: number, m: Museum, gift: GiftKey): { key: Pict
     case 7:
       return { key: `lights${m.pair}` as PictureKey, text: lightWord(m) };
     case 8:
-      return { key: 'letter', text: m.guest };
+      return { key: 'letter', text: '' };
     case 9:
       return { key: 'dreams', text: '' };
     case 10:

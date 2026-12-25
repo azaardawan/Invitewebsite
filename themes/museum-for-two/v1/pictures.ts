@@ -80,7 +80,6 @@ export const PLATES: Partial<Record<PictureKey, readonly Plate[]>> = {
   'gift-flowers': [{ at: [39.29, 48.21, 21.42, 6.28], ink: '#573126' }],
   'gift-fob': [{ at: [40.05, 47.01, 19.89, 5.84], ink: '#573126' }],
   'gift-globe': [{ at: [39.35, 54.28, 21.31, 6.22], ink: '#573126' }],
-  'letter': [{ at: [39.67, 66.7, 20.67, 5.46], ink: '#ffe0ab' }],
   'lights0': [{ at: [32, 25.5, 36, 23], ink: '#fff0d4' }],
   'lights1': [{ at: [32, 25.5, 36, 23], ink: '#fff0d4' }],
   'lights2': [{ at: [32, 25.5, 36, 23], ink: '#fff0d4' }],

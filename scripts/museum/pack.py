@@ -57,7 +57,7 @@ for i, p in enumerate(I['pieces']):
     if tinted: C = np.concatenate([packed(l[f'l{i}'].astype('f8')) for l in layers], 1)
     if p['kind'] == 'tile':
         C = srgb(lin(C) / np.array(p['mean']) / 2)
-    if p['kind'] == 'plain' and any(k in p['name'] for k in ('Palm relief', 'Cove', 'Pistils', 'Pearl trim')): C = fill(P, N, C)
+    if p['kind'] == 'plain' and any(k in p['name'] for k in ('Palm relief', 'Cove', 'Pistils', 'Pearl trim', 'Lift doors')): C = fill(P, N, C)
     if p['kind'] != 'atlas': C = soften(P, N, np.clip(C, 0, 1), .985 if any(k in p['name'] for k in ('Harness', 'Greaves')) else .62)
     pivot = np.array(I['pivots'].get(p['part'], (0, 0, 0)))
     nodes.setdefault((p['part'], p['kind']), []).append((turned(P - pivot), C, U if p['kind'] != 'plain' else None))

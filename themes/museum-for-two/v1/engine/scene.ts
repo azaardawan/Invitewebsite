@@ -19,6 +19,8 @@ export interface Scene {
   drop(): void;
   openGate(n: number): Promise<void>;
   path(): Promise<void>;
+  /** The letter is folded into its envelope again (3D only). */
+  fold?(): Promise<void>;
   glide(mode: 'performance' | 'detail' | 'gate' | 'walking', duration: number): Promise<void>;
   /** The rooms are walked freely (3D only, `roam.ts`): the joystick, a finger on the view, and the next place to go. */
   readonly roaming?: boolean;
