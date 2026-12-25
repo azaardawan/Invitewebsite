@@ -331,6 +331,11 @@ product spec's §74 business rules override assumptions.
   motion in `album/motion.ts`). The New Year layer is a seasonal edition separate from Website looks (`src/lib/seasons.ts`,
   Settings `season.choice`: `auto` by Baghdad dates, `classic`, `new-year`; Admin → Website looks → Seasonal edition,
   preview cookie for that browser only, `src/server/looks/season.ts`).
+- Light customer pages (owner, 2026-12-26: «no fails, fix everything»; budgets in `e2e/perf.spec.ts`): on the home page only the opening
+  and what peeks in under it are downloaded at first; pictures and textures further down come 2.5 s after the page is in or at
+  the first move (`opened` / `later()` / `data-opening` in `AlbumHome.tsx`, scenes by `showcase.ts`): a new picture below the opening uses
+  `later()`. Large artwork has a `-phone` / `-300` size. Customer pages send only the texts their client components use
+  (`src/i18n/client-texts.ts`, `StoreTexts` on pages with an order form or preview), never the Admin's.
 - A theme version that has been activated is **frozen**. Never edit its folder; copy it to `v<N+1>`.
 - `pnpm db:seed` is idempotent and runs on every deploy: permissions/roles, field library, starter
   sections, theme registration. It never overwrites owner edits.

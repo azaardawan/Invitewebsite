@@ -61,7 +61,27 @@ export function startShowcase(p: ShowcaseParts): { cleanup: () => void; setPlayi
     });
     if (keepFocus) parts[index]!.button.focus({ preventScroll: true });
     announce = true;
+    nearScenes();
   }
+  // Only the scenes about to be seen are downloaded, once the page is in: two ahead, one behind.
+  let started = false;
+  function nearScenes() {
+    if (!started) return;
+    for (const by of [0, 1, -1, 2]) {
+      const layer = scenes[mod(active + by)]!;
+      const src = layer.dataset.src;
+      if (!src) continue;
+      delete layer.dataset.src;
+      layer.src = src;
+    }
+  }
+  const startScenes = () => {
+    clearTimeout(sceneTimer);
+    if (started) return;
+    started = true;
+    nearScenes();
+  };
+  let sceneTimer = 0;
   // The page around the opening (its colours, the album) follows the middle cover once the strip comes to rest, never
   // mid-slide: restyling the page then cost a dropped frame at every turn (owner, 2026-12-18: «too buggy»).
   let announce = false;
@@ -218,6 +238,12 @@ export function startShowcase(p: ShowcaseParts): { cleanup: () => void; setPlayi
     p.onOpen(mod(Math.round(position)));
   }
 
+  const loaded = () => (sceneTimer = window.setTimeout(startScenes, 2500));
+  if (document.readyState === 'complete') loaded();
+  else on(window, 'load', loaded, { once: true });
+  // Touched before that: at once.
+  for (const type of ['pointerdown', 'wheel', 'focusin']) on(hero, type, startScenes, { once: true, passive: true });
+
   parts.forEach(({ button }, i) =>
     on(button, 'click', (e: MouseEvent) => {
       if (suppressClick && e.detail) return;
@@ -352,6 +378,7 @@ export function startShowcase(p: ShowcaseParts): { cleanup: () => void; setPlayi
       seen.disconnect();
       motion.removeEventListener('change', motionChange);
       clearTimeout(timer);
+      clearTimeout(sceneTimer);
       clearTimeout(wheelTimer);
       cancelAnimationFrame(frame);
       delete stage.dataset.ready;

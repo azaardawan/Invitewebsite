@@ -121,8 +121,8 @@
 .bh-album .occasions-section{padding-top:calc(var(--dissolve) + 10px)}
 .bh-album .occasions-section::before{
     background:linear-gradient(180deg,transparent 5%,var(--paper-base) 27% 76%,transparent 95%),
-     url('/album/keepsake-paper.webp') no-repeat center top/auto 45%,
-     url('/album/keepsake-paper.webp') no-repeat center bottom/auto 45%;
+     url('/album/keepsake-paper-phone.webp') no-repeat center top/auto 45%,
+     url('/album/keepsake-paper-phone.webp') no-repeat center bottom/auto 45%;
   }
 .bh-album .ribbon-pass .silk{width:max(125%,610px);top:76%;transform:translate(-50%,-50%) rotate(-3deg) scaleY(.86)}
 .bh-album .occasion-list{--gap-x:8.5%;--gap-y:clamp(20px,5.7vw,32px);width:min(97%,520px);margin:31px auto 38px;--item:45.75%}
@@ -607,4 +607,8 @@ to{transform:none;opacity:1}
 .bh-album[dir=ltr] #occasions-heading{font-size:6.25vw}
 .bh-album:is([data-locale=bdn],[data-locale=ckb]) .hero .preview-current svg{display:none}
 }
-.bh-album .farewell a,.bh-album .postmark span{font-family:'BH Naskh',serif}
+.bh-album .farewell a,.bh-album .postmark span{font-family:'BH Mark','BH Naskh',serif}
+
+/* The textures further down are downloaded once the opening is in, or at the first scroll (AlbumHome removes `data-opening`). */
+.bh-album[data-opening] :is(.collections,.binding,.extras,.paper-story,.page-copy)::before,
+.bh-album[data-opening] :is(.page-copy,.atelier-copy,.customize-form)::after{background-image:none!important}

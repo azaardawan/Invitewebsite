@@ -56,7 +56,7 @@ export function MobileMenu({
               ))}
               <Link className="bell-link" href={contact.href} onClick={close}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- small drawing */}
-                <img src="/album/emblems/bell.webp" alt="" width={34} height={34} />
+                <img src="/album/emblems/bell-small.webp" alt="" width={34} height={34} />
                 {contact.label}
               </Link>
             </nav>

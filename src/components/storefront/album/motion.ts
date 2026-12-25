@@ -88,11 +88,13 @@ export function startMotion(root: HTMLElement): () => void {
   function emblem(el: HTMLElement): Omit<Item, 'threshold'> {
     const button = el.closest('.occasion-button') as HTMLElement;
     const ink = el.querySelector('img')!;
-    // The light follows this drawing's own shape.
-    el.style.setProperty('--print', `url("${ink.getAttribute('src')}")`);
     const stop = () => el.classList.remove('playing', 'replay');
     const start = (replay = false) => {
-      if (reduced.matches || !ink.naturalWidth || el.classList.contains('playing')) return;
+      if (reduced.matches || el.classList.contains('playing')) return;
+      // Scrolled to before its drawing arrived: it plays when it does.
+      if (!ink.naturalWidth) return void ink.addEventListener('load', () => start(replay), { once: true });
+      // The light follows this drawing's own shape (the size of it that was downloaded).
+      el.style.setProperty('--print', `url("${ink.currentSrc || ink.src}")`);
       el.classList.toggle('replay', replay);
       el.classList.add('playing');
     };

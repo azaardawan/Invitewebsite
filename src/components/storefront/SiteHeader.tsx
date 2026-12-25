@@ -64,7 +64,7 @@ export async function SiteHeader({ logo }: { logo?: string } = {}) {
           </Link>
           <Link className="bell-link" href="/contact" data-nav="contact">
             {/* eslint-disable-next-line @next/next/no-img-element -- small drawing */}
-            <img src="/album/emblems/bell.webp" alt="" width={29} height={29} />
+            <img src="/album/emblems/bell-small.webp" alt="" width={29} height={29} loading="lazy" />
             {n('contact')}
           </Link>
         </nav>
