@@ -24,7 +24,9 @@ import { receiptFor } from './data';
 import { attendanceAction, cardBackAction, guestbookAction, payAction } from './actions';
 import { CARD_BACK_LIMITS } from '@/server/orders/extras';
 import { attendanceCounts } from '@/server/guests/attendance';
+import { listGuestAnswers } from '@/server/guests/answers';
 import { listGuestResponses } from '@/server/guests/responses';
+import { GuestAnswers } from '@/components/receipt/GuestAnswers';
 import { SELF_EDIT_LIMIT } from '@/server/invitation/customer-edit';
 import { BoardEditor } from '@/components/board/BoardEditor';
 import { boardView } from '@/server/board/data';
@@ -109,7 +111,11 @@ export default async function ReceiptPage({ params, searchParams }: PageProps<'/
   const replies = paid && r.invitation.hasRsvp ? await attendanceCounts(db(), r.invitation.id) : null;
   // Who replied, coming or not, with their message (hidden messages left out), newest first.
   const replyList = replies ? (await listGuestResponses(db(), r.invitation.id)).reverse() : [];
+  // The answers to the customer's question to their guest (Museum for Two): all of them, also to a question since changed.
+  const answers = paid ? await listGuestAnswers(db(), r.invitation.id) : [];
+  const showAnswers = paid && (r.invitation.question !== null || answers.length > 0);
   const num = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'ar-IQ');
+  const clock = new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'ar-IQ', { timeStyle: 'short', timeZone: 'Asia/Baghdad' });
   // The two PDFs side by side at the end: the card, and the keepsake from publication (it grows as guests write).
   const files = paid
     ? [
@@ -147,6 +153,7 @@ export default async function ReceiptPage({ params, searchParams }: PageProps<'/
     ? ([
         r.invitation.onlineInvitation ? ['invitation', t('navInvitation')] : null,
         r.invitation.selfEdit.included ? ['edit', t('navEdit')] : null,
+        showAnswers ? ['answers', t('navAnswers')] : null,
         replies ? ['attendance', t('navReplies')] : null,
         r.invitation.hasMessages ? ['guestbook', t('navGuestbook')] : null,
         guestPhotos ? ['guest-photos', t('navGuestPhotos')] : null,
@@ -497,6 +504,17 @@ export default async function ReceiptPage({ params, searchParams }: PageProps<'/
                 saved: t('guestbookSaved'),
                 error: t('guestbookError'),
               }}
+            />
+          </section>
+        ) : null}
+
+        {showAnswers ? (
+          <section id="answers" className={`${card} space-y-3 print:hidden`}>
+            <h2 className="font-semibold">{t('answers.title')}</h2>
+            <GuestAnswers
+              question={r.invitation.question}
+              answers={answers.map((a) => ({ ...a, when: `${date(a.createdAt)} · ${clock.format(a.createdAt)}` }))}
+              labels={{ empty: t('answers.empty'), help: t('answers.help'), YES: t('answers.YES'), NO: t('answers.NO'), LATER: t('answers.LATER') }}
             />
           </section>
         ) : null}

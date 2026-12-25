@@ -13,6 +13,7 @@ import { invitationPath } from '@/lib/ids';
 import { receiptTokenHash , accessCodeFor, formatAccessCode } from './tokens';
 import { isLive } from './payment';
 import { attendanceUnasked } from '@/server/invitation/theme-props';
+import { askedQuestion } from '@/server/guests/answers';
 import { publicMediaUrl } from '@/server/storage';
 
 export type OrderSnapshot = {
@@ -98,6 +99,8 @@ export async function getReceipt(db: DbOrTx, token: string, now = new Date()) {
       publicAttendance: row.invitation.publicAttendance,
       /** A newborn's guests who send congratulations are never asked whether they're coming: no counts to show. */
       attendanceUnasked: attendanceUnasked(snapshot.section?.key, row.invitation.featureKeys),
+      /** The question the customer asks their guest (designs with manifest `asks`), or null. */
+      question: askedQuestion(manifest, row.invitation),
       selfEdit: selfEditState(row.invitation, now),
       status: row.invitation.status,
       live: isLive(row.invitation, now),

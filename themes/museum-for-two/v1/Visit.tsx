@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { formatNumber, Joystick, useTouchScreen, webglAvailable, type InvitationLocale, type ThemePhoto, type ThemeVoice } from '@/theme-sdk';
+import { formatNumber, Joystick, useGuestAnswer, useTouchScreen, webglAvailable, type InvitationLocale, type ThemePhoto, type ThemeVoice } from '@/theme-sdk';
 import { fill, type Copy } from './copy';
 import { skyLines, type Museum } from './engine/data';
 import { expand, loadArt, loadPicture, namedGift, oil, outlined, passport, scenery, stamp, type Cover } from './engine/pixels';
@@ -41,9 +41,10 @@ export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduce
   const panel = useRef<HTMLElement>(null);
   const scene = useRef<Scene | null>(null);
   const calmNow = useRef(calm);
+  const answer = useGuestAnswer();
 
   // What the visit starts from: a change of the customer's texts (their preview) starts it again on the next load.
-  const [start] = useState(() => ({ museum, copy, photo, scenes, voice: Boolean(voice) }));
+  const [start] = useState(() => ({ museum, copy, photo, scenes, voice: Boolean(voice), answer }));
   const [ui, setUi] = useState<Ui | null>(null);
   const [visit, setVisit] = useState<Visit | null>(null);
 
@@ -92,6 +93,7 @@ export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduce
           }),
         ),
       onChange: setUi,
+      answer: start.answer,
       fly,
     });
     setVisit(v);

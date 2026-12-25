@@ -19,6 +19,7 @@ export default defineTheme({
   features: ['photos', 'voice_note'],
   editor: 'template',
   guide: true,
+  asks: 'question',
   pageTexts: {
     open: four('Enter the museum', 'ادخل المتحف', 'بچۆ ناو مۆزەخانەکە', 'وەرە د ناڤ مۆزەخانێ دا'),
     share: four('I saved you a ticket. Fourteen rooms, just for the two of us.', 'حجزتُ لك تذكرة. أربع عشرة قاعة، لنا نحن الاثنين فقط.', 'بلیتێکم بۆت هەڵگرتووە. چواردە ژوور، تەنها بۆ هەردووکمان.', 'من بلیتەک بۆ تە هەلگرتیە. چاردە ژوور، بتنێ بۆ مە هەردووکان.'),

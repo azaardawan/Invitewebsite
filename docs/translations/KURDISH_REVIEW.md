@@ -3485,8 +3485,6 @@ rest live in the design (`themes/museum-for-two/v1`): tell us the correction.
 
 | English | Sorani | Badini |
 | --- | --- | --- |
-| Your answer stays between the two of you. It isn’t saved or sent. | وەڵامەکەت لەنێوان خۆتاندا دەمێنێتەوە. نە پاشەکەوت دەکرێت و نە دەنێردرێت. | بەرسڤا تە د ناڤبەرا هەوە دا دمینیت. نە دهێتە پاشەکەفتکرن و نە دهێتە هنارتن. |
-| They can answer Yes, No or Later. The answer stays between you two: it is never saved or sent. | دەتوانێت بە بەڵێ، نەخێر یان دواتر وەڵام بداتەوە. وەڵامەکە لەنێوان خۆتاندا دەمێنێتەوە: نە پاشەکەوت دەکرێت و نە دەنێردرێت. | دشێت ب بەلێ، نەخێر یان پاشی بەرسڤێ بدەت. بەرسڤ د ناڤبەرا هەوە دا دمینیت: نە دهێتە پاشەکەفتکرن و نە دهێتە هنارتن. |
 | They read this on the bridge, just before the photograph. | لەسەر پردەکە دەیخوێنێتەوە، ڕێک پێش وێنەکە. | ل سەر پرێ دخوینیت، ڕاست بەری وێنەی. |
 | Passport | پاسپۆرت | پاسپۆرت |
 | Museum Visas | ڤیزاکانی مۆزەخانە | ڤیزایێن مۆزەخانێ |
@@ -3498,3 +3496,21 @@ rest live in the design (`themes/museum-for-two/v1`): tell us the correction.
 | The passport’s colour | ڕەنگی پاسپۆرتەکە | ڕەنگێ پاسپۆرتێ |
 | Jade | سەوز | کەسک |
 | Night | شەو | شەڤ |
+
+### The answers on the receipt (2026-12-25)
+
+| English | Sorani | Badini |
+| --- | --- | --- |
+| {you} will see your answer. | {you} وەڵامەکەت دەبینێت. | {you} دێ بەرسڤا تە بینیت. |
+| Your answer went to {you}. | وەڵامەکەت گەیشت بە {you}. | بەرسڤا تە گەهشتە {you}. |
+| Your answer didn’t go through. Please try again. | وەڵامەکەت نەنێردرا. تکایە دووبارە هەوڵ بدەرەوە. | بەرسڤا تە نەهاتە هنارتن. هیڤیە جارەکا دی هەول بدە. |
+| Carry on without sending | بەردەوامبە بێ ناردن | بەردەوام بە بێ هنارتن |
+| They can answer Yes, No or Later. Every answer appears on your receipt page. | دەتوانێت بە بەڵێ، نەخێر یان دواتر وەڵام بداتەوە. هەموو وەڵامێک لە پەڕەی پسوولەکەتدا دەبینیت. | دشێت ب بەلێ، نەخێر یان پاشی بەرسڤێ بدەت. هەر بەرسڤەکێ دێ ل لاپەرێ پسوولا خۆ بینی. |
+| Answers | وەڵامی پرسیار | بەرسڤێن پرسیارێ |
+| Answers to your question | وەڵامەکانی پرسیارەکەت | بەرسڤێن پرسیارا تە |
+| No answer yet. Each one appears here as soon as it’s given. | هێشتا وەڵام نییە. هەر وەڵامێک هەر کە درا لێرە دەردەکەوێت. | هێشتا چ بەرسڤ نینن. هەر بەرسڤەک هەر کو هاتە دان دێ ل ڤێرە دیار بیت. |
+| Someone may answer more than once. Every answer is listed, newest first. | لەوانەیە کەسێک زیاتر لە جارێک وەڵام بداتەوە. هەموو وەڵامەکان لێرەن، نوێترینیان یەکەم. | دبیت کەسەک پتر ژ جارەکێ بەرسڤێ بدەت. هەمی بەرسڤ ل ڤێرە نە، یا نوی ل دەستپێکێ. |
+| Yes | بەڵێ | بەلێ |
+| No | نەخێر | نەخێر |
+| Later | دواتر | پاشی |
+| In designs that ask your guest a question: their answer and its time, shown to you on your receipt page and deleted with the guest replies. | لەو دیزاینانەدا کە پرسیارێک لە میوانەکەت دەکەن: وەڵامەکەی و کاتەکەی، لە پەڕەی پسوولەکەتدا پیشانت دەدرێن و لەگەڵ وەڵامی میوانەکاندا دەسڕدرێنەوە. | د وان دیزاینان دا یێن پرسیارەکێ ژ مێڤانێ تە دکەن: بەرسڤا وی و دەمێ وێ، ل لاپەرێ پسوولا تە بۆ تە دهێنە نیشادان و دگەل بەرسڤێن مێڤانان دهێنە ژێبرن. |

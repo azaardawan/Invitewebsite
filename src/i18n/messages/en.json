@@ -1944,6 +1944,7 @@
     "navInvitation": "Invitation",
     "navEdit": "Edit",
     "navReplies": "Replies",
+    "navAnswers": "Answers",
     "navGuestbook": "Messages",
     "navFiles": "Print files",
     "navExtras": "Designs",
@@ -2010,6 +2011,14 @@
         "front": "Front (PNG)",
         "back": "Back (PNG)"
       }
+    },
+    "answers": {
+      "title": "Answers to your question",
+      "empty": "No answer yet. Each one appears here as soon as it’s given.",
+      "help": "Someone may answer more than once. Every answer is listed, newest first.",
+      "YES": "Yes",
+      "NO": "No",
+      "LATER": "Later"
     }
   },
   "nav": {

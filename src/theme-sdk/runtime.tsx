@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
-import { formatNumber, GUEST_LIMITS, type GuestResponseInput, type GuestSignature, type GuestSubmitResult, type InvitationLocale, type InvitationMode, type ThemeLabels } from './types';
+import { formatNumber, GUEST_LIMITS, type GuestAnswer, type GuestResponseInput, type GuestSignature, type GuestSubmitResult, type InvitationLocale, type InvitationMode, type ThemeLabels } from './types';
 
 type RuntimeValue = {
   mode: InvitationMode;
@@ -26,6 +26,8 @@ type RuntimeValue = {
      */
     attendanceRequired?: boolean;
   };
+  /** Sends the guest's answer to the customer's question (live only). */
+  answer?: (answer: GuestAnswer) => Promise<GuestSubmitResult>;
 };
 
 const RuntimeContext = createContext<RuntimeValue | null>(null);
@@ -45,14 +47,24 @@ export function InvitationRuntime({
   labels,
   musicSrc,
   guest,
+  answer,
   children,
 }: RuntimeValue & { children: ReactNode }) {
-  const value = useMemo(() => ({ mode, labels, musicSrc, guest }), [mode, labels, musicSrc, guest]);
+  const value = useMemo(() => ({ mode, labels, musicSrc, guest, answer }), [mode, labels, musicSrc, guest, answer]);
   return (
     <RuntimeContext.Provider value={value}>
       <MusicProvider src={musicSrc}>{children}</MusicProvider>
     </RuntimeContext.Provider>
   );
+}
+
+/**
+ * Sends the guest's answer to the customer's question (manifest `asks`) to the customer's receipt; true once it is kept.
+ * Null in previews and samples, where nothing is sent.
+ */
+export function useGuestAnswer(): ((answer: GuestAnswer) => Promise<boolean>) | null {
+  const { mode, answer } = useRuntime();
+  return useMemo(() => (mode === 'live' && answer ? (a) => answer(a).then((r) => r.ok, () => false) : null), [mode, answer]);
 }
 
 // ---------------- Music ----------------

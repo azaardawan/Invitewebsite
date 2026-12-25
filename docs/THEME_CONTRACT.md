@@ -303,6 +303,9 @@ checkout is a step after it (`?step=checkout`).
 - Wording lines may be `multiline`, up to 4,000 letters, and up to 60 of them. `empty: 'optional'` starts empty and may
   stay so; `empty: 'required'` must be written before ordering (one of its `group` is enough). Every other line starts
   with the design's words. A choice is a line with `custom: false` and `options`.
+- `asks: '<wording key>'`: that line is a question to the guest. The design offers Yes, No and Later and sends the answer with
+  `useGuestAnswer()` (null in previews; resolves to false when it didn't go through). The customer sees every answer on their
+  receipt, so the design must say so before the guest answers.
 - The design must be whole with the optional lines empty, and must not break while a required one is (the customer's own
   preview).
 

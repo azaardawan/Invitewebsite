@@ -153,6 +153,11 @@ export type ThemeManifest = {
    */
   guide?: true;
   /**
+   * The wording line that is a question to the guest, answered Yes, No or Later (`useGuestAnswer`). Every answer is shown to
+   * the customer on their receipt; the design must tell the guest so before they answer.
+   */
+  asks?: string;
+  /**
    * Couple posters (features `couple_poster_landscape` / `couple_poster_portrait`): what the customer can change on each
    * poster at the poster step. `frames`: the big picture's frame (width ÷ height) on each poster, for framing their own
    * picture. `texts`: every text printed on the posters, each with its name on the poster step, the posters it is on
@@ -381,6 +386,7 @@ export const manifestSchema = z
     videos: z.object({ max: z.number().int().min(2).max(MAX_VIDEOS), labels: z.array(themeText).max(MAX_VIDEOS).optional() }).optional(),
     editor: z.literal('template').optional(),
     guide: z.literal(true).optional(),
+    asks: z.string().optional(),
     posters: z
       .object({
         frames: z.object({ landscape: z.number().min(0.3).max(4), portrait: z.number().min(0.3).max(4) }),
@@ -453,6 +459,7 @@ export const manifestSchema = z
       if ((w.empty || w.multiline) && !m.guide) issue(`wording.${w.key}: empty and multiline lines need a guided form (guide)`);
       if (w.group && w.empty !== 'required') issue(`wording.${w.key}: group is for required lines`);
     }
+    if (m.asks && !m.wording?.some((w) => w.key === m.asks)) issue(`asks: ${m.asks} is not a wording line`);
     if (m.wording && new Set(m.wording.map((w) => w.key)).size !== m.wording.length) issue('wording contains duplicate keys');
     if (m.switches && new Set(m.switches.map((w) => w.key)).size !== m.switches.length) issue('switches contain duplicate keys');
     for (const w of m.wording ?? []) {

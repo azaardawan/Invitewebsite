@@ -1,7 +1,7 @@
 import 'server-only';
 import { and, eq, gt, inArray, isNotNull, lt, sql } from 'drizzle-orm';
 import type { DbOrTx } from '@/server/db/client';
-import { analyticsEvents, documentKind, generatedDocuments, guestResponses, invitations, paymentWebhookEvents } from '@/server/db/schema';
+import { analyticsEvents, documentKind, generatedDocuments, guestAnswers, guestResponses, invitations, paymentWebhookEvents } from '@/server/db/schema';
 import { WEBHOOK_EVENT_RETENTION_DAYS } from '@/server/payments/service';
 import { pruneRateLimits } from '@/server/rate-limit';
 import { storage } from '@/server/storage';
@@ -64,7 +64,8 @@ export async function runHousekeeping(db: DbOrTx, now = new Date(), opts: { prep
   let repliesDeleted = 0;
   if (oldIds.length) {
     const gone = await db.delete(guestResponses).where(inArray(guestResponses.invitationId, oldIds)).returning({ id: guestResponses.id });
-    repliesDeleted = gone.length;
+    const answers = await db.delete(guestAnswers).where(inArray(guestAnswers.invitationId, oldIds)).returning({ id: guestAnswers.id });
+    repliesDeleted = gone.length + answers.length;
   }
 
   // The customer's photos: with the guest data, 12 months after the invitation ended; and those of orders never

@@ -44,3 +44,27 @@ export const guestResponses = pgTable(
     check('guest_responses_message_length', sql`${t.message} is null or char_length(${t.message}) between 1 and 500`),
   ],
 );
+
+export const guestAnswerChoice = pgEnum('guest_answer_choice', ['YES', 'NO', 'LATER']);
+
+/**
+ * The answers to the question a design lets the customer ask its guest (manifest `asks`, e.g. room 14 of Museum for Two;
+ * owner, 2026-12-25). Every answer is a row of its own, with the question as it was asked: someone who walks again and
+ * changes their mind adds one, and the customer sees them all on their receipt. No name is asked. Personal data: deleted
+ * with the guest replies (housekeeping).
+ */
+export const guestAnswers = pgTable(
+  'guest_answers',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    invitationId: uuid('invitation_id')
+      .notNull()
+      .references(() => invitations.id, { onDelete: 'cascade' }),
+    question: text('question').notNull(),
+    answer: guestAnswerChoice('answer').notNull(),
+    /** SHA-256 of the per-device cookie; never the raw token. */
+    clientTokenHash: text('client_token_hash').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('guest_answers_invitation_created_idx').on(t.invitationId, t.createdAt), check('guest_answers_question_length', sql`char_length(${t.question}) between 1 and 500`)],
+);

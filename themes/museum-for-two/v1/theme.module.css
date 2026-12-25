@@ -453,6 +453,7 @@
   max-width: 47ch;
   margin-inline: auto !important;
   font-size: 18px;
+  white-space: pre-line;
 }
 .actions {
   display: flex;

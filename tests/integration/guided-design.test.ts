@@ -20,6 +20,8 @@ import { setTemplateText } from '@/server/template/text';
 import { setPhoto } from '@/server/photos/photos';
 import { handleVoiceRequest } from '@/server/voice/http';
 import { deleteOrphanVoiceFiles } from '@/server/voice/voice';
+import { markOrderPaid } from '@/server/orders/payment';
+import { ANSWER_RATE_LIMITS, listGuestAnswers, submitGuestAnswer } from '@/server/guests/answers';
 import { runHousekeeping } from '@/server/housekeeping';
 import { randomToken } from '@/lib/crypto';
 import museum from '../../themes/museum-for-two/v1/manifest';
@@ -135,6 +137,54 @@ describe('the voice note', () => {
     await db().update(invitations).set({ voiceAssetId: null }).where(eq(invitations.id, other.id));
     expect(await deleteOrphanVoiceFiles(db())).toBe(0);
     expect(await deleteOrphanVoiceFiles(db(), new Date(Date.now() + 2 * 3600_000))).toBeGreaterThanOrEqual(1);
+  }, 30_000);
+});
+
+describe('the answers to the customer’s question', () => {
+  const say = (invitationId: string, answer: 'YES' | 'NO' | 'LATER', phone: string, at = new Date(), ipHash = randomToken(8)) => submitGuestAnswer(db(), { invitationId, answer, ipHash, clientToken: phone }, at);
+  async function live(question: string) {
+    const { inv, previewToken } = await draft();
+    for (const [key, value] of Object.entries({ 'field:person_1_name': 'Aram', 'field:person_2_name': 'Noor', 'wording:letter': 'Hello', 'wording:dreamHome': 'Ours', 'wording:question': question })) if (value) await setTemplateText(db(), inv, key, value);
+    await setPhoto(db(), inv, 0, await sharp({ create: { width: 900, height: 900, channels: 3, background: '#a86' } }).jpeg().toBuffer());
+    expect(await say(inv.id, 'YES', randomToken(24))).toEqual({ ok: false, error: 'closed' });
+    const o = await createOrder(db(), { previewToken, customer: { name: 'Sara', phone: '0770 123 4567', email: 'sara@example.com' }, acceptedTerms: true, idempotencyKey: randomToken(18) }, { ...ctx, ipHash: randomToken(8) });
+    await markOrderPaid(db(), o.orderId, { kind: 'WAYL' });
+    return { id: inv.id };
+  }
+
+  it('every one is kept with the question it was given to, newest first; a press sent twice counts once', async () => {
+    const { id } = await live('Dinner on Friday?');
+    const phone = randomToken(24);
+    const at = (minutes: number) => new Date(Date.now() + minutes * 60_000);
+    expect(await say(id, 'LATER', phone, at(0))).toEqual({ ok: true });
+    expect(await say(id, 'LATER', phone, at(0.2))).toEqual({ ok: true });
+    await say(id, 'YES', phone, at(5));
+    await say(id, 'NO', randomToken(24), at(6));
+    await setTemplateText(db(), await fresh(id), 'wording:question', 'Saturday, then?', new Date(), { published: true });
+    await say(id, 'YES', phone, at(7));
+    expect((await listGuestAnswers(db(), id)).map((a) => [a.question, a.answer])).toEqual([
+      ['Saturday, then?', 'YES'],
+      ['Dinner on Friday?', 'NO'],
+      ['Dinner on Friday?', 'YES'],
+      ['Dinner on Friday?', 'LATER'],
+    ]);
+  }, 30_000);
+
+  it('none without a question, and nobody can flood the receipt', async () => {
+    const quiet = await live('');
+    expect(await say(quiet.id, 'YES', randomToken(24))).toEqual({ ok: false, error: 'closed' });
+    const { id } = await live('Again?');
+    const ip = randomToken(8);
+    for (let i = 0; i < ANSWER_RATE_LIMITS.perIpPerHour; i++) expect((await say(id, 'YES', randomToken(24), new Date(), ip)).ok).toBe(true);
+    expect(await say(id, 'YES', randomToken(24), new Date(), ip)).toEqual({ ok: false, error: 'rateLimited' });
+  }, 30_000);
+
+  it('are deleted a year after the invitation ended', async () => {
+    const { id } = await live('Again?');
+    await say(id, 'YES', randomToken(24));
+    await db().update(invitations).set({ expiresAt: new Date(Date.now() - 400 * 86_400_000) }).where(eq(invitations.id, id));
+    await runHousekeeping(db(), new Date(), { prepareKeepsakes: false });
+    expect(await listGuestAnswers(db(), id)).toEqual([]);
   }, 30_000);
 });
 

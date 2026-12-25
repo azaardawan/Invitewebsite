@@ -128,7 +128,8 @@ product spec's §74 business rules override assumptions.
   behind them is ours (the design was open there). The form's gift pictures are taken in this room.
   Room 14 (`Stage.finale`, `frame`, `nestled`, `Couple.close`): the glass bridge over room 1's court at night (its floor 6.22 m down, `ground` in `room.py`). «Take our photograph»: the
   fountains through the glass, the camera round them as an arm goes round each other's back, the guest's gift on the outside; the customer's last words and question. The answer changes
-  nothing and is never stored or sent. The portrait looks into the camera; each «Take another» changes to the look at each other and back. «Keep» gives the last stamp, once only, and keeps the
+  nothing in the room; the guest is told first that the customer will see it, and every answer given (Yes, No, Later; again on another walk) is listed on the customer's receipt
+  (owner, 2026-12-25; manifest `asks`, `useGuestAnswer`, `guest_answers`, `src/server/guests/answers.ts`; deleted with the guest replies). The portrait looks into the camera; each «Take another» changes to the look at each other and back. «Keep» gives the last stamp, once only, and keeps the
   photograph on the device (the two characters, `Visit.shelfMark`), so the keepsakes open again after a refresh.
   Stamps, gift stickers and the passport (jade or night; front, stamps, both) are the owner's artwork (`assets/keepsakes/coins.webp|gifts.webp`, 2026-12-25), drawn by `engine/pixels.ts` once `loadArt()` has run.
   **A button in every room, now and in new ones** (owner, 2026-12-25): walking to a place plays nothing. A card waits there with its button

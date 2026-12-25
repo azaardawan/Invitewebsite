@@ -2,6 +2,7 @@
  * The visit, step by step: what the panel by the museum says and offers, and what the museum does meanwhile. The guest
  * leads: nothing moves on without a tap. `Visit.tsx` draws it.
  */
+import type { GuestAnswer } from '@/theme-sdk';
 import { fill, type Copy } from '../copy';
 import { GIFTS, initials, lightWord, skyLines, type GiftKey, type Museum } from './data';
 import { loadPicture } from './pixels';
@@ -49,11 +50,15 @@ type Options = {
   /** The photos for the little stages of room 9. */
   scenes: () => Promise<Scenes>;
   onChange: (ui: Ui) => void;
+  /** Sends the answer to the customer's question to their receipt; null where nothing is sent (a preview). */
+  answer: ((answer: GuestAnswer) => Promise<boolean>) | null;
   /** The stamp flies into the passport (nothing with reduced motion). */
   fly: (room: number) => Promise<void>;
 };
 
 const ROOMS = 14;
+/** In the order of `copy.answers`. */
+const ANSWERS: readonly GuestAnswer[] = ['YES', 'NO', 'LATER'];
 
 export class Visit {
   private ui: Ui;
@@ -486,26 +491,37 @@ export class Visit {
 
   // ---- the last photograph ----
 
-  /** The customer's last words, and their question if they asked one: whatever the answer, the same photograph; it is kept nowhere. */
-  private question() {
+  /**
+   * The customer's last words, and their question if they asked one: whatever the answer, the same photograph. The guest is
+   * told before answering that the customer will see it (on their receipt); nothing is kept on this phone.
+   */
+  private question(lost = false) {
     const { copy, museum: m } = this.o;
     this.set({ glance: false });
     if (!m.question) return this.shutter(m.closing);
     this.here(
       m.question,
-      m.closing,
-      copy.answers.map((answer, i) =>
-        this.act(
-          answer,
-          async () => {
-            this.set({ actions: [], card: false });
-            await this.scene!.frame?.(this.ui.glance);
-            this.shutter(copy.answerNote);
-          },
-          i ? 'plain' : 'primary',
+      lost ? copy.answerLost : [m.closing, this.words(copy.answerSeen)].filter(Boolean).join('\n'),
+      [
+        ...ANSWERS.map((answer, i) =>
+          this.act(
+            copy.answers[i]!,
+            async () => {
+              const { answer: send } = this.o;
+              if (send && !(await send(answer))) return this.question(true);
+              await this.answered(send ? this.words(copy.answerNote) : '');
+            },
+            i ? 'plain' : 'primary',
+          ),
         ),
-      ),
+        ...(lost ? [this.act(copy.answerSkip, () => this.answered(), 'quiet')] : []),
+      ],
     );
+  }
+  private async answered(note = '') {
+    this.set({ actions: [], card: false });
+    await this.scene!.frame?.(this.ui.glance);
+    this.shutter(note);
   }
   private shutter(text = '') {
     const { copy } = this.o;

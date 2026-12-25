@@ -8,12 +8,13 @@ import { E2E_DATABASE_URL, makeMp3 } from './helpers';
  * then the guest walks fourteen rooms, a stamp for each, and leaves with keepsakes.
  */
 
-function draft(): string {
-  const out = execFileSync('pnpm', ['-s', 'exec', 'tsx', '--conditions=react-server', '--env-file-if-exists=.env', 'e2e/scripts/make-museum-for-two-order.ts'], {
-    env: { ...process.env, DATABASE_URL: E2E_DATABASE_URL },
+function script<T>(name: string, env: Record<string, string> = {}): T {
+  const out = execFileSync('pnpm', ['-s', 'exec', 'tsx', '--conditions=react-server', '--env-file-if-exists=.env', `e2e/scripts/${name}.ts`], {
+    env: { ...process.env, ...env, DATABASE_URL: E2E_DATABASE_URL },
   }).toString();
-  return (JSON.parse(out.trim().split('\n').at(-1)!) as { previewToken: string }).previewToken;
+  return JSON.parse(out.trim().split('\n').at(-1)!) as T;
 }
+const draft = () => script<{ previewToken: string }>('make-museum-for-two-order').previewToken;
 
 function watchErrors(page: Page) {
   const errors: string[] = [];
@@ -196,7 +197,7 @@ test('the guest walks the fourteen rooms in 3D and leaves with keepsakes', async
   await page.reload();
   await page.getByRole('button', { name: 'Enter the museum' }).click();
   await expect(page.locator('[data-museum-count]')).toHaveAttribute('data-museum-count', '14');
-  // So is the photograph, never the answer to the customer's question.
+  // So is the photograph, never the answer to the customer's question (it goes to their receipt).
   await expect(page.locator('[data-museum-count]')).toBeEnabled({ timeout: 60_000 });
   await page.locator('[data-museum-count]').click();
   await page.getByRole('button', { name: 'Open your keepsakes' }).click();
@@ -252,15 +253,28 @@ test('without 3D the museum is walked in pictures, right to left on a phone', as
   test.setTimeout(150_000);
   const token = draft();
   const page = await flatPhone(browser);
-  await fill(page, token, { language: 'ckb', 'field:person_1_name': 'ئارام', 'field:person_2_name': 'نور', 'wording:letter': 'خۆشەویستەکەم', 'wording:dreamJourney': 'گەشتێک بۆ دەریا', 'wording:gift': 'flowers' });
+  await fill(page, token, { language: 'ckb', 'field:person_1_name': 'ئارام', 'field:person_2_name': 'نور', 'wording:letter': 'خۆشەویستەکەم', 'wording:dreamJourney': 'گەشتێک بۆ دەریا', 'wording:gift': 'flowers', 'wording:question': 'هەینی نانی ئێوارە؟' });
+  const { receiptToken, path } = script<{ receiptToken: string; path: string }>('pay-draft', { PREVIEW_TOKEN: token });
   const errors = watchErrors(page);
-  await page.goto(`/p/${token}`);
+  // The first answer doesn't get through: the guest is asked again, and may carry on.
+  let lost = 0;
+  await page.route(`**${path}`, (route) => (route.request().method() === 'POST' && !lost++ ? route.abort() : route.fallback()));
+  await page.goto(path);
   await page.getByRole('button', { name: 'بچۆ ناو مۆزەخانەکە' }).click();
   const rooms = await walk(page, async (room, screen) => {
     await noOverflow(page);
     await page.screenshot({ path: info.outputPath(`flat-${String(room).padStart(2, '0')}-${screen}.png`) });
   });
   expect(rooms.size).toBe(15);
-  expect(errors).toEqual([]);
+  expect(lost).toBe(2);
+  expect(errors.filter((e) => !e.includes('ERR_FAILED'))).toEqual([]);
+  // The customer reads the answer on their receipt, once.
+  await page.goto(`/r/${receiptToken}`);
+  const answers = page.locator('#answers');
+  await expect(answers).toContainText('هەینی نانی ئێوارە؟');
+  await expect(answers.locator('[data-guest-answer]')).toHaveCount(1);
+  await expect(answers.locator('[data-guest-answer="YES"]')).toContainText('بەڵێ');
+  await noOverflow(page);
+  await answers.screenshot({ path: info.outputPath('receipt-answers.png') });
   await page.context().close();
 });

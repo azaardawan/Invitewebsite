@@ -225,6 +225,9 @@ export function hasFeature(props: Pick<ThemeProps, 'features'>, feature: Feature
 /** `party`: the most people one reply can be for. */
 export const GUEST_LIMITS = { name: 80, message: 500, party: 20 } as const;
 
+/** The answers a guest can give to the customer's question (manifest `asks`). */
+export type GuestAnswer = 'YES' | 'NO' | 'LATER';
+
 export type GuestAttendance = 'ATTENDING' | 'NOT_ATTENDING';
 /**
  * `partySize`: how many people the reply is for (1 when left out). Themes don't need to send it: the platform adds a
