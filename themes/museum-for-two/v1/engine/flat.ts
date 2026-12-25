@@ -1,9 +1,9 @@
 /** The museum in pictures, for devices without 3D: each room as a still, with the customer's words on its plate. */
 import { DREAM_SPANS, roomPicture } from '../museum';
-import { PAINTING, PICTURES, PLATES, type PictureKey } from '../pictures';
+import { PAINTING, PANES, PICTURES, PLATES, type PictureKey } from '../pictures';
 import type { DanceKey, GiftKey, Museum } from './data';
 import { loadPicture, writeFitted } from './pixels';
-import type { Scene } from './scene';
+import type { Scene, Scenes } from './scene';
 
 const FONT = "'MFT Serif', 'MFT Arabic', serif";
 
@@ -15,6 +15,7 @@ export class FlatScene implements Scene {
   private room = 0;
   private museum: Museum | null = null;
   private photo: HTMLCanvasElement | null = null;
+  private scenes: Scenes = [];
   private gift: GiftKey = 'bear';
   private pictures = new Map<PictureKey, HTMLImageElement>();
   private observer: ResizeObserver;
@@ -74,6 +75,20 @@ export class FlatScene implements Scene {
         g.drawImage(empty, x, 0, w, img.height, X + x * s, Y, w * s, H);
       });
     }
+    if (this.room === 9)
+      this.scenes.forEach((scene, i) => {
+        if (!scene || !m.dreams[i]) return;
+        const [x, y, w, h] = PANES[i]!;
+        const [left, top, wide, tall] = [X + (W * x) / 100, Y + (H * y) / 100, (W * w) / 100, (H * h) / 100];
+        g.save();
+        g.beginPath();
+        g.moveTo(left, top + tall);
+        g.arc(left + wide / 2, top + wide / 2, wide / 2, Math.PI, 0);
+        g.lineTo(left + wide, top + tall);
+        g.clip();
+        g.drawImage(scene, left, top, wide, tall);
+        g.restore();
+      });
     if (this.room === 2 && this.photo) {
       const [x, y, w, h] = PAINTING;
       g.drawImage(this.photo, X + (W * x) / 100, Y + (H * y) / 100, (W * w) / 100, (H * h) / 100);
@@ -95,8 +110,9 @@ export class FlatScene implements Scene {
     if (this.museum) void this.show(0, this.museum).catch(() => {});
     else this.room = 0;
   }
-  async place(id: number, m: Museum, photo: HTMLCanvasElement | null) {
+  async place(id: number, m: Museum, photo: HTMLCanvasElement | null, scenes: Scenes = []) {
     this.photo = photo;
+    this.scenes = scenes;
     if (m.gift) this.gift = m.gift;
     await this.show(id, m);
   }

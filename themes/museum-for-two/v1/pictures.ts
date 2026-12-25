@@ -61,6 +61,13 @@ export type PictureKey = keyof typeof PICTURES;
 export type Place = readonly [number, number, number, number];
 export type Plate = { at: Place; ink: string };
 
+/** Room 9's picture: the arch each dream's photo fills (round at the top), once the curtain is up. */
+export const PANES: readonly Place[] = [
+  [4.09, 29.84, 25.02, 35.36],
+  [37.49, 29.84, 25.02, 35.36],
+  [70.89, 29.84, 25.02, 35.36],
+];
+
 export const PLATES: Partial<Record<PictureKey, readonly Plate[]>> = {
   'crest': [
     { at: [32.5, 47.3, 17, 26], ink: '#f7f0df' },

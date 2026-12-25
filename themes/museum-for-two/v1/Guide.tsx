@@ -8,7 +8,8 @@ import { loadPicture, oil } from './engine/pixels';
 import { GUIDE_COPY, LANGUAGES, type GuideCopy } from './guide-copy';
 import { Head } from './Head';
 import { DREAM_SPANS, museumOf, roomPicture } from './museum';
-import { PAINTING, PICTURES, PLATES, type PictureKey } from './pictures';
+import { DREAM_PLACES } from './dream-places';
+import { PAINTING, PANES, PICTURES, PLATES, type PictureKey } from './pictures';
 import { BEARDS, DREAMS, JOKES, LETTER, MEN_HAIR, TEXTS, WEAR, WOMEN_HAIR } from './texts';
 import fonts from './fonts.module.css';
 import s from './guide.module.css';
@@ -58,6 +59,7 @@ export default function MuseumGuide(props: GuideProps) {
   const shown = { ...museum, you: you || copy.yourNameHere, guest: guest || copy.guestNameHere };
   const photo = props.photos[0];
   const voiced = props.features.includes('voice_note');
+  const pictured = props.features.includes('photos');
   const gift = museum.gift ?? shelf;
 
   const filled = (i: number) => (i === 0 ? Boolean(you && guest) : i === 2 ? Boolean(photo) : i === 6 ? Boolean(museum.letter) : i === 7 ? museum.dreams.some(Boolean) : true);
@@ -369,6 +371,18 @@ export default function MuseumGuide(props: GuideProps) {
     {
       picture: () => (
         <Picture name="dreams" text="">
+          {DREAM_PLACES.map((place, i) => {
+            const own = props.photos[place];
+            const [left, top, width, height] = PANES[i]!;
+            if (!own || !museum.dreams[i]) return null;
+            const { x, y, zoom } = own.focus;
+            return (
+              <span key={place} className={s.pane} style={{ left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` }}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- the customer's own photo */}
+                <img src={own.src} alt="" style={{ objectPosition: `${x}% ${y}%`, transform: `scale(${zoom})`, transformOrigin: `${x}% ${y}%` }} />
+              </span>
+            );
+          })}
           {DREAM_SPANS.map(([left, width], i) =>
             museum.dreams[i] ? (
               <div key={i} className={`${s.bubble} ${s.dream}`} dir="auto" style={{ left: `${left + 1}%`, width: `${width - 2}%` }}>
@@ -383,9 +397,28 @@ export default function MuseumGuide(props: GuideProps) {
       ),
       form: () => (
         <>
-          {text('wording:dreamHome', copy.dreams[0]!, { optional: true, example: example(DREAMS.dreamHome) })}
-          {text('wording:dreamJourney', copy.dreams[1]!, { optional: true, example: example(DREAMS.dreamJourney) })}
-          {text('wording:dreamCompanion', copy.dreams[2]!, { optional: true, example: example(DREAMS.dreamCompanion), help: copy.dreamsHelp })}
+          <p className={s.dreamHelp}>{copy.dreamsHelp}</p>
+          {(['dreamHome', 'dreamJourney', 'dreamCompanion'] as const).map((key, i) => {
+            const place = DREAM_PLACES[i]!;
+            const own = props.photos[place];
+            return (
+              <div key={key} className={s.dreamField} data-guide-dream={i + 1}>
+                {text(`wording:${key}`, copy.dreams[i]!, { optional: true, example: example(DREAMS[key]) })}
+                {/* A photo is behind a curtain too: only for a dream that has its words. */}
+                {pictured && (museum.dreams[i] || own) ? (
+                  <div className={s.dreamPhoto}>
+                    <FileButton accept="image/*" disabled={props.busy} label={props.busy ? copy.uploading : own ? copy.changePhoto : copy.dreamPhoto} onFile={(f) => void props.uploadPhoto(place, f)} />
+                    {own ? (
+                      <button type="button" className={s.button} disabled={props.busy} onClick={() => void props.removePhoto(place)}>
+                        {copy.removePhoto}
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+                {own ? <Framing copy={copy} focus={own.focus} onChange={(f) => props.setPhotoFocus(place, f)} /> : null}
+              </div>
+            );
+          })}
         </>
       ),
     },

@@ -26,6 +26,7 @@ export type GuideProps = {
   /** The customer's photos by place. */
   photos: Readonly<Record<number, GuidePhoto>>;
   uploadPhoto: (place: number, file: File) => Promise<boolean>;
+  removePhoto: (place: number) => Promise<void>;
   setPhotoFocus: (place: number, focus: { x: number; y: number; zoom: number }) => void;
   /** The voice note, or null (none yet, or a package without `voice_note`). */
   voice: ThemeVoice | null;

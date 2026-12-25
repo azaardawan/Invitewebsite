@@ -170,6 +170,24 @@ ROOMS = {
         eyes=[(x, y, z) for x in (-2.6, -1.2, 0, 1.2, 2.6) for y in (-6.2, -4, -1.9) for z in (.9, 1.7, 2.7)] + [(s * x, y, z) for s in (-1, 1) for x, y in ((2.2, 0), (2, 1.6), (.8, 2.8)) for z in (.9, 1.8)]
         + [(0, -1, 2.6), (0, -.6, 2.3), (.7, -1.3, 1.9), (-.7, -1.3, 1.9)] + [(x, y, z) for x in (-.7, 0, .7) for y in (4.2, 5) for z in (1.5, 3, 4.4, 5.5)] + [(0, -8, 1.7)],
     ),
+    9: dict(
+        # The theater of future memories: from the lift (south) to the brass circle before three little stages, then by the star
+        # doors (east) down the star walk. A stage whose dream is empty goes and the others close up, so the room is lit without
+        # them (`apart`), and each stage by itself: its frame, its little world, what moves in it and its curtain.
+        frame=1,
+        floor=dict(size=(22.6, 16), px=3072, top=.03, slab=True, shape=[[(-5, -8), (5, -8), (5, 4), (-5, 4)], [(5, -2.75), (11.3, -2.75), (11.3, .2), (5, .2)]]),
+        floor_only=['Inlaid tides'], unseen=['Star doors', 'Post •', 'Proscenium', 'Little world', 'Sea •', 'Sailboat', 'Wag', 'Window light', 'Curtain •'],
+        gone=['Passport demonstration', 'S09_Route'],
+        drop=[], atlas=[], tiles=[],
+        parts={'DoorL': 'S09_DoorL', 'DoorR': 'S09_DoorR', 'Boat': 'S09_Boat', 'Tail': 'S09_Tail', 'Window': 'S09_Window'}
+        | {f'{k}{i}': f'S09_{k}{i}' for k in ('Frame', 'World', 'Curtain') for i in (1, 2, 3)},
+        named={'Posts': ['Post •']}, beyond=['Star walk'], alone=['Curtain •'], apart=['Posts', 'Frame', 'World', 'Boat', 'Tail', 'Window', 'Curtain'],
+        long={'': .45, 'Curtain': .11, 'world • Bluebird': .08, 'world • Peony': .08, 'Sea • Bluebird': .08, 'Little world': .2, 'Proscenium': .25, 'Star walk': .4, 'Star walk • Honey': 9, 'Star walk • Moon': 1, 'Pearl': 9, 'South': .3},
+        thin={'Window light': 1, 'Honey bulbs': .3, 'mobiles • Pearl': .4, 'mobiles • Satin brass': .6, 'Orange': .16, 'Lime': .5, 'Leaves': .6, 'world • Pearl': .4, 'Sea •': .4, 'mobiles • Mint': .6, 'mobiles • Alabaster': .6},
+        eye=(0, -4.6, 1.7),
+        eyes=[(x, y, z) for x in (-4, -2, 0, 2, 4) for y in (-7, -4.6, -2.4, -.6) for z in (.8, 1.7, 2.8)] + [(s * x, .4, z) for s in (-1, 1) for x in (1.4, 4.2) for z in (1, 2)]
+        + [(x, -.8, z) for x in (-2.87, -1.4, 0, 1.4, 2.87) for z in (1.6, 2.3)] + [(x, -1.27 + y, z) for x in (5.2, 7, 9, 10.8) for y in (-.7, .7) for z in (.8, 1.7, 2.6)],
+    ),
 }
 
 blend, number, out = sys.argv[-4:-1] if sys.argv[-1].isdigit() and sys.argv[-2].count('/') else sys.argv[-3:]
@@ -300,6 +318,85 @@ if number == 8:
     me.materials.append(bpy.data.materials['Espresso'])
     sc.collection.objects.link(bpy.data.objects.new('Entrance floor', me))
 
+if number == 9:
+    # What a stage holds is a part of its own: the customer's photo may take its place.
+    for i in (1, 2, 3):
+        frame = bpy.data.objects[f'S09_Frame{i}']
+        world = bpy.data.objects.new(f'S09_World{i}', None)
+        sc.collection.objects.link(world)
+        world.matrix_world = frame.matrix_world.copy()
+        for o in list(frame.children):
+            if o.name.startswith(('Little world', 'Sea')):
+                w = o.matrix_world.copy()
+                o.parent = world
+                o.matrix_parent_inverse.identity()
+                bpy.context.view_layer.update()
+                o.matrix_world = w
+    # The curtains hang in the render, shut, and the cottage's window is lit (the designer's film shows and hides them).
+    for o in sc.objects:
+        if o.name.startswith(('Curtain •', 'Window light')):
+            o.animation_data_clear()
+            o.hide_render = o.hide_viewport = False
+            if o.data.shape_keys: o.shape_key_clear()
+    # Each stage its own footlight, before its middle.
+    for i, o in enumerate(sorted((o for o in sc.objects if o.type == 'LIGHT' and o.name.startswith('Footlight')), key=lambda o: o.name)):
+        o.animation_data_clear()
+        o.location.x = (i - 1) * 2.87
+        # The cottage as dim as the designer has it.
+        if not i: o.data.energy *= .4
+    def isles(bm):
+        left = set(bm.faces)
+        while left:
+            todo, isle = [left.pop()], []
+            while todo:
+                q = todo.pop()
+                isle.append(q)
+                for v in q.verts:
+                    for n in v.link_faces:
+                        if n in left:
+                            left.remove(n)
+                            todo.append(n)
+            yield isle
+    for o in [o for o in sc.objects if o.type == 'MESH']:
+        # The posts between the stages: two stages alone stand where they are, so they are a part of their own.
+        posts = o.name.startswith('Fluting and cloud mobiles')
+        if not posts and not o.name.startswith(('Little world', 'Sea •')): continue
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        theirs = []
+        for isle in isles(bm):
+            vs = {v for q in isle for v in q.verts}
+            lo, hi = [Vector([f_(v.co[k] for v in vs) for k in range(3)]) for f_ in (min, max)]
+            if posts:
+                at = o.matrix_world @ ((lo + hi) / 2)
+                if abs(abs(at.x) - 1.435) < .02 and 2.25 < at.y < 2.4 and max(hi.x - lo.x, hi.y - lo.y) < .25: theirs += isle
+            elif len(vs) == 8 and abs(hi.x - lo.x - 2.211) < .01 and abs(hi.z - lo.z - 1.29) < .01:
+                # The lower half of the painted sky, a hair before the upper one: they cut through each other.
+                for v in vs: v.co.y -= .03
+        if theirs:
+            theirs = {q.index for q in theirs}
+            post = o.copy()
+            post.data = o.data.copy()
+            post.name = o.name.replace('Fluting and cloud mobiles', 'Post')
+            sc.collection.objects.link(post)
+            for x, keep in ((post, True), (o, False)):
+                b2 = bmesh.new()
+                b2.from_mesh(x.data)
+                bmesh.ops.delete(b2, geom=[q for q in b2.faces if (q.index in theirs) != keep], context='FACES')
+                b2.to_mesh(x.data)
+                b2.free()
+            say('posts', post.name, len(theirs))
+        elif not posts: bm.to_mesh(o.data)
+        bm.free()
+    # A lamp over the lift, whose wall is ours: the design's light ends before it.
+    l = bpy.data.lights.new('Lift lamp', 'AREA')
+    l.energy, l.size, l.color = 70, 1.6, (1, .84, .62)
+    o = bpy.data.objects.new('Lift lamp', l)
+    sc.collection.objects.link(o)
+    o.location = (0, -5.7, 4.4)
+    o.rotation_euler = (-.75, 0, 0)
+    bpy.context.view_layer.update()
+
 if number in (6, 7):
     # The entrance's floor goes on to the room before: there before the floor is baked.
     me = bpy.data.meshes.new('Entrance floor')
@@ -415,6 +512,21 @@ if number == 8:
           + [((lo, hi), (Y - .02, Y + .03), (z - .02, z + .02)) for lo, hi in ((-3.45, -1.56), (1.56, 3.45)) for z in (.12, 1.08, 1.16, 4.81, 4.94)])
     boxes('South', 'Espresso', [((-1.6, -1.3), (-8.5, Y - .1), (0, 3.4)), ((1.3, 1.6), (-8.5, Y - .1), (0, 3.4)), ((-1.6, 1.6), (-8.5, Y - .1), (3.2, 3.4)), ((-1.6, 1.6), (-8.6, -8.45), (0, 3.4))])
     boxes('South', 'Opal', [((s_ * 1.27 - .012, s_ * 1.27 + .012), (y - .012, y + .012), (.3, 2.8)) for s_ in (-1, 1) for y in (-7.5, -8.1)])
+if number == 9:
+    # The theater's south wall, open in the design: the same ribbed plaster, and the brass lift they came up in, its doors shut.
+    from math import pi, sin
+    Y, W, H = -7.74, 1.12, 2.95
+    for lo, hi, z0, z1 in ((-4.7, -W, 0, 5.55), (W, 4.7, 0, 5.55), (-W, W, H, 5.55)):
+        n = round((hi - lo) / .028)
+        at = [(lo + (hi - lo) * i / n, Y + .056 * abs(sin((lo + (hi - lo) * i / n) / .112 * pi)), z) for i in range(n + 1) for z in (z0, (z0 + z1) / 2, z1)]
+        me = bpy.data.meshes.new('South wall')
+        me.from_pydata(at, [], [(i * 3 + k, i * 3 + k + 1, i * 3 + k + 4, i * 3 + k + 3) for i in range(n) for k in (0, 1)])
+        me.materials.append(bpy.data.materials['Celadon plaster'])
+        sc.collection.objects.link(bpy.data.objects.new('South wall', me))
+    boxes('South', 'Satin brass', [((min(a, b_), max(a, b_)), (Y - .05, Y + .13), z) for s_ in (-1, 1) for a, b_, z in ((s_ * (W - .02), s_ * (W + .11), (0, H + .1)),)] + [((-W, W), (Y - .05, Y + .13), (H - .02, H + .1))]
+          + [((s_ * x - .012, s_ * x + .012), (Y + .015, Y + .04), (.12, H - .1)) for s_ in (-1, 1) for x in (.06, .3, .54, .78, 1.02)] + [((lo, hi), (Y, Y + .12), (z - .03, z + .03)) for lo, hi in ((-4.65, -W - .1), (W + .1, 4.65)) for z in (.18, 4.27)])
+    boxes('South', 'Alabaster', [((lo, hi), (Y, Y + .12), (z - .045, z + .045)) for lo, hi in ((-4.65, -W - .1), (W + .1, 4.65)) for z in (.38, 4.62)])
+    boxes('South', 'Peacock', [((-W, -.008), (Y - .02, Y + .02), (0, H)), ((.008, W), (Y - .02, Y + .02), (0, H)), ((-5, 5), (Y - .25, Y - .15), (0, 5.6))])
 if number == 5:
     # A knight's sword stays planted on its stone while they bow: a part of its own, turning about its tip.
     for o in [o for o in sc.objects if o.name.startswith('Harness') and o.type == 'MESH']:
@@ -514,11 +626,15 @@ def tree(ps):
         fs.extend([n + v.index for v in q.verts] for q in p.bm.faces)
     return BVHTree.FromPolygons(vs, fs, epsilon=0)
 clear = ('Water', 'Jets', 'Glass')
-moving = ('Door', 'Sword', 'Crest', 'Bow', 'Blade', 'Lift', 'Lid', 'Envelope', 'Flap', 'Wax')
-shut = tree([p for p in pieces if p.part not in clear and not p.part.startswith(moving)])
+moving = ('Door', 'Sword', 'Crest', 'Bow', 'Blade', 'Lift', 'Lid', 'Envelope', 'Flap', 'Wax', 'Curtain')
+# A stage may be gone, or stand elsewhere: it hides nothing but itself (its curtain up).
+apart = tuple(cfg.get('apart', ['-']))
+stage = lambda part: {'Window': '1', 'Boat': '2', 'Tail': '3'}.get(part, part[-1])
+shut = tree([p for p in pieces if p.part not in clear and not p.part.startswith(moving + apart)])
 eyes = [Vector(e) for e in cfg['eyes']]
 # A door hides itself only: it stands open or closed.
 leaf = {k: tree([p for p in pieces if p.part == k]) for k in {p.part for p in pieces} if k.startswith(moving)}
+leaf |= {k: tree([p for p in pieces if p.part.startswith(apart) and not p.part.startswith('Curtain') and stage(p.part) == stage(k)]) for k in {p.part for p in pieces} if k.startswith(apart) and not k.startswith('Curtain')}
 def sees(s, n, first=0, shut=shut, front=99):
     """Which of the eyes sees a point on that side of its face (or -1)."""
     for i in range(len(eyes)):
@@ -671,7 +787,12 @@ doors = [o for o in sc.objects if o.parent and part_of.get(o.parent.name, '').st
 # Small things that lie on each other and come apart later: each in the open, without the others' shadow under it.
 alone = [p for p in pieces if hit(p.name, cfg.get('alone', []))]
 for p in alone: p.src.hide_render = True
-bake([p for p in pieces if p.kind != 'atlas' and p.part != 'Beyond' and p not in alone])
+# What may be elsewhere, or not there at all: the room is lit without it, and it by itself in the room.
+aside = [p for p in pieces if p not in alone and p.part.startswith(apart)]
+for p in aside: p.src.hide_render = True
+bake([p for p in pieces if p.kind != 'atlas' and p.part != 'Beyond' and p not in alone and p not in aside])
+for p in aside: p.src.hide_render = False
+bake(aside)
 for p in alone:
     p.src.hide_render = False
     bake([p])

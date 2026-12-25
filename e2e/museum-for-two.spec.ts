@@ -129,6 +129,19 @@ test('the customer fills the museum step by step; it is saved, checked and leads
   await next.click();
   await page.getByLabel('A home').fill('A house with a lemon tree');
   await saved(page);
+  // A photo of their own behind a curtain, instead of the little cottage: added, framed, changed, and taken away again.
+  const home = page.locator('[data-guide-dream="1"]');
+  await expect(page.locator('[data-guide-dream="2"] input[type="file"]')).toHaveCount(0);
+  await home.locator('input[type="file"]').setInputFiles({ name: 'home.jpg', mimeType: 'image/jpeg', buffer: await photo() });
+  await home.getByLabel('Zoom in').fill('1.5');
+  await expect(page.locator('[data-room-picture="dreams"] span img')).toHaveCount(1);
+  await saved(page);
+  await noOverflow(page);
+  await page.screenshot({ path: info.outputPath('step-8-photo.png'), fullPage: true });
+  await home.getByRole('button', { name: 'Remove the photo' }).click();
+  await expect(page.locator('[data-room-picture="dreams"] span img')).toHaveCount(0);
+  await home.locator('input[type="file"]').setInputFiles({ name: 'home.jpg', mimeType: 'image/jpeg', buffer: await photo() });
+  await expect(home.getByRole('button', { name: 'Remove the photo' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('step-8.png'), fullPage: true });
   for (let step = 9; step <= 13; step++) {
     await next.click();
@@ -157,10 +170,12 @@ test('the guest walks the fourteen rooms in 3D and leaves with keepsakes', async
   test.skip(info.project.name !== 'desktop', 'runs once');
   test.setTimeout(400_000);
   const token = draft();
-  await fill(page, token, { 'field:person_1_name': 'Aram', 'field:person_2_name': 'Noor', 'wording:letter': 'My love,\n\nThank you for every day.', 'wording:dreamHome': 'A house with a lemon tree', 'wording:question': 'Dinner on Friday?', 'wording:date': '2024-02-14',
+  await fill(page, token, { 'field:person_1_name': 'Aram', 'field:person_2_name': 'Noor', 'wording:letter': 'My love,\n\nThank you for every day.', 'wording:dreamHome': 'A house with a lemon tree', 'wording:dreamCompanion': 'A cat called Tuesday', 'wording:question': 'Dinner on Friday?', 'wording:date': '2024-02-14',
     // The couple as they made themselves: the characters wear it in every room.
     'wording:hairManA': 'fade', 'wording:beardA': 'stubble', 'wording:skinA': 'brown', 'wording:hairWomanB': 'scarf', 'wording:scarfB': 'burgundy', 'wording:skinB': 'fair',
   });
+  const own = await page.request.post(`/p/${token}/photos/50`, { multipart: { file: { name: 'home.jpg', mimeType: 'image/jpeg', buffer: await photo() } } });
+  expect(own.ok()).toBe(true);
   const errors = watchErrors(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(`/p/${token}`);

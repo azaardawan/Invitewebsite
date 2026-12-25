@@ -1,5 +1,7 @@
 import type { DanceKey, GiftKey, Museum } from './data';
 
+export type Scenes = readonly (HTMLCanvasElement | null)[];
+
 /** What the visit asks of the museum around it: the 3D stage (`stage.ts`), or pictures where there is no 3D (`flat.ts`). */
 export interface Scene {
   readonly flat: boolean;
@@ -12,7 +14,9 @@ export interface Scene {
   redraw(): void;
   dress(m: Museum): void;
   intro(): void;
-  place(id: number, m: Museum, photo: HTMLCanvasElement | null): Promise<void>;
+  /** `scenes`: the customer's photos for the little stages of room 9, by dream (null: its own little world). */
+  place(id: number, m: Museum, photo: HTMLCanvasElement | null, scenes?: Scenes): Promise<void>;
+  /** The next dream shown is this one (from 0). */
   reveal(dream: number): void;
   displayGift(key: GiftKey, name: string): Promise<void>;
   carry(): void;

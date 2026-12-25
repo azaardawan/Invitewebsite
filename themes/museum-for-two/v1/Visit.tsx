@@ -5,7 +5,7 @@ import { formatNumber, Joystick, useTouchScreen, webglAvailable, type Invitation
 import { fill, type Copy } from './copy';
 import type { Museum } from './engine/data';
 import { SEAL } from './engine/models';
-import { expand, loadPicture, namedGift, oil, passport, stamp } from './engine/pixels';
+import { expand, loadPicture, namedGift, oil, passport, stamp, scenery } from './engine/pixels';
 import type { Scene } from './engine/scene';
 import { Visit, type Ui } from './engine/visit';
 import { Fan } from './Fan';
@@ -21,10 +21,10 @@ function onTurn(tell: () => void) {
 }
 const KEYS: Record<string, readonly [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
 
-type Props = { museum: Museum; copy: Copy; locale: InvitationLocale; photo: ThemePhoto | null; voice: ThemeVoice | null; reduced: boolean };
+type Props = { museum: Museum; copy: Copy; locale: InvitationLocale; photo: ThemePhoto | null; scenes: readonly (ThemePhoto | null)[]; voice: ThemeVoice | null; reduced: boolean };
 
 /** The visit: the museum (3D, or pictures where there is none), the panel beside it and the passport. */
-export function MuseumVisit({ museum, copy, locale, photo, voice, reduced }: Props) {
+export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduced }: Props) {
   const number = useCallback((n: number) => formatNumber(n, locale), [locale]);
   const supported = useSyncExternalStore(never, webglAvailable, () => true);
   const [failed, setFailed] = useState(false);
@@ -44,7 +44,7 @@ export function MuseumVisit({ museum, copy, locale, photo, voice, reduced }: Pro
   const calmNow = useRef(calm);
 
   // What the visit starts from: a change of the customer's texts (their preview) starts it again on the next load.
-  const [start] = useState(() => ({ museum, copy, photo, voice: Boolean(voice) }));
+  const [start] = useState(() => ({ museum, copy, photo, scenes, voice: Boolean(voice) }));
   const [ui, setUi] = useState<Ui | null>(null);
   const [visit, setVisit] = useState<Visit | null>(null);
 
@@ -90,6 +90,14 @@ export function MuseumVisit({ museum, copy, locale, photo, voice, reduced }: Pro
         const img = start.photo ? await loadPicture(start.photo.src) : null;
         return img ? oil(img, start.photo!.focus) : null;
       },
+      // One that doesn't load leaves its stage as it is made.
+      scenes: () =>
+        Promise.all(
+          start.scenes.map(async (p) => {
+            const img = p && (await loadPicture(p.src));
+            return img ? scenery(img, p.focus) : null;
+          }),
+        ),
       onChange: setUi,
       fly,
     });

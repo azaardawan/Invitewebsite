@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Photo, ThemeBorder, formatNumber, hasFeature, useReducedMotion, useTouchScreen, webglAvailable, type ThemeProps } from '@/theme-sdk';
 import { FAN_BORDER } from './border';
 import { COPY, dateWords, fill } from './copy';
+import { DREAM_PLACES } from './dream-places';
 import { Fan } from './Fan';
 import { museumOf } from './museum';
 import { PICTURES } from './pictures';
@@ -39,7 +40,9 @@ export default function MuseumForTwo(props: ThemeProps) {
       ),
     [props.wording, props.fields, props.locale, props.dir],
   );
-  const photo = hasFeature(props, 'photos') ? (props.photos[0] ?? null) : null;
+  const photo = hasFeature(props, 'photos') ? (props.photos.find((p) => p.index === 0) ?? null) : null;
+  // A photo in place of a dream's little world.
+  const scenes = DREAM_PLACES.map((place) => (hasFeature(props, 'photos') ? (props.photos.find((p) => p.index === place) ?? null) : null));
   const open = () => {
     if (phase !== 'closed') return;
     // Phones walk the museum held sideways: full screen and locked that way where the browser allows it (Android);
@@ -51,7 +54,7 @@ export default function MuseumForTwo(props: ThemeProps) {
   return (
     <div className={`${fonts.root} ${s.root} ${reduced ? s.reduced : ''}`} dir={props.dir} lang={props.lang} data-phase={phase}>
       <ThemeBorder border={props.border} fallback={FAN_BORDER} medium="screen" />
-      {phase === 'closed' ? null : <MuseumVisit museum={museum} copy={copy} locale={props.locale} photo={photo} voice={props.voice} reduced={reduced} />}
+      {phase === 'closed' ? null : <MuseumVisit museum={museum} copy={copy} locale={props.locale} photo={photo} scenes={scenes} voice={props.voice} reduced={reduced} />}
       {phase === 'open' ? null : (
         <div className={s.cover} data-phase={phase}>
           {/* eslint-disable-next-line @next/next/no-img-element -- the design's own artwork */}
@@ -67,12 +70,14 @@ export default function MuseumForTwo(props: ThemeProps) {
           </div>
         </div>
       )}
-      {/* The photo, fetched ahead: the visit paints it in oils. */}
-      {photo ? (
-        <div hidden>
-          <Photo photo={photo} />
-        </div>
-      ) : null}
+      {/* The photos, fetched ahead: the visit paints them. */}
+      {[photo, ...scenes].map((p) =>
+        p ? (
+          <div key={p.index} hidden>
+            <Photo photo={p} />
+          </div>
+        ) : null,
+      )}
     </div>
   );
 }

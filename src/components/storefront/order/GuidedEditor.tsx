@@ -189,6 +189,16 @@ export function GuidedEditor({
           },
         );
       }}
+      removePhoto={async (place) => {
+        pending.current.delete(`focus:${place}`);
+        await send(
+          () => fetch(`${base}/photos/${place}`, { method: 'DELETE' }),
+          () => {
+            setPhotos((all) => Object.fromEntries(Object.entries(all).filter(([k]) => Number(k) !== place)));
+            return true;
+          },
+        );
+      }}
       setPhotoFocus={(place, focus: Focus) => {
         setPhotos((all) => (all[place] ? { ...all, [place]: { ...all[place], focus } } : all));
         later(`focus:${place}`, JSON.stringify(focus));

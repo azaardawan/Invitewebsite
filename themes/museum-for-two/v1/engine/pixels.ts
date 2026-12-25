@@ -337,6 +337,24 @@ export function oil(img: CanvasImageSource & { width: number; height: number }, 
 }
 
 /** Loads a picture so its pixels may be read (from this site: stored files are also served under `/media/`), or null. */
+/** A photo of the customer's, framed as they chose, to fill the arch of a little stage (room 9). */
+export function scenery(img: CanvasImageSource & { width: number; height: number }, focus = { x: 50, y: 50, zoom: 1 }) {
+  const [W, H] = [960, Math.round(960 / PANE.wide)];
+  const [c, g] = canvas(W, H);
+  const r = Math.max(W / img.width, H / img.height);
+  const [w, h] = [img.width * r, img.height * r];
+  const [ox, oy] = [(W * focus.x) / 100, (H * focus.y) / 100];
+  const [dx, dy] = [((W - w) * focus.x) / 100, ((H - h) * focus.y) / 100];
+  const z = Math.max(1, focus.zoom);
+  g.imageSmoothingQuality = 'high';
+  g.fillStyle = '#103b4b';
+  g.fillRect(0, 0, W, H);
+  g.drawImage(img, ox + (dx - ox) * z, oy + (dy - oy) * z, w * z, h * z);
+  return c;
+}
+/** The arch of a stage, in metres round its middle: half as wide as `r`, round above `rise`, down to `foot`. */
+export const PANE = { r: 1.075, rise: 0.344, foot: -0.86, wide: 2.15 / (1.075 + 0.344 + 0.86) };
+
 export function loadPicture(src: string): Promise<HTMLImageElement | null> {
   let url = src;
   if (/^https?:/.test(src)) {

@@ -74,7 +74,7 @@ product spec's §74 business rules override assumptions.
   read from the room's model (`reread()` after something moves). On the screen only the joystick and the stamps: no label or
   panel; words come on a card when something happens at a place (`Visit.at`, `show`) and go as they walk on. The way is shown by
   a ring and an arrow on the floor. Its button is for keyboards and screen readers. `tests/unit/museum-roam.test.ts` walks every plan.
-  The owner redesigns the rooms one by one in Blender (2026-12-24, rooms 1 to 8 done): `scripts/museum/room.py` (needs a Python with
+  The owner redesigns the rooms one by one in Blender (2026-12-24, rooms 1 to 9 done): `scripts/museum/room.py` (needs a Python with
   `bpy`) bakes a room's own light into its colours, `pack.py` writes `NN.glb` and its pictures, `engine/baked.ts` shows them unlit
   (`BAKED` in `models.ts`); such a room has its own size, doors that swing and its own way on (`WALKS` `bounds`, `beyond`, `ground`).
   `engine/couple.ts` moves the two: apart, hand in hand, seated (`seated.json` from `scripts/museum/seated.py`). Room 1: the guest
@@ -100,6 +100,11 @@ product spec's §74 business rules override assumptions.
   the case by its knob, the envelope slides out; «Break the seal»: the hand presses the wax, the flap opens and the page rises with the
   customer's own words (`page()` in `pixels.ts`), then the whole letter in the reader (`Sheets`, as long as they like); folded, it can be read
   again without a second stamp. In the lift a button rides it up 3.85 m, from the dusk to the first stars, into room 9.
+  Room 9 (`Stage.theater`, `raise`): up to three little stages (`THEATER`), only those whose dream has words, closed up in the middle
+  (`stages()`; so the room is baked without them, `apart` in `room.py`, each by itself, with a soft shadow of its own). They stay on the
+  brass circle and look at the stage being shown; «Lift the curtain» sends the view to it, its curtain (a morph, `pleats`) goes up, and its
+  words stay until «Next dream» is pressed. A dream may have the customer's own photo in place of its miniature (manifest
+  `photos.attached: 3`, `DREAM_PLACES`, `scenery()` in `pixels.ts`; one that doesn't load leaves the miniature). The key opens the star doors to the right.
   **A button in every room, now and in new ones** (owner, 2026-12-25): walking to a place plays nothing. A card waits there with its button
   and the scene plays when it is pressed (`Visit.offer`; each dream, the last star and the hug too). Stamps and gates need no button.
   **Every finished room comes with an MP4 for the owner** (2026-12-24): the couple walking in it and its cinematic moment,

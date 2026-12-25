@@ -31,5 +31,6 @@ export default defineTheme({
   ],
   wording: WORDING,
   // The portrait: the frame's canvas is 4 to 3.
-  photos: { max: 1, min: 1, aspect: 1.3333, labels: [four('Your portrait', 'صورتكما', 'وێنەی ئێوە', 'وێنێ هەوە')] },
+  // `attached`: a photo of their own for each dream, if they like (room 9).
+  photos: { max: 1, min: 1, attached: 3, aspect: 1.3333, labels: [four('Your portrait', 'صورتكما', 'وێنەی ئێوە', 'وێنێ هەوە')] },
 });

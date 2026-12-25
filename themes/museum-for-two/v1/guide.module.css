@@ -156,6 +156,34 @@
   font: normal 500 13px/1.4 var(--font-sans, sans-serif);
   color: var(--muted);
 }
+.pane {
+  position: absolute;
+  overflow: hidden;
+  /* Round at the top, as the stage's arch. */
+  border-radius: 50% 50% 0 0 / 47.2% 47.2% 0 0;
+}
+.pane img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.dreamHelp {
+  margin: 0 0 18px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.dreamField {
+  margin-bottom: 22px;
+}
+.dreamField > .field {
+  margin-bottom: 10px;
+}
+.dreamPhoto {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
 .dream {
   right: auto;
   bottom: 3%;

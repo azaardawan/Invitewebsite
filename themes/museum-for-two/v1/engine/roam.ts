@@ -47,8 +47,6 @@ export type WalkPlan = {
   post?: { at: Point; r: number };
   /** Small things of the model put aside, so that two can walk by. */
   aside?: { part: string; where: (x: number, y: number, z: number) => boolean; to: (p: T.Vector3) => void }[];
-  /** Parts of the model that stand elsewhere: turned round a point of the floor, then moved. */
-  stand?: { parts: string[]; from: Point; at: Point; turn: number }[];
 };
 
 const door: Spot = { at: [0, -4.2], face: [0, -9], mark: 'ring', near: 0.5 };
@@ -67,6 +65,16 @@ const STAIR = (turn: number): Point => [6.747 - 6.742 * Math.cos(turn), -6.285 -
 /** Room 3's stair down, `n` steps along it. */
 const STEP = Math.PI / 16;
 const SPIRAL = (n: number): Point => [-6.881 - 1.39 * Math.sin(n * STEP), 1.392 - 1.39 * Math.cos(n * STEP)];
+/** Room 9: where the two stay, and its stages: how far apart, how far away and how high their middles are. */
+export const THEATER = { stop: [0, 1.33] as Point, apart: 2.87, z: -1.64, y: 2 };
+/** Where each of the three stages stands when only those with a dream are there: side by side, in the middle (null: not there). */
+export function stages(dreams: readonly string[]): (number | null)[] {
+  // Nothing written yet (the customer's own walk while filling it): all three, their curtains down.
+  const there = dreams.some(Boolean) ? dreams.map(Boolean) : dreams.map(() => true);
+  const n = there.filter(Boolean).length;
+  let k = 0;
+  return there.map((t) => (t ? THEATER.apart * (k++ - (n - 1) / 2) : null));
+}
 /** Room 3's tassel, and where the two stand so that the guest's free hand comes to it: before the silk, facing it. */
 export const TASSEL: Point = [1.597, 0.658];
 const pull = (aside: number) => {
@@ -256,26 +264,19 @@ export const WALKS: Record<number, WalkPlan> = {
     entry: { way: [[0, 6.2], [0, 8.2]], half: 1 },
     beyond: { way: [[0, -3], [0, -5.6]], half: 0.55 },
   },
+  // The owner's Future Memories: out of the lift to the brass circle, where they stay while the little stages open one after
+  // another; then to the right, through the star doors and along the star walk.
   9: {
-    start: [-0.4, 1.7],
-    opening: enter(1.62, 4.68),
-    spots: {
-      dream1: ring(-1.75, 0.5, -3.2, 0.45),
-      dream2: ring(0, -0.05, 0, -1.4),
-      dream3: ring(1.75, 0.5, 3.2, 0.45),
-      stamp: stampAt(1.2, -2.7),
-      door,
-    },
+    start: [0, 5.6],
+    heading: Math.PI,
+    bounds: { x: [-4.1, 4.2], z: [-2, 7.05] },
+    opening: { from: [0, 2.35, 7.3], to: [0, 1.95, -1.6], fov: 50, width: 6.4 },
+    spots: { exhibit: { at: THEATER.stop, face: [0, -30], mark: 'ring', near: 0.4 }, stamp: stampAt(3.35, 1.27), door: { at: [10.1, 1.27], face: [40, 1.27], mark: 'ring', near: 0.5 } },
     views: {
-      dream1: { from: [-0.35, 1.8, 2.5], to: [-2.75, 1.5, 0.3], fov: 40, width: 2.8 },
-      dream2: { from: [-1.05, 1.75, 2], to: [0, 1.6, -1.1], fov: 40, width: 1.9 },
-      dream3: { from: [0.35, 1.8, 2.5], to: [2.75, 1.5, 0.3], fov: 40, width: 2.2 },
+      exhibit: { from: [0, 2.28, 5.35], to: [0, 1.9, -1.6], fov: 48, width: 6.2, tall: [0, 0] },
+      gate: { from: [-0.4, 1.72, 1.27], to: [6, 1.5, 1.27], fov: 50, width: 3.4, tall: [0, 0] },
     },
-    // A dream on each side wall, one ahead: each is a place to walk to.
-    stand: [
-      { parts: ['Dream1', 'Cover1'], from: [-1.365, -1.4], at: [-3.1, 0.45], turn: Math.PI / 2 },
-      { parts: ['Dream3', 'Cover3'], from: [1.365, -1.4], at: [3.1, 0.45], turn: -Math.PI / 2 },
-    ],
+    beyond: { way: [[4, 1.27], [10.7, 1.27]], half: 0.95 },
   },
   10: {
     start: [-0.4, 1.5],
@@ -327,7 +328,7 @@ const DANCES: Record<DanceKey, { pace: number; turn: number; back: boolean }> = 
 };
 export const DANCE_SECONDS = 5.24;
 
-/** Readies a room's model for walking (`aside`, `stand`). */
+/** Readies a room's model for walking (`aside`). */
 export function arrange(room: T.Object3D, plan: WalkPlan) {
   const p = new T.Vector3();
   const part = (tag: string) => room.children.find((q) => q.name.endsWith(`_${tag}`));
@@ -346,14 +347,6 @@ export function arrange(room: T.Object3D, plan: WalkPlan) {
       const mesh = o as T.Mesh;
       if (mesh.isMesh) spot(mesh.geometry, (v) => where(v.x, v.y, v.z) && to(v));
     });
-  for (const { parts, from, at, turn } of plan.stand ?? [])
-    for (const tag of parts) {
-      const o = part(tag);
-      if (!o) continue;
-      o.rotation.y = turn;
-      p.set(from[0], 0, from[1]).applyAxisAngle(new T.Vector3(0, 1, 0), turn);
-      o.position.set(at[0] - p.x, 0, at[1] - p.z);
-    }
 }
 
 const CELL = 0.1;

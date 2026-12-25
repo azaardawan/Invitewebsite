@@ -3444,3 +3444,11 @@ rest live in the design (`themes/museum-for-two/v1`): tell us the correction.
 | Ride the lift | بە ئاسانسۆرەکە سەربکەون | ب ئاسانسۆرێ سەرکەڤن |
 | Read it again | دووبارە بیخوێنەوە | دووبارە بخوینە |
 | Your guest will open this letter at the writing desk. Include your greeting and signature. | میوانەکەت ئەم نامەیە لەسەر مێزی نووسین دەکاتەوە. سڵاو و واژۆکەشت بنووسە. | مێهڤانێ تە دێ ڤێ نامەیێ ل سەر مێزا نڤیسینێ ڤەکەت. سلاڤ و واژۆیا خوە ژی بنڤیسە. |
+
+### Room 9, future memories (2026-12-25)
+
+| English | Sorani | Badini |
+| --- | --- | --- |
+| Write at least one. Each caption opens its own curtain. Leave a caption blank to skip it. Add a photo to replace the miniature. | لانیکەم یەکێک بنووسە. هەر نووسینێک پەردەی خۆی هەیە. ئەوەی بەتاڵ بێت پیشان نادرێت. وێنەیەک زیاد بکە بۆ ئەوەی شوێنی دیمەنە بچووکەکە بگرێتەوە. | ب کێمی ئێکێ بنڤیسە. هەر نڤیسینەکێ پەردەیا خۆ هەیە. یا ڤالا ناهێتە نیشاندان. وێنەکی زێدە بکە دا جهێ دیمەنێ بچووک بگریت. |
+| Add a photo | وێنەیەک زیاد بکە | وێنەکی زێدە بکە |
+| Remove the photo | وێنەکە لاببە | وێنەی ژێ ببە |

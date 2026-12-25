@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { RISEN, thread } from '../../themes/museum-for-two/v1/engine/woven';
 import { contact, GLOBE } from '../../themes/museum-for-two/v1/engine/globe';
-import { arrange, CREST, DESK, FOSSIL, CIRCLE, PLASMA, PULL, Roam, TASSEL, WALKS } from '../../themes/museum-for-two/v1/engine/roam';
+import { arrange, CREST, DESK, FOSSIL, CIRCLE, PLASMA, PULL, Roam, stages, TASSEL, THEATER, WALKS } from '../../themes/museum-for-two/v1/engine/roam';
 
 const canvas = { width: 1, height: 1 } as HTMLCanvasElement;
 const DT = 1 / 30;
@@ -288,6 +288,41 @@ describe('Museum for Two: walking freely', () => {
     // Both of them inside, before its back wall.
     expect(pair.position.z).toBeLessThan(-5);
     expect(pair.position.z).toBeGreaterThan(-5.9);
+  }, 30_000);
+
+  it('the future memories: only the stages that have a dream, side by side in the middle, whichever are left empty', () => {
+    const gap = THEATER.apart;
+    expect(stages(['a', 'b', 'c'])).toEqual([-gap, 0, gap]);
+    // The middle one left out: the two others close up.
+    expect(stages(['a', '', 'c'])).toEqual([-gap / 2, null, gap / 2]);
+    expect(stages(['a', 'b', ''])).toEqual([-gap / 2, gap / 2, null]);
+    expect(stages(['', 'b', 'c'])).toEqual([null, -gap / 2, gap / 2]);
+    for (const i of [0, 1, 2]) expect(stages([0, 1, 2].map((j) => (i === j ? 'a' : '')))[i]).toBe(0);
+    // Nothing written yet: the room as it is, its curtains down.
+    expect(stages(['', '', ''])).toEqual([-gap, 0, gap]);
+  });
+
+  it('the future memories: led any way, never into a stage, nor through the star doors before the key', async () => {
+    const pair = new T.Group();
+    const roam = new Roam(await roomOf(9), pair, WALKS[9]!, canvas);
+    for (let i = 0; i < 40; i++) {
+      roam.steer(Math.sin(i * 2.4), Math.cos(i * 1.7));
+      run(roam, 1.5, () => {
+        expect(pair.position.z).toBeGreaterThan(-0.95);
+        expect(Math.abs(pair.position.x)).toBeLessThan(4.35);
+        return false;
+      });
+    }
+    roam.steer(0, 0);
+    roam.open = true;
+    let there = false;
+    roam.aim('door', () => (there = true));
+    roam.goTo(false);
+    run(roam, 30, () => there);
+    expect(there).toBe(true);
+    // Down the star walk, between its walls.
+    expect(pair.position.x).toBeGreaterThan(9.4);
+    expect(Math.abs(pair.position.z - 1.27)).toBeLessThan(0.95);
   }, 30_000);
 
   it('the woven lights: two threads, each other\'s mirror, from their shoes to one point over the heart', () => {

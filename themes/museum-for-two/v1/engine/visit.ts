@@ -4,7 +4,7 @@
  */
 import { fill, type Copy } from '../copy';
 import { GIFTS, initials, lightWord, starWord, type GiftKey, type Museum } from './data';
-import type { Scene } from './scene';
+import type { Scene, Scenes } from './scene';
 
 export type Action = { label: string; kind: 'primary' | 'plain' | 'quiet'; run?: () => void; href?: string; dodge?: boolean; /** Walked freely: they go there themselves; the button is for those who can't lead them (keyboard, screen readers). */ assist?: boolean };
 export type Sheet = 'passport' | 'letter' | 'review' | 'keepsakes' | 'reset';
@@ -43,6 +43,8 @@ type Options = {
   /** Where the stamps are kept on this device. */
   storageKey: string;
   photo: () => Promise<HTMLCanvasElement | null>;
+  /** The photos for the little stages of room 9. */
+  scenes: () => Promise<Scenes>;
   onChange: (ui: Ui) => void;
   /** The stamp flies into the passport (nothing with reduced motion). */
   fly: (room: number) => Promise<void>;
@@ -211,7 +213,7 @@ export class Visit {
     scene.revealed = false;
     scene.drop();
     this.waits = null;
-    await scene.place(room, m, room === 2 ? await this.o.photo() : null);
+    await scene.place(room, m, room === 2 ? await this.o.photo() : null, room === 9 ? await this.o.scenes() : []);
     if (room === ROOMS) {
       await scene.displayGift(this.ui.gift, m.guest);
       scene.carry();
@@ -219,7 +221,7 @@ export class Visit {
     const text = room === 12 ? copy.dances[m.dance] : room === ROOMS ? m.closing : this.stop.cue;
     this.set({ roaming: Boolean(scene.roaming), free: Boolean(scene.roaming) });
     this.here(this.stop.title, text, [this.offer('exhibit', this.stop.action, () => this.perform())]);
-    // The dreams are places of their own.
+    // Each dream has a curtain of its own.
     if (room === 9 && scene.roaming) this.dream(0);
   }
 
@@ -360,36 +362,30 @@ export class Visit {
     this.open('letter');
   }
 
+  /** Room 9: the first curtain. They stay on the circle; the stages open one after another. */
   private dream(i: number): void {
     const { copy, museum: m } = this.o;
     const dreams = m.dreams.map((text, place) => ({ text, place })).filter((d) => d.text);
-    const dream = dreams[i];
     // Nothing written yet (the customer's own walk while filling it): straight to the stamp.
-    if (!dream) return this.here(this.stop.title, '', [this.collect()]);
-    this.here(this.memory(i, dreams.length), copy.curtain, [
-      this.offer(`dream${dream.place + 1}`, copy.reveal, () => this.lift(dreams, i)),
-    ]);
+    if (!dreams.length) return this.here(this.stop.title, '', [this.collect()]);
+    this.here(this.memory(i, dreams.length), copy.curtain, [this.offer('exhibit', copy.reveal, () => this.lift(dreams, i))]);
   }
   private memory(i: number, n: number) {
     const { copy, number } = this.o;
-    return fill(copy.memory, { i: number(i + 1), n: number(n) });
+    return n === 1 ? this.stop.title : fill(copy.memory, { i: number(i + 1), n: number(n) });
   }
   private async lift(dreams: { text: string; place: number }[], i: number): Promise<void> {
     const { copy } = this.o;
     const scene = this.scene!;
     const { place, text } = dreams[i]!;
-    const next = dreams[i + 1];
-    this.set({ card: false });
-    scene.view?.(`dream${place + 1}`);
+    const last = i + 1 === dreams.length;
+    this.set({ card: false, actions: [] });
+    // A step or two away while they read: back to the circle first.
+    if (i) await scene.come?.('exhibit');
     scene.reveal(place);
-    await scene.glide('detail', 700);
-    this.here(copy.dreams[place]!, text, [
-      !next
-        ? this.collect()
-        : scene.roaming
-          ? this.offer(`dream${next.place + 1}`, copy.nextDream, () => this.lift(dreams, i + 1), { title: this.memory(i + 1, dreams.length), text: copy.curtain, label: copy.reveal })
-          : this.act(copy.nextDream, () => this.dream(i + 1)),
-    ]);
+    await scene.glide(scene.roaming ? 'performance' : 'detail', 700);
+    // The words stay as long as they like: the next curtain only goes up when it is pressed.
+    this.here(copy.dreams[place]!, text, [last ? this.collect() : this.act(copy.nextDream, () => (scene.roaming ? this.lift(dreams, i + 1) : this.dream(i + 1)))]);
   }
 
   private async shop() {
