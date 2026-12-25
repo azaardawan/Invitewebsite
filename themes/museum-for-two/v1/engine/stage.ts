@@ -1043,6 +1043,16 @@ export class Stage implements Scene {
   aim(spot: string | null, arrive?: () => boolean) {
     this.roam?.aim(spot, arrive);
   }
+  async come(name: string) {
+    const roam = this.roam;
+    const spot = roam?.back(name);
+    if (!roam || !spot) return;
+    const [x, z] = spot.at;
+    if (this.reduced) return roam.stand(x, z, spot.face ? Math.atan2(spot.face[0] - x, spot.face[1] - z) : roam.place.heading);
+    roam.walkTo(x, z, spot.face ?? null);
+    let t = 0;
+    await this.act((dt) => (t += dt) > 0.2 && (roam.still || t > 4));
+  }
   stay(tell: ((here: boolean) => void) | null) {
     this.roam?.stay(tell);
   }

@@ -96,6 +96,8 @@ product spec's §74 business rules override assumptions.
   other's mirror (`thread()`), grow from their shoes, sweep round, cross and close as a heart, almost touching; a card waits for «Weave the
   lights» (or a tap), then they join and the customer's word (a whole line, never slanted or mirrored in Arabic or Kurdish; the initials when left empty) lights
   up from its middle. Walking on, the threads let go of the floor, and the beads part on the mirrored walk.
+  **A button in every room, now and in new ones** (owner, 2026-12-25): walking to a place plays nothing. A card waits there with its button
+  and the scene plays when it is pressed (`Visit.offer`; each dream, the last star and the hug too). Stamps and gates need no button.
   **Every finished room comes with an MP4 for the owner** (2026-12-24): the couple walking in it and its cinematic moment,
   `node scripts/museum/film.cjs <room> <file.mp4> [photo]` (1920 x 1080). On phones the museum is played
   horizontally only (held upright it asks to turn the phone, like Memory Museum), so pictures of it are horizontal too,

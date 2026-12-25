@@ -3428,3 +3428,10 @@ rest live in the design (`themes/museum-for-two/v1`): tell us the correction.
 | Your word or date appears between the two lights. Leave it empty for your initials. | وشەکەت یان بەروارەکە لەنێوان دوو ڕووناکییەکە دەردەکەوێت. بەتاڵی بهێڵەرەوە بۆ پیتی یەکەمی ناوەکانتان. | پەیڤا تە یان بەروار دێ د ناڤبەرا هەردوو ڕوناهیان دا دیار بیت. ڤالا بهێلە بۆ پیتێن ئێکێ یێن ناڤێن هەوە. |
 | Weave the lights | ڕووناکییەکان بچنن | ڕوناهیان ڤەهینن |
 | Two lights, almost touching. | دوو ڕووناکی، نزیکن بەیەک بگەن. | دوو ڕوناهی، نێزیکن بگەهنە ئێک. |
+
+### A button in every room (2026-12-25)
+
+| English | Sorani | Badini |
+| --- | --- | --- |
+| Look up | سەیری سەرەوە بکەن | بەرێ خوە بدەنە سەری |
+| Light the threads | داوەکان داگیرسێنن | داڤان هلکەن |

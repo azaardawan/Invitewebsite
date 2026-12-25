@@ -27,6 +27,8 @@ export interface Scene {
   view?(name: string): void;
   aim?(spot: string | null, arrive?: () => boolean): void;
   goTo?(): void;
+  /** Back at a place before something plays there, if they have walked a step or two on. */
+  come?(spot: string): Promise<void>;
   /** Tells when they walk on from where they are now, and when they come back. */
   stay?(tell: ((here: boolean) => void) | null): void;
   snapshot(cutout?: boolean, take?: number): HTMLCanvasElement | null;

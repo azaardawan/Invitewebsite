@@ -517,6 +517,11 @@ export class Roam {
     this.speed = 0;
     this.settled = false;
   }
+  /** The place, if they are no longer at it. */
+  back(name: string): Spot | null {
+    const spot = this.plan.spots[name];
+    return spot && Math.hypot(spot.at[0] - this.x, spot.at[1] - this.z) > (spot.near ?? 0.5) + 0.15 ? spot : null;
+  }
   /** Walks to a place by itself, then faces another. */
   walkTo(x: number, z: number, face: Point | null) {
     this.route = [...this.way([x, z]).slice(0, -1), [x, z]];
