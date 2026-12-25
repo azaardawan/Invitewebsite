@@ -3480,3 +3480,21 @@ rest live in the design (`themes/museum-for-two/v1`): tell us the correction.
 | English | Sorani | Badini |
 | --- | --- | --- |
 | They’ll see this room and dance when they take your hand. | کاتێک دەستت دەگرن، ئەم هۆڵە و ئەم سەمایە دەبینن. | دەمێ دەستێ تە دگرن، دێ ڤێ هۆلێ و ڤێ سەمایێ بینن. |
+
+### Room 14, the last photograph, and the new passport (2026-12-25)
+
+| English | Sorani | Badini |
+| --- | --- | --- |
+| Your answer stays between the two of you. It isn’t saved or sent. | وەڵامەکەت لەنێوان خۆتاندا دەمێنێتەوە. نە پاشەکەوت دەکرێت و نە دەنێردرێت. | بەرسڤا تە د ناڤبەرا هەوە دا دمینیت. نە دهێتە پاشەکەفتکرن و نە دهێتە هنارتن. |
+| They can answer Yes, No or Later. The answer stays between you two: it is never saved or sent. | دەتوانێت بە بەڵێ، نەخێر یان دواتر وەڵام بداتەوە. وەڵامەکە لەنێوان خۆتاندا دەمێنێتەوە: نە پاشەکەوت دەکرێت و نە دەنێردرێت. | دشێت ب بەلێ، نەخێر یان پاشی بەرسڤێ بدەت. بەرسڤ د ناڤبەرا هەوە دا دمینیت: نە دهێتە پاشەکەفتکرن و نە دهێتە هنارتن. |
+| They read this on the bridge, just before the photograph. | لەسەر پردەکە دەیخوێنێتەوە، ڕێک پێش وێنەکە. | ل سەر پرێ دخوینیت، ڕاست بەری وێنەی. |
+| Passport | پاسپۆرت | پاسپۆرت |
+| Museum Visas | ڤیزاکانی مۆزەخانە | ڤیزایێن مۆزەخانێ |
+| All fourteen memories | هەر چواردە یادەوەرییەکە | هەر چاردە بیرهاتن |
+| {n} of 14 memories | {n} لە ١٤ یادەوەری | {n} ژ ١٤ بیرهاتنان |
+| Your passport | پاسپۆرتەکەت | پاسپۆرتا تە |
+| Save the page of stamps | لاپەڕەی مۆرەکان پاشەکەوت بکە | لاپەرێ مۆران پاشەکەفت بکە |
+| Save both pages | هەردوو لاپەڕەکە پاشەکەوت بکە | هەردوو لاپەران پاشەکەفت بکە |
+| The passport’s colour | ڕەنگی پاسپۆرتەکە | ڕەنگێ پاسپۆرتێ |
+| Jade | سەوز | کەسک |
+| Night | شەو | شەڤ |

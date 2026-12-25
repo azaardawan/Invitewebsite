@@ -66,6 +66,12 @@ export const BAKED: Partial<Record<number, Partial<Record<'floor' | 'burning' | 
     burning: new URL('../assets/models/rooms/11-floor-lit.webp', import.meta.url).href,
   },
   13: { floor: new URL('../assets/models/rooms/13-floor.webp', import.meta.url).href },
+  14: {
+    floor: new URL('../assets/models/rooms/14-floor.webp', import.meta.url).href,
+    walls: new URL('../assets/models/rooms/14-walls.webp', import.meta.url).href,
+    // The court of room 1, its tiles too.
+    tile: new URL('../assets/models/rooms/01-tile.webp', import.meta.url).href,
+  },
 };
 /** The dance hall: one for each dance, only the chosen one is loaded. */
 export const HALLS: Record<DanceKey, { room: string; floor: string }> = {
@@ -108,27 +114,3 @@ export const GIFT_MODELS = {
   car: new URL('../assets/models/gifts/car.glb', import.meta.url).href,
   fob: new URL('../assets/models/gifts/fob.glb', import.meta.url).href,
 };
-/** The seal that spins before the globe's stamp. */
-export const SEAL = [
-  new URL('../assets/seal/s0.png', import.meta.url).href,
-  new URL('../assets/seal/s1.png', import.meta.url).href,
-  new URL('../assets/seal/s2.png', import.meta.url).href,
-  new URL('../assets/seal/s3.png', import.meta.url).href,
-  new URL('../assets/seal/s4.png', import.meta.url).href,
-  new URL('../assets/seal/s5.png', import.meta.url).href,
-  new URL('../assets/seal/s6.png', import.meta.url).href,
-  new URL('../assets/seal/s7.png', import.meta.url).href,
-  new URL('../assets/seal/s8.png', import.meta.url).href,
-  new URL('../assets/seal/s9.png', import.meta.url).href,
-  new URL('../assets/seal/s10.png', import.meta.url).href,
-  new URL('../assets/seal/s11.png', import.meta.url).href,
-  new URL('../assets/seal/s12.png', import.meta.url).href,
-  new URL('../assets/seal/s13.png', import.meta.url).href,
-  new URL('../assets/seal/s14.png', import.meta.url).href,
-  new URL('../assets/seal/s15.png', import.meta.url).href,
-  new URL('../assets/seal/s16.png', import.meta.url).href,
-  new URL('../assets/seal/s17.png', import.meta.url).href,
-  new URL('../assets/seal/s18.png', import.meta.url).href,
-  new URL('../assets/seal/s19.png', import.meta.url).href,
-  new URL('../assets/seal/s20.png', import.meta.url).href,
-];

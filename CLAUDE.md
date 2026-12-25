@@ -74,7 +74,7 @@ product spec's §74 business rules override assumptions.
   read from the room's model (`reread()` after something moves). On the screen only the joystick and the stamps: no label or
   panel; words come on a card when something happens at a place (`Visit.at`, `show`) and go as they walk on. The way is shown by
   a ring and an arrow on the floor. Its button is for keyboards and screen readers. `tests/unit/museum-roam.test.ts` walks every plan.
-  The owner redesigns the rooms one by one in Blender (2026-12-24, rooms 1 to 13 done): `scripts/museum/room.py` (needs a Python with
+  The owner redesigns the rooms one by one in Blender (2026-12-24, all fourteen done): `scripts/museum/room.py` (needs a Python with
   `bpy`) bakes a room's own light into its colours, `pack.py` writes `NN.glb` and its pictures, `engine/baked.ts` shows them unlit
   (`BAKED` in `models.ts`); such a room has its own size, doors that swing and its own way on (`WALKS` `bounds`, `beyond`, `ground`).
   `engine/couple.ts` moves the two: apart, hand in hand, seated (`seated.json` from `scripts/museum/seated.py`). Room 1: the guest
@@ -126,6 +126,11 @@ product spec's §74 business rules override assumptions.
   «This one» / «Unwrap it»: the giver lifts the tray by its rim, the guest's palms come under it before the giver lets go (`Couple.serve`, `tend`, `support`; `missed` = how far a hand is
   from its place, all under 5 cm), then they join hands and the guest carries it in their free hand from there on, into room 14 (`Stage.carry`). «See again» never adds a stamp. The wall
   behind them is ours (the design was open there). The form's gift pictures are taken in this room.
+  Room 14 (`Stage.finale`, `frame`, `nestled`, `Couple.close`): the glass bridge over room 1's court at night (its floor 6.22 m down, `ground` in `room.py`). «Take our photograph»: the
+  fountains through the glass, the camera round them as an arm goes round each other's back, the guest's gift on the outside; the customer's last words and question. The answer changes
+  nothing and is never stored or sent. The portrait looks into the camera; each «Take another» changes to the look at each other and back. «Keep» gives the last stamp, once only, and keeps the
+  photograph on the device (the two characters, `Visit.shelfMark`), so the keepsakes open again after a refresh.
+  Stamps, gift stickers and the passport (jade or night; front, stamps, both) are the owner's artwork (`assets/keepsakes/coins.webp|gifts.webp`, 2026-12-25), drawn by `engine/pixels.ts` once `loadArt()` has run.
   **A button in every room, now and in new ones** (owner, 2026-12-25): walking to a place plays nothing. A card waits there with its button
   and the scene plays when it is pressed (`Visit.offer`; each dream, the last star and the hug too). Stamps and gates need no button.
   **Every finished room comes with an MP4 for the owner** (2026-12-24): the couple walking in it and its cinematic moment,

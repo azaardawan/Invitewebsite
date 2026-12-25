@@ -42,6 +42,8 @@ export type WalkPlan = {
   entry?: { way: Point[]; half: number };
   /** A raised round floor, or the floor's height anywhere. */
   ground?: { at: Point; r: number; y: number } | ((x: number, z: number) => number);
+  /** The camera passes under what is higher than this (2.7 m). */
+  tall?: number;
   /** Something thin that hangs there: walked round. */
   post?: { at: Point; r: number };
   /** Small things of the model put aside, so that two can walk by. */
@@ -335,10 +337,15 @@ export const WALKS: Record<number, WalkPlan> = {
     beyond: { way: [[0, -2.5], [0, -5.9]], half: 0.42 },
   },
   14: {
-    start: [0, 1.3],
-    opening: { from: [0.3, 1.8, 4.65], to: [0, 1.3, -1], fov: 44, width: 2.6 },
-    spots: { exhibit: ring(0, -0.35, 0, 9) },
-    views: { exhibit: { from: [0.35, 1.4, 3.2], to: [0, 1.15, -0.35], fov: 34, width: 1.95 } },
+    // The bridge over the court: in under the copper arch, to the light in its middle.
+    start: [0, -4.05],
+    heading: 0,
+    bounds: { x: [-0.55, 0.55], z: [-4.6, 4.6] },
+    tall: 2.2,
+    opening: { from: [0.42, 1.92, -6.7], to: [0, 1.5, -1.6], fov: 46, width: 3.6, tall: [0, 0] },
+    entry: { way: [[0, -4.6], [0, -6.8]], half: 0.6 },
+    spots: { exhibit: ring(0, 0, 0, 30, 0.4) },
+    views: { exhibit: { from: [0.3, 1.72, -2.55], to: [0.27, 1.2, 0.6], fov: 50, width: 2.4, tall: [0, 0] }, kept: { from: [0.42, 1.475, 3.411], to: [0.344, 1.431, 0], fov: 36, width: 2.6, tall: [0, 0] } },
   },
 };
 
@@ -505,7 +512,6 @@ export class Roam {
     this.gem = new T.Mesh(new T.OctahedronGeometry(0.075), gold(1));
     const map = new T.CanvasTexture(stamp);
     map.colorSpace = T.SRGBColorSpace;
-    map.magFilter = T.NearestFilter;
     this.stamp = new T.Mesh(new T.PlaneGeometry(0.46, 0.46), new T.MeshBasicMaterial({ map, transparent: true, side: T.DoubleSide, toneMapped: false }));
     const tip = new T.Shape();
     tip.moveTo(0, 0.15).lineTo(0.13, -0.06).lineTo(0, 0).lineTo(-0.13, -0.06).closePath();
@@ -523,7 +529,7 @@ export class Roam {
   /** Something in the room moved: reads the floor again. */
   reread() {
     this.closed = widen(footprint(this.room, 0.11, 1.85), this.alone ? ALONE : GIRTH);
-    this.high = widen(footprint(this.room, 1, 2.7, true), 0.2);
+    this.high = widen(footprint(this.room, 1, this.plan.tall ?? 2.7, true), 0.2);
   }
   /** The guest walks alone towards the one who waits at `x, z` (null: together again). */
   solo(who: { x: number; z: number } | null) {

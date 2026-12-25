@@ -4,15 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { formatNumber, Joystick, useTouchScreen, webglAvailable, type InvitationLocale, type ThemePhoto, type ThemeVoice } from '@/theme-sdk';
 import { fill, type Copy } from './copy';
 import { skyLines, type Museum } from './engine/data';
-import { SEAL } from './engine/models';
-import { expand, loadPicture, namedGift, oil, passport, stamp, scenery } from './engine/pixels';
+import { expand, loadArt, loadPicture, namedGift, oil, outlined, passport, scenery, stamp, type Cover } from './engine/pixels';
 import type { Scene } from './engine/scene';
 import { skyPicture } from './engine/sky';
 import { Visit, type Ui } from './engine/visit';
 import { Fan } from './Fan';
 import s from './theme.module.css';
 
-const wait = (ms: number) => new Promise<void>((done) => window.setTimeout(done, ms));
 const never = () => () => {};
 const PORTRAIT = '(orientation: portrait)';
 function onTurn(tell: () => void) {
@@ -53,12 +51,6 @@ export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduce
     const el = seal.current;
     const to = passportButton.current;
     if (calmNow.current || !el || !to) return;
-    if (room === 6) {
-      for (const src of SEAL) {
-        setFlying(src);
-        await wait(28);
-      }
-    }
     setFlying(stamp(room - 1).toDataURL());
     const a = el.parentElement!.getBoundingClientRect();
     const b = to.getBoundingClientRect();
@@ -67,11 +59,11 @@ export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduce
     await el
       .animate(
         [
-          { transform: 'translate(-50%, -50%) scale(.35) rotate(-24deg)' },
-          { transform: 'translate(-50%, -50%) scale(1.16)', offset: 0.37 },
-          { transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(.14)`, opacity: 0.35 },
+          { transform: 'translate(-50%, -50%) scale(.35) rotateY(-540deg)' },
+          { transform: 'translate(-50%, -50%) scale(1.16) rotateY(0deg)', offset: 0.5 },
+          { transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(.14) rotateY(0deg)`, opacity: 0.35 },
         ],
-        { duration: 720, easing: 'ease-in-out' },
+        { duration: 1000, easing: 'ease-in-out' },
       )
       .finished.catch(() => {});
     setFlying(null);
@@ -110,7 +102,8 @@ export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduce
         made = flat ? new (await import('./engine/flat')).FlatScene(el) : new (await import('./engine/stage')).Stage(el, start.museum.dir);
         if (gone) return made.dispose();
         made.reduced = calmNow.current || flat;
-        await made.init((share) => !gone && setProgress(share));
+        // Its stamps and stickers first: they float in the rooms.
+        await Promise.all([made.init((share) => !gone && setProgress(share)), loadArt().catch(() => {})]);
         if (gone) return;
         scene.current = made;
         v.attach(made);
@@ -320,7 +313,7 @@ function Sheets({ ui, visit, museum, copy, number }: { ui: Ui; visit: Visit; mus
         <ul className={s.stamps}>
           {copy.stops.map((stop, i) => (
             <li key={i}>
-              {i < ui.count ? <Drawn draw={() => stamp(i)} alt="" className={s.pixel} /> : <span className={s.empty}>{number(i + 1)}</span>}
+              {i < ui.count ? <Drawn draw={() => stamp(i)} alt="" className={s.coin} /> : <span className={s.empty}>{number(i + 1)}</span>}
               <span>{stop.stamp}</span>
             </li>
           ))}
@@ -398,21 +391,52 @@ function Sheets({ ui, visit, museum, copy, number }: { ui: Ui; visit: Visit; mus
       </SheetBox>
     );
   }
-  const names = [museum.you, museum.guest].filter(Boolean).join(' & ');
+  if (!ui.still && ui.count < 14) return null;
   return (
     <SheetBox title={copy.keepsakes} close={copy.close} onClose={close}>
       {ui.still ? <Keepsake draw={() => ui.still!} alt={copy.review} save={copy.savePhoto} file="photograph" /> : null}
-      {ui.couple ? <Keepsake heading={copy.twoOfYou} draw={() => expand(ui.couple!, 8)} alt={copy.twoOfYou} save={copy.savePixels} file="couple" clear /> : null}
+      {ui.couple ? <Keepsake heading={copy.twoOfYou} draw={() => expand(outlined(ui.couple!), 9)} alt={copy.twoOfYou} save={copy.savePixels} file="couple" clear /> : null}
       <Keepsake heading={copy.souvenir} draw={() => namedGift(ui.gift, museum.guest || copy.gifts[ui.gift])} alt={copy.gifts[ui.gift]} save={copy.savePixels} file="souvenir" clear />
-      <Keepsake
-        heading={copy.stamped}
-        draw={() => passport({ front: copy.museum, back: copy.passportBack, names, occasion: copy.occasion, date: museum.date, brand: 'Bahja', number }, 'both', ui.count, ui.couple)}
-        alt={copy.stamped}
-        save={copy.savePassport}
-        file="passport"
-      />
+      <Passport ui={ui} museum={museum} copy={copy} number={number} />
       <p className={s.hint}>{copy.saveNote}</p>
     </SheetBox>
+  );
+}
+
+/** The passport to keep: its front with their photograph, its page of stamps, and both; in either colour. */
+function Passport({ ui, museum, copy, number }: { ui: Ui; museum: Museum; copy: Copy; number: (n: number) => string }) {
+  const [cover, setCover] = useState<Cover>('jade');
+  const text = {
+    front: copy.passportFront,
+    back: copy.passportBack,
+    names: [museum.you, museum.guest].filter(Boolean).join(' & '),
+    occasion: copy.occasion,
+    date: museum.date || copy.admission,
+    done: ui.count === 14 ? copy.allMemories : fill(copy.memories, { n: number(ui.count) }),
+    number,
+    dir: museum.dir,
+  };
+  const pages = [['front', copy.stamped, copy.savePassport], ['back', copy.passportBack, copy.saveStamps], ['both', copy.passport, copy.saveBoth]] as const;
+  return (
+    <>
+      <div className={s.covers} role="group" aria-label={copy.covers}>
+        {(['jade', 'night'] as const).map((k) => (
+          <button key={k} type="button" className={s.chip} aria-pressed={cover === k} onClick={() => setCover(k)}>
+            {copy[k]}
+          </button>
+        ))}
+      </div>
+      {pages.map(([page, alt, save]) => (
+        <Keepsake
+          key={page + cover}
+          heading={page === 'front' ? copy.stamped : undefined}
+          draw={() => passport(text, page, ui.count, ui.still, { glance: ui.glance, side: museum.guestIs === 'woman' ? 1 : -1, cover })}
+          alt={alt}
+          save={save}
+          file={`passport-${page}`}
+        />
+      ))}
+    </>
   );
 }
 

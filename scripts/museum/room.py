@@ -254,6 +254,23 @@ ROOMS = {
         eye=(0, -4.2, 1.6), eye_beyond=(0, 3.4, 1.6),
         eyes=[(x, y, z) for x in (-1.1, 0, 1.1) for y in (-4.3, -3.4, -2.3, -1, .4, 1.8, 2.7) for z in (.6, 1.5, 2.6)] + [(x, y, z) for x in (-2.6, 2.6) for y in (-3.2, -2.2) for z in (.8, 1.7)] + [(x, y, z) for x in (-.8, 0, .8) for y in (3.5, 4.4, 5.8) for z in (.7, 1.7)],
     ),
+    14: dict(
+        # The last photograph: the glass bridge over room 1's court, at night. The court's floor is 6.22 m down (`ground`), seen
+        # through the glass; the fountains move in the browser. In under the copper arch (north), the camera south of them.
+        frame=1,
+        floor=dict(size=(12.2, 11.9), px=1536, ground=-6.221, top=.03),
+        floor_only=['Orange petals', 'Peach petals', 'Subfloor', 'Apricot limestone', 'Shell limestone'],
+        gone=['Passport demonstration', 'Gift', 'Recipient', 'S14_Route', 'Names ', 'One marble flight', 'Nosing and rails'],
+        drop=[], atlas=['S01_Court_Shell'], atlas_px=2048,
+        tiles=['Orange-blossom wainscot', 'Glazed edging'],
+        parts={}, named={'Water': ['Water mirror'], 'Jets': ['Water jets', 'Light glints'], 'Glass': ['laminated glass']},
+        beyond=[], whole=['• Starlight'],
+        long={'': .6, 'Cove': .4, 'Water mirror': .16, 'laminated glass': 2, 'side boards': .4, 'thin bronze': .4, 'Twilight': 1.2, 'halo and stars': .5, 'Inset': .4},
+        thin={'Foliage': .07, 'Light glints': .06, 'Water jets': .06, 'White petals': .05, 'Stamens': .08, 'Sweet orange': .25, 'Sour orange': .25, 'Branches': .16, 'Palm relief': .2, 'Pistils': .15, 'Pearl trim': .15,
+              'Carved shafts': .25, 'Carved petals': .3, 'Sunburst': .4, 'architectural brass': .3, 'Cobalt urns': .3, 'Cut stone': .4, 'Peach inlay': .5, 'Cast brass': .5, 'Lines': .4, '• Opaline': .35, '• Starlight': .14, '• Satin': .5},
+        eye=(0, -3.4, 1.6),
+        eyes=[(x, y, z) for x in (-.85, 0, .85) for y in (-5.6, -3.4, -1.5, .4, 2.4, 4.4, 6.2) for z in (1.2, 1.8, 2.8)] + [(s * x, y, 1.7) for s in (-1, 1) for x, y in ((2.4, 1.3), (2.75, 0), (2, -1.9), (.8, -2.7))],
+    ),
 }
 
 blend, number, out = sys.argv[-4:-1] if sys.argv[-1].isdigit() and sys.argv[-2].count('/') else sys.argv[-3:]
@@ -615,7 +632,8 @@ sc.collection.objects.link(cam)
 cd.type, cd.ortho_scale = 'ORTHO', max(f['size'])
 cd.sensor_fit = 'HORIZONTAL' if f['size'][0] >= f['size'][1] else 'VERTICAL'
 cam.location = (0, 0, 3)
-cd.clip_start, cd.clip_end = 3 - f['top'] - .06, 9
+base = f.get('ground', 0)
+cd.clip_start, cd.clip_end = 3 - base - f['top'] - .06, 9 - base
 draft = samples < 64
 k = (512 if draft else f['px']) / max(f['size'])
 if 'floor' in os.environ.get('ONLY', ''):
@@ -835,7 +853,7 @@ for o in list(sc.objects):
         bm.from_object(t, bpy.context.evaluated_depsgraph_get())
         bpy.data.objects.remove(t)
     # Nothing twice: what lies flat on the floor is in its picture.
-    flat = [] if hit(o.name, cfg.get('raised', []) + cfg.get('kept', [])) or ((p.part == 'Beyond' or hit(o.name, cfg['beyond'])) and cfg.get('beyond_floor')) else [q for q in bm.faces if (f.get('slab') and all(v.co.z < f['top'] for v in q.verts)) or all(f.get('low', -99) < v.co.z < f['top'] and abs(v.co.x) < f['size'][0] / 2 - .01 and abs(v.co.y) < f['size'][1] / 2 - .01 for v in q.verts)]
+    flat = [] if hit(o.name, cfg.get('raised', []) + cfg.get('kept', [])) or ((p.part == 'Beyond' or hit(o.name, cfg['beyond'])) and cfg.get('beyond_floor')) else [q for q in bm.faces if (f.get('slab') and all(v.co.z < f['top'] for v in q.verts)) or all(f.get('low', -99) < v.co.z < base + f['top'] and abs(v.co.x) < f['size'][0] / 2 - .01 and abs(v.co.y) < f['size'][1] / 2 - .01 for v in q.verts)]
     bmesh.ops.delete(bm, geom=flat, context='FACES')
     # What reaches through a wall is cut off there: a point and the way to keep.
     for at, way in (v for k, v in cfg.get('clip', {}).items() if k in o.name):
@@ -1166,5 +1184,5 @@ if layer == 0:
     # The designer's look as a table: scene light in (log2 of light + 2^-10, 14 stops from 2^-10), what a screen shows out.
     k = 2 ** (np.arange(33) / 32 * 14 - 10) - 2 ** -10
     np.save(f'{out}/look.npy', grade(np.array([(k[r_], k[g_], k[b_]) for b_ in range(33) for g_ in range(33) for r_ in range(33)], 'f4')).reshape(33, 33, 33, 3))
-np.savez_compressed(f'{out}/room{"-lit" if burning else "" if layer == "" else f"-{layer}"}.npz', info=json.dumps(dict(pieces=info, pivots=pivots, floor=cfg['floor']['size'], shape=cfg['floor'].get('shape'))), **data)
+np.savez_compressed(f'{out}/room{"-lit" if burning else "" if layer == "" else f"-{layer}"}.npz', info=json.dumps(dict(pieces=info, pivots=pivots, floor=cfg['floor']['size'], ground=base, shape=cfg['floor'].get('shape'))), **data)
 say('done', sum(i['tris'] for i in info))

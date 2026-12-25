@@ -113,7 +113,7 @@ w, d = I['floor']
 x, y = w / 2, d / 2
 shape = I.get('shape') or [[(-x, -y), (x, -y), (x, y), (-x, y)]]
 at = np.array([q for s in shape for i in range(1, len(s) - 1) for q in (s[0], s[i], s[i + 1])], 'f8')
-add('Floor', 'floor', np.c_[at[:, 0], np.zeros(len(at)), -at[:, 1]], np.ones((len(at), 3)), np.c_[at[:, 0] / w + .5, .5 - at[:, 1] / d])
+add('Floor', 'floor', np.c_[at[:, 0], np.full(len(at), I.get('ground', 0)), -at[:, 1]], np.ones((len(at), 3)), np.c_[at[:, 0] / w + .5, .5 - at[:, 1] / d])
 tops = [0]
 groups = {}
 for (part, kind), ps in nodes.items():

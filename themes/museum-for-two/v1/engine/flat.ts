@@ -129,8 +129,8 @@ export class FlatScene implements Scene {
   snapshot(cutout = false) {
     if (cutout) return null;
     const c = document.createElement('canvas');
-    c.width = 1000;
-    c.height = 1200;
+    c.width = 1632;
+    c.height = 1020;
     this.paint(c);
     return c;
   }

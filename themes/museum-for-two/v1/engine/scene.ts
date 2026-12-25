@@ -37,5 +37,7 @@ export interface Scene {
   come?(spot: string): Promise<void>;
   /** Tells when they walk on from where they are now, and when they come back. */
   stay?(tell: ((here: boolean) => void) | null): void;
-  snapshot(cutout?: boolean, take?: number): HTMLCanvasElement | null;
+  /** Room 14: the two take their pose for the photograph: a look at each other, or into the camera (3D only). */
+  frame?(glance: boolean): Promise<void>;
+  snapshot(cutout?: boolean): HTMLCanvasElement | null;
 }

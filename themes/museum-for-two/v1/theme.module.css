@@ -413,14 +413,13 @@
   top: 50%;
   left: 50%;
   z-index: 5;
-  width: 122px;
+  width: 150px;
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
 .seal img {
   display: block;
   width: 100%;
-  image-rendering: pixelated;
 }
 /* The flying stamp crosses out of the scene into the passport. */
 .scene:has(.seal:not([hidden])) {
@@ -618,8 +617,8 @@
 }
 .stamps {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 8px;
   margin: 0 0 20px;
   padding: 0;
   list-style: none;
@@ -630,22 +629,19 @@
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  padding: 10px 6px;
+}
+.coin,
+.empty {
+  width: 76px;
+  height: 76px;
+}
+.empty {
+  color: #a3834f;
   border: 1px solid #d9c39f;
-}
-.pixel,
-.empty {
-  width: 48px;
-  height: 48px;
-}
-.pixel {
-  image-rendering: pixelated;
-}
-.empty {
+  border-radius: 50%;
   display: grid;
   place-items: center;
   font: 20px 'MFT Serif', 'MFT Arabic', serif;
-  color: #a3834f;
 }
 .picture {
   display: block;
@@ -659,6 +655,13 @@
 }
 .keepsake {
   padding-bottom: 24px;
+}
+.covers {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px 0;
+  border-top: 1px solid #d8ba89;
 }
 .keepsake + .keepsake {
   padding-top: 20px;

@@ -4,6 +4,7 @@
  */
 import { fill, type Copy } from '../copy';
 import { GIFTS, initials, lightWord, skyLines, type GiftKey, type Museum } from './data';
+import { loadPicture } from './pixels';
 import type { Scene, Scenes } from './scene';
 
 export type Action = { label: string; kind: 'primary' | 'plain' | 'quiet'; run?: () => void; href?: string; dodge?: boolean; /** Walked freely: they go there themselves; the button is for those who can't lead them (keyboard, screen readers). */ assist?: boolean };
@@ -33,6 +34,8 @@ export type Ui = Screen & {
   sheet: Sheet | null;
   still: HTMLCanvasElement | null;
   couple: HTMLCanvasElement | null;
+  /** In the photograph they look at each other (or into the camera). */
+  glance: boolean;
 };
 
 type Options = {
@@ -56,7 +59,6 @@ export class Visit {
   private ui: Ui;
   private scene: Scene | null = null;
   private pleas = 0;
-  private takes = 0;
   private closed = false;
   /** What was just done shows no words (a room entered, the letter folded). */
   private quiet = false;
@@ -66,8 +68,9 @@ export class Visit {
   constructor(private o: Options) {
     const kept = this.read();
     const blank = { small: '', title: '', text: '', foot: '', actions: [], voice: false, shelf: null };
-    this.ui = { ...blank, room: 0, place: '', busy: true, roaming: false, free: false, card: false, count: kept.count, gift: o.museum.gift ?? kept.gift, sheet: null, still: null, couple: null };
+    this.ui = { ...blank, room: 0, place: '', busy: true, roaming: false, free: false, card: false, count: kept.count, gift: o.museum.gift ?? kept.gift, sheet: null, still: null, couple: null, glance: false };
     this.ticket();
+    void this.album();
   }
 
   get state() {
@@ -138,6 +141,40 @@ export class Visit {
     }
   }
 
+  /** The kept photograph stays on this device only (the two characters, never the customer's own photo), for as long as the couple looks the same. */
+  private get shelfMark() {
+    const { you, guest, coat, dress, looks } = this.o.museum;
+    return { key: `${this.o.storageKey}:photo`, of: JSON.stringify([you, guest, coat, dress, looks]) };
+  }
+  private async album() {
+    try {
+      const { key, of } = this.shelfMark;
+      const v = JSON.parse(window.localStorage.getItem(key) ?? 'null') as { of?: string; still?: string; couple?: string | null; glance?: boolean } | null;
+      if (v?.of !== of || !v.still || this.ui.count < ROOMS) return;
+      const [still, couple] = await Promise.all([v.still, v.couple].map(async (src) => {
+        const img = src ? await loadPicture(src) : null;
+        if (!img) return null;
+        const c = document.createElement('canvas');
+        [c.width, c.height] = [img.width, img.height];
+        c.getContext('2d')!.drawImage(img, 0, 0);
+        return c;
+      }));
+      if (still && !this.ui.still) this.set({ still, couple: couple ?? null, glance: Boolean(v.glance) });
+    } catch {
+      // Nothing kept.
+    }
+  }
+  private keepAlbum() {
+    const { still, couple, glance } = this.ui;
+    const { key, of } = this.shelfMark;
+    try {
+      if (still) window.localStorage.setItem(key, JSON.stringify({ of, still: still.toDataURL('image/jpeg', 0.92), couple: couple?.toDataURL() ?? null, glance }));
+      else window.localStorage.removeItem(key);
+    } catch {
+      // No room for it: it can still be saved now.
+    }
+  }
+
   /** The museum is ready to walk. */
   attach(scene: Scene) {
     this.scene = scene;
@@ -195,8 +232,9 @@ export class Visit {
   }
   restart() {
     if (this.ui.busy) return;
-    this.set({ count: 0, gift: this.o.museum.gift ?? 'bear', still: null, couple: null, sheet: null });
+    this.set({ count: 0, gift: this.o.museum.gift ?? 'bear', still: null, couple: null, glance: false, sheet: null });
     this.keep();
+    this.keepAlbum();
     this.ticket();
   }
 
@@ -216,7 +254,7 @@ export class Visit {
     await scene.place(room, m, room === 2 ? await this.o.photo() : null, room === 9 ? await this.o.scenes() : []);
     if (room >= 13) await scene.displayGift(this.ui.gift, m.guest);
     if (room === ROOMS) scene.carry();
-    const text = room === 12 ? copy.dances[m.dance] : room === ROOMS ? m.closing : this.stop.cue;
+    const text = room === 12 ? copy.dances[m.dance] : this.stop.cue;
     this.set({ roaming: Boolean(scene.roaming), free: Boolean(scene.roaming) });
     this.here(this.stop.title, text, [this.offer('exhibit', this.stop.action, () => this.perform())]);
     // Each dream has a curtain of its own.
@@ -291,9 +329,9 @@ export class Visit {
     if (room !== 6 && room !== 7) scene.view?.('exhibit');
     if (room === 9) return this.dream(0);
     if (room === 13) return this.shop();
-    if (room === ROOMS) return this.question();
     await scene.glide('performance', room === 12 ? 4500 : 1320);
     scene.revealed = true;
+    if (room === ROOMS) return this.question();
     switch (room) {
       case 1:
         return scene.roaming ? this.here(this.stop.title, this.stop.cue, [this.collect()]) : this.reward();
@@ -448,36 +486,54 @@ export class Visit {
 
   // ---- the last photograph ----
 
+  /** The customer's last words, and their question if they asked one: whatever the answer, the same photograph; it is kept nowhere. */
   private question() {
     const { copy, museum: m } = this.o;
-    if (!m.question) return this.shutter();
+    this.set({ glance: false });
+    if (!m.question) return this.shutter(m.closing);
     this.here(
       m.question,
-      copy.answerNote,
-      copy.answers.map((answer, i) => this.act(answer, () => this.shutter(answer), i ? 'plain' : 'primary')),
+      m.closing,
+      copy.answers.map((answer, i) =>
+        this.act(
+          answer,
+          async () => {
+            this.set({ actions: [], card: false });
+            await this.scene!.frame?.(this.ui.glance);
+            this.shutter(copy.answerNote);
+          },
+          i ? 'plain' : 'primary',
+        ),
+      ),
     );
   }
-  private shutter(answer?: string) {
-    const { copy, museum: m } = this.o;
-    const text = answer ? fill(copy.tellText, { question: m.question, answer }) : '';
-    this.here(copy.ready, m.closing, [
+  private shutter(text = '') {
+    const { copy } = this.o;
+    this.here(copy.ready, text, [
       this.act(copy.takePhoto, async () => {
-        await this.scene!.glide('detail', 700);
-        this.set({ still: this.scene!.snapshot(false, this.takes), couple: this.scene!.snapshot(true, this.takes), sheet: 'review' });
-        this.takes++;
-        this.here(copy.review, m.closing, [{ label: copy.review, kind: 'primary', run: () => this.open('review') }]);
+        const scene = this.scene!;
+        this.set({ actions: [], card: false });
+        await scene.frame?.(this.ui.glance);
+        this.set({ still: scene.snapshot(), couple: scene.snapshot(true), sheet: 'review' });
+        this.here(copy.review, '', [{ label: copy.review, kind: 'primary', run: () => this.open('review') }]);
       }),
-      ...(answer ? [{ label: copy.tell, kind: 'quiet' as const, href: `https://wa.me/?text=${encodeURIComponent(text)}` }] : []),
     ]);
   }
   keepPhoto() {
+    if (this.ui.busy || this.ui.sheet !== 'review') return;
     this.set({ sheet: null });
+    this.keepAlbum();
     void this.run(() => this.reward());
   }
+  /** Another one, the other way: a look at each other, or into the camera. */
   retake() {
-    this.set({ sheet: null });
-    this.shutter();
-    this.show();
+    if (this.ui.busy) return;
+    this.set({ sheet: null, glance: !this.ui.glance });
+    void this.run(async () => {
+      this.set({ actions: [], card: false });
+      await this.scene!.frame?.(this.ui.glance);
+      this.shutter();
+    });
   }
 
   // ---- the stamp, and on to the next room ----
@@ -487,14 +543,17 @@ export class Visit {
     const { room } = this.ui;
     this.here(this.stop.stamp, fill(copy.stampOf, { n: number(room) }), []);
     this.show();
-    await this.o.fly(room);
+    if (room === ROOMS) this.scene!.view?.('kept');
+    // The last one is only ever given once, however many photographs they take.
+    if (room < ROOMS || this.ui.count < ROOMS) await this.o.fly(room);
     // One stamp a room, in order; walking again changes nothing.
     if (room === this.ui.count + 1) this.set({ count: room });
     this.keep();
     if (room === ROOMS) {
       this.here(copy.doneTitle, copy.doneText, [
         { label: copy.openKeepsakes, kind: 'primary', run: () => this.open('keepsakes') },
-        this.act(copy.walkAgain, () => this.enter(1), 'plain'),
+        { label: copy.retake, kind: 'plain', run: () => this.retake() },
+        this.act(copy.walkAgain, () => this.enter(1), 'quiet'),
       ]);
       this.open('keepsakes');
       return;

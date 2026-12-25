@@ -15,7 +15,7 @@ import { Kerchief, PHRASE, ROUNDS } from './dance';
 import { Fireflies } from './fireflies';
 import { Souvenir } from './souvenir';
 import { BAKED, CAST, GIFT_MODELS, HALLS, PATHS, ROOMS, SILK } from './models';
-import { loadPicture, page, PANE, plaque, stamp, writeFitted, writeLetter } from './pixels';
+import { loadPicture, page, PANE, pixelled, plaque, stamp, writeFitted, writeLetter } from './pixels';
 import { Marble } from './marble';
 import { Mirrors } from './mirrors';
 import { contact, Globe, SWUNG } from './globe';
@@ -250,6 +250,26 @@ const liftShot = (s: number): Shot => ({ from: [s * 0.37, 1.54, 2.6], to: [s * 0
 const passShot = (s: number): Shot => ({ from: [-s * 0.12, 1.517, 2.62], to: [-s * 0.017, 1.27, 0.18], fov: lens(38), width: 1.4, tall: [0, 0] });
 const keepShot = (s: number): Shot => ({ from: [s * 0.12, 1.53, 2.75], to: [-s * 0.05 + 0.16, 1.27, -0.15], fov: lens(38), width: 1.5, tall: [0, 0] });
 
+/**
+ * Room 14, on the bridge, in milliseconds: down through the glass, round them as their arms go round each other, their look; then
+ * to the camera and back (`turn`), and their arms apart as they walk on. The designer's cameras are for a guest on the right of
+ * the picture, the gift at the outside (`s` 1; -1: mirrored).
+ */
+const LAST = { look: 2700, round: 3400, rest: 900, turn: 1000, open: 1200 };
+/** Where the gift is held meanwhile, before the guest's outer shoulder, clear of the other's arms. */
+const HELD: Record<Who, readonly [number, number, number]> = { woman: [0.5, 1.126, 0.403], man: [0.52, 1.17, 0.31] };
+const courtShot = (s: number, u: number): Shot => ({ from: [s * (-0.81 + 0.136 * u), 2.73 - 0.115 * u, -1.41 + 0.03 * u], to: [s * (1.04 + 0.136 * u), -0.292 - 0.115 * u, 0.384 + 0.03 * u], fov: lens(21), width: 3.4, tall: [0, 0] });
+const roundShot = (s: number, u: number): Shot => {
+  const a = 1.905 * (1 - u) + 0.148;
+  return { from: [s * -2.75 * Math.sin(a), 1.737 - 0.155 * u, 2.75 * Math.cos(a)], to: [s * 0.032, 1.36, 0], fov: lens(30), width: 2.3, tall: [0, 0] };
+};
+/** Their look, and the portrait: the designer's two frames. `aside`: a little to the left of the picture's middle, for the card. */
+const faceShot = (s: number, glance: boolean, aside = 0): Shot =>
+  glance
+    ? { from: [s * 0.14 + aside, 1.585, 2.317], to: [s * 0.068 + aside, 1.41, 0], fov: lens(39), width: 1.7, tall: [0, 0] }
+    : { from: [s * 0.11 + aside, 1.526, 2.66], to: [s * 0.096 + aside, 1.47, 0.069], fov: lens(43), width: 1.7, tall: [0, 0] };
+const ASIDE: Record<number, number> = { 1: 0.26, [-1]: 0.17 };
+
 type Served = NonNullable<Couple['serve']>;
 type Phase = 'intro' | 'still' | 'performance' | 'detail' | 'gate' | 'walking' | 'performanceDone' | 'detailDone' | 'gateDone' | 'walkingDone';
 type Special = { globe?: Globe; woven?: Woven; tint?: Tint; crest?: { apart: number; risen: number; bows: number }; letter?: Letter; star?: T.Mesh; read?: number; silk?: Silk; pulled?: number; swans?: Swans; garden?: { flies: Fireflies; spark: number; run: number }; stages?: Little[]; ball?: { drawn: number; kerchief: Kerchief | null; mirrors: Mirrors }; shop?: { side: -1 | 1; stand: T.Object3D; opened: boolean } };
@@ -330,6 +350,9 @@ export class Stage implements Scene {
   /** The gift on its tray; the guest carries it (from room 13 on). */
   private present: Souvenir | null = null;
   private carrying = false;
+  /** Room 14: an arm round each other, side by side; and whether they look at each other (or at the camera). */
+  private near = false;
+  private glancing = false;
   private special: Special = {};
   private id = 0;
   private museum: Museum | null = null;
@@ -509,7 +532,7 @@ export class Stage implements Scene {
     this.room = null;
     this.live = null;
     this.acting = null;
-    this.seated = this.posing = this.parted = this.hugging = this.dancing = false;
+    this.seated = this.posing = this.parted = this.hugging = this.dancing = this.near = false;
     this.slide = 0;
     this.gone = null;
     this.risen = 0;
@@ -517,7 +540,7 @@ export class Stage implements Scene {
     this.renderer.toneMappingExposure = 1.4;
     this.second.visible = false;
     if (this.couple) {
-      this.couple.apart = this.couple.carved = this.couple.grip = this.couple.press = this.couple.gaze = this.couple.two = this.couple.tips = this.couple.point = this.couple.dance = null;
+      this.couple.apart = this.couple.carved = this.couple.grip = this.couple.press = this.couple.gaze = this.couple.two = this.couple.tips = this.couple.point = this.couple.dance = this.couple.close = null;
       this.couple.recline = false;
       this.couple.hand = { man: 1, woman: 1 };
       this.couple.seat = this.couple.glance = this.couple.hug = 0;
@@ -574,6 +597,7 @@ export class Stage implements Scene {
     if (id === 10) this.renderer.toneMappingExposure = 0.95;
     if (id === 12) this.renderer.toneMappingExposure = 1.15;
     if (id === 13) this.renderer.toneMappingExposure = 1.2;
+    if (id === 14) this.renderer.toneMappingExposure = 1.15;
     this.museum = m;
     this.phase = 'still';
     this.p = 0;
@@ -598,9 +622,9 @@ export class Stage implements Scene {
     this.spot.intensity = 5.5;
     if (tint) this.special.tint = tint;
     this.spot.color.set(id === 11 ? '#ffc6ad' : id === 12 ? '#ffb066' : id === 13 ? '#ffd9b8' : '#ffcc89');
-    (this.scene.background as T.Color).set(id === 1 ? '#ffe9cd' : id === 2 ? '#0d0508' : id === 3 ? '#1b3a2e' : id === 4 ? '#0c0b14' : id === 5 ? '#0b0d1a' : id === 6 ? '#05040b' : id === 7 ? '#07040f' : id === 8 ? '#1a0709' : id === 9 ? '#04141c' : id === 10 ? '#040a1c' : id === 11 ? '#10091c' : id === 12 ? '#140a08' : id === 14 ? '#101d35' : '#0c1433');
+    (this.scene.background as T.Color).set(id === 1 ? '#ffe9cd' : id === 2 ? '#0d0508' : id === 3 ? '#1b3a2e' : id === 4 ? '#0c0b14' : id === 5 ? '#0b0d1a' : id === 6 ? '#05040b' : id === 7 ? '#07040f' : id === 8 ? '#1a0709' : id === 9 ? '#04141c' : id === 10 ? '#040a1c' : id === 11 ? '#10091c' : id === 12 ? '#140a08' : id === 14 ? '#0b1238' : '#0c1433');
     this.pair.rotation.set(0, 0, 0);
-    this.pair.position.set(id === 1 || id === 14 ? 0 : -0.843, 0.024, [1, 14].includes(id) ? 0.07 : 0.73);
+    this.pair.position.set(id === 1 ? 0 : -0.843, 0.024, id === 1 ? 0.07 : 0.73);
     room.traverse((o) => {
       if (!isMesh(o)) return;
       const mat = o.material as T.MeshStandardMaterial;
@@ -1264,7 +1288,8 @@ export class Stage implements Scene {
     if (this.parted && Math.hypot(x, y) > 0.2 && this.revealed) this.rejoin();
     if (this.hugging && Math.hypot(x, y) > 0.2 && this.revealed) this.relax();
     if (this.dancing && Math.hypot(x, y) > 0.2 && this.revealed) this.home();
-    if (this.acting || this.seated || this.posing || this.parted || this.hugging || this.dancing) return;
+    if (this.near && Math.hypot(x, y) > 0.2 && this.revealed) this.unwind();
+    if (this.acting || this.seated || this.posing || this.parted || this.hugging || this.dancing || this.near) return;
     this.roam?.steer(x, y);
   }
   turnView(dx: number, dy: number) {
@@ -1309,6 +1334,10 @@ export class Stage implements Scene {
     if (this.dancing) {
       this.wants = true;
       return this.home();
+    }
+    if (this.near) {
+      this.wants = true;
+      return this.unwind();
     }
     if (this.posing) this.unpose();
     this.roam?.goTo(this.reduced);
@@ -1958,6 +1987,119 @@ export class Stage implements Scene {
     await this.during(SHOP.rest);
   }
 
+  /** 1: the guest, and the gift, are on the right of the picture. */
+  private get side() {
+    return this.museum!.guestIs === 'woman' ? 1 : -1;
+  }
+  /** On the bridge, side by side: how far their arms are round each other, how far they have turned to each other. */
+  private nestled(t: number, hug: number, gait = 0) {
+    const { couple, museum } = this;
+    const guest = museum!.guestIs;
+    const [k, h] = [ease(t), ease(hug)];
+    const one = (s: 1 | -1) => ({ at: v3(s * (0.264 - 0.078 * k), 0.024 + (1 - gait) * 0.026, s * 0.077 * k), heading: -s * (0.42 * h + 0.12 * k), time: this.paces, gait });
+    couple!.two = { man: one(-1), woman: one(1) };
+    couple!.close = { t, hug, giver: guest === 'man' ? 'woman' : 'man' };
+    // The held hands let go first.
+    const w = 1 - clamp(t / 0.3);
+    couple!.hand = { man: w, woman: w };
+    const serve = couple!.serve;
+    if (serve) {
+      const [x, y, z] = HELD[guest];
+      serve.at.set(this.side * x, y, z);
+      serve.turn = 0;
+      serve.carried = 1 - k;
+    }
+  }
+  /** Room 14: the fountains where they came in, down through the glass; then round to their faces, an arm round each other. */
+  private async finale() {
+    const [couple, roam, s] = [this.couple!, this.roam!, this.side];
+    roam.stand(0, 0, 0);
+    this.near = this.glancing = true;
+    this.second.visible = true;
+    this.paces = 0;
+    const gaze = (couple.gaze = { other: 0, at: v3(s * 2.3, -4.6, 2), w: 0 });
+    if (this.reduced) {
+      this.nestled(1, 1);
+      gaze.other = 0.8;
+      return roam.hold(faceShot(s, true, ASIDE[s]!));
+    }
+    await this.during(LAST.look, (u) => {
+      gaze.w = 0.9 * ease(u / 0.35);
+      roam.hold(courtShot(s, u));
+    });
+    await this.during(LAST.round, (u) => {
+      gaze.w = 0.9 * (1 - ease(u / 0.35));
+      gaze.other = 0.8 * ease((u - 0.45) / 0.45);
+      const t = clamp((u - 0.05) / 0.75);
+      this.paces = 0.5 * ease(t);
+      this.nestled(t, clamp((u - 0.4) / 0.6), 0.3 * Math.sin(t * PI));
+      roam.hold(roundShot(s, ease(u)));
+    });
+    this.nestled(1, 1);
+    await this.during(LAST.rest, () => {});
+    roam.hold(faceShot(s, true, ASIDE[s]!));
+  }
+  /** For the photograph: they look at each other, or into the camera (back at their place first, if they walked on). */
+  async frame(glance: boolean) {
+    const [couple, roam, s] = [this.couple!, this.roam!, this.side];
+    if (!this.near) {
+      await this.come('exhibit');
+      roam.stand(0, 0, 0);
+      this.near = true;
+      this.glancing = glance;
+      this.second.visible = true;
+      this.paces = 0;
+      couple.gaze = { other: 0, at: v3(0, 1.5, 2.6), w: 0 };
+      if (!this.reduced)
+        await this.during(LAST.round * 0.7, (u) => {
+          this.paces = 0.5 * ease(u);
+          this.nestled(u, glance ? u : 0, 0.3 * Math.sin(u * PI));
+        });
+    }
+    const from = this.glancing ? 1 : 0;
+    const to = glance ? 1 : 0;
+    this.glancing = glance;
+    const gaze = (couple.gaze ??= { other: 0, at: v3(0, 0, 0), w: 0 });
+    roam.hold(faceShot(s, glance, ASIDE[s]!));
+    const lens = () => gaze.at.set(...faceShot(s, false).from);
+    const [other, w] = [gaze.other, gaze.w];
+    const step = (u: number) => {
+      lens();
+      this.nestled(1, from + (to - from) * u, from === to ? 0 : 0.2 * Math.sin(u * PI));
+      gaze.other = other + (0.8 * to - other) * ease(u);
+      gaze.w = w + (1 - to - w) * ease(u);
+    };
+    if (!this.reduced && (from !== to || other !== 0.8 * to || w !== 1 - to)) await this.during(LAST.turn, step);
+    step(1);
+    this.dirty = true;
+  }
+  /** They walk on: their arms apart, side by side, hand in hand again. */
+  private unwind() {
+    if (!this.near || this.acting) return;
+    const [couple, roam] = [this.couple!, this.roam!];
+    const over = () => {
+      this.near = false;
+      couple.two = couple.close = null;
+      this.second.visible = false;
+      this.shadow.scale.set(1, 1, 1);
+      this.carry();
+      couple.hand = { man: 1, woman: 1 };
+      roam.stand(0, 0, 0);
+      roam.behind();
+      if (this.wants) roam.goTo(this.reduced);
+      this.wants = false;
+      roam.steer(...this.stick);
+    };
+    if (this.reduced) return over();
+    const hug = this.glancing ? 1 : 0;
+    const gaze = couple.gaze;
+    const [other, w] = [gaze?.other ?? 0, gaze?.w ?? 0];
+    void this.during(LAST.open, (u) => {
+      this.nestled(1 - u, hug * (1 - u), 0.25 * Math.sin(u * PI));
+      if (gaze) [gaze.other, gaze.w] = [other * (1 - ease(u)), w * (1 - ease(u))];
+    }).then(over);
+  }
+
   /** Opens the room's gate onto the passage behind it. */
   async openGate(n: number) {
     if (this.live) {
@@ -2013,11 +2155,11 @@ export class Stage implements Scene {
 
   glide(mode: 'performance' | 'detail' | 'gate' | 'walking', duration: number): Promise<void> {
     // In a room the camera is the guest's: only what moves there takes time.
-    if (this.roam && ((mode === 'performance' && this.id <= 13) || (mode === 'detail' && [3, 4, 7, 8, 10, 11, 13].includes(this.id)))) {
+    if (this.roam && ((mode === 'performance') || (mode === 'detail' && [3, 4, 7, 8, 10, 11, 13].includes(this.id)))) {
       this.phase = mode;
       this.p = 0;
       const { id, roam } = this;
-      return (id === 1 ? this.meet() : id === 2 ? this.sit() : id === 4 ? this.wonder() : id === 5 ? this.ceremony() : id === 6 ? this.resonance() : id === 7 ? (mode === 'detail' ? this.weave() : this.circle()) : id === 8 ? (mode === 'detail' ? this.unseal() : this.uncover()) : id === 9 ? this.raise() : id === 10 ? (mode === 'detail' ? this.connect() : this.firstStar()) : id === 11 ? (mode === 'detail' ? this.embrace() : this.lantern()) : id === 12 ? this.ball() : id === 13 ? (mode === 'detail' ? this.give() : this.display()) : this.unveil(this.museum!, mode === 'detail')).then(() => {
+      return (id === 1 ? this.meet() : id === 2 ? this.sit() : id === 4 ? this.wonder() : id === 5 ? this.ceremony() : id === 6 ? this.resonance() : id === 7 ? (mode === 'detail' ? this.weave() : this.circle()) : id === 8 ? (mode === 'detail' ? this.unseal() : this.uncover()) : id === 9 ? this.raise() : id === 10 ? (mode === 'detail' ? this.connect() : this.firstStar()) : id === 11 ? (mode === 'detail' ? this.embrace() : this.lantern()) : id === 12 ? this.ball() : id === 13 ? (mode === 'detail' ? this.give() : this.display()) : id === 14 ? this.finale() : this.unveil(this.museum!, mode === 'detail')).then(() => {
         if (!this.alive || this.roam !== roam) return;
         this.phase = 'performanceDone';
         this.revealed = true;
@@ -2027,7 +2169,6 @@ export class Stage implements Scene {
         if (id === 1) roam.steer(...this.stick);
       });
     }
-    if (this.roam && mode === 'performance') return Promise.resolve();
     if (this.roam && mode === 'detail') return Promise.resolve();
     this.phase = mode;
     this.p = 0;
@@ -2101,7 +2242,7 @@ export class Stage implements Scene {
       couple.gaze.other = 0;
       if (!couple.gaze.w) couple.gaze = null;
     }
-    if (this.id >= 4 && this.id <= 13) this.spot.position.set(this.pair.position.x + 0.5, this.risen + 2.7, this.pair.position.z + 0.6);
+    if (this.id >= 4) this.spot.position.set(this.pair.position.x + 0.5, this.risen + 2.7, this.pair.position.z + 0.6);
     couple.pose(this.shuffle ? this.paces : time, this.shuffle || gait);
     if (this.live) this.live.time.value = t;
     if (this.id === 2) this.entered = clamp(this.entered + dt / 1.6);
@@ -2138,7 +2279,7 @@ export class Stage implements Scene {
     } else if (couple.two) {
       for (const [o, { at }] of [[this.shadow, couple.two.man], [this.second, couple.two.woman]] as const) o.position.set(at.x, 0.045, at.z);
       this.shadow.scale.set(0.55, 0.85, 1);
-    } else if (this.id === 6 || this.id === 11 || this.id === 12 || this.id === 13) this.shadow.scale.set(1, 1, 1);
+    } else if (this.id === 6 || this.id === 11 || this.id === 12 || this.id >= 13) this.shadow.scale.set(1, 1, 1);
     this.renderer.render(this.scene, this.camera);
     ball?.mirrors.draw(this.renderer, this.scene, this.camera);
   }
@@ -2270,36 +2411,36 @@ export class Stage implements Scene {
     }
   }
 
-  /** A picture of the couple where they stand; `cutout`: small, alone, on nothing (the passport's pixel couple). */
-  snapshot(cutout = false, take = 0): HTMLCanvasElement {
+  /**
+   * The photograph, 1632 x 1020: the designer's own frame of how they stand now, without a mark or a word of the screen's.
+   * `cutout`: the two of them and the gift alone, small, in pixels.
+   */
+  snapshot(cutout = false): HTMLCanvasElement {
     const ground = this.scene.background;
-    const backdrop = this.room ?? this.west;
+    const room = this.room!;
     if (cutout) this.scene.background = null;
-    this.shadow.visible = backdrop.visible = !cutout;
-    // In the middle of the bridge, facing the camera, wherever they stopped.
-    const [place, turn] = [this.pair.position.clone(), this.pair.rotation.y];
-    this.pair.position.set(0, 0.05, 0.07);
-    this.pair.rotation.y = 0;
-    this.shadow.position.set(0, 0.038, 0.07);
-    this.shadow.rotation.z = 0;
-    const marks = backdrop.children.filter((o) => o.userData.air && o.visible);
-    for (const o of marks) o.visible = false;
-    this.couple!.pose(0, 0);
-    this.renderer.setSize(1000, 1200, false);
-    this.camera.aspect = 5 / 6;
-    this.look([0.047, 0.55, -0.56][take % 3]!, 1.24, 3.67, 0, 0.976, 0, 34, 1.68);
+    const hidden = [this.shadow, this.second, room, ...room.children.filter((o) => o.userData.air)].filter((o) => o.visible && (cutout || (o !== room && o !== this.shadow && o !== this.second)));
+    for (const o of hidden) o.visible = false;
+    const { glancing } = this;
+    const [w, h] = [1632, 1020];
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    const { from, to } = faceShot(this.side, glancing);
+    this.look(...(from as T.Vector3Tuple), ...(to as T.Vector3Tuple), (2 * Math.atan(11.25 / (glancing ? 39 : 43)) * 180) / PI);
     this.renderer.render(this.scene, this.camera);
     const c = document.createElement('canvas');
-    c.width = cutout ? 110 : 1000;
-    c.height = cutout ? 132 : 1200;
-    c.getContext('2d')!.drawImage(this.canvas, 0, 0, c.width, c.height);
-    this.shadow.visible = backdrop.visible = true;
-    for (const o of marks) o.visible = true;
-    this.pair.position.copy(place);
-    this.pair.rotation.y = turn;
+    [c.width, c.height] = cutout ? [99, 96] : [w, h];
+    const g = c.getContext('2d', { willReadFrequently: cutout })!;
+    g.imageSmoothingQuality = 'high';
+    // The middle of the frame, a little to the side of the gift.
+    const left = this.side === 1 ? 140 : 36;
+    if (cutout) g.drawImage(this.canvas, left * 2, 0, 1280, 1020, 0, 17, 99, 79);
+    else g.drawImage(this.canvas, 0, 0);
+    for (const o of hidden) o.visible = true;
     this.scene.background = ground;
     this.resize();
     this.tick(0);
-    return c;
+    return cutout ? pixelled(c) : c;
   }
 }

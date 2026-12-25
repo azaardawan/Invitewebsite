@@ -265,6 +265,39 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
     front(false);
     await walk('door', 40);
     await hold(1);
+  } else if (room === 14) {
+    // Under the copper arch onto the bridge; the fountains through the glass, round them, their look, and the photograph.
+    await stage.displayGift((look.gift ?? 'bear') as Any, 'Noor');
+    stage.carry();
+    await hold(0.6);
+    await walk('exhibit', 30, () => stage.pair.position.z > -3.1);
+    front(true);
+    await walk('exhibit', 30, () => stage.pair.position.z > -1.3);
+    front(false);
+    await walk('exhibit');
+    stage.view('exhibit');
+    await hold(0.8);
+    await during(stage.glide('performance', 1320));
+    await hold(1.8);
+    await during(stage.frame(false));
+    await hold(2.4);
+    // The photograph itself, for a moment.
+    const still = stage.snapshot();
+    const shown = document.createElement('canvas');
+    [shown.width, shown.height] = [width, height];
+    const g = shown.getContext('2d')!;
+    const k = Math.min((width * 0.9) / still.width, (height * 0.86) / still.height);
+    for (let i = 0; i < 3 * FPS; i++) {
+      g.fillStyle = '#fbf3e2';
+      g.fillRect(0, 0, width, height);
+      g.drawImage(still, (width - still.width * k) / 2, (height - still.height * k) / 2, still.width * k, still.height * k);
+      g.fillStyle = `rgba(255,255,255,${Math.max(0, 1 - i / 14)})`;
+      g.fillRect(0, 0, width, height);
+      await send(shown.toDataURL('image/jpeg', 0.95).split(',')[1]!);
+      count++;
+    }
+    stage.view('kept');
+    await hold(2.4);
   } else if (room === 9) {
     // From the lift to the circle; the three stages, one after another; to the right by the star doors, down the star walk.
     await walk('exhibit', 30, () => stage.pair.position.z < 4.3);

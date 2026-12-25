@@ -190,12 +190,18 @@ test('the guest walks the fourteen rooms in 3D and leaves with keepsakes', async
   });
   expect(rooms.size).toBe(15);
   await expect(page.locator('[data-museum-count]')).toHaveAttribute('data-museum-count', '14');
-  await expect(page.getByRole('dialog').locator('a[download]')).toHaveCount(4);
+  await expect(page.getByRole('dialog').locator('a[download]')).toHaveCount(6);
   await page.getByRole('dialog').screenshot({ path: info.outputPath('keepsakes.png') });
   // The stamps are kept on this device.
   await page.reload();
   await page.getByRole('button', { name: 'Enter the museum' }).click();
   await expect(page.locator('[data-museum-count]')).toHaveAttribute('data-museum-count', '14');
+  // So is the photograph, never the answer to the customer's question.
+  await expect(page.locator('[data-museum-count]')).toBeEnabled({ timeout: 60_000 });
+  await page.locator('[data-museum-count]').click();
+  await page.getByRole('button', { name: 'Open your keepsakes' }).click();
+  await expect(page.getByRole('dialog').locator('a[download]')).toHaveCount(6);
+  expect(await page.evaluate(() => Object.values(localStorage).join())).not.toContain('Friday');
   expect(errors).toEqual([]);
 });
 

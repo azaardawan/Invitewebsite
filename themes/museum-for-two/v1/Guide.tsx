@@ -482,7 +482,7 @@ export default function MuseumGuide(props: GuideProps) {
       picture: () => room(14, view === 0 ? bubble(copy.closing, museum.closing) : bubble(copy.yourQuestion, museum.question || copy.noQuestion)),
       form: () => (
         <>
-          {text('wording:closing', copy.closing, { area: true, view: 0 })}
+          {text('wording:closing', copy.closing, { area: true, view: 0, help: copy.closingHelp })}
           {text('wording:question', copy.question, { help: copy.questionHelp, optional: true, view: 1, example: example(TEXTS.find((t) => t.key === 'question')!.text) })}
         </>
       ),

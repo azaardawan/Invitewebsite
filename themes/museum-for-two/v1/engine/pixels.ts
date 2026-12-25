@@ -1,37 +1,9 @@
 /**
- * Pictures made in the visitor's browser: the photo as an oil painting, the passport's pixel stamps, the souvenir with
- * the guest's name and the passport itself. The photo never leaves the device for this.
+ * Pictures made in the visitor's browser: the photo as an oil painting, the passport and its stamps, the
+ * sticker of the gift with the guest's name (the owner's artwork, `assets/keepsakes`). The photo never leaves the device for this.
  */
 import type { GiftKey } from './data';
 
-// Each letter is one pixel (its colour in INK); a dot is empty.
-export const STAMPS: readonly (readonly string[])[] = [
-  ['.............','.............','..GGGGGGGGG..','.GWWGWWWGWWG.','.GWGWGGGWGWG.','..GWWWWWRWG..','..GWRRRWRWG..','.GWWWWWWRWWG.','.GWWGWWWGWWG.','..GGGGGGGGG..'],
-  ['.GGGGGGGGGGG.','.GWWWWWWWWWG.','.GWTTTTTTTWG.','.GWTWWTTTTWG.','.GWTWWTATTWG.','.GWTTTAATTWG.','.GWTAAAAAAWG.','.GWAAGAAAAWG.','.GWAAAAAAAWG.','.GWWWWWWWWWG.','.GGGGGGGGGGG.'],
-  ['....WWWW.....','...WWWWWG....','...WWWWWG....','...WWWWGG....','....WWWG.....','....WWG......','..GWWWWGG....','.GWWWWWWGG...','.GWWWWWWGG...','...GGGGG.....','..WWWWWWW....','..GGGGGGG....'],
-  ['......G......','.....GW......','..G..GWG..G..','..GG.GWG.GW..','..GWWWWWGWG..','...GWWWWWG...','....GWWWG....','....GWWWG....','...GWWWWWG...','....GGGGG....'],
-  ['.....GGG.....','..GGGWWWGGG..','.GWGTTGTTGWG.','.GWTTRRRTTWG.','.GWTTRRRTTWG.','.GWTTTRTTTWG.','..GWTTTTTWG..','..GGWTTTWGG..','...GGWWWGG...','.....GGG.....'],
-  ['.......GG....','......GWG....','.....GWG.....','....GWG......','...GWWGGGGG..','..GWWWWWWG...','..GGGGWWG....','.....GWG.....','....GWG......','...GWG.......','...GG........'],
-  ['.C......R....','..C....R.....','..CC..RR.....','...C..R...C..','....CW...C...','.....W..CC...','....WRWC.....','...R..W......','..RR...CC....','..R......C...','.R........C..'],
-  ['.............','.GGGGGGGGGGG.','.GWWWWWWWWWG.','.GGWWWWWWWGG.','.GWGGWWWGGWG.','.GWWGRRRGWWG.','.GWWWRGRWWWG.','.GWWGRRRGWWG.','.GWGWWWWWGWG.','.GGGGGGGGGGG.'],
-  ['........GGG..','.......GWWWG.','......GWG.GW.','......GW..GW.','......GWWWG..','.....GWGGG...','....GWG......','...GWG.......','..GWGWG......','.GWG.G.......','.GG..........'],
-  ['.......W.....','......WWW....','..W..G.W.G...','.WWWG.....G..','..W.......W..','...G.....WWW.','....G....GW..','.....W..G....','....WWWG.....','.....W.......'],
-  ['.....RRR.....','....RWWWR....','..RRRWWWRRR..','.RWWRRGRRWWR.','.RWWWGGGWWWR.','..RRRRGRRRR..','...RWWRWWR...','...RWWRWWR...','....RRARR....','..AA..A..AA..','....AAAAA....'],
-  ['....WW..GG...','....GW..GW...','....GW..GW...','....WG..GW...','...WWG..GW...','..WWG...GWW..','.GWWG...GWWG.','.GWGG...GGWG.','.GGGG...GGGG.'],
-  ['..GG.....GG..','.GRRG...GRRG.','.GRWRG.GWRRG.','..GRRGGGRRG..','.GGGGRRRGGGG.','.WWWGGGGGWWW.','..GWRWWWRWG..','..GWRWWWRWG..','..GGGGGGGGG..'],
-  ['..RR.RR......','.RWWRWWR.....','.RWWWWWR.....','..RWWWR.GG.GG','...RWR.GWGGWG','....R..GWWWWG','........GWWG.','.........GG..']
-];
-
-const SOUVENIRS: Record<GiftKey, string[]> = {
-  bear:['.BBB.....BBB.','BPPBBBBBBBPPB','BPBOOOOOOOBPB','.BOOOOOOOOOB.','.BOKOOWWOKOB.','.BOOWWKKWWOB.','..BOWWWWWWBB.','...RRRGRRR...','.BBBOOOOOBBB.','BOOBOWWWOBOOB','BOOBOWWWOBOOB','.BBOOWWWOOBB.','..BBBBOBBBB..','.BOOOBBBOOOB.','.BWWOB.BOWWB.','..BBB...BBB..'],
-  flowers: ['.....PPP.....','..RRPPWRR.PP.','.RPPRRPRWPPWP','..RRWPRRRPPPR','..APPPRRAARAA','AAARRAPPPRRA.','.AAAAPPRAAAA.','..WAAGAAGAW..','...WWAAWWW...','...GWWWWWG...','....GWWWG....','...RRRGRRR...','....RWWWR....','....GGWGG....','....WWGWW....'],
-  globe: ['....GGGGG....','..GGWWCCCGG..','.GWWCCCCCCCG.','.GWCCWCWCCCG.','GWCCCCACWCCCG','GWCCCAAACCCCG','GCCWAAAAACWCG','.GCCCAAACCCG.','.GWWWWAWWWWG.','..GGWWWWWGG..','...GGGGGGG...','..BOOOOOOOB..','.BGGGGGGGGGB.','.BBBBBBBBBBB.'],
-  charm: ['.....GGG.....','....G...G....','....G...G....','.....GGG.....','..GGG.G.GGG..','.GRRRGGGRRRG.','GRWPRRRRRRRRG','GRPRRRRRRRRRG','.GRRRRRRRRRG.','..GRRRRRRRG..','...GRRRRRG...','....GRRRG....','.....GRG.....','......G......'],
-  car: ['....RRRRRR.....','...RCCCRCCR....','..RCCCCRCCCR...','.RRRRRRRRRRRRR.','RWWRRRRGRRRRRRG','RRGGGRRRRRGGGRR','GKKKKGGGGGKKKKG','.KKGKK...KKGKK.','..KKK.....KKK..'],
-  fob: ['.....GGG.....','....GWW.G....','....GW..G....','.....GGG.....','....BBBBB....','...BGGGGGB...','...BGOGOGB...','...BGOOOGB...','...BGGWGGB...','...BGWWwGB...','...BGGWGGB...','...BGOOOGB...','...BGGGGGB...','....BBBBB....'],
-};
-
-const INK: Record<string, string> = { K: '#172735', T: '#173d37', G: '#db9f50', W: '#fff1ce', R: '#d55254', P: '#fa9f8c', B: '#683023', O: '#c27a44', A: '#499460', C: '#74ced3', w: '#fff1ce' };
 export const FONT = "'MFT Sans', 'MFT Arabic', sans-serif";
 export const SERIF = "'MFT Serif', 'MFT Arabic', serif";
 export const ARABIC = /[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff]/;
@@ -41,16 +13,6 @@ function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContex
   c.width = w;
   c.height = h;
   return [c, c.getContext('2d', { willReadFrequently: true })!];
-}
-function draw(g: CanvasRenderingContext2D, rows: readonly string[], x: number, y: number, s: number) {
-  rows.forEach((row, j) =>
-    [...row].forEach((k, i) => {
-      const ink = INK[k];
-      if (!ink) return;
-      g.fillStyle = ink;
-      g.fillRect(x + i * s, y + j * s, s, s);
-    }),
-  );
 }
 /** Writes a text centred, smaller until it fits `w`. */
 export function writeFitted(g: CanvasRenderingContext2D, text: string, x: number, y: number, w: number, size: number, font: string, color: string) {
@@ -175,19 +137,29 @@ export function plaque(names: string, origin: string, joke: string, dir: 'rtl' |
   writeBlock(g, joke, 630, y(-0.19), 1180, 168, 54, FONT, '#ffe6c4');
   return c;
 }
-function frame(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
-  for (const [pad, c] of [[0, '#e7b366'], [2, '#0f3734'], [5, '#be8b49'], [6, '#103f3b']] as const) {
-    g.fillStyle = c;
-    g.fillRect(x + pad, y + pad, w - 2 * pad, h - 2 * pad);
-  }
-  g.fillStyle = INK.W!;
-  for (const a of [x + 5, x + w - 9]) for (const b of [y + 5, y + h - 9]) g.fillRect(a, b, 4, 4);
+/** The owner's own artwork: the fourteen stamps on one sheet (four in a row), the six gifts on another. Loaded before the visit. */
+const SHEETS = { coins: new URL('../assets/keepsakes/coins.webp', import.meta.url).href, gifts: new URL('../assets/keepsakes/gifts.webp', import.meta.url).href };
+const art: Partial<Record<keyof typeof SHEETS, HTMLImageElement>> = {};
+const ENGRAVED = "'MFT Engraved', 'MFT Arabic', serif";
+export async function loadArt() {
+  await Promise.all([
+    ...(['coins', 'gifts'] as const).map(async (k) => {
+      art[k] ??= (await loadPicture(SHEETS[k])) ?? undefined;
+      if (!art[k]) throw new Error(`artwork ${k}`);
+    }),
+    document.fonts.load(`40px ${ENGRAVED}`, 'Aa').catch(() => {}),
+    document.fonts.load(`40px ${ENGRAVED}`, 'نا').catch(() => {}),
+  ]);
 }
-/** The stamp of stop `i` (from 0). */
+/** The stamp of stop `i` (from 0): a gold coin. */
 export function stamp(i: number) {
-  const [c, g] = canvas(80, 80);
-  frame(g, 0, 0, 80, 80);
-  draw(g, STAMPS[i]!, 14, 15, 4);
+  const [c, g] = canvas(320, 320);
+  if (!art.coins) return c;
+  const [x, y] = [[158, 470, 784, 1095][i % 4]!, [162, 469, 778, 1091][Math.floor(i / 4)]!];
+  g.beginPath();
+  g.arc(160, 160, 150, 0, Math.PI * 2);
+  g.clip();
+  g.drawImage(art.coins, x - 150, y - 150, 300, 300, 10, 10, 300, 300);
   return c;
 }
 /** A pixel picture `s` times as big, its pixels still sharp. */
@@ -197,49 +169,229 @@ export function expand(c: HTMLCanvasElement, s = 4) {
   g.drawImage(c, 0, 0, k.width, k.height);
   return k;
 }
-/** The souvenir as a pixel sticker with the guest's name. */
+/** Where each gift is on its sheet. */
+const GIFT_AT: Record<GiftKey, readonly [number, number, number, number]> = { bear: [36, 28, 438, 462], flowers: [532, 15, 464, 484], globe: [1054, 19, 450, 468], charm: [51, 521, 418, 481], car: [480, 601, 545, 329], fob: [1087, 519, 423, 499] };
+/** The gift as a sticker, the guest's name on its ribbon. */
 export function namedGift(key: GiftKey, guest: string) {
-  const rows = SOUVENIRS[key];
-  const S = 4;
-  const [small, g] = canvas(216, 204);
-  draw(g, rows, (216 - rows[0]!.length * 8) / 2, 152 - rows.length * 8, 8);
-  frame(g, 12, 155, 192, 43);
-  const c = expand(small, S);
-  writeFitted(c.getContext('2d')!, guest, 108 * S, 177 * S, 165 * S, 22 * S, FONT, INK.W!);
+  const [c, g] = canvas(640, 624);
+  const [x, y, w, h] = GIFT_AT[key];
+  const k = Math.min(535 / w, 498 / h);
+  if (art.gifts) g.drawImage(art.gifts, x, y, w, h, 320 - (w * k) / 2, 503 - h * k, w * k, h * k);
+  const block = (x: number, y: number, w: number, h: number, ink: string) => {
+    g.fillStyle = ink;
+    g.fillRect(x, y, w, h);
+  };
+  // The ribbon's two tails, then its band, in steps like the picture's own dots.
+  for (const s of [-1, 1]) {
+    g.save();
+    g.translate(320, 524);
+    g.scale(s, 1);
+    for (const [p, ink] of [[0, '#fff1d8'], [7, '#39172d'], [13, '#911f35']] as const)
+      for (let j = 0; j < 16; j++) if (5 * j >= p && 5 * j <= 78 - p) block(164, j * 5 - 10, 300 - Math.round((8 - Math.abs(j - 7.5)) * 3) - 164 - p, 5, ink);
+    g.restore();
+  }
+  for (const [pad, ink] of [[0, '#fff0d5'], [7, '#351529'], [13, '#ffcd66'], [18, '#922637'], [23, '#bb3440']] as const) {
+    const [x, y, w, h] = [96 + pad, 466 + pad, 448 - pad * 2, 116 - pad * 2];
+    block(x + 18, y, w - 36, h, ink);
+    block(x + 8, y + 8, w - 16, h - 16, ink);
+    block(x, y + 18, w, h - 36, ink);
+  }
+  for (const x of [144, 496]) {
+    block(x - 4, 509, 8, 30, '#ffe489');
+    block(x - 12, 520, 24, 8, '#ffe489');
+  }
+  writeFitted(g, guest, 320, 526, 300, 54, ENGRAVED, '#fff1c9');
   return c;
 }
-export type PassportText = { front: string; back: string; names: string; occasion: string; date: string; brand: string; number: (n: number) => string };
-/** The stamped passport: its front, its back, or both side by side. */
-export function passport(t: PassportText, side: 'front' | 'back' | 'both', count: number, couple: HTMLCanvasElement | null) {
-  const w = 288;
-  const h = 374;
-  const S = 3;
-  const [c, g] = canvas((side === 'both' ? w * 2 + 6 : w) * S, h * S);
-  g.imageSmoothingEnabled = false;
-  g.scale(S, S);
-  const page = (kind: 'front' | 'back') => {
-    frame(g, 0, 0, w, h);
-    writeFitted(g, kind === 'front' ? t.front : t.back, 144, 33, 236, 16, FONT, INK.W!);
-    if (kind === 'front') {
-      if (couple) g.drawImage(couple, 72, 47, 144, 173);
-      else draw(g, STAMPS[13]!, 92, 88, 8);
-      writeFitted(g, t.names, 144, 249, 251, 23, FONT, INK.W!);
-      writeFitted(g, t.occasion, 144, 284, 237, 15, FONT, INK.G!);
-      if (t.date) writeFitted(g, t.date, 144, 312, 226, 16, FONT, INK.W!);
-    } else {
-      for (let i = 0; i < 14; i++) {
-        const x = 21 + (i % 4) * 64 + (i >= 12 ? 64 : 0);
-        const y = 59 + Math.floor(i / 4) * 67;
-        if (i < count) g.drawImage(stamp(i), x, y, 54, 54);
-        else writeFitted(g, t.number(i + 1), x + 28, y + 27, 52, 15, FONT, INK.G!);
-      }
-    }
-    writeFitted(g, t.brand, 144, 347, 175, 12, FONT, INK.G!);
+/** The two of them in pixels, with a sticker's white edge. */
+export function outlined(c: HTMLCanvasElement) {
+  const [b, g] = canvas(c.width + 10, c.height + 10);
+  for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (i * i + j * j <= 5) g.drawImage(c, 5 + i, 5 + j);
+  g.globalCompositeOperation = 'source-in';
+  g.fillStyle = '#ffefd4';
+  g.fillRect(0, 0, b.width, b.height);
+  g.globalCompositeOperation = 'source-over';
+  g.drawImage(c, 5, 5);
+  return b;
+}
+/** A small cutout with few colours and a hard edge: pixels, not a blur; no larger than what is on it. */
+export function pixelled(c: HTMLCanvasElement) {
+  const g = c.getContext('2d', { willReadFrequently: true })!;
+  const a = g.getImageData(0, 0, c.width, c.height);
+  for (let i = 0; i < a.data.length; i += 4) {
+    for (let j = 0; j < 3; j++) a.data[i + j] = Math.round(a.data[i + j]! / 32) * 32;
+    a.data[i + 3] = a.data[i + 3]! > 118 ? 255 : 0;
+  }
+  g.putImageData(a, 0, 0);
+  const on = [...Array(c.width * c.height).keys()].filter((i) => a.data[i * 4 + 3]);
+  if (!on.length) return c;
+  const [xs, ys] = [on.map((i) => i % c.width), on.map((i) => Math.floor(i / c.width))];
+  const [x, y] = [Math.min(...xs), Math.min(...ys)];
+  const [k, h] = canvas(Math.max(...xs) - x + 1, Math.max(...ys) - y + 1);
+  h.drawImage(c, -x, -y);
+  return k;
+}
+
+export type Cover = 'jade' | 'night';
+export type PassportText = { front: string; back: string; names: string; occasion: string; date: string; done: string; number: (n: number) => string; dir: 'rtl' | 'ltr' };
+const COVERS: Record<Cover, { base: string; dark: string; glow: string }> = { jade: { base: '#063834', dark: '#042425', glow: '#11564a' }, night: { base: '#171b3c', dark: '#110f27', glow: '#383061' } };
+/**
+ * The passport as the owner drew it: its front with the photograph, its page of stamps, or both side by side. `glance`: in
+ * the photograph they look at each other (the picture is cut a little to the side then, `side` 1 where the gift is).
+ */
+export function passport(t: PassportText, page: 'front' | 'back' | 'both', count: number, photo: HTMLCanvasElement | null, { glance = false, side = 1, cover = 'jade' }: { glance?: boolean; side?: -1 | 1; cover?: Cover } = {}) {
+  const [W, H] = [840, 1092];
+  const [c, g] = canvas(page === 'both' ? W * 2 + 14 : W, H);
+  const { base, dark, glow } = COVERS[cover];
+  const pale = '#fff0c9';
+  const foil = g.createLinearGradient(0, 0, 620, H);
+  ['#ffd479', '#ffefad', '#b77b39', '#f8d387', '#fff2bf', '#cc9043', '#fadd98'].forEach((v, i) => foil.addColorStop(i / 6, v));
+  type Ink = string | CanvasGradient;
+  const line = (at: number[], w = 2, ink: Ink = foil) => {
+    g.strokeStyle = ink;
+    g.lineWidth = w;
+    g.beginPath();
+    for (let i = 0; i < at.length; i += 2) g.lineTo(at[i]!, at[i + 1]!);
+    g.stroke();
   };
-  page(side === 'both' ? 'front' : side);
-  if (side === 'both') {
-    g.translate(w + 6, 0);
-    page('back');
+  const box = (x: number, y: number, w: number, h: number, ink: Ink) => {
+    g.fillStyle = ink;
+    g.fillRect(x, y, w, h);
+  };
+  const disk = (x: number, y: number, r: number, ink: Ink) => {
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fillStyle = ink;
+    g.fill();
+  };
+  const star = (x: number, y: number, r: number) => {
+    g.beginPath();
+    for (let j = 0; j < 8; j++) g.lineTo(x + Math.cos((j * Math.PI) / 4) * (j % 2 ? r * 0.29 : r), y + Math.sin((j * Math.PI) / 4) * (j % 2 ? r * 0.29 : r));
+    g.fillStyle = foil;
+    g.fill();
+  };
+  /** On its line, smaller until it fits. */
+  const label = (text: string, y: number, size: number, most: number, ink: Ink = pale, font = ENGRAVED) => {
+    // Arabic letters are drawn larger than Latin ones of the same size.
+    let s = ARABIC.test(text) ? size * 0.82 : size;
+    for (; s > 8; s -= 1) {
+      g.font = `${s}px ${font}`;
+      if (g.measureText(text).width <= most) break;
+    }
+    g.fillStyle = ink;
+    g.textAlign = 'center';
+    g.textBaseline = 'alphabetic';
+    g.fillText(text, 420, y);
+  };
+  const rule = (y: number, w: number) => {
+    for (const s of [-1, 1]) {
+      line([420 + s * 21, y, 420 + s * w, y]);
+      disk(420 + s * w, y, 3, foil);
+    }
+    star(420, y, 13);
+  };
+  const ground = () => {
+    const bg = g.createRadialGradient(420, 410, 0, 420, 530, 680);
+    bg.addColorStop(0, glow);
+    bg.addColorStop(0.8, base);
+    bg.addColorStop(1, dark);
+    box(0, 0, W, H, bg);
+    g.save();
+    g.globalAlpha = 0.13;
+    for (let j = -1; j < 21; j++)
+      for (let i = -1; i < 10; i++) {
+        const [x, y] = [i * 98 + (j & 1) * 49, j * 58];
+        for (let k = 0; k < 5; k++) {
+          g.beginPath();
+          g.ellipse(x, y, 48 - 8 * k, 56 - 9 * k, 0, Math.PI, 2 * Math.PI);
+          g.strokeStyle = '#e5ae59';
+          g.lineWidth = 1.6;
+          g.stroke();
+        }
+        line([x, y, x, y - 47], 1.6);
+        star(x, y - 15, 6);
+      }
+    g.restore();
+    for (const p of [14, 24, 43, 49]) {
+      g.strokeStyle = foil;
+      g.lineWidth = p === 24 ? 5 : 1.7;
+      g.strokeRect(p, p, W - 2 * p, H - 2 * p);
+    }
+    for (const s of [-1, 1])
+      for (const u of [-1, 1]) {
+        g.save();
+        g.translate(s === 1 ? 0 : W, u === 1 ? 0 : H);
+        g.scale(s, u);
+        box(29, 29, 22, 144, base);
+        box(29, 29, 144, 22, base);
+        line([25, 190, 42, 173, 42, 130, 68, 104, 68, 68, 104, 68, 130, 42, 173, 42, 190, 25], 3);
+        for (let j = 0; j < 9; j++) line([40, 40, 40 + 87 * Math.cos((j * Math.PI) / 16), 40 + 87 * Math.sin((j * Math.PI) / 16)]);
+        disk(40, 40, 13, base);
+        star(40, 40, 14);
+        star(96, 96, 18);
+        g.restore();
+      }
+    for (const s of [-1, 1]) for (let j = 209; j < 900; j += 34) star(420 + s * 386, j, 5);
+  };
+  const draw = (front: boolean) => {
+    g.save();
+    g.direction = t.dir;
+    g.beginPath();
+    g.rect(0, 0, W, H);
+    g.clip();
+    ground();
+    g.save();
+    g.direction = 'ltr';
+    label('B  A  H  J  A  A  A', 99, 24, 430, foil, FONT);
+    g.restore();
+    label(front ? t.front : t.back, 177, 80, 560, foil);
+    rule(219, 215);
+    if (front) {
+      const [w, h, x, y] = [604, 456, 118, 257];
+      for (const [p, ink] of [[16, foil], [12, dark], [5, foil], [3, base]] as const) box(x - p, y - p, w + 2 * p, h + 2 * p, ink);
+      if (photo) {
+        // Small first, then as large as its frame: the picture is made of dots, like the stamps.
+        const [pic, small] = canvas(318, 240);
+        const sw = Math.min(photo.width * 0.685, (photo.height * 318) / 240);
+        const sh = (sw * 240) / 318;
+        const middle = 0.5 + side * (glance ? 0.05 : 0.01);
+        small.imageSmoothingQuality = 'high';
+        small.drawImage(photo, Math.min(photo.width - sw, Math.max(0, photo.width * middle - sw / 2)), Math.max(0, Math.min(photo.height - sh, photo.height * 0.545 - sh / 2)), sw, sh, 0, 0, 318, 240);
+        g.imageSmoothingEnabled = false;
+        g.drawImage(pic, x, y, w, h);
+        g.imageSmoothingEnabled = true;
+      } else g.drawImage(stamp(13), 420 - 150, 335);
+      for (const X of [x, x + w])
+        for (const Y of [y, y + h]) {
+          disk(X, Y, 15, dark);
+          star(X, Y, 19);
+        }
+      label(t.names, 824, 78, 640);
+      label(t.occasion, 883, 40, 648, foil);
+      rule(926, 151);
+      label(t.date, 992, 42, 648);
+    } else {
+      let i = 0;
+      [3, 4, 4, 3].forEach((n, j) => {
+        for (let k = 0; k < n; k++, i++) {
+          const [x, y] = [420 + (k - (n - 1) / 2) * 172, 328 + 174 * j];
+          disk(x, y + 5, 81, '#0005');
+          disk(x, y, 80, foil);
+          disk(x, y, 78, dark);
+          if (i < count) g.drawImage(stamp(i), x - 80, y - 80, 160, 160);
+          else writeFitted(g, t.number(i + 1), x, y + 3, 90, 42, ENGRAVED, '#f1cf86');
+        }
+        if (n === 3) for (const s of [-1, 1]) star(420 + s * 303, 328 + 174 * j, 21);
+      });
+      rule(953, 197);
+      label(t.done, 1013, 42, 572, foil);
+    }
+    g.restore();
+  };
+  draw(page !== 'back');
+  if (page === 'both') {
+    g.translate(W + 14, 0);
+    draw(false);
   }
   return c;
 }
