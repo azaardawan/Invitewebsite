@@ -2,6 +2,8 @@
  * The museum's models (the owner's Blender files, packed: gzip, no pictures inside). A room is 0.2 to 2.5 MB and is
  * loaded when the visit reaches it.
  */
+import type { DanceKey } from './data';
+
 export const CAST = {
   couple: new URL('../assets/models/cast/Bahjaaa_Hands.glb', import.meta.url).href,
   gallery: new URL('../assets/models/cast/west.glb', import.meta.url).href,
@@ -18,7 +20,8 @@ export const ROOMS = [
   new URL('../assets/models/rooms/09.glb', import.meta.url).href,
   new URL('../assets/models/rooms/10.glb', import.meta.url).href,
   new URL('../assets/models/rooms/11.glb', import.meta.url).href,
-  new URL('../assets/models/rooms/12.glb', import.meta.url).href,
+  // One of the three halls: `HALLS`.
+  '',
   new URL('../assets/models/rooms/13.glb', import.meta.url).href,
   new URL('../assets/models/rooms/14.glb', import.meta.url).href,
 ];
@@ -61,6 +64,21 @@ export const BAKED: Partial<Record<number, Partial<Record<'floor' | 'burning' | 
   11: {
     floor: new URL('../assets/models/rooms/11-floor.webp', import.meta.url).href,
     burning: new URL('../assets/models/rooms/11-floor-lit.webp', import.meta.url).href,
+  },
+};
+/** The dance hall: one for each dance, only the chosen one is loaded. */
+export const HALLS: Record<DanceKey, { room: string; floor: string }> = {
+  govend: {
+    room: new URL('../assets/models/rooms/12-govend.glb', import.meta.url).href,
+    floor: new URL('../assets/models/rooms/12-govend-floor.webp', import.meta.url).href,
+  },
+  chobi: {
+    room: new URL('../assets/models/rooms/12-chobi.glb', import.meta.url).href,
+    floor: new URL('../assets/models/rooms/12-chobi-floor.webp', import.meta.url).href,
+  },
+  waltz: {
+    room: new URL('../assets/models/rooms/12-waltz.glb', import.meta.url).href,
+    floor: new URL('../assets/models/rooms/12-waltz-floor.webp', import.meta.url).href,
   },
 };
 /** The light on the marble couple's silk (`silk.ts`). */

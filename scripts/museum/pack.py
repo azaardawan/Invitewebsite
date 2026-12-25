@@ -1,12 +1,14 @@
 """Packs a room baked by room.py for the web: NN.glb (gzip, small numbers, colours at the corners) and its pictures.
 
-  python3 scripts/museum/pack.py <1|2|...> <baked folder> <rooms folder> [<name>=<picture that repeats> ...]
+  python3 scripts/museum/pack.py <1|2|...|12-govend> <baked folder> <rooms folder> [<name>=<picture that repeats> ...]
 """
 import gzip, json, os, struct, sys
 import numpy as np
 from PIL import Image
 
-number, src, dst = int(sys.argv[1]), sys.argv[2], sys.argv[3]
+number, src, dst = int(sys.argv[1].split('-')[0]), sys.argv[2], sys.argv[3]
+# Room 12 is one of three halls: 12-govend, 12-chobi, 12-waltz.
+file = f'{number:02}' + sys.argv[1][len(sys.argv[1].split('-')[0]):]
 # A room whose light takes the couple's two colours comes in three layers of light: its own, the left one, the right one.
 tinted = os.path.exists(f'{src}/room-0.npz')
 z = np.load(f'{src}/room-0.npz' if tinted else f'{src}/room.npz')
@@ -132,8 +134,8 @@ g = dict(asset=dict(version='2.0'), extensionsUsed=['KHR_mesh_quantization'], ex
 j = json.dumps(g, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
 raw = struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(out)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(out), b'BIN\0') + bytes(out)
 gz = gzip.compress(raw, 9, mtime=0)
-open(f'{dst}/{number:02}.glb', 'wb').write(gz)
-save = lambda a, name, **k: Image.fromarray(np.round(np.clip(a, 0, 1) * 255).astype('u1')).save(f'{dst}/{number:02}-{name}.webp', method=6, **k)
+open(f'{dst}/{file}.glb', 'wb').write(gz)
+save = lambda a, name, **k: Image.fromarray(np.round(np.clip(a, 0, 1) * 255).astype('u1')).save(f'{dst}/{file}-{name}.webp', method=6, **k)
 if tinted:
     own, left, right = [np.load(f'{src}/floor-{i}.npy').astype('f8') for i in range(3)]
     save(packed(own), 'floor', quality=84)
@@ -141,16 +143,16 @@ if tinted:
     save(packed(np.stack([left.mean(2), right.mean(2), 0 * left[..., 0]], 2)), 'floor-lights', quality=88)
     # The designer's look: a table of 33 squares side by side.
     save(np.load(f'{src}/look.npy').transpose(1, 0, 2, 3).reshape(33, 33 * 33, 3), 'look', lossless=True)
-else: Image.open(f'{src}/floor.png').convert('RGB').save(f'{dst}/{number:02}-floor.webp', quality=82, method=6)
-if lit is not None: Image.open(f'{src}/floor-lit.png').convert('RGB').save(f'{dst}/{number:02}-floor-lit.webp', quality=82, method=6)
+else: Image.open(f'{src}/floor.png').convert('RGB').save(f'{dst}/{file}-floor.webp', quality=82, method=6)
+if lit is not None: Image.open(f'{src}/floor-lit.png').convert('RGB').save(f'{dst}/{file}-floor-lit.webp', quality=82, method=6)
 if any(k == 'atlas' for _, k in nodes):
     a = (np.load(f'{src}/atlas.npy') >> 8).astype('u1')[::-1]
-    Image.fromarray(a).save(f'{dst}/{number:02}-walls.webp', quality=80, method=6)
+    Image.fromarray(a).save(f'{dst}/{file}-walls.webp', quality=80, method=6)
 if I['pieces'] and number == 3:
     # The silk's light, a dot for each knot of the cloth: closed, open, open from inside (left, right).
-    Image.fromarray(np.round(np.load(f'{src}/silk.npy') * 255).astype('u1')).save(f'{dst}/{number:02}-silk.webp', lossless=True)
+    Image.fromarray(np.round(np.load(f'{src}/silk.npy') * 255).astype('u1')).save(f'{dst}/{file}-silk.webp', lossless=True)
 for a in sys.argv[4:]:
     name, path = a.split('=')
     im = Image.open(path).convert('RGB')
-    im.resize((512, round(512 * im.height / im.width)) if im.width != im.height else (512, 512), Image.LANCZOS).save(f'{dst}/{number:02}-{name}.webp', quality=84, method=6)
+    im.resize((512, round(512 * im.height / im.width)) if im.width != im.height else (512, 512), Image.LANCZOS).save(f'{dst}/{file}-{name}.webp', quality=84, method=6)
 print('triangles', total, 'packed', len(gz) // 1024, 'KB')

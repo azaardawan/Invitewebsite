@@ -3474,3 +3474,9 @@ rest live in the design (`themes/museum-for-two/v1`): tell us the correction.
 | One more hug | باوەشێکی دیکە | هەمبێزەکا دی |
 | They’ll read this under the wisteria before the hug. Leave it blank to skip the message. | پێش باوەشەکە ئەمە لەژێر گوڵە شۆڕەکاندا دەخوێنرێتەوە. بەتاڵی بهێڵەرەوە بۆ ئەوەی نامەکە پیشان نەدرێت. | بەری هەمبێزێ ئەڤە ل بن گولێن شۆڕ دێ هێتە خواندن. ڤالا بهێلە دا پەیام نەهێتە نیشادان. |
 | I’d take the long way home with you every time. | هەموو جارێک ڕێگا درێژەکەی ماڵەوە لەگەڵ تۆ هەڵدەبژێرم. | هەر جار دێ دگەل تە ڕێکا درێژتر یا مالێ هەلبژێرم. |
+
+### Room 12, the dance hall (2026-12-25)
+
+| English | Sorani | Badini |
+| --- | --- | --- |
+| They’ll see this room and dance when they take your hand. | کاتێک دەستت دەگرن، ئەم هۆڵە و ئەم سەمایە دەبینن. | دەمێ دەستێ تە دگرن، دێ ڤێ هۆلێ و ڤێ سەمایێ بینن. |

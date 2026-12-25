@@ -330,7 +330,7 @@ export class Visit {
         this.waits = () => this.hug();
         return this.here(copy.wisteria, m.garden, [this.act(copy.hug, () => this.hug())]);
       case 12:
-        return this.here(copy.oneMoreTurn, copy.dances[m.dance], [this.collect(), this.act(copy.danceAgain, () => this.perform(), 'plain')]);
+        return this.here(scene.reduced ? this.stop.title : copy.oneMoreTurn, copy.dances[m.dance], [this.collect(), ...(scene.reduced ? [] : [this.act(copy.danceAgain, async () => (this.set({ actions: [], card: false }), await scene.come?.('exhibit'), await this.perform()), 'plain')])]);
     }
   }
 

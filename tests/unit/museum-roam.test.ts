@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import * as T from 'three';
+import { figure, type Body } from '../../themes/museum-for-two/v1/engine/dance';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { RISEN, thread } from '../../themes/museum-for-two/v1/engine/woven';
@@ -11,7 +12,7 @@ const canvas = { width: 1, height: 1 } as HTMLCanvasElement;
 const DT = 1 / 30;
 
 async function roomOf(id: number) {
-  const file = gunzipSync(readFileSync(`themes/museum-for-two/v1/assets/models/rooms/${String(id).padStart(2, '0')}.glb`));
+  const file = gunzipSync(readFileSync(`themes/museum-for-two/v1/assets/models/rooms/${id === 12 ? '12-govend' : String(id).padStart(2, '0')}.glb`));
   const { scene } = await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.length) as ArrayBuffer, '');
   arrange(scene, WALKS[id]!);
   return scene;
@@ -113,25 +114,43 @@ describe('Museum for Two: walking freely', () => {
     }
   }, 30_000);
 
-  it('they dance with real steps and end where they began', async () => {
-    const pair = new T.Group();
-    const roam = new Roam(await roomOf(12), pair, WALKS[12]!, canvas);
-    let there = false;
-    roam.aim('exhibit', () => (there = true));
-    roam.goTo(false);
-    run(roam, 15, () => there);
-    run(roam, 2);
-    // On the raised floor.
-    expect(pair.position.y).toBeGreaterThan(0.08);
+  it('they dance with real steps: the foot that carries never slides, the hands stay together, and nobody is stretched', () => {
+    // The joints as the two were made (metres, z up), and how the held hands hang as they walk.
+    const [m, w] = [
+      { Hips: [-0.264, 0, 1.02], Chest: [-0.264, 0, 1.19], Head: [-0.264, 0, 1.66], SleeveR: [-0.4534, 0, 1.5062], SleeveL: [-0.0746, 0, 1.5062], ThighR: [-0.3471, 0, 1.02], ThighL: [-0.1809, 0, 1.02], FootR: [-0.3471, 0, 0.07], FootL: [-0.1809, 0, 0.07] },
+      { Hips: [0.264, 0, 0.94], Chest: [0.264, 0, 1.14], Head: [0.264, 0, 1.5076], SleeveR: [0.1232, 0, 1.3961], SleeveL: [0.4048, 0, 1.3961], ThighR: [0.1893, 0, 0.94], ThighL: [0.3387, 0, 0.94], FootR: [0.1893, 0, 0.09], FootL: [0.3387, 0, 0.09] },
+    ].map((o) => new Map(Object.entries(o).map(([k, p]) => [k, new T.Vector3(...(p as [number, number, number]))])));
+    const at = { p: new T.Vector3(0, -0.13, 0.91), q: new T.Quaternion() };
+    const hand = (x: number) => ({ p: new T.Vector3(x, -0.112, 0.969), q: new T.Quaternion() });
+    const bodies = { man: { heads: m!, inner: 'L', held: { Hold: at, at, HandL: hand(-0.046) } }, woman: { heads: w!, inner: 'R', held: { Hold: at, at, HandR: hand(0.05) } } } as Record<'man' | 'woman', Body>;
+    const reach = { man: { leg: 0.95, arm: 0.559 }, woman: { leg: 0.85, arm: 0.494 } };
     for (const dance of ['govend', 'chobi', 'waltz'] as const) {
-      const from = pair.position.clone();
+      const was: Record<string, T.Vector3> = {};
       let far = 0;
-      roam.dance(dance);
-      run(roam, 5, () => ((far = Math.max(far, pair.position.distanceTo(from))), false));
-      run(roam, 2);
-      expect(far, dance).toBeGreaterThan(0.5);
-      expect(pair.position.distanceTo(from), dance).toBeLessThan(0.5);
-      expect(roam.step(DT, false).gait).toBe(0);
+      for (let i = 0; i <= 900; i++) {
+        const now = { t: i / 900, arms: 1, look: Math.max(0, (i - 800) / 100) };
+        const two = { man: figure(dance, bodies.man, -1, now), woman: figure(dance, bodies.woman, 1, now) };
+        expect(two.man.spots.Hold!.p.distanceTo(two.woman.spots.Hold!.p), dance).toBeLessThan(1e-6);
+        for (const who of ['man', 'woman'] as const) {
+          const { spots, feet } = two[who];
+          const { heads, inner } = bodies[who];
+          const hips = spots.Hips!;
+          far = Math.max(far, Math.abs(hips.p.x - (who === 'man' ? -1 : 1) * 0.36));
+          const moved = (['L', 'R'] as const).map((k) => {
+            const old = was[who + k];
+            was[who + k] = feet[k].p.clone();
+            const hip = heads.get(`Thigh${k}`)!.clone().sub(heads.get('Hips')!).applyQuaternion(hips.q).add(hips.p);
+            expect(hip.distanceTo(feet[k].p), `${dance} ${who} leg ${i}`).toBeLessThan(reach[who].leg);
+            return old ? old.distanceTo(feet[k].p) : 0;
+          });
+          // One of the two always carries (as they turn to each other at the very end, both settle).
+          if (i < 830) expect(Math.min(...moved), `${dance} ${who} feet ${i}`).toBeLessThan(0.0025);
+          const shoulder = heads.get(`Sleeve${inner}`)!.clone().sub(heads.get('Hips')!).applyQuaternion(spots.Chest!.q).add(hips.p);
+          expect(shoulder.distanceTo(spots[`Hand${inner}`]!.p), `${dance} ${who} arm ${i}`).toBeLessThan(reach[who].arm + 0.01);
+        }
+        if (dance === 'waltz') expect(two.man.spots.HandR!.p.distanceTo(two.woman.spots.HandL!.p)).toBeLessThan(0.1);
+      }
+      expect(far, dance).toBeGreaterThan(0.08);
     }
   });
 

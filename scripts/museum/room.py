@@ -221,6 +221,22 @@ ROOMS = {
         eye=(0, -4.8, 1.6),
         eyes=[(x, y, z) for x in (-1, 0, 1) for y in (-6.6, -4.6, -2.6, -.8, 1, 2.6) for z in (.9, 1.8)] + [(s * 1.7, -3.9, 1) for s in (-1, 1)] + [(x, y, z) for x in (-.6, .6) for y in (4, 5.6, 7.6) for z in (1, 1.8)],
     ),
+    12: dict(
+        # The dance hall, one of three (its .blend: govend, chobi or waltz): from the garden's doors (south, our own) to the round
+        # floor under the chandeliers. The stage curtain is drawn aside for the dance, so the hall is lit without it and it by
+        # itself (`apart`); the far curtain parts on the mirrored walk (north), whose two mirrors are the browser's.
+        frame=1,
+        floor=dict(size=(9.8, 17), px=3072, top=.03, slab=True, shape=[[(-4.75, -5.5), (4.75, -5.5), (4.75, 3.5), (-4.75, 3.5)], [(-1.36, 3.5), (1.36, 3.5), (1.36, 8.42), (-1.36, 8.42)]]),
+        floor_only=['Basket weave'], unseen=['Exit velvet', 'Stage velvet'],
+        gone=['Passport demonstration', 'S12_Route', 'Silk •'],
+        drop=['Gilded bays and mirrors • Mirror', 'Passage • Mirror'], atlas=[], tiles=[],
+        parts={'DoorL': 'Exit-1', 'DoorR': 'Exit1', 'StageL': 'Stage-1', 'StageR': 'Stage1'},
+        named={}, beyond=['Passage'], apart=['Stage'],
+        long={'': .45, 'velvet': .5, 'Silk damask': .32, 'Lacquer': .4, 'Passage': .5, 'crystal': 9},
+        thin={'Stage velvet • Pleated': .5, 'Stage velvet • Fluted': .3, 'Exit velvet • Pleated': .35, 'Exit velvet • Fluted': .3, 'tiers • Warm': .6, 'tiers • Fluted': .5, 'Passage • Warm': .5},
+        eye=(0, -4.6, 1.7), eye_beyond=(0, 3.4, 1.6),
+        eyes=[(x, y, z) for x in (-3.8, -1.9, 0, 1.9, 3.8) for y in (-5, -3.4, -1.4, .6, 2.2) for z in (.5, 1.7, 2.8)] + [(x, y, z) for x in (-.8, 0, .8) for y in (3.6, 4.4, 5.6, 7) for z in (1, 1.7)],
+    ),
 }
 
 blend, number, out = sys.argv[-4:-1] if sys.argv[-1].isdigit() and sys.argv[-2].count('/') else sys.argv[-3:]
@@ -463,6 +479,41 @@ if number == 10:
     o.location = (0, -7, 2.6)
     sc.collection.objects.link(o)
 
+if number == 12:
+    # The two curtains by their own names; the walk behind the far one apart from the hall.
+    for o in sc.objects:
+        if o.type == 'MESH' and o.parent and o.parent.name.startswith(('Exit', 'Stage')): o.name = o.name.replace('Velvet •', f'{o.parent.name[:-1].rstrip("-")} velvet •')
+    for o in [o for o in sc.objects if o.name.startswith('Gilded bays')]:
+        far_ = o.copy()
+        far_.data = o.data.copy()
+        far_.name = o.name.replace('Gilded bays and mirrors', 'Passage')
+        sc.collection.objects.link(far_)
+        for x, keep in ((far_, True), (o, False)):
+            bm = bmesh.new()
+            bm.from_mesh(x.data)
+            left, away = set(bm.verts), []
+            while left:
+                todo, isle = [left.pop()], []
+                while todo:
+                    v = todo.pop()
+                    isle.append(v)
+                    for e in v.link_edges:
+                        n = e.other_vert(v)
+                        if n in left:
+                            left.remove(n)
+                            todo.append(n)
+                if (min((x.matrix_world @ v.co).y for v in isle) > 3.49) != keep: away += isle
+            bmesh.ops.delete(bm, geom=away, context='VERTS')
+            bm.to_mesh(x.data)
+            bm.free()
+    # The doors' wall, ours, is in the dark: the design's light ends before it.
+    l = bpy.data.lights.new('Door lamp', 'AREA')
+    l.energy, l.size, l.color = 130, 4, (1, .86, .66)
+    o = bpy.data.objects.new('Door lamp', l)
+    o.location, o.rotation_euler = (0, -3.4, 4.4), (-.7, 0, 0)
+    sc.collection.objects.link(o)
+    bpy.context.view_layer.update()
+
 if number in (6, 7):
     # The entrance's floor goes on to the room before: there before the floor is baked.
     me = bpy.data.meshes.new('Entrance floor')
@@ -611,6 +662,19 @@ if number == 11:
     boxes('South', 'Antique brass', [((-1.75, 1.75), (Y - .38, Y + .1), (H + .24, H + .28))] + [((s_ * 1.42 - .18, s_ * 1.42 + .18), (Y - .36, Y + .07), (z, z + .04)) for s_ in (-1, 1) for z in (.18, H - .1)])
     boxes('South', 'Forest iron', [((x - .016, x + .016), (Y - .16, Y - .13), (0, H)) for x in [i * .126 for i in range(-9, 10)]] + [((-W, W), (Y - .17, Y - .12), (z - .02, z + .02)) for z in (.12, 1.2, 1.36, 2.4)])
     boxes('South', 'Mulberry dusk', [((-7, 7), (-8.3, -8.2), (-1, 10.4))])
+if number == 12:
+    # The hall's south wall, open in the design: the same damask, gilt and walnut, and the tall doors they came in by, shut.
+    Y, W, H = -5.42, 1.12, 3.1
+    side = lambda a, b_: [(-b_, -a), (a, b_)]
+    boxes('South', 'Silk damask', [(x, (Y - .2, Y - .05), (0, 5)) for x in side(W, 4.96)] + [((-W, W), (Y - .2, Y - .05), (H, 5))])
+    boxes('South', 'Lacquer', [(x, (Y - .1, Y - .04), (.02, H)) for x in side(.006, W)] + [(x, (Y - .05, Y - .02), (.4, 3.7)) for x in side(1.75, 4.2)])
+    boxes('South', 'Walnut', [(x, (Y - .1, Y + .1), (0, H + .22)) for x in side(W, W + .2)] + [((-W - .2, W + .2), (Y - .1, Y + .1), (H, H + .22))])
+    boxes('South', 'Fluted gilt', [((-4.8, -W - .2), (Y - .04, Y + .05), (z - .03, z + .03)) for z in (.1, .24, 3.86, 4, 4.79)] + [((W + .2, 4.8), (Y - .04, Y + .05), (z - .03, z + .03)) for z in (.1, .24, 3.86, 4, 4.79)]
+          + [(x, (Y - .02, Y + .12), (0, H)) for x in side(W - .02, W + .02)] + [((-W, W), (Y - .02, Y + .12), (H - .02, H + .02)), ((-W - .24, W + .24), (Y - .1, Y + .14), (H + .2, H + .26))]
+          + [(x, (Y - .04, Y - .01), z) for a in (.1, .56) for z in ((.2, 1.05), (1.25, H - .2)) for x in side(a, a + .022) + side(a + .42, a + .442)]
+          + [(x, (Y - .04, Y - .01), (z, z + .022)) for a in (.1, .56) for z in (.2, 1.03, 1.25, H - .222) for x in side(a, a + .442)]
+          + [(x, (Y - .04, Y + .05), (1.05, 1.36)) for x in side(.035, .065)]
+          + [(x, (Y - .03, Y), z) for x in side(1.75, 1.79) + side(4.16, 4.2) for z in ((.4, 3.7),)] + [(x, (Y - .03, Y), (z, z + .04)) for z in (.4, 3.66) for x in side(1.75, 4.2)])
 if number == 5:
     # A knight's sword stays planted on its stone while they bow: a part of its own, turning about its tip.
     for o in [o for o in sc.objects if o.name.startswith('Harness') and o.type == 'MESH']:

@@ -4,7 +4,6 @@
  * they really walk; the visit's button (keyboard, screen readers) takes them to the next place by itself.
  */
 import * as T from 'three';
-import type { DanceKey } from './data';
 
 export type Point = readonly [number, number];
 export type Shot = { from: readonly [number, number, number]; to: readonly [number, number, number]; fov: number; width: number;
@@ -315,12 +314,20 @@ export const WALKS: Record<number, WalkPlan> = {
     entry: { way: [[0, 6], [0, 6.8]], half: 0.9 },
     beyond: { way: [[0, -2.5], [0, -8.3]], half: 0.85 },
   },
+  // The owner's dance hall: from the garden's doors to the round floor under the chandeliers, where they turn to the guest's view;
+  // then through the far curtain down the walk between the mirrors.
   12: {
-    start: [-0.4, 1.7],
-    opening: enter(1.6),
-    spots: { exhibit: ring(0, -0.6, 0.2, 9, 0.35), stamp: stampAt(1.3, -2.9), door },
-    views: { exhibit: { from: [0.3, 2.1, 3.9], to: [0, 1, -0.9], fov: 40, width: 3.4 } },
-    ground: { at: [0, -1], r: 2.36, y: 0.062 },
+    start: [0, 3.5],
+    heading: Math.PI,
+    bounds: { x: [-4, 4], z: [-2.75, 4.6] },
+    opening: { from: [0.35, 1.75, 5.3], to: [0, 1.75, -1], fov: 58, width: 4.4, tall: [0, 0] },
+    spots: { exhibit: { at: [0, 0], face: [0, 30], mark: 'ring', near: 0.4 }, stamp: stampAt(1.62, -1.35), door: { at: [0, -7.1], face: [0, -30], mark: 'ring', near: 0.5 } },
+    views: {
+      exhibit: { from: [0, 1.48, 4.91], to: [0, 1.6184, 0.91], fov: 44.7, width: 4.2, tall: [0, 0] },
+      glance: { from: [0.21, 1.57, 2.43], to: [-0.163, 1.3516, -1.547], fov: 29.1, width: 1.45, tall: [0, 0] },
+      gate: { from: [0, 1.31, -1.04], to: [0, 1.6653, -5.024], fov: 51.5, width: 2.6, tall: [0, 0] },
+    },
+    beyond: { way: [[0, -2.5], [0, -7.5]], half: 0.62 },
   },
   13: {
     start: [-0.4, 1.5],
@@ -336,14 +343,6 @@ export const WALKS: Record<number, WalkPlan> = {
     views: { exhibit: { from: [0.35, 1.4, 3.2], to: [0, 1.15, -0.35], fov: 34, width: 1.95 } },
   },
 };
-
-/** The turn and speed of each dance's steps: once round (or round and back) in a little over five seconds. */
-const DANCES: Record<DanceKey, { pace: number; turn: number; back: boolean }> = {
-  govend: { pace: 0.8, turn: 1.2, back: false },
-  chobi: { pace: 0.7, turn: 2.4, back: true },
-  waltz: { pace: 0.42, turn: 1.2, back: false },
-};
-export const DANCE_SECONDS = 5.24;
 
 /** Readies a room's model for walking (`aside`). */
 export function arrange(room: T.Object3D, plan: WalkPlan) {
@@ -489,7 +488,6 @@ export class Roam {
   private arrow: T.Mesh;
   private wayOn = { at: -1, turn: 0 };
   private left: { x: number; z: number; tell: (here: boolean) => void; away: boolean; since: number } | null = null;
-  private dancing: { pace: number; turn: number; back: boolean; left: number } | null = null;
 
   constructor(
     private room: T.Object3D,
@@ -636,13 +634,6 @@ export class Roam {
   stay(tell: ((here: boolean) => void) | null) {
     this.left = tell && { x: this.x, z: this.z, tell, away: false, since: 0 };
   }
-  /** They dance where they are: every step a real one, round and back to where they began. */
-  dance(key: DanceKey) {
-    this.dancing = { ...DANCES[key], left: DANCE_SECONDS };
-    this.route = [];
-    this.face = null;
-    this.settled = false;
-  }
   private floorAt(x: number, z: number) {
     const g = this.plan.ground;
     if (typeof g === 'function') return g(x, z);
@@ -727,9 +718,7 @@ export class Roam {
     let dx = 0;
     let dz = 0;
     let push = 0;
-    let bend = 0;
     if (this.stick.x || this.stick.y) {
-      this.dancing = null;
       this.route = [];
       this.shot = null;
       this.face = null;
@@ -737,15 +726,6 @@ export class Roam {
       dx = s * this.stick.y + c * this.stick.x;
       dz = c * this.stick.y - s * this.stick.x;
       push = Math.min(1, Math.hypot(dx, dz));
-    } else if (this.dancing) {
-      const d = this.dancing;
-      bend = (d.back && d.left < DANCE_SECONDS / 2 ? -d.turn : d.turn) * dt;
-      push = d.pace;
-      if ((d.left -= dt) <= 0) {
-        this.dancing = null;
-        // And a look back at the guest.
-        this.face = [this.x + 0.3, 9];
-      }
     } else if (this.route.length) {
       const next = this.route[0]!;
       dx = next[0] - this.x;
@@ -755,9 +735,9 @@ export class Roam {
       if (left < (this.route.length > 1 ? 0.18 : 0.06)) this.route.shift();
     }
     const going = push > 0;
-    const facing = bend ? this.heading : going ? Math.atan2(dx, dz) : this.face ? Math.atan2(this.face[0] - this.x, this.face[1] - this.z) : this.heading;
+    const facing = going ? Math.atan2(dx, dz) : this.face ? Math.atan2(this.face[0] - this.x, this.face[1] - this.z) : this.heading;
     const off = wrap(facing - this.heading);
-    const turn = bend || towards(0, off, dt * Math.min(4.2, 0.6 + Math.abs(off) * 5));
+    const turn = towards(0, off, dt * Math.min(4.2, 0.6 + Math.abs(off) * 5));
     this.heading = wrap(this.heading + turn);
     this.speed += (push * PACE * Math.max(0, Math.cos(off)) - this.speed) * (1 - Math.exp(-dt * 9));
     if (!going && this.speed < 0.03) this.speed = 0;
@@ -776,7 +756,7 @@ export class Roam {
     if (dt > 0) this.gait = towards(this.gait, stepping ? 1 : 0, dt * 5);
 
     // A thumb's push to the side brings the view round behind them.
-    if (going && !bend && !this.shot) {
+    if (going && !this.shot) {
       const behind = wrap(this.heading + Math.PI - this.yaw);
       this.yaw = wrap(this.yaw + Math.sin(behind) * dt * (this.stick.x || this.stick.y ? 0.85 : 1.5));
     }
@@ -796,7 +776,7 @@ export class Roam {
       const far = Math.hypot(left.x - this.x, left.z - this.z);
       left.since += dt;
       // Long enough to be read, even walking by.
-      if (!left.away && far > 0.6 && left.since > 2.5 && !this.dancing) left.tell(!(left.away = true));
+      if (!left.away && far > 0.6 && left.since > 2.5) left.tell(!(left.away = true));
       else if (left.away && far < 0.45) left.tell(!(left.away = false));
     }
     if (reduced) {

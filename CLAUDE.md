@@ -74,7 +74,7 @@ product spec's §74 business rules override assumptions.
   read from the room's model (`reread()` after something moves). On the screen only the joystick and the stamps: no label or
   panel; words come on a card when something happens at a place (`Visit.at`, `show`) and go as they walk on. The way is shown by
   a ring and an arrow on the floor. Its button is for keyboards and screen readers. `tests/unit/museum-roam.test.ts` walks every plan.
-  The owner redesigns the rooms one by one in Blender (2026-12-24, rooms 1 to 11 done): `scripts/museum/room.py` (needs a Python with
+  The owner redesigns the rooms one by one in Blender (2026-12-24, rooms 1 to 12 done): `scripts/museum/room.py` (needs a Python with
   `bpy`) bakes a room's own light into its colours, `pack.py` writes `NN.glb` and its pictures, `engine/baked.ts` shows them unlit
   (`BAKED` in `models.ts`); such a room has its own size, doors that swing and its own way on (`WALKS` `bounds`, `beyond`, `ground`).
   `engine/couple.ts` moves the two: apart, hand in hand, seated (`seated.json` from `scripts/museum/seated.py`). Room 1: the guest
@@ -115,6 +115,12 @@ product spec's §74 business rules override assumptions.
   left empty = no message) is on the card only; «Share a hug»: hands let go, they turn (`Stage.faced`), arms round each other, the palms turned to the other's
   back (`Couple.hug`, `rest()`), as often as they like; walking on, their arms relax and their hands meet again. A free inner hand is the outer one's mirror,
   skinned to forearm and hand (`opened()`).
+  Room 12 (`Stage.ball`, `home`, `engine/dance.ts`, `mirrors.ts`): three halls, one per dance (`HALLS`, `12-govend|chobi|waltz.glb`, only the chosen one is
+  loaded; `pack.py 12-govend …`). «Take the floor»: the curtain is drawn (`StageL|R`) as they turn to the guest, then the dance, twice the film's phrase: `figure()` is the
+  designer's own formula (hips, planted feet, linked hands), limbs by two-bone and never stretched, the skirt with the leg (`skirt`); the waltz is held with both
+  hands uncrossed. In the govend whoever invited (never by gender) leads with the handkerchief (`Kerchief`). They look at each other until they dance again or walk on. The far
+  curtain opens only after the stamp, on two long mirrors that really show them (`Mirrors`: the scene drawn again in a stencil, only while in view).
+  Folk steps are paired adaptations: the designer asks that people who know them check before selling.
   **A button in every room, now and in new ones** (owner, 2026-12-25): walking to a place plays nothing. A card waits there with its button
   and the scene plays when it is pressed (`Visit.offer`; each dream, the last star and the hug too). Stamps and gates need no button.
   **Every finished room comes with an MP4 for the owner** (2026-12-24): the couple walking in it and its cinematic moment,

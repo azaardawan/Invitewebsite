@@ -7,7 +7,8 @@ import * as T from 'three';
 import moves from './moves.json';
 import posed from './posed.json';
 import seated from './seated.json';
-import type { PoseKey } from './data';
+import { bend, between, figure, skirt, type Body, type Figure, type Moment, type Side, type Spot } from './dance';
+import type { DanceKey, PoseKey } from './data';
 
 export type Who = 'man' | 'woman';
 type Joints = [T.Object3D, T.Vector3, T.Quaternion, T.Vector3][];
@@ -30,6 +31,9 @@ type Rig = {
   rest: T.Quaternion;
   /** The marble couple's three poses. */
   carved: Record<PoseKey, Joints>;
+  /** For the dances: every joint as the figure was made, and how the held hand is held as they walk. */
+  made: Map<string, T.Matrix4>;
+  body: Body;
 };
 type Pose = [T.Vector3, T.Quaternion, T.Vector3];
 
@@ -64,6 +68,10 @@ export class Couple {
   two: Record<Who, { at: T.Vector3; heading: number; time: number; gait: number }> | null = null;
   /** The hands that held each other, each with its fingertips on something: where (in the world), and how far (0 to 1). */
   tips: { man: T.Vector3; woman: T.Vector3; w: number } | null = null;
+  /** They dance (room 12): a moment of it, and how far they have come into it from how they stand (or `from` another moment). */
+  dance: { key: DanceKey; at: Moment; w: number; from: Record<Who, Figure> | null } | null = null;
+  /** How they were last drawn, dancing. */
+  danced: Record<Who, Figure> | null = null;
   private rigs: Record<Who, Rig>;
   private open: Record<Who, { closed: T.SkinnedMesh[]; open: T.Mesh[]; tip: T.Vector3 }>;
   private pleats: T.Object3D | null = null;
@@ -84,6 +92,10 @@ export class Couple {
         if ((o as T.Bone).isBone) joints.set(o.name.replace(/_\d+$/, ''), o);
       });
       const rest = new T.Quaternion();
+      const made = new Map<string, T.Matrix4>();
+      top.traverse((o) => {
+        (o as T.SkinnedMesh).skeleton?.bones.forEach((b, j) => made.set(b.name.replace(/_\d+$/, ''), (o as T.SkinnedMesh).skeleton.boneInverses[j]!.clone().invert()));
+      });
       top.traverse((o) => {
         const { skeleton } = o as T.SkinnedMesh;
         const i = skeleton?.bones.indexOf(joints.get('Head') as T.Bone) ?? -1;
@@ -100,7 +112,8 @@ export class Couple {
           return o ? [[o, v3(m[0], m[1], m[2]), new T.Quaternion(m[3], m[4], m[5], m[6]), v3(m[7], m[8], m[9])] as Joints[number]] : [];
         });
       return {
-        root: top, joints, mixer, poses, rest,
+        root: top, joints, mixer, poses, rest, made,
+        body: { heads: new Map(), inner: who === 'man' ? 'L' : 'R', held: {} },
         inner: who === 'man' ? 'L' : 'R',
         outer: who === 'man' ? 'R' : 'L',
         beside: who === 'man' ? -0.264 : 0.264,
@@ -137,6 +150,14 @@ export class Couple {
     this.lap = new T.Mesh(g, materials);
     this.lap.visible = false;
     this.rigs.woman.root.add(this.lap);
+    this.pose(0, 1);
+    for (const rig of Object.values(this.rigs)) {
+      for (const [name, m] of rig.made) rig.body.heads.set(name, upright(v3().setFromMatrixPosition(m)));
+      rig.root.updateWorldMatrix(true, true);
+      const hold = rig.joints.get('Hand' + rig.inner)!.parent!;
+      const name = hold.name.replace(/_\d+$/, '');
+      rig.body.held = { Hold: this.spot(rig, name), at: this.spot(rig, name), ['Hand' + rig.inner]: this.spot(rig, 'Hand' + rig.inner) };
+    }
   }
 
   /** Where that one's own feet are when the middle of the two is at `x, z` and they face `heading`. */
@@ -173,6 +194,7 @@ export class Couple {
           o.quaternion.copy(q);
           o.scale.copy(k);
         }
+    if (this.dance) this.step(this.dance);
     if (this.hug > 0) for (const who of ['man', 'woman'] as const) this.embrace(this.rigs[who], this.hug);
     if (this.grip?.w) this.grasp(this.grip);
     for (const who of ['man', 'woman'] as const) {
@@ -192,6 +214,85 @@ export class Couple {
     this.lap.visible = low;
     if (this.pleats) this.pleats.visible = !low;
   }
+  /** Where a joint is now, and how it is turned from how it was made: in the designer's own measures. */
+  private spot(rig: Rig, name: string): Spot {
+    const m = rig.root.matrixWorld.clone().invert().multiply(rig.joints.get(name)!.matrixWorld);
+    const [p, q, k] = [v3(), new T.Quaternion(), v3()];
+    m.decompose(p, q, k);
+    return { p: upright(p), q: uprightTurn(q.multiply(new T.Quaternion().setFromRotationMatrix(rig.made.get(name)!).invert())) };
+  }
+  /** How that one stands now. */
+  private standing(rig: Rig): Figure {
+    rig.root.updateWorldMatrix(true, true);
+    const names = ['Hips', 'Chest', 'Head', 'Hold', 'HandL', 'HandR', 'PleatL', 'PleatR'].filter((k) => rig.joints.has(k));
+    const spots = Object.fromEntries(names.map((k) => [k, this.spot(rig, k)]));
+    const ahead = v3(0, -1, 0).applyQuaternion(spots.Hips!.q);
+    const bent = (k: Side) => {
+      const [a, e, b] = [this.spot(rig, 'Sleeve' + k).p, this.spot(rig, 'Forearm' + k).p, spots['Hand' + k]!.p];
+      const way = b.clone().sub(a).normalize();
+      const pole = e.clone().sub(a);
+      pole.addScaledVector(way, -pole.dot(way));
+      return pole.length() > 0.004 ? pole.normalize() : ahead.clone().negate();
+    };
+    return { spots, feet: { L: this.spot(rig, 'FootL'), R: this.spot(rig, 'FootR') }, knees: { L: ahead, R: ahead.clone() }, elbows: { L: bent('L'), R: bent('R') } };
+  }
+  /** A moment of their dance: the body where the dance has it, feet planted, knees and elbows between. */
+  private step({ key, at, w, from }: NonNullable<Couple['dance']>) {
+    const now = {} as Record<Who, Figure>;
+    // The dance counts from the floor itself.
+    const up = this.pair.position.y;
+    for (const who of ['man', 'woman'] as const) {
+      const rig = this.rigs[who];
+      const to = figure(key, rig.body, who === 'man' ? -1 : 1, at);
+      for (const { p } of [...Object.values(to.spots), to.feet.L, to.feet.R]) p.z -= up;
+      const pose = w < 1 ? between(from?.[who] ?? this.standing(rig), to, w) : to;
+      now[who] = pose;
+      this.keep(...rig.joints.values());
+      const world = new Map<T.Object3D, T.Matrix4>();
+      const set = (name: string, p: T.Vector3, q: T.Quaternion) => {
+        const o = rig.joints.get(name)!;
+        const m = new T.Matrix4().compose(level(p), levelTurn(q).multiply(new T.Quaternion().setFromRotationMatrix(rig.made.get(name)!)), v3(1, 1, 1));
+        world.set(o, m);
+        const over = world.get(o.parent!);
+        (over ? over.clone().invert().multiply(m) : m.clone()).decompose(o.position, o.quaternion, o.scale);
+      };
+      const { spots } = pose;
+      const heads = rig.body.heads;
+      const hung = (name: string, by: string) => heads.get(name)!.clone().sub(heads.get(by)!).applyQuaternion(spots[by]!.q).add(spots[by]!.p);
+      const long = (a: string, b: string) => heads.get(a)!.distanceTo(heads.get(b)!);
+      /** The two parts of a limb, turned with the body they hang from. */
+      const limb = (parts: [string, string], by: string, p: T.Vector3, q: T.Vector3, l: number, h: number, pole: T.Vector3) => {
+        const [mid, end] = bend(p, q, l, h, pole);
+        const own = spots[by]!.q;
+        const along = (a: T.Vector3, b: T.Vector3) => own.clone().multiply(new T.Quaternion().setFromUnitVectors(v3(0, 0, -1), b.clone().sub(a).normalize().applyQuaternion(own.clone().invert())));
+        set(parts[0], p, along(p, mid));
+        set(parts[1], mid, along(mid, end));
+        return end;
+      };
+      for (const k of ['L', 'R'] as const) {
+        const name = 'Pleat' + k;
+        if (!heads.has(name)) continue;
+        const own = spots[name]?.q ?? spots.Hips!.q;
+        spots[name] = { p: hung(name, 'Hips'), q: own.clone().slerp(skirt(spots.Hips!.q, hung('Thigh' + k, 'Hips'), pose.feet[k].p), Math.min(1, w * 6)) };
+      }
+      for (const name of ['Hips', 'Chest', 'Head', 'PleatL', 'PleatR', 'Hold', 'Hand' + rig.inner]) if (spots[name]) set(name, name === 'Chest' ? hung('Chest', 'Hips') : name === 'Head' ? hung('Head', 'Chest') : spots[name]!.p, spots[name]!.q);
+      for (const k of ['L', 'R'] as const) {
+        const foot = limb(['Thigh' + k, 'Calf' + k], 'Hips', hung('Thigh' + k, 'Hips'), pose.feet[k].p, long('Thigh' + k, 'Calf' + k), long('Calf' + k, 'Foot' + k), pose.knees[k]);
+        set('Foot' + k, foot, pose.feet[k].q);
+        const hand = spots['Hand' + k]!;
+        const wrist = limb(['Sleeve' + k, 'Forearm' + k], 'Chest', hung('Sleeve' + k, 'Chest'), hand.p, long('Sleeve' + k, 'Forearm' + k), long('Forearm' + k, 'Hand' + k), pose.elbows[k]);
+        if (k !== rig.inner) set('Hand' + k, wrist, hand.q);
+      }
+    }
+    this.danced = now;
+  }
+  /** Where the fingers of that one's free hand are, in the world. */
+  fingers(who: Who, out = v3()) {
+    const hand = this.rigs[who].joints.get('Hand' + this.rigs[who].outer)!;
+    hand.updateWorldMatrix(true, false);
+    return out.set(0, 0.105, 0).applyMatrix4(hand.matrixWorld);
+  }
+
   /** Kept as the clip left it, before it is changed. */
   private keep(...joints: T.Object3D[]) {
     for (const o of joints) if (!this.changed.has(o)) this.changed.set(o, [o.position.clone(), o.quaternion.clone(), o.scale.clone()]);
@@ -569,6 +670,11 @@ const PALM = { below: -0.085, off: 0.045, lean: 0.12 };
 /** How far in their hands go in the hug, to lie on the other's back (metres). */
 const HUG_IN = { man: 0, woman: 0.02 };
 const HUG_NECK = 0.75;
+/** From the browser's measures (y up) to the designer's (z up), and back. */
+const upright = (p: T.Vector3) => v3(p.x, -p.z, p.y);
+const level = (p: T.Vector3) => v3(p.x, p.z, -p.y);
+const uprightTurn = (q: T.Quaternion) => new T.Quaternion(q.x, -q.z, q.y, q.w);
+const levelTurn = (q: T.Quaternion) => new T.Quaternion(q.x, q.z, -q.y, q.w);
 /** Turns a joint round an axis of the world. */
 const spin = (o: T.Object3D, axis: T.Vector3, angle: number) => {
   const q = o.getWorldQuaternion(new T.Quaternion()).premultiply(new T.Quaternion().setFromAxisAngle(axis, angle));

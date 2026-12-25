@@ -435,7 +435,7 @@ export default function MuseumGuide(props: GuideProps) {
     {
       picture: () => room(12),
       form: () => (
-        <Group label={copy.chooseDance}>
+        <Group label={copy.chooseDance} help={copy.danceHelp}>
           <div className={s.grid}>
             {DANCES.map((k) => (
               <button key={k} type="button" className={s.card} aria-pressed={museum.dance === k} onClick={() => set('wording:dance', k)} data-choice={k}>
