@@ -1,7 +1,7 @@
 /**
  * The album home page (owner's draft, 2026-12-18): each design's cover is paired with a full-screen scene in the opening
  * and a stationery desk behind its pages. The designer supplied eight scene sets; each design uses the one closest to its
- * colours (a design not listed takes its occasion's). Pictures in `public/album/` (scene-<set>.webp, desk-<set>.webp).
+ * colours (a design not listed takes its occasion's). Pictures in `public/album/` (scene-<set>.webp, scene-<set>-phone.webp = the half a phone shows, cut at `focal`, desk-<set>.webp).
  */
 export const SCENE_SETS = {
   ivory: { shade: '#352438', focal: 6, tone: 'light' },

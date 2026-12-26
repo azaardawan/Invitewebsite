@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { formatNumber, Joystick, useGuestAnswer, useTouchScreen, webglAvailable, type InvitationLocale, type ThemePhoto, type ThemeVoice } from '@/theme-sdk';
 import { fill, type Copy } from './copy';
+import { Ahead } from './engine/ahead';
 import { skyLines, type Museum } from './engine/data';
+import { CAST } from './engine/models';
 import { expand, loadArt, loadPicture, namedGift, oil, outlined, passport, scenery, stamp, type Cover } from './engine/pixels';
 import type { Scene } from './engine/scene';
 import { skyPicture } from './engine/sky';
@@ -20,10 +22,10 @@ function onTurn(tell: () => void) {
 }
 const KEYS: Record<string, readonly [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
 
-type Props = { museum: Museum; copy: Copy; locale: InvitationLocale; photo: ThemePhoto | null; scenes: readonly (ThemePhoto | null)[]; voice: ThemeVoice | null; reduced: boolean };
+type Props = { museum: Museum; copy: Copy; locale: InvitationLocale; photo: ThemePhoto | null; scenes: readonly (ThemePhoto | null)[]; voice: ThemeVoice | null; reduced: boolean; /** How long the ticket takes to open, ms. */ opening: number };
 
 /** The visit: the museum (3D, or pictures where there is none), the panel beside it and the passport. */
-export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduced }: Props) {
+export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduced, opening }: Props) {
   const number = useCallback((n: number) => formatNumber(n, locale), [locale]);
   const supported = useSyncExternalStore(never, webglAvailable, () => true);
   const [failed, setFailed] = useState(false);
@@ -44,7 +46,7 @@ export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduce
   const answer = useGuestAnswer();
 
   // What the visit starts from: a change of the customer's texts (their preview) starts it again on the next load.
-  const [start] = useState(() => ({ museum, copy, photo, scenes, voice: Boolean(voice), answer }));
+  const [start] = useState(() => ({ museum, copy, photo, scenes, voice: Boolean(voice), answer, opened: performance.now() + opening }));
   const [ui, setUi] = useState<Ui | null>(null);
   const [visit, setVisit] = useState<Visit | null>(null);
 
@@ -99,10 +101,14 @@ export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduce
     setVisit(v);
     setUi(v.state);
     let made: Scene | null = null;
+    const files = new Ahead();
     (async () => {
       try {
-        made = flat ? new (await import('./engine/flat')).FlatScene(el) : new (await import('./engine/stage')).Stage(el, start.museum.dir);
-        if (gone) return made.dispose();
+        // Building the 3D museum holds the page up, on a slow phone for seconds: only its files come while the ticket opens.
+        if (!flat) files.bring(CAST.couple, CAST.gallery);
+        const [engine] = await Promise.all([flat ? import('./engine/flat') : import('./engine/stage'), new Promise((r) => setTimeout(r, start.opened - performance.now()))]);
+        if (gone) return;
+        made = 'Stage' in engine ? new engine.Stage(el, start.museum.dir, files) : new engine.FlatScene(el);
         made.reduced = calmNow.current || flat;
         // The stamps and stickers aren't on the ticket (`Visit.enter` waits for them), unless some were already given.
         await Promise.all([made.init((share) => !gone && setProgress(share)), v.state.count ? loadArt().catch(() => {}) : null]);
@@ -118,6 +124,7 @@ export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduce
     })();
     return () => {
       gone = true;
+      files.close();
       v.close();
       scene.current = null;
       made?.dispose();

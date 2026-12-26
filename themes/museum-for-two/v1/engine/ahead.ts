@@ -14,9 +14,21 @@ export class Ahead {
   private models = new Map<string, Promise<Uint8Array<ArrayBuffer>>>();
   /** Pictures that arrived and models already asked for: the browser keeps those, so they never come ahead again. */
   private seen = new Set<string>();
+  /** Who follows a download that was already on its way. */
+  private heard = new Map<string, (share: number) => void>();
   private stop = new AbortController();
   /** Which call is the latest: an older one stops after its file. */
   private turn = 0;
+
+  /** These are needed in a moment: they start downloading now. */
+  bring(...urls: string[]) {
+    for (const url of urls) {
+      if (this.models.has(url)) continue;
+      const coming = this.download(url, (share) => this.heard.get(url)?.(share));
+      coming.catch(() => {});
+      this.models.set(url, coming);
+    }
+  }
 
   /** An opened model: the one already here or on its way, else downloaded now. */
   async model(url: string, progress?: (share: number) => void): Promise<Uint8Array<ArrayBuffer>> {
@@ -24,6 +36,7 @@ export class Ahead {
     this.models.delete(url);
     this.seen.add(url);
     if (kept) {
+      if (progress) this.heard.set(url, progress);
       try {
         return await kept;
       } catch {

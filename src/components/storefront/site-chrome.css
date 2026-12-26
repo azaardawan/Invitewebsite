@@ -53,6 +53,8 @@ html:has(.bh-menu[open]) { overflow: hidden; }
 }
 /* While the home page opens, its damask (not seen before scrolling) isn't downloaded yet (AlbumHome). */
 body:has(.bh-album[data-opening]) .bh-header[data-home]:not(.floating)::after { background-image: none; }
+/* Nor the footer's own typefaces: it is far below, and out of sight until the first move. */
+body:has(.bh-album[data-opening]) :is(.bh-footer, .bh-footer *) { font-family: system-ui, sans-serif !important; }
 .bh-header[data-home]:not(.floating)::before { opacity: 1; }
 .bh-header[data-home]:not(.floating)::after { opacity: 0; }
 .bh-header :focus-visible { outline: 2px solid var(--pale-gold); outline-offset: 3px; box-shadow: none; }

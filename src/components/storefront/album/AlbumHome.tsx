@@ -4,6 +4,7 @@ import { startTransition, useCallback, useEffect, useMemo, useRef, useState, typ
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { Price } from '../currency';
+import { whenSettled } from './settled';
 import { startShowcase } from './showcase';
 import { startMotion } from './motion';
 import { FAVOURITES_CHANGED, FAVOURITES_KEY, SHOW_FAVOURITES } from '../HeaderShell';
@@ -291,29 +292,25 @@ export function AlbumHome({
     return () => window.removeEventListener(SHOW_FAVOURITES, show);
   }, []);
 
-  // The pictures and textures further down come after the opening itself: 2.5 s after the page is in, or at the visitor's
+  // The pictures and textures further down come after the opening itself: 2.5 s after everything of it is in, or at the visitor's
   // first move.
   const [opened, setOpened] = useState(false);
   const later = (src: string) => (opened ? src : undefined);
   useEffect(() => {
     const events = ['scroll', 'pointerdown', 'wheel', 'keydown', 'focusin'] as const;
-    let timer = 0;
+    let hold = () => {};
     const show = () => {
-      clearTimeout(timer);
+      hold();
       setOpened(true);
-      window.removeEventListener('load', soon);
       for (const e of events) window.removeEventListener(e, show);
     };
-    const soon = () => (timer = window.setTimeout(show, 2500));
     if (window.scrollY > 0 || location.hash) show();
     else {
       for (const e of events) window.addEventListener(e, show, { passive: true });
-      if (document.readyState === 'complete') soon();
-      else window.addEventListener('load', soon);
+      hold = whenSettled(show);
     }
     return () => {
-      clearTimeout(timer);
-      window.removeEventListener('load', soon);
+      hold();
       for (const e of events) window.removeEventListener(e, show);
     };
   }, []);
@@ -392,16 +389,17 @@ export function AlbumHome({
           <div className="hero-landscape" aria-hidden="true">
             <div className="backdrops">
               {hero.map((d, i) => (
-                // eslint-disable-next-line @next/next/no-img-element -- the scenes dissolve by hand (showcase.ts)
-                <img
-                  key={d.key}
-                  // The others come when their design is near (showcase.ts), after the page itself.
-                  {...(i === 0 ? { src: `/album/scene-${d.scene}.webp` } : { 'data-src': `/album/scene-${d.scene}.webp` })}
-                  alt=""
-                  decoding="async"
-                  fetchPriority={i === 0 ? 'high' : 'low'}
-                  style={{ opacity: i === 0 ? 1 : 0, ['--focal' as string]: `${d.focal}%` }}
-                />
+                <picture key={d.key}>
+                  {/* The others come when their design is near (showcase.ts), after the page itself. */}
+                  <source media="(max-width: 700px) and (max-aspect-ratio: 3/5)" {...{ [i === 0 ? 'srcSet' : 'data-srcset']: `/album/scene-${d.scene}-phone.webp` }} />
+                  <img
+                    {...{ [i === 0 ? 'src' : 'data-src']: `/album/scene-${d.scene}.webp` }}
+                    alt=""
+                    decoding="async"
+                    fetchPriority={i === 0 ? 'high' : 'low'}
+                    style={{ opacity: i === 0 ? 1 : 0, ['--focal' as string]: `${d.focal}%` }}
+                  />
+                </picture>
               ))}
             </div>
             {lookPicture ? (

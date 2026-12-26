@@ -54,7 +54,7 @@ export default function MuseumForTwo(props: ThemeProps) {
   return (
     <div className={`${fonts.root} ${s.root} ${reduced ? s.reduced : ''}`} dir={props.dir} lang={props.lang} data-phase={phase}>
       <ThemeBorder border={props.border} fallback={FAN_BORDER} medium="screen" />
-      {phase === 'closed' ? null : <MuseumVisit museum={museum} copy={copy} locale={props.locale} photo={photo} scenes={scenes} voice={props.voice} reduced={reduced} />}
+      {phase === 'closed' ? null : <MuseumVisit museum={museum} copy={copy} locale={props.locale} photo={photo} scenes={scenes} voice={props.voice} reduced={reduced} opening={reduced ? REDUCED_MS : OPENING_MS} />}
       {phase === 'open' ? null : (
         <div className={s.cover} data-phase={phase}>
           {/* eslint-disable-next-line @next/next/no-img-element -- the design's own artwork */}

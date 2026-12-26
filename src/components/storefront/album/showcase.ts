@@ -4,6 +4,8 @@
  * dissolve by the strip's fractional position (also halfway through a drag, and when it reverses). React draws the covers
  * and scenes once; this moves them, so nothing re-renders sixty times a second.
  */
+import { whenSettled } from './settled';
+
 export type ShowcaseParts = {
   hero: HTMLElement;
   stage: HTMLElement;
@@ -72,16 +74,19 @@ export function startShowcase(p: ShowcaseParts): { cleanup: () => void; setPlayi
       const src = layer.dataset.src;
       if (!src) continue;
       delete layer.dataset.src;
+      // Phones get the part of the picture they show.
+      const phone = layer.previousElementSibling as HTMLSourceElement | null;
+      if (phone?.dataset.srcset) phone.srcset = phone.dataset.srcset;
       layer.src = src;
     }
   }
   const startScenes = () => {
-    clearTimeout(sceneTimer);
+    holdScenes();
     if (started) return;
     started = true;
     nearScenes();
   };
-  let sceneTimer = 0;
+  let holdScenes = () => {};
   // The page around the opening (its colours, the album) follows the middle cover once the strip comes to rest, never
   // mid-slide: restyling the page then cost a dropped frame at every turn (owner, 2026-12-18: «too buggy»).
   let announce = false;
@@ -238,9 +243,7 @@ export function startShowcase(p: ShowcaseParts): { cleanup: () => void; setPlayi
     p.onOpen(mod(Math.round(position)));
   }
 
-  const loaded = () => (sceneTimer = window.setTimeout(startScenes, 2500));
-  if (document.readyState === 'complete') loaded();
-  else on(window, 'load', loaded, { once: true });
+  holdScenes = whenSettled(startScenes);
   // Touched before that: at once.
   for (const type of ['pointerdown', 'wheel', 'focusin']) on(hero, type, startScenes, { once: true, passive: true });
 
@@ -378,7 +381,7 @@ export function startShowcase(p: ShowcaseParts): { cleanup: () => void; setPlayi
       seen.disconnect();
       motion.removeEventListener('change', motionChange);
       clearTimeout(timer);
-      clearTimeout(sceneTimer);
+      holdScenes();
       clearTimeout(wheelTimer);
       cancelAnimationFrame(frame);
       delete stage.dataset.ready;

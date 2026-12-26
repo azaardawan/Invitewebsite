@@ -369,6 +369,8 @@ export class Stage implements Scene {
   constructor(
     private canvas: HTMLCanvasElement,
     private dir: 'rtl' | 'ltr',
+    /** What is downloaded, now and ahead. */
+    private files = new Ahead(),
   ) {
     this.renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, stencil: true });
     this.renderer.toneMapping = T.AgXToneMapping;
@@ -417,8 +419,6 @@ export class Stage implements Scene {
     this.dirty = true;
   }
 
-  /** What is downloaded, now and ahead. */
-  private files = new Ahead();
   /** Room `room` comes next: it is downloaded in the background. */
   ahead(room: number, dance: DanceKey, gift: GiftKey) {
     void this.files.from(room, dance, gift);

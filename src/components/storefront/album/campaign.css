@@ -611,4 +611,5 @@ to{transform:none;opacity:1}
 
 /* The textures further down are downloaded once the opening is in, or at the first scroll (AlbumHome removes `data-opening`). */
 .bh-album[data-opening] :is(.collections,.binding,.extras,.paper-story,.page-copy)::before,
-.bh-album[data-opening] :is(.page-copy,.atelier-copy,.customize-form)::after{background-image:none!important}
+.bh-album[data-opening] :is(.page-copy,.atelier-copy,.customize-form)::after,
+.bh-album[data-opening] .lake{background-image:none!important}
