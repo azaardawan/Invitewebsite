@@ -276,6 +276,12 @@ product spec's §74 business rules override assumptions.
   second QR caption copies the design's own QR caption (`ExtraQr`).
 - Every design has an online invitation, newborn included (owner, 2026-10-28). A manifest with `onlineInvitation: false`
   is files only: never link to or serve `/i/` for it.
+- Customer view (owner, 2026-12-26): Admin → the design → «Go to customer view» lets this browser go through the
+  customer's own pages for a design not on sale (design page, its sample `/t/`, order form, preview, checkout, receipt),
+  4 hours, with a strip at the top saying so (`CustomerViewBar`). The admin cookie stays on `/admin`, so the storefront
+  reads its own signed cookie (`src/server/storefront/customer-view.ts`, set only by `goToCustomerViewAction`; the admin
+  must still be active). Checkout there makes a test order (`test_level = 'view'`), paid at once, no payment page; the
+  Test orders panel lists only its own levels.
 - Test orders (owner, 2026-12-03): Admin → the design → Test orders makes a real paid order of the design's biggest package
   with every add-on, at `small` / `medium` / `max` in any language (`src/server/orders/test-orders.ts`, words in
   `src/catalog/test-orders.ts`). They go through the customer's own steps but are marked (`orders.test_level`): no invoice

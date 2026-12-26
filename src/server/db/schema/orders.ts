@@ -309,7 +309,7 @@ export const orders = pgTable(
   (t) => [
     index('orders_status_created_idx').on(t.status, t.createdAt),
     index('orders_test_idx').on(t.testLevel).where(sql`${t.testLevel} is not null`),
-    check('orders_test_level', sql`${t.testLevel} is null or ${t.testLevel} in ('small', 'medium', 'max')`),
+    check('orders_test_level', sql`${t.testLevel} is null or ${t.testLevel} in ('small', 'medium', 'max', 'view')`),
     index('orders_invitation_idx').on(t.invitationId),
     // At most one open or paid order per invitation.
     uniqueIndex('orders_one_active_per_invitation')
