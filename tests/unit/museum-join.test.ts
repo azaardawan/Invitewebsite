@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { across, arrival, DOOR, JOINS, onward, past, through } from '../../themes/museum-for-two/v1/engine/join';
+import { across, arrival, barred, DOOR, JOINS, onward, passage, past, through, unseen } from '../../themes/museum-for-two/v1/engine/join';
 import { arrange, Roam, WALKS } from '../../themes/museum-for-two/v1/engine/roam';
 import { inflate, unpack } from '../../themes/museum-for-two/v1/engine/unpack';
 
@@ -22,6 +22,20 @@ describe('Museum for Two: from one room into the next (owner, 2026-12-26)', () =
     (globalThis as { self?: unknown }).self ??= globalThis;
   });
 
+  it('the view changes rooms before the doorway is too near to be seen, so the room they left never fills the screen', () => {
+    for (const [aspect, fov] of [[16 / 9, 47], [844 / 390, 60], [0.46, 75]] as const) {
+      const camera = new T.PerspectiveCamera(fov, aspect, 0.025, 60);
+      const d = unseen(camera);
+      expect(d).toBeLessThan(0.08);
+      for (const pitch of [-0.7, -0.3, 0, 0.3]) for (const yaw of [-1.2, -0.4, 0, 0.8]) {
+        camera.position.set(0, 0, -d);
+        camera.rotation.set(pitch, Math.PI + yaw, 0, 'YXZ');
+        camera.updateMatrixWorld();
+        // Every corner of what the camera begins to see is still on this side of the doorway.
+        for (const x of [-1, 1]) for (const y of [-1, 1]) expect(new T.Vector3(x, y, -1).unproject(camera).z).toBeLessThan(0);
+      }
+    }
+  });
   it('every room but the last has its doorway', () => {
     expect(Object.keys(JOINS).map(Number)).toEqual(ROOMS);
   });
@@ -45,6 +59,7 @@ describe('Museum for Two: from one room into the next (owner, 2026-12-26)', () =
     const pair = new T.Group();
     const roam = new Roam(await roomOf(n), pair, onward(WALKS[n]!, n), canvas);
     roam.open = true;
+    roam.wall = (x, z) => (barred(n, x, z) ? true : null);
     const { out, into } = JOINS[n]!;
     const way = WALKS[n]!.beyond!.way;
     const [x, z] = way[way.length - 1]!;
@@ -76,12 +91,24 @@ describe('Museum for Two: from one room into the next (owner, 2026-12-26)', () =
     expect(next.place.z).toBeCloseTo(before.z);
     last.set(before.x, 0, before.z);
     const end = arrival(n, WALKS[n + 1]!);
+    const back = to.clone().invert();
+    next.wall = passage(n, past(into, ...end), () => false, (x, z) => {
+      const p = new T.Vector3(x, 0, z).applyMatrix4(back);
+      return roam.sees(p.x, p.z);
+    });
     next.follow([end]);
+    // The view follows them in without trembling: it doesn't turn back and on again from one picture to the next.
+    const eyes: number[] = [];
+    const see = () => next.frame(DT, false, 0, false, (x, _y, z) => eyes.push(past(into, x, z)));
     for (steps = 0; Math.hypot(next.place.x - end[0], next.place.z - end[1]) > 0.12; steps++) {
       walk(next, into);
+      see();
       expect(steps, 'never there').toBeLessThan(400);
     }
     expect(jump).toBeLessThan(0.06);
+    const moves = eyes.slice(1).map((e, i) => e - eyes[i]!);
+    const turns = moves.filter((m, i) => i && Math.abs(m) > 0.02 && Math.abs(moves[i - 1]!) > 0.02 && m * moves[i - 1]! < 0).length;
+    expect(turns, 'the view trembles').toBeLessThan(3);
     expect(wide).toBeLessThan(DOOR.half / 2);
   }, 30_000);
 });

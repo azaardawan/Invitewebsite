@@ -857,6 +857,15 @@ export class Roam {
         const [x, z] = [this.x + a * far, this.z + b * far];
         if (this.hidden(x, z)) break;
       }
+      // Just up to it, not a step further or nearer each time: as they walk the view would tremble.
+      if (far > 1.3 && far < 3.5) {
+        let near = far - CELL / 2;
+        for (let i = 0; i < 6; i++) {
+          const half = (near + far) / 2;
+          if (this.hidden(this.x + a * half, this.z + b * half)) far = half;
+          else near = half;
+        }
+      }
       const y = this.floorAt(this.x, this.z);
       from.set(this.x + a * far, this.height + y, this.z + b * far);
       to.set(this.x - a * 0.5, 1.22 + y, this.z - b * 0.5);

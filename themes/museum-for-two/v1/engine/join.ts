@@ -27,7 +27,7 @@ type Plan = {
 
 const { PI } = Math;
 /** The opening, and how thick the wall round it is. */
-export const DOOR = { half: 0.88, high: 2.2, deep: 0.13 };
+export const DOOR = { half: 0.88, high: 2.2, deep: 0.13, /** The view stops this far before it until they are through. */ stop: 0.15 };
 
 /** How each room (1 to 13) goes on into the next. */
 export const JOINS: Record<number, Plan> = {
@@ -136,6 +136,31 @@ function block(color: string, w: number, h: number, d: number, x: number, y: num
   }
   g.setAttribute('color', new T.BufferAttribute(shades, 3));
   return g;
+}
+
+/** The view stays this side of a doorway until they walk through it. */
+export const barred = (n: number, x: number, z: number) => {
+  const { out } = JOINS[n]!;
+  return past(out, x, z) > -DOOR.stop && Math.hypot(x - out.at[0], z - out.at[1]) < 2.2;
+};
+/**
+ * Where the view may not be (true), may be (false), or as the room itself says (null), once they came through doorway `n`.
+ * `sees`: whether the room they left allows a place of this room; `shut`: the doors are closed behind them.
+ */
+export function passage(n: number, lane: number, shut: () => boolean, sees: (x: number, z: number) => boolean) {
+  const { into } = JOINS[n]!;
+  return (x: number, z: number) => {
+    if (JOINS[n + 1] && barred(n + 1, x, z)) return true;
+    const gone = past(into, x, z);
+    // Back over the threshold while the doors are open. (The strip before it, which the room they left kept closed, is open now.)
+    if (gone < 0.3) return shut() ? true : gone < -DOOR.stop - 0.01 ? !sees(x, z) : false;
+    return gone < lane && Math.hypot(x - into.at[0], z - into.at[1]) ** 2 - gone ** 2 < 0.5 ? false : null;
+  };
+}
+/** How near the camera may come to a doorway and still see its whole opening, whichever way it is turned. */
+export function unseen({ fov, near, aspect }: { fov: number; near: number; aspect: number }) {
+  const tall = Math.tan((fov * Math.PI) / 360);
+  return 1.05 * near * Math.hypot(1, tall, tall * aspect);
 }
 
 export class Doorway {
@@ -249,8 +274,8 @@ export class Doorway {
       const eye = new T.Vector3().setFromMatrixPosition(camera.matrixWorld);
       const far = seam.distanceToPoint(eye);
       if (far > 0) seam.negate();
-      // In the doorway itself nothing is between.
-      if (Math.abs(far) > 0.1) {
+      // Down to the last centimetre: a room's own outer wall may stand right before its doorway.
+      if (Math.abs(far) > 0.01) {
         seam.constant += 0.004;
         seam.applyMatrix4(camera.matrixWorldInverse);
         const p = other.projectionMatrix;

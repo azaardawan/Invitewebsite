@@ -17,7 +17,7 @@ import { Souvenir } from './souvenir';
 import { Ahead } from './ahead';
 import { BAKED, CAST, GIFT_MODELS, HALLS, PATHS, ROOMS, SILK } from './models';
 import { unpack } from './unpack';
-import { across, arrival, aside, Doorway, frameOf, JOINS, onward, past, through, type Seam } from './join';
+import { across, arrival, aside, barred, Doorway, frameOf, JOINS, onward, passage, past, through, type Seam, unseen } from './join';
 import { loadPicture, pages, PANE, pixelled, plaque, stamp, writeFitted, writeLetter } from './pixels';
 import { Marble } from './marble';
 import { Mirrors } from './mirrors';
@@ -306,10 +306,6 @@ const AIR: Record<number, readonly [ground: string, exposure: number, light?: st
 };
 
 /** On the other side of the doorway after room `n`, near it. */
-const beyond = (n: number, x: number, z: number) => {
-  const { out } = JOINS[n]!;
-  return past(out, x, z) > -0.15 && Math.hypot(x - out.at[0], z - out.at[1]) < 2.2;
-};
 /** The view goes through a doorway as they do: by its middle. */
 const led = (seam: Seam) => (eye: T.Vector3) => {
   const most = 0.5 + Math.max(0, Math.abs(past(seam, eye.x, eye.z)) - 0.3) * 1.6;
@@ -744,7 +740,7 @@ export class Stage implements Scene {
     this.settle(this.build(id, loaded, m, photo, scenes));
     const { next } = this;
     // Never through the doorway before they walk through it.
-    if (next) this.roam!.wall = (x, z) => (beyond(next.n, x, z) ? true : null);
+    if (next) this.roam!.wall = (x, z) => (barred(next.n, x, z) ? true : null);
     if (id === 1) this.apart(m.guestIs);
     this.tick(0);
   }
@@ -848,15 +844,11 @@ export class Stage implements Scene {
     roam.take(near.roam, to);
     const back = this.over(joint);
     const lane = past(into, ...arrival(n, WALKS[n + 1]!));
-    const { next } = this;
     const at = new T.Vector3();
-    roam.wall = (x, z) => {
-      if (next && beyond(next.n, x, z)) return true;
-      const gone = past(into, x, z);
-      // Back over the threshold while the doors are open: as the room they left allows.
-      if (gone < 0.3) return joint.shut ? true : gone < -0.12 ? !near.roam.sees(at.set(x, 0, z).applyMatrix4(back).x, at.z) : false;
-      return gone < lane && Math.hypot(x - into.at[0], z - into.at[1]) ** 2 - gone ** 2 < 0.5 ? false : null;
-    };
+    roam.wall = passage(n, lane, () => joint.shut, (x, z) => {
+      at.set(x, 0, z).applyMatrix4(back);
+      return near.roam.sees(at.x, at.z);
+    });
     roam.swift = true;
     roam.lead = led(into);
     roam.follow([arrival(n, WALKS[n + 1]!)]);
@@ -878,7 +870,9 @@ export class Stage implements Scene {
     const to = this.over(joint);
     const { x, z } = camera.position;
     const { into } = JOINS[joint.n]!;
-    const outside = joint.crossed && past(into, x, z) < 0;
+    // In the doorway itself its opening is nearer than the camera sees: they are in the new room already.
+    const before = joint.crossed ? -past(into, x, z) : 0;
+    const outside = before > unseen(camera);
     const there = (cam: T.Camera, air: T.Color | null) => {
       mine.visible = false;
       far.room.visible = true;
@@ -903,6 +897,8 @@ export class Stage implements Scene {
         renderer.render(scene, cam);
         scene.background = ground;
       });
+    } else if (before > 0) {
+      renderer.render(scene, joint.door.beyond(camera, new T.Matrix4()));
     } else {
       renderer.render(scene, camera);
       ball?.mirrors.draw(renderer, scene, camera);
