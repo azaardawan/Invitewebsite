@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { and, eq } from 'drizzle-orm';
+import { inCustomerView } from '@/server/storefront/customer-view';
 import { z } from 'zod';
 import { db } from '@/server/db/client';
 import { sections, themes } from '@/server/db/schema';
@@ -34,7 +35,8 @@ export default async function PublicCardSample({ params, searchParams }: PagePro
     .from(themes)
     .innerJoin(sections, eq(sections.id, themes.sectionId))
     .where(and(eq(themes.key, key), eq(themes.status, 'ACTIVE'), eq(sections.status, 'ACTIVE')));
-  if (!live) notFound();
+  // The owner in customer view of this design (Admin → the design → Go to customer view) sees it before it is on sale.
+  if (!live && !(await inCustomerView(key))) notFound();
   const sample = await resolveSample(db(), { themeKey: key, locale: lang, names: q.data.names, occasion: q.data.occasion });
   if (!sample) notFound();
   const card = designCards(sample.manifest).find((c) => c.key === q.data.card);

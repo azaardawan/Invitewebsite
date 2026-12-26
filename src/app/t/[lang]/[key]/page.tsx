@@ -2,6 +2,7 @@ import { assetEditsFor } from '@/server/catalog/asset-edits';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { and, eq } from 'drizzle-orm';
+import { inCustomerView } from '@/server/storefront/customer-view';
 import { z } from 'zod';
 import { db } from '@/server/db/client';
 import { sections, themes } from '@/server/db/schema';
@@ -32,7 +33,8 @@ export default async function PublicThemeSample({ params, searchParams }: PagePr
     .from(themes)
     .innerJoin(sections, eq(sections.id, themes.sectionId))
     .where(and(eq(themes.key, key), eq(themes.status, 'ACTIVE'), eq(sections.status, 'ACTIVE')));
-  if (!live) notFound();
+  // The owner in customer view of this design (Admin → the design → Go to customer view) sees it before it is on sale.
+  if (!live && !(await inCustomerView(key))) notFound();
   const q = query.safeParse(await searchParams);
   const first = await resolveSample(db(), { themeKey: key, locale: lang, packageId: q.data?.pkg, names: q.data?.names, occasion: q.data?.occasion });
   if (!first || !manifestByCodeRef(first.version.codeRef)) notFound();

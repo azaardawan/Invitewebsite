@@ -8,6 +8,7 @@ import { isLocale, localeMeta } from '@/i18n/config';
 import { receiptFor } from './data';
 import { SiteLook } from '@/components/storefront/SiteLook';
 import { lookForRequest } from '@/server/looks/request';
+import { CustomerViewBar } from '@/app/[locale]/CustomerViewBar';
 
 export async function generateMetadata({ params }: LayoutProps<'/r/[token]'>): Promise<Metadata> {
   const r = await receiptFor((await params).token);
@@ -25,6 +26,7 @@ export default async function ReceiptRootLayout({ children, params }: LayoutProp
     <html lang={localeMeta[locale].htmlLang} dir={localeMeta[locale].dir}>
       <body className="min-h-dvh antialiased">
         <SiteLook look={await lookForRequest()} part="receipt" />
+        <CustomerViewBar locale={locale} />
         {children}
       </body>
     </html>

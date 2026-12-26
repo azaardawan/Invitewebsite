@@ -1,6 +1,7 @@
 import { mayStayEmpty } from '@/catalog/fields';
 import { themeTextLimit } from '@/catalog/text-limits';
 import 'server-only';
+import { inCustomerView } from './customer-view';
 import { connection } from 'next/server';
 import { and, asc, eq, inArray, ne, or, sql } from 'drizzle-orm';
 import { ADDONS_KEY } from '@/catalog/addons';
@@ -148,7 +149,8 @@ export async function storefrontTheme(key: string, opts: { addons?: boolean } = 
     .innerJoin(themeVersions, eq(themeVersions.id, themes.currentVersionId))
     .leftJoin(assets, eq(assets.id, themes.coverAssetId))
     .leftJoin(subsections, and(eq(subsections.id, themes.subsectionId), eq(subsections.status, 'ACTIVE')))
-    .where(and(eq(themes.key, key), eq(themes.status, 'ACTIVE'), eq(sections.status, 'ACTIVE')));
+    // In customer view (Admin → the design → Go to customer view), that one design whatever its status, but archived.
+    .where(and(eq(themes.key, key), ...((await inCustomerView(key)) ? [ne(themes.status, 'ARCHIVED')] : [eq(themes.status, 'ACTIVE'), eq(sections.status, 'ACTIVE')])));
   if (!row) return null;
   const manifest = row.version.manifest as ThemeManifest;
   const pkgs = (await packagesWithShape(db(), row.theme.id)).filter((p) => p.status === 'ACTIVE').sort((a, b) => a.sortOrder - b.sortOrder);
