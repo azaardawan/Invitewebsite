@@ -11,6 +11,9 @@ const FLIGHTS = [680, 720, 780, 710, 845];
 const { PI, sin, abs, min, max } = Math;
 const clip = (n: number, lo: number, hi: number) => max(lo, min(hi, n));
 
+/** Arabic letters are never slanted. */
+const upright = (text: string) => (/[\u0600-\u06ff]/.test(text) ? s.upright : '');
+
 type Props = {
   museum: Museum;
   copy: Copy;
@@ -135,6 +138,7 @@ export function Entrance({ museum, copy, number, calm, lobby, resume, onAnswer, 
   };
 
   const names = [museum.you, museum.guest].filter(Boolean).join('  &  ');
+  const asked = later ? copy.laterText : museum.line;
   // Only a decoration: it opens nothing.
   const serial = String([...names, ...museum.date].reduce((a, c) => (31 * a + c.codePointAt(0)!) % 1_000_000, 173)).padStart(6, '0');
   const digits = (t: string) => [...t].map((d) => number(Number(d))).join('');
@@ -146,8 +150,10 @@ export function Entrance({ museum, copy, number, calm, lobby, resume, onAnswer, 
             <p className={s.mast}>
               <bdi>BAHJAAA</bdi> <span aria-hidden="true">✦</span> <span>{copy.admission}</span>
             </p>
-            <h1 className={s.title}>{copy.name}</h1>
-            <p className={s.pair} dir="auto" style={{ fontSize: `${min(6, 108 / max(1, names.length))}cqw` }}>
+            <h1 className={s.title} style={{ fontSize: `${min(8, 134 / copy.name.length)}cqw` }}>
+              {copy.name}
+            </h1>
+            <p className={`${s.pair} ${upright(names)}`} dir="auto" style={{ fontSize: `${min(6, 108 / max(1, names.length))}cqw` }}>
               {names}
             </p>
             <p className={s.row}>
@@ -169,8 +175,8 @@ export function Entrance({ museum, copy, number, calm, lobby, resume, onAnswer, 
           </section>
         </div>
       </div>
-      <p className={s.ask} dir="auto" role="status">
-        {later ? copy.laterText : museum.line}
+      <p className={`${s.ask} ${upright(asked)}`} dir="auto" role="status">
+        {asked}
       </p>
       <div ref={zone} className={s.zone} hidden={later}>
         <button type="button" className={s.yes} disabled={closed} onClick={() => void accept(false)}>

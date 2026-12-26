@@ -233,7 +233,7 @@ export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduce
       </header>
       )}
       <div className={doors ? e.within : s.layout}>
-        <section ref={lobby} className={doors ? e.lobby : roaming ? `${s.scene} ${s.roaming}` : s.scene} data-museum-roaming={roaming} aria-label={ui?.place || copy.entrance}>
+        <section ref={lobby} className={doors ? `${e.lobby} ${ready && !flat ? '' : e.empty}` : roaming ? `${s.scene} ${s.roaming}` : s.scene} data-museum-roaming={roaming} aria-label={ui?.place || copy.entrance}>
           <canvas
             key={flat ? 'flat' : '3d'}
             ref={canvas}
