@@ -508,7 +508,12 @@ export class Stage implements Scene {
       const flows = this.live && !this.reduced;
       if (!this.dirty && !lively && !flows && !this.acting && !this.roam?.lively(this.reduced)) return;
       this.dirty = false;
-      this.tick(d);
+      try {
+        this.tick(d);
+      } catch (e) {
+        // One picture is lost, never the ones after it.
+        console.error(e);
+      }
     });
   }
 
@@ -586,7 +591,7 @@ export class Stage implements Scene {
     this.statue = this.marble = null;
     this.room = null;
     this.live = null;
-    this.acting = null;
+    this.acting = this.leaving = null;
     this.slide = 0;
     this.gone = null;
     this.risen = 0;
@@ -799,8 +804,12 @@ export class Stage implements Scene {
       const { out, near = 3.4 } = JOINS[next.n]!;
       const far = Math.hypot(x - out.at[0], z - out.at[1]);
       // (A stair that winds is on the other side of it before too.)
-      if (past(out, x, z) > 0 && far < 1.1 && next.door.wide > 0.5) this.cross(next);
-      else if (next.door.wide < 1 && far < near && (next.n !== 8 || this.risen > LIFT.height - 0.01)) next.door.swing(Math.min(1, next.door.wide + dt / 0.9));
+      const through = far < 1.1 && next.door.wide > 0.5;
+      // Only on their way (`path`): in the doorway beside the ring they are as good as on it, or the visit would be left behind.
+      if (this.passing) {
+        if (through && past(out, x, z) > 0) this.cross(next);
+      } else if (through && past(out, x, z) > -0.35) roam.reached('door');
+      if (this.next === next && next.door.wide < 1 && far < near && (next.n !== 8 || this.risen > LIFT.height - 0.01)) next.door.swing(Math.min(1, next.door.wide + dt / 0.9));
     }
     if (last && this.roam) {
       const { into } = JOINS[last.n]!;
@@ -930,9 +939,17 @@ export class Stage implements Scene {
 
   /** Runs `step` every frame until it answers true. */
   private act(step: (dt: number) => boolean): Promise<void> {
-    return new Promise((done) => {
+    return new Promise((done, fail) => {
       this.acting = (dt) => {
-        const over = step(dt);
+        let over = true;
+        try {
+          over = step(dt);
+        } catch (e) {
+          // The visit offers this room again (`Visit.run`).
+          this.acting = null;
+          fail(e as Error);
+          return true;
+        }
         if (over) {
           this.acting = null;
           done();
@@ -940,6 +957,18 @@ export class Stage implements Scene {
         return over;
       };
     });
+  }
+  /** Getting up, letting go, turning back to the room: begun by a push of the stick, finished before anything else plays. */
+  private leaving: Promise<void> | null = null;
+  private leave(way: Promise<void>, over: () => void) {
+    const { roam } = this;
+    const leaving = way
+      .catch(() => {})
+      .then(() => {
+        if (this.leaving === leaving) this.leaving = null;
+        if (this.alive && this.roam === roam) over();
+      });
+    this.leaving = leaving;
   }
   /** `fn(0…1)` over so many milliseconds. */
   private during(ms: number, fn: (t: number) => void = () => {}) {
@@ -1036,6 +1065,7 @@ export class Stage implements Scene {
     const { ring, seat } = this.id === 10 ? RECLINER : BENCH;
     couple.point = null;
     const over = () => {
+      this.shuffle = 0;
       couple.seat = 0;
       couple.recline = false;
       if (this.id === 10) couple.gaze = null;
@@ -1049,7 +1079,8 @@ export class Stage implements Scene {
     roam.view('exhibit');
     let front = false;
     const looked = couple.gaze?.w ?? 0;
-    void this.during(SIT.up, (u) => {
+    this.leave(
+      this.during(SIT.up, (u) => {
       couple.seat = 1 - u;
       if (couple.gaze) couple.gaze.w = looked * (1 - ease(u * 1.6));
       if (u > 0.73 && !front) {
@@ -1063,11 +1094,9 @@ export class Stage implements Scene {
           roam.stand(0, seat + (ring - seat) * ease(u), PI);
           this.shuffle = Math.sin(u * PI) * 0.6;
         }),
-      )
-      .then(() => {
-        this.shuffle = 0;
-        over();
-      });
+      ),
+      over,
+    );
   }
 
   /** Room 3: the guest draws the silk by its tassel; along the marble; then the two of them in the same pose. */
@@ -1555,7 +1584,8 @@ export class Stage implements Scene {
     if (this.reduced) return over();
     const ways = { woman: stroll(PLASMA.on, -1, PI / 2, PI), man: stroll(PLASMA.on, 1, -PI / 2, PI) };
     const from = { w: couple.tips!.w, other: couple.gaze?.other ?? 0 };
-    void this.during(RESONANCE.back, (u) => {
+    this.leave(
+      this.during(RESONANCE.back, (u) => {
       couple.tips!.w = from.w * (1 - u);
       globe.reach = clamp(1 - u * 2.2);
       if (couple.gaze) couple.gaze.other = from.other * (1 - ease(u));
@@ -1578,8 +1608,9 @@ export class Stage implements Scene {
           couple.hand = { man: u, woman: u };
           return s >= all;
         });
-      })
-      .then(over);
+      }),
+      over,
+    );
   }
   /** How high the lift has carried them. */
   private risen = 0;
@@ -1617,6 +1648,7 @@ export class Stage implements Scene {
     this.roam?.aim(spot, arrive);
   }
   async come(name: string) {
+    await this.leaving;
     const roam = this.roam;
     const spot = roam?.back(name);
     if (!roam || !spot) return;
@@ -2077,7 +2109,8 @@ export class Stage implements Scene {
       roam.steer(...this.stick);
     };
     if (this.reduced) return over();
-    void this.during(GARDEN.open, (u) => {
+    this.leave(
+      this.during(GARDEN.open, (u) => {
       couple.hug = 1 - u;
       this.faced(1, 1 - u, u * 0.8, 0.22 * Math.sin(u * PI));
     })
@@ -2087,8 +2120,9 @@ export class Stage implements Scene {
           const w = ease((u - 0.55) / 0.45);
           couple.hand = { man: w, woman: w };
         }),
-      )
-      .then(over);
+      ),
+      over,
+    );
   }
   /** Room 12: the curtain is drawn as they take their places; the dance the customer chose; then the look they share. */
   private async ball() {
@@ -2154,10 +2188,13 @@ export class Stage implements Scene {
     };
     if (this.reduced) return over();
     const { dance } = couple;
-    void this.during(DANCE.home, (u) => {
+    this.leave(
+      this.during(DANCE.home, (u) => {
       couple.dance = { ...dance!, w: 1 - u };
       if (hall.kerchief) hall.kerchief.out = 1 - ease(u / 0.7);
-    }).then(over);
+    }),
+      over,
+    );
   }
   /** The stage the view is on (null: none yet). */
   private shown: number | null = null;
@@ -2383,6 +2420,7 @@ export class Stage implements Scene {
   }
   /** For the photograph: they look at each other, or into the camera (back at their place first, if they walked on). */
   async frame(glance: boolean) {
+    await this.leaving;
     const [couple, roam, s] = [this.couple!, this.roam!, this.side];
     if (!this.near) {
       await this.come('exhibit');
@@ -2436,10 +2474,13 @@ export class Stage implements Scene {
     const hug = this.glancing ? 1 : 0;
     const gaze = couple.gaze;
     const [other, w] = [gaze?.other ?? 0, gaze?.w ?? 0];
-    void this.during(LAST.open, (u) => {
+    this.leave(
+      this.during(LAST.open, (u) => {
       this.nestled(1 - u, hug * (1 - u), 0.25 * Math.sin(u * PI));
       if (gaze) [gaze.other, gaze.w] = [other * (1 - ease(u)), w * (1 - ease(u))];
-    }).then(over);
+    }),
+      over,
+    );
   }
 
   /** Opens the room's gate onto the passage behind it. */
@@ -2479,7 +2520,9 @@ export class Stage implements Scene {
   get waiting() {
     return Boolean(this.next?.ready && !this.next.hall);
   }
+  private passing = false;
   async path() {
+    await this.leaving;
     if (this.id === 8) await this.ride();
     const { next } = this;
     if (this.reduced || !next?.ready) return false;
@@ -2488,6 +2531,7 @@ export class Stage implements Scene {
     void next.ready.then((yes) => (ready = yes));
     await this.act(() => ready !== null);
     if (!ready || !this.alive || this.next !== next) return false;
+    this.passing = true;
     let going = false;
     const [x, z] = arrival(next.n, WALKS[next.n + 1]!);
     await this.act((dt) => {
@@ -2504,13 +2548,14 @@ export class Stage implements Scene {
       const { place, still } = this.roam!;
       // A stick held all the while: they never stop.
       return still || (Math.hypot(...this.stick) > 0.2 && Math.hypot(place.x - x, place.z - z) < 0.7);
-    });
+    }).finally(() => (this.passing = false));
     this.roam!.swift = false;
     this.roam!.steer(...this.stick);
     return true;
   }
 
-  glide(mode: 'performance' | 'detail' | 'gate' | 'walking', duration: number): Promise<void> {
+  async glide(mode: 'performance' | 'detail' | 'gate' | 'walking', duration: number): Promise<void> {
+    await this.leaving;
     // In a room the camera is the guest's: only what moves there takes time.
     if (this.roam && ((mode === 'performance') || (mode === 'detail' && [3, 4, 7, 8, 10, 11, 13].includes(this.id)))) {
       this.phase = mode;

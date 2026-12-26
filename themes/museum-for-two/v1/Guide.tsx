@@ -30,6 +30,8 @@ function subscribeHash(cb: () => void) {
 const openStep = (i: number) => {
   window.location.hash = `step-${Math.min(CHECK, Math.max(0, i)) + 1}`;
 };
+/** Opened again from their link, days later: the step they were at (the address has none then). */
+const stepKey = () => `mft-form:${window.location.pathname}`;
 const stepNow = () => Math.min(STEPS, Math.max(1, Number(/^#step-(\d+)$/.exec(window.location.hash)?.[1] ?? 1))) - 1;
 
 /**
@@ -42,6 +44,24 @@ export default function MuseumGuide(props: GuideProps) {
   const copy = GUIDE_COPY[locale];
   const number = useCallback((n: number) => formatNumber(n, locale), [locale]);
   const step = useSyncExternalStore(subscribeHash, stepNow, () => 0);
+  useEffect(() => {
+    if (window.location.hash) return;
+    try {
+      const kept = Number(window.localStorage.getItem(stepKey()));
+      if (!(kept > 0 && kept < STEPS)) return;
+      window.history.replaceState(window.history.state, '', `#step-${kept + 1}`);
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    } catch {
+      // A private window: from the first step.
+    }
+  }, []);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(stepKey(), String(step));
+    } catch {
+      // Not kept.
+    }
+  }, [step]);
   const [views, setViews] = useState<Record<number, number>>({});
   const view = views[step] ?? 0;
   const [who, setWho] = useState<0 | 1>(0);

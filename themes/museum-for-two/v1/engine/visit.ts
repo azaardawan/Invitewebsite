@@ -73,6 +73,7 @@ export class Visit {
 
   constructor(private o: Options) {
     const kept = this.read();
+    this.spot = kept.room;
     const blank = { small: '', title: '', text: '', foot: '', actions: [], voice: false, shelf: null };
     this.ui = { ...blank, room: 0, place: '', busy: true, roaming: false, free: false, card: false, reading: false, count: kept.count, gift: o.museum.gift ?? kept.gift, sheet: null, still: null, couple: null, glance: false };
     this.ticket();
@@ -130,18 +131,22 @@ export class Visit {
     return this.at('stamp', label, () => this.reward());
   }
 
-  private read(): { count: number; gift: GiftKey } {
+  /** Where they are: a visit left at any moment goes on from here (0: nothing begun). */
+  private spot = 0;
+  private read(): { count: number; gift: GiftKey; room: number } {
     try {
-      const v = JSON.parse(window.localStorage.getItem(this.o.storageKey) ?? 'null') as { count?: unknown; gift?: unknown } | null;
+      const v = JSON.parse(window.localStorage.getItem(this.o.storageKey) ?? 'null') as { count?: unknown; gift?: unknown; room?: unknown } | null;
       const count = Number.isInteger(v?.count) ? Math.min(ROOMS, Math.max(0, v!.count as number)) : 0;
-      return { count, gift: GIFTS.find((g) => g === v?.gift) ?? 'bear' };
+      // (Visits kept before the room was: the one after the last stamp.)
+      const room = Number.isInteger(v?.room) && (v!.room as number) >= 0 && (v!.room as number) <= ROOMS ? (v!.room as number) : count && Math.min(ROOMS, count + 1);
+      return { count, gift: GIFTS.find((g) => g === v?.gift) ?? 'bear', room };
     } catch {
-      return { count: 0, gift: 'bear' };
+      return { count: 0, gift: 'bear', room: 0 };
     }
   }
-  private keep() {
+  private keep(count = this.ui.count) {
     try {
-      window.localStorage.setItem(this.o.storageKey, JSON.stringify({ count: this.ui.count, gift: this.ui.gift }));
+      window.localStorage.setItem(this.o.storageKey, JSON.stringify({ count, gift: this.ui.gift, room: this.spot }));
     } catch {
       // Private windows: the stamps are only for this visit.
     }
@@ -187,7 +192,7 @@ export class Visit {
     scene.dress(this.o.museum);
     scene.intro();
     this.set({ busy: false });
-    this.ahead(this.ui.count < ROOMS ? this.ui.count + 1 : 1);
+    this.ahead(this.spot || 1);
   }
   /** The room they are likely to enter next comes while they are still here. */
   private ahead(room: number) {
@@ -210,7 +215,7 @@ export class Visit {
       const { copy } = this.o;
       this.set({ sheet: null, card: true });
       this.screen('', copy.pausedTitle, copy.pausedText, [
-        this.act(copy.retry, () => this.enter(this.ui.room || Math.min(ROOMS, this.ui.count + 1))),
+        this.act(copy.retry, () => this.enter(this.spot || 1)),
         { label: copy.toTicket, kind: 'quiet', run: () => this.ticket() },
       ]);
     } finally {
@@ -231,15 +236,16 @@ export class Visit {
   plead(answer: number | 'yes') {
     this.scene?.plead?.(answer);
   }
-  /** Where a visit left off goes on: the next room, or the last one again. */
+  /** Where a visit left off goes on: the room they were in, or the last one again. */
   get resumes(): string | null {
     const { copy, number } = this.o;
     const { count } = this.ui;
-    return !count ? null : count === ROOMS ? copy.finale : fill(copy.resume, { n: number(count + 1) });
+    if (!this.spot) return null;
+    return count === ROOMS && this.spot === ROOMS ? copy.finale : fill(copy.resume, { n: number(this.spot) });
   }
   /** The ticket is torn: into the first room, or on from the last stamp. */
   begin(resume: boolean) {
-    return this.run(() => this.enter(resume ? Math.min(ROOMS, this.ui.count + 1) : 1));
+    return this.run(() => this.enter((resume && this.spot) || 1));
   }
   open(sheet: Sheet | null) {
     this.set({ sheet });
@@ -247,6 +253,7 @@ export class Visit {
   restart() {
     if (this.ui.busy) return;
     this.set({ count: 0, gift: this.o.museum.gift ?? 'bear', still: null, couple: null, glance: false, sheet: null });
+    this.spot = 0;
     this.keep();
     this.keepAlbum();
     this.ticket();
@@ -260,6 +267,8 @@ export class Visit {
     const scene = this.scene!;
     this.hide();
     this.set({ sheet: null, reading: false, room });
+    this.spot = room;
+    this.keep();
     this.set({ place: this.stop.title, roaming: walked });
     this.here(this.stop.title, copy.opening, []);
     scene.dance = m.dance;
@@ -594,6 +603,9 @@ export class Visit {
     this.here(this.stop.stamp, fill(copy.stampOf, { n: number(room) }), []);
     this.show();
     if (room === ROOMS) this.scene!.view?.('kept');
+    // Theirs from this moment, should the page be closed or the phone fall asleep while it flies.
+    this.spot = Math.min(ROOMS, room + 1);
+    this.keep(Math.max(this.ui.count, room === this.ui.count + 1 ? room : 0));
     // The last one is only ever given once, however many photographs they take.
     if (room < ROOMS || this.ui.count < ROOMS) await this.o.fly(room);
     // One stamp a room, in order; walking again changes nothing.

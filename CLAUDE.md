@@ -88,6 +88,9 @@ product spec's §74 business rules override assumptions.
   with whoever asks (the customer's own character) on the red carpet (`engine/plead.ts`: the designer's twelve poses, one a «No», the face more fed up
   each time, `Face`; a leap at «Yes»). «No» flies away with other words, «Yes» tears the stub off and leads into room 1; read upright or sideways, the
   phone is turned only after it. Its picture in the form: `doors` (`pictures.ts`).
+  **Coming back** (owner, 2026-12-26): the room they are in is kept on the device as they enter it and as its stamp is taken (`Visit.spot`), so the
+  doors then offer «Carry on from room N» instead of the question; the customer's form opens at the step they left. **Never stuck**: walking into an open doorway beside the
+  ring counts as on it (`Stage.passing`, `Roam.reached`), whatever a push of the stick began (getting up, letting go) ends before anything else plays (`leave`), a scene that fails offers its room again.
   `engine/couple.ts` moves the two: apart, hand in hand, seated (`seated.json` from `scripts/museum/seated.py`). Room 1: the guest
   walks in alone and takes the hand held out. Room 2: they sit on the bench before the painting (the owner's `oil.js`, 4 to 3).
   Room 3: the guest's free hand pulls the tassel (`Couple.grip`), the silk opens on its round rail (`engine/silk.ts`), and the

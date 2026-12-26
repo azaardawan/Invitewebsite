@@ -176,6 +176,33 @@ describe('Museum for Two: walking freely', () => {
     expect(told).toEqual([false, true]);
   });
 
+  it('a stamp offered where they already stand is seen, and theirs after a step; round the ring into the doorway counts as on it', async () => {
+    const at = WALKS[6]!.spots.stamp!.at;
+    const roam = new Roam(await roomOf(6), new T.Group(), WALKS[6]!, canvas);
+    roam.stand(at[0], at[1] + 0.3, Math.PI);
+    let there = 0;
+    roam.aim('stamp', () => Boolean(++there));
+    run(roam, 1);
+    roam.frame(1 / 30, false, 0, false, () => {});
+    const { mark, stamp } = roam as unknown as { mark: T.Group; stamp: T.Object3D };
+    expect([there, mark.visible, stamp.visible]).toEqual([0, true, true]);
+    roam.steer(0, -1);
+    run(roam, 1.5, () => there > 0);
+    expect(there).toBe(1);
+    roam.steer(0, 0);
+    // The doorway: only when that is where they were going, and again until the visit answers.
+    let asked = 0;
+    roam.aim('stamp', () => (asked += 100) > 0);
+    roam.stand(3, 0, 0);
+    roam.reached('door');
+    run(roam, 0.5);
+    expect(asked).toBe(0);
+    roam.aim('door', () => ++asked > 2);
+    roam.reached('door');
+    run(roam, 0.5);
+    expect(asked).toBe(3);
+  });
+
   it('a push of the joystick takes over from the button', async () => {
     const pair = new T.Group();
     const roam = new Roam(await roomOf(4), pair, WALKS[4]!, canvas);
