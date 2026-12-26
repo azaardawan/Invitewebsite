@@ -46,7 +46,7 @@ type Text = { key: string; max: number; label: Four; text: Four; multiline?: boo
 /** The texts the customer writes. Without `empty` they start with these words; with it, these are only the example. */
 export const TEXTS: readonly Text[] = [
   { key: 'date', max: 10, empty: 'optional', label: four('A date that matters to you', 'تاريخ يهمّكما', 'بەروارێک کە بۆتان گرنگە', 'بەروارەکێ بۆ هەوە گرنگ'), text: four('2027-02-14', '2027-02-14', '2027-02-14', '2027-02-14') },
-  { key: 'line', max: 100, label: four('The question on the ticket', 'السؤال على التذكرة', 'پرسیاری سەر بلیتەکە', 'پرسیارا سەر بلیتێ'), text: four('Will you come inside with me?', 'هل تدخل معي؟', 'لەگەڵم دێیتە ژوورەوە؟', 'دێ دگەل من هێیە ژوور؟') },
+  { key: 'line', max: 100, label: four('The question on the ticket', 'السؤال على التذكرة', 'پرسیاری سەر بلیتەکە', 'پرسیارا سەر بلیتێ'), text: four('Will you come to the museum with me?', 'هل تأتي معي إلى المتحف؟', 'لەگەڵم دێیت بۆ مۆزەخانە؟', 'دێ دگەل من هێیە مۆزەخانێ؟') },
   { key: 'portrait', max: 44, label: four('Name of the painting', 'اسم اللوحة', 'ناوی تابلۆکە', 'ناڤێ تابلۆیێ'), text: four('A moment I’d keep forever', 'لحظة أحتفظ بها إلى الأبد', 'ساتێک کە بۆ هەمیشە دەیپارێزم', 'دەمەکێ ئەز هەردەم دپارێزم') },
   { key: 'plinth', max: 42, label: four('Words under the statue', 'الكلمات تحت التمثال', 'نووسینی ژێر پەیکەرەکە', 'نڤیسینا بن پەیکەری'), text: four('The two of us', 'نحن الاثنان', 'هەردووکمان', 'ئەم هەردوو') },
   { key: 'joke', max: 180, multiline: true, label: four('The dinosaur’s joke', 'نكتة الديناصور', 'نوکتەی دایناسۆرەکە', 'یاریا دایناسۆری'), text: JOKES[0]! },

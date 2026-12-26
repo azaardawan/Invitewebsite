@@ -492,6 +492,8 @@ export class Roam {
   /** On the floor by them, pointing the way to the next place. */
   private arrow: T.Mesh;
   private wayOn = { at: -1, turn: 0 };
+  /** Where the view may or may not go by the doorways to and from here (`join.ts`; null: as the room says). */
+  wall: ((x: number, z: number) => boolean | null) | null = null;
   private left: { x: number; z: number; tell: (here: boolean) => void; away: boolean; since: number } | null = null;
 
   constructor(
@@ -557,6 +559,44 @@ export class Roam {
     this.route = [...this.way([x, z]).slice(0, -1), [x, z]];
     this.face = face;
     this.settled = false;
+  }
+  /** Through a doorway: the view comes round behind them sooner, and passes where `lead` says. */
+  swift = false;
+  lead: ((eye: T.Vector3) => void) | null = null;
+  /** Along these points, wherever they are. */
+  follow(route: readonly Point[], face: Point | null = null) {
+    this.route = [...route];
+    this.face = face;
+    this.stick = { x: 0, y: 0 };
+    this.settled = false;
+  }
+  /** Whether the view may be there (seen from the room after this one). */
+  sees(x: number, z: number) {
+    return !this.hidden(x, z);
+  }
+  /**
+   * They come from another room (`to`: from its place into this one's) in the middle of a step: where they are, how they walk
+   * and what is seen go on as they were.
+   */
+  take(from: Roam, to: T.Matrix4) {
+    const turn = Math.atan2(to.elements[8]!, to.elements[0]!);
+    const p = new T.Vector3(from.x, 0, from.z).applyMatrix4(to);
+    [this.x, this.z, this.heading] = [p.x, p.z, wrap(from.heading + turn)];
+    this.speed = from.speed;
+    this.walked = from.walked;
+    this.gait = from.gait;
+    this.height = from.height;
+    this.yaw = from.shot ? wrap(this.heading + Math.PI) : wrap(from.yaw + turn);
+    this.eye.copy(from.eye).applyMatrix4(to);
+    this.aimAt.copy(from.aimAt).applyMatrix4(to);
+    this.lens = { ...from.lens };
+    this.shot = null;
+    this.seen = true;
+    this.settled = false;
+  }
+  /** Where the camera is. */
+  get camera(): Point {
+    return [this.eye.x, this.eye.z];
   }
   get still() {
     return !this.route.length && this.settled;
@@ -661,6 +701,8 @@ export class Roam {
   }
   /** Where the camera may not be. */
   private hidden(x: number, z: number) {
+    const shut = this.wall?.(x, z) ?? null;
+    if (shut !== null) return shut;
     const k = cell(x, z);
     if (k < 0 || this.high[k]) return true;
     const { bounds, beyond, entry } = this.plan;
@@ -762,7 +804,7 @@ export class Roam {
     // A thumb's push to the side brings the view round behind them.
     if (going && !this.shot) {
       const behind = wrap(this.heading + Math.PI - this.yaw);
-      this.yaw = wrap(this.yaw + Math.sin(behind) * dt * (this.stick.x || this.stick.y ? 0.85 : 1.5));
+      this.yaw = wrap(this.yaw + Math.sin(behind) * dt * (this.swift ? 3.6 : this.stick.x || this.stick.y ? 0.85 : 1.5));
     }
 
     const goal = this.goal;
@@ -815,6 +857,15 @@ export class Roam {
         const [x, z] = [this.x + a * far, this.z + b * far];
         if (this.hidden(x, z)) break;
       }
+      // Just up to it, not a step further or nearer each time: as they walk the view would tremble.
+      if (far > 1.3 && far < 3.5) {
+        let near = far - CELL / 2;
+        for (let i = 0; i < 6; i++) {
+          const half = (near + far) / 2;
+          if (this.hidden(this.x + a * half, this.z + b * half)) far = half;
+          else near = half;
+        }
+      }
       const y = this.floorAt(this.x, this.z);
       from.set(this.x + a * far, this.height + y, this.z + b * far);
       to.set(this.x - a * 0.5, 1.22 + y, this.z - b * 0.5);
@@ -842,6 +893,7 @@ export class Roam {
         this.eye.z = this.z + (b + a * side) * room;
       }
     }
+    this.lead?.(this.eye);
     this.aimAt.lerp(to, k);
     this.lens.fov += ((s?.fov ?? 44) - this.lens.fov) * k;
     this.lens.width += ((s?.width ?? 2.7) - this.lens.width) * k;

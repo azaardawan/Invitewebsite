@@ -14,6 +14,8 @@ export interface Scene {
   redraw(): void;
   dress(m: Museum): void;
   intro(): void;
+  /** At the doors: the `n`th «No», or the «Yes» (3D only). */
+  plead?(answer: number | 'yes'): void;
   /** `scenes`: the customer's photos for the little stages of room 9, by dream (null: its own little world). */
   place(id: number, m: Museum, photo: HTMLCanvasElement | null, scenes?: Scenes): Promise<void>;
   /** Room `room` comes next: it is downloaded while they are here (3D only). */
@@ -24,9 +26,17 @@ export interface Scene {
   carry(): void;
   drop(): void;
   openGate(n: number): Promise<void>;
-  path(): Promise<void>;
+  /** On to the next room. True: they walked into it, and are there (3D only; else the visit places them in it). */
+  path(): Promise<boolean>;
+  /** The next room is built behind the doorway at the end of this one's way on, to be walked into (3D only). */
+  join?(m: Museum, photo: () => Promise<HTMLCanvasElement | null>, scenes: () => Promise<Scenes>, gift: GiftKey): void;
+  /** They stand before doors that are still closed: the room behind them isn't there yet (3D only). */
+  readonly waiting?: boolean;
   /** The letter is folded into its envelope again (3D only). */
   fold?(): Promise<void>;
+  /** Which sheet of the letter is read, of how many; the next one or the one before (3D only). */
+  readonly sheet?: readonly [at: number, of: number];
+  turnSheet?(by: 1 | -1): Promise<void>;
   glide(mode: 'performance' | 'detail' | 'gate' | 'walking', duration: number): Promise<void>;
   /** The rooms are walked freely (3D only, `roam.ts`): the joystick, a finger on the view, and the next place to go. */
   readonly roaming?: boolean;

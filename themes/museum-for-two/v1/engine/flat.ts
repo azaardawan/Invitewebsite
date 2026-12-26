@@ -124,7 +124,9 @@ export class FlatScene implements Scene {
   carry() {}
   drop() {}
   async openGate() {}
-  async path() {}
+  async path() {
+    return false;
+  }
   async glide() {}
   snapshot(cutout = false) {
     if (cutout) return null;

@@ -20,6 +20,8 @@ export default defineTheme({
   editor: 'template',
   guide: true,
   asks: 'question',
+  // The ticket itself is the opening (owner, 2026-12-26): no cover before it.
+  opening: 'auto',
   pageTexts: {
     open: four('Enter the museum', 'ادخل المتحف', 'بچۆ ناو مۆزەخانەکە', 'وەرە د ناڤ مۆزەخانێ دا'),
     share: four('I saved you a ticket. Fourteen rooms, just for the two of us.', 'حجزتُ لك تذكرة. أربع عشرة قاعة، لنا نحن الاثنين فقط.', 'بلیتێکم بۆت هەڵگرتووە. چواردە ژوور، تەنها بۆ هەردووکمان.', 'من بلیتەک بۆ تە هەلگرتیە. چاردە ژوور، بتنێ بۆ مە هەردووکان.'),

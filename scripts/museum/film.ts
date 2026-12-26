@@ -30,12 +30,15 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
   performance.now = () => now;
   window.requestAnimationFrame = (fn) => waiting.push(fn);
   let count = 0;
+  /** Not filmed, only played. */
+  let dark = false;
   const shoot = async () => {
     now += 1000 / FPS;
     const due = waiting;
     waiting = [];
     for (const fn of due) fn(now);
     stage.tick(1 / FPS);
+    if (dark) return;
     await send(canvas.toDataURL('image/jpeg', 0.95).split(',')[1]!);
     count++;
   };
@@ -82,6 +85,29 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
   await stage.place(room, museum, painting);
   for (const o of [stage.roam.mark, stage.roam.arrow]) Object.defineProperty(o, 'visible', { get: () => false, set: () => {} });
 
+  // The next room, behind its doorway.
+  stage.join(museum, async () => painting, async () => [], (look.gift ?? 'bear') as Any);
+  await stage.next?.ready;
+
+  if (look.way) {
+    // Only the way on: from the stamp by the open gate to the doorway, and through it into the next room (way=1).
+    dark = true;
+    if (room === 13) await stage.displayGift((look.gift ?? 'bear') as Any, 'Noor');
+    if (room === 13) stage.carry();
+    stage.revealed = true;
+    await during(stage.openGate(room));
+    const { stamp, exhibit, door } = stage.roam.plan.spots;
+    const [x, z] = (stamp ?? exhibit).at;
+    stage.roam.stand(x, z, Math.atan2(door.at[0] - x, door.at[1] - z));
+    stage.roam.behind();
+    await hold(1);
+    dark = false;
+    await hold(0.3);
+    await walk('door', 40);
+    await during(stage.path());
+    await hold(0.8);
+    return count / FPS;
+  }
   await hold(1.8);
   if (room === 1) {
     await walk('exhibit');
@@ -169,7 +195,12 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
     await during(stage.glide('performance', 1320));
     await hold(1.2);
     await during(stage.glide('detail', 1320));
-    await hold(3);
+    await hold(4);
+    // A longer letter: page by page.
+    while (stage.sheet[0] + 1 < stage.sheet[1]) {
+      await during(stage.turnSheet(1));
+      await hold(3.5);
+    }
     await during(stage.fold());
     await hold(0.8);
     await walk('stamp', 40);
@@ -177,7 +208,6 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
     await hold(2.2);
     void doors;
     await walk('door', 40);
-    await during(stage.path());
   } else if (room === 10) {
     // From the star walk to the recliner; the first star, the swans, their words; the whole dome; out to the moonlit terrace.
     await walk('exhibit', 30, () => stage.pair.position.z < 2.9);
@@ -329,6 +359,11 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
     await hold(1.6);
     void stage.openGate(room);
     await walk('door', 40);
+  }
+  // Through the doorway into the next room, and a look at it.
+  if (room < 14) {
+    await during(stage.path());
+    await hold(1.6);
   }
   await hold(0.7);
   return count / FPS;

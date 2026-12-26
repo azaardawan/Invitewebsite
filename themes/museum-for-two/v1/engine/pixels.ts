@@ -68,61 +68,92 @@ export function writeBlock(g: CanvasRenderingContext2D, text: string, x: number,
   g.textBaseline = 'middle';
   rows.forEach((r, i) => g.fillText(r, x, y + (i - (rows.length - 1) / 2) * s * 1.34));
 }
-/** The love letter's own page (0.676 by 0.708 metres): the lines as they were written, as many as can be read on it. */
-export function page(text: string) {
-  const [c, g] = canvas(1000, 1047);
-  const ground = g.createLinearGradient(0, 0, 0, 1047);
-  ground.addColorStop(0, '#f0dcc0');
-  ground.addColorStop(1, '#e3cbab');
-  g.fillStyle = ground;
-  g.fillRect(0, 0, 1000, 1047);
-  g.strokeStyle = '#b98645';
-  g.lineWidth = 2.5;
-  for (const pad of [14, 28]) g.strokeRect(pad, pad, 1000 - 2 * pad, 1047 - 2 * pad);
-  // The owner's heart.
-  g.beginPath();
-  for (let i = 0; i <= 64; i++) {
-    const t = (i / 64) * 2 * Math.PI;
-    g.lineTo(500 + 42 * Math.sin(t) ** 3, 128 - (42 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))) / 16);
-  }
-  g.fillStyle = '#c8363a';
-  g.fill();
-  const [top, room] = [205, 760];
-  const lines = text.replace(/\r/g, '').split('\n');
+/**
+ * The love letter's own paper (0.676 by 0.708 metres), read as it is: on one sheet while it can be large enough, else on as
+ * many as it takes, the letters as large on each.
+ */
+export function pages(text: string) {
+  const SCALE = 1.5;
+  const [, m] = canvas(1, 1);
+  const lines = text.replace(/\r/g, '').trim().split('\n');
+  const rtl = ARABIC.test(text);
   let rows: string[] = [];
   let size = 62;
   const font = (row: string) => `${ARABIC.test(row) ? '' : 'italic '}${size}px ${SERIF}`;
-  for (; ; size *= 0.94) {
+  /** Where the words begin on a sheet, and how much room they have: the heart is on the first one. */
+  const space = (n: number, several: boolean) => (n ? ([88, 850] as const) : ([205, several ? 730 : 760] as const));
+  const step = () => size * 1.42;
+  const fits = (n: number, several: boolean) => Math.floor(space(n, several)[1] / step());
+  for (; ; size = Math.max(46, size * 0.94)) {
     rows = [];
     for (const line of lines) {
-      g.font = font(line);
+      m.font = font(line);
       let row = '';
       for (const word of line.trim().split(/\s+/)) {
         const more = row ? `${row} ${word}` : word;
-        if (row && g.measureText(more).width > 830) {
+        if (row && m.measureText(more).width > 844) {
           rows.push(row);
           row = word;
         } else row = more;
       }
       rows.push(row);
     }
-    if (rows.length * size * 1.45 <= room || size < 34) break;
+    if (rows.length <= fits(0, false) || size <= 46) break;
   }
-  const step = size * 1.45;
-  const fits = Math.floor(room / step);
-  const first = top + Math.max(0, room - rows.length * step) / 2 + step / 2;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  rows.slice(0, fits).forEach((row, i) => {
-    g.direction = ARABIC.test(row) ? 'rtl' : 'ltr';
-    g.font = font(row);
-    // A longer letter goes on in the reader: its last lines here fade.
-    g.globalAlpha = rows.length > fits ? Math.min(1, (fits - i) / 4) : 1;
+  const sheets: string[][] = [];
+  const several = rows.length > fits(0, false);
+  for (let i = 0; i < rows.length || !sheets.length; ) {
+    // No empty line at the head of a sheet.
+    while (i && i < rows.length && !rows[i]) i++;
+    if (i && i >= rows.length) break;
+    const n = fits(sheets.length, several);
+    sheets.push(rows.slice(i, i + n));
+    i += n;
+  }
+  const draw = (n: number) => {
+    const [c, g] = canvas(1000 * SCALE, 1047 * SCALE);
+    g.scale(SCALE, SCALE);
+    const ground = g.createLinearGradient(0, 0, 0, 1047);
+    ground.addColorStop(0, '#f0dcc0');
+    ground.addColorStop(1, '#e3cbab');
+    g.fillStyle = ground;
+    g.fillRect(0, 0, 1000, 1047);
+    g.strokeStyle = '#b98645';
+    g.lineWidth = 2.5;
+    for (const pad of [14, 28]) g.strokeRect(pad, pad, 1000 - 2 * pad, 1047 - 2 * pad);
+    if (!n) {
+      // The owner's heart.
+      g.beginPath();
+      for (let i = 0; i <= 64; i++) {
+        const t = (i / 64) * 2 * Math.PI;
+        g.lineTo(500 + 42 * Math.sin(t) ** 3, 128 - (42 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))) / 16);
+      }
+      g.fillStyle = '#c8363a';
+      g.fill();
+    }
+    const [top, room] = space(n, several);
+    const mine = sheets[n]!;
+    // One sheet: in the middle. Several: each from its top, as a letter is written.
+    const first = top + (several ? 0 : Math.max(0, room - mine.length * step()) / 2) + step() / 2;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
     g.fillStyle = '#401321';
-    g.fillText(row, 500, first + i * step, 860);
-  });
-  g.globalAlpha = 1;
-  return c;
+    mine.forEach((row, i) => {
+      g.direction = ARABIC.test(row) ? 'rtl' : 'ltr';
+      g.font = font(row);
+      g.fillText(row, 500, first + i * step(), 880);
+    });
+    // Which sheet this is: a dot for each.
+    if (several)
+      sheets.forEach((_, i) => {
+        g.beginPath();
+        g.arc(500 + (i - (sheets.length - 1) / 2) * 24 * (rtl ? -1 : 1), 984, i === n ? 7 : 4, 0, 7);
+        g.fillStyle = i === n ? '#c8363a' : '#b98645';
+        g.fill();
+      });
+    return c;
+  };
+  return { count: sheets.length, rtl, draw };
 }
 /** What the dinosaur's plaque says, on nothing: 600 dots a metre, 2.1 by 0.76 metres (the owner's own lay-out). */
 export function plaque(names: string, origin: string, joke: string, dir: 'rtl' | 'ltr') {

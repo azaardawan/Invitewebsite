@@ -44,16 +44,18 @@ export class Mirrors {
     this.group.userData.air = true;
   }
 
-  /** After the picture itself. */
-  draw(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera) {
+  /** After the picture itself. `base`: where the scene is now (seen from the next room, it isn't in its own place). */
+  draw(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera, base = new T.Matrix4()) {
     if (!this.open) return;
     const gl = renderer.getContext();
     const { stencil, depth } = renderer.state.buffers;
     this.frustum.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const ground = scene.background;
+    const { matrixAutoUpdate } = scene;
     const { clippingPlanes } = renderer;
+    const eye = new T.Vector3().setFromMatrixPosition(camera.matrixWorld);
     for (const { glass, side } of this.panes) {
-      if (camera.position.x * side > GLASS.x - 0.02 || !this.frustum.intersectsBox(this.box.setFromObject(glass))) continue;
+      if (eye.x * side > GLASS.x - 0.02 || !this.frustum.intersectsBox(this.box.setFromObject(glass))) continue;
       renderer.autoClear = false;
       scene.background = null;
       // The glass that is really seen: marked, and emptied of what is behind it.
@@ -82,13 +84,12 @@ export class Mirrors {
       gl.depthRange(0, 1);
       // The room on the other side of the glass.
       scene.matrixAutoUpdate = false;
-      scene.matrix.makeScale(-1, 1, 1).setPosition(2 * side * GLASS.x, 0, 0);
+      scene.matrix.makeScale(-1, 1, 1).setPosition(2 * side * GLASS.x, 0, 0).multiply(base);
       scene.matrixWorldNeedsUpdate = true;
       renderer.clippingPlanes = [new T.Plane(new T.Vector3(side, 0, 0), -GLASS.x - 0.004)];
       renderer.render(scene, camera);
       renderer.clippingPlanes = clippingPlanes;
-      scene.matrix.identity();
-      scene.matrixAutoUpdate = true;
+      scene.matrix.copy(base);
       scene.matrixWorldNeedsUpdate = true;
       scene.updateMatrixWorld(true);
       // A breath of the glass's own colour over it.
@@ -105,6 +106,7 @@ export class Mirrors {
       stencil.setTest(false);
     }
     renderer.autoClear = true;
+    scene.matrixAutoUpdate = matrixAutoUpdate;
     scene.background = ground;
   }
 

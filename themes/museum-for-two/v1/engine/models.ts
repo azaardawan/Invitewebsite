@@ -6,7 +6,6 @@ import type { DanceKey, GiftKey } from './data';
 
 export const CAST = {
   couple: new URL('../assets/models/cast/Bahjaaa_Hands.glb', import.meta.url).href,
-  gallery: new URL('../assets/models/cast/west.glb', import.meta.url).href,
 };
 export const ROOMS = [
   new URL('../assets/models/rooms/01.glb', import.meta.url).href,
