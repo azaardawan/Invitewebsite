@@ -27,6 +27,8 @@ import {
 import { createPackage, movePackage, setPackageStatus, updatePackage, type PackageInput } from '@/server/catalog/packages';
 import { ARTWORK_SLOTS, CARD_SIDE_DEFAULTS, EXTRA_SLOTS, updateThemeBoard, updateThemeCardSide, updateThemeExtrasLook, type ArtworkSlot } from '@/server/catalog/card-design';
 import { updateFeaturedThemes } from '@/server/settings/service';
+import { updateThemeScene } from '@/server/catalog/scene';
+import { isSceneSet } from '@/catalog/album-scenes';
 import { updateThemeBorder } from '@/server/catalog/border';
 import { themeManifests } from '@/theme-registry';
 import { applyAllDesignThumbnails, applyDesignThumbnail } from '@/server/catalog/thumbnails';
@@ -208,6 +210,17 @@ export async function themeBorderAction(_: ActionState, form: FormData): Promise
         { assetId: restore ? null : (readString(form, 'borderAssetId') ?? null), kind: form.get('kind') === 'corners' ? 'corners' : 'strips', size: Number(form.get('size') ?? 24) },
         actor,
       ),
+    ['/admin/themes', `/admin/themes/${themeId}`],
+  );
+}
+
+/** The design's background on the home page: one of the sets (or automatic) and/or the owner's own picture. */
+export async function themeSceneAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const actor = await actorWith('themes.manage');
+  const themeId = id(form);
+  const set = readString(form, 'sceneSet');
+  return run(
+    () => updateThemeScene(db(), themeId, { set: (isSceneSet(set) ? set : null), assetId: readString(form, 'sceneAssetId') ?? null }, actor),
     ['/admin/themes', `/admin/themes/${themeId}`],
   );
 }

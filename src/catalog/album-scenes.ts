@@ -59,7 +59,11 @@ const BY_OCCASION: Record<string, SceneSet> = {
   friends: 'petal',
 };
 
-export function sceneSetFor(designKey: string, occasionKey: string): SceneSet {
+export const isSceneSet = (v: unknown): v is SceneSet => typeof v === 'string' && Object.hasOwn(SCENE_SETS, v);
+
+/** The owner's choice (Admin → the design → Website background) wins; then the design's own set, then its occasion's. */
+export function sceneSetFor(designKey: string, occasionKey: string, chosen?: string | null): SceneSet {
+  if (isSceneSet(chosen)) return chosen;
   return BY_DESIGN[designKey] ?? BY_OCCASION[occasionKey] ?? 'ivory';
 }
 

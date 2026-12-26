@@ -20,6 +20,9 @@ import { ProductDesignSection } from './ProductDesignSection';
 import { BoardDesignSection } from './BoardDesignSection';
 import { AssetEditsSection } from './AssetEditsSection';
 import { TestOrdersSection } from './TestOrdersSection';
+import { SceneSection } from './SceneSection';
+import { assets } from '@/server/db/schema';
+import { eq } from 'drizzle-orm';
 import { boardSection } from '@/catalog/signature-board';
 import { publicMediaUrl } from '@/server/storage';
 import type { I18nContent } from '@/server/db/schema';
@@ -112,6 +115,7 @@ export default async function ThemeDetailPage({ params }: PageProps<'/admin/them
   const canManage = can(authz, 'themes.manage');
   const manifest = d.currentManifest;
   const border = await themeBorder(db(), d.theme.id);
+  const [sceneAsset] = d.theme.sceneAssetId ? await db().select({ id: assets.id, storageKey: assets.storageKey }).from(assets).where(eq(assets.id, d.theme.sceneAssetId)) : [];
   const extraSections = await themeExtraSectionIds(db(), d.theme.id);
   const colorSlots = manifest?.colors?.slots ?? [];
   const themeSubs = d.theme.sectionId ? await listSubsections(db(), d.theme.sectionId) : [];
@@ -294,6 +298,16 @@ export default async function ThemeDetailPage({ params }: PageProps<'/admin/them
             </ActionForm>
           </div>
         </Card>
+      ) : null}
+
+      {canManage ? (
+        <SceneSection
+          themeId={d.theme.id}
+          themeKey={d.theme.key}
+          sectionKey={sections.find(({ section }) => section.id === d.theme.sectionId)?.section.key ?? ''}
+          chosen={d.theme.sceneSet}
+          own={sceneAsset ? { id: sceneAsset.id, url: publicMediaUrl(sceneAsset.storageKey) } : null}
+        />
       ) : null}
 
       {canManage ? (

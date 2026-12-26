@@ -33,6 +33,8 @@ export type AlbumDesign = {
   minPriceIqd: number | null;
   rank: number | null;
   scene: string;
+  /** The owner's own background picture (Admin → the design → Website background), in place of the set's. */
+  sceneUrl?: string;
   shade: string;
   focal: number;
   soft: boolean;
@@ -391,13 +393,13 @@ export function AlbumHome({
               {hero.map((d, i) => (
                 <picture key={d.key}>
                   {/* The others come when their design is near (showcase.ts), after the page itself. */}
-                  <source media="(max-width: 700px) and (max-aspect-ratio: 3/5)" {...{ [i === 0 ? 'srcSet' : 'data-srcset']: `/album/scene-${d.scene}-phone.webp` }} />
+                  {d.sceneUrl ? null : <source media="(max-width: 700px) and (max-aspect-ratio: 3/5)" {...{ [i === 0 ? 'srcSet' : 'data-srcset']: `/album/scene-${d.scene}-phone.webp` }} />}
                   <img
-                    {...{ [i === 0 ? 'src' : 'data-src']: `/album/scene-${d.scene}.webp` }}
+                    {...{ [i === 0 ? 'src' : 'data-src']: d.sceneUrl ?? `/album/scene-${d.scene}.webp` }}
                     alt=""
                     decoding="async"
                     fetchPriority={i === 0 ? 'high' : 'low'}
-                    style={{ opacity: i === 0 ? 1 : 0, ['--focal' as string]: `${d.focal}%` }}
+                    style={{ opacity: i === 0 ? 1 : 0, ['--focal' as string]: d.sceneUrl ? '50%' : `${d.focal}%` }}
                   />
                 </picture>
               ))}

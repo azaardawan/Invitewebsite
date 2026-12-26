@@ -551,7 +551,27 @@
           "number": "Design number"
         },
         "sortMoveHint": "To move designs up or down in the shop, sort by «Shop order».",
-        "addedOn": "Added {date}"
+        "addedOn": "Added {date}",
+        "scene": {
+          "heading": "Website background",
+          "hint": "The picture behind this design's cover at the top of the home page (and the table behind its pages further down). Only the website: the invitation itself doesn't change.",
+          "set": "Background",
+          "auto": "Automatic ({name})",
+          "setHint": "Automatic follows the design's colours, as before.",
+          "own": "Your own picture (optional)",
+          "ownHint": "Takes the place of the chosen background at the top of the home page. A wide picture works best (about 1920 × 1080); phones show its middle. The colour set above still gives the table further down.",
+          "save": "Save background",
+          "sets": {
+            "ivory": "Ivory",
+            "burgundy": "Burgundy",
+            "forest": "Forest",
+            "rose": "Rose",
+            "cherry": "Cherry",
+            "graduation": "Graduation",
+            "blue": "Blue",
+            "petal": "Petal"
+          }
+        }
       },
       "errors": {
         "invalid": "Please check the fields.",
