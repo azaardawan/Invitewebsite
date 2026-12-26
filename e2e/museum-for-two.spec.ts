@@ -85,6 +85,17 @@ test('the customer fills the museum step by step; it is saved, checked and leads
 
   await next.click();
   await expect(form).toHaveAttribute('data-guide-step', '2');
+  // The mirror: the two of them in 3D, dressed as they are chosen; one at a time, the face from near, and turned.
+  const mirror = page.locator('[data-mirror]');
+  await expect(mirror).toHaveAttribute('data-mirror', 'here', { timeout: 60_000 });
+  await page.locator('[data-choice="classic"]').click();
+  await expect(page.locator('[data-choice="classic"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('[data-choice="kurdish"]').click();
+  await page.locator('[data-choice="chestnut"]').click();
+  await expect(page.locator('[data-choice="chestnut"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('[data-mirror-view="face"]').click();
+  await expect(mirror).toContainText('Aram');
+  await mirror.getByRole('button', { name: 'Turn' }).click();
   await page.locator('[data-choice="curly"]').click();
   await expect(page.locator('[data-choice="curly"]')).toHaveAttribute('aria-pressed', 'true');
   // The character's own skin is marked until another is chosen.
