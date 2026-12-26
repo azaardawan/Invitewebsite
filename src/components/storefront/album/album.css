@@ -1,6 +1,12 @@
-@font-face{font-family:'BH Naskh';src:url('/album/naskh-regular.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
-@font-face{font-family:'BH Naskh';src:url('/album/naskh-bold.ttf') format('truetype');font-style:normal;font-weight:700;font-display:swap}
-@font-face{font-family:'BH Arabic';src:url('/album/arabic-body.ttf') format('truetype');font-style:normal;font-weight:400 700;font-display:swap}
+/* The letters in use, and (only when a text has one) the rare Quranic signs and extended letters of the same fonts. */
+@font-face{font-family:'BH Naskh';src:url('/album/naskh-regular.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap;unicode-range:U+0-24F,U+600-60F,U+61B-6D5,U+6EE-6FF,U+2000-206F,U+25CC,U+FD3E-FD3F,U+FDF2}
+@font-face{font-family:'BH Naskh';src:url('/album/naskh-regular-full.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap;unicode-range:U+610-61A,U+6D6-6ED,U+750-77F,U+8A0-8FF,U+2E41,U+FB50-FD3D,U+FD40-FDF1,U+FDF3-FEFF}
+@font-face{font-family:'BH Naskh';src:url('/album/naskh-bold.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap;unicode-range:U+0-24F,U+600-60F,U+61B-6D5,U+6EE-6FF,U+2000-206F,U+25CC,U+FD3E-FD3F,U+FDF2}
+@font-face{font-family:'BH Naskh';src:url('/album/naskh-bold-full.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap;unicode-range:U+610-61A,U+6D6-6ED,U+750-77F,U+8A0-8FF,U+2E41,U+FB50-FD3D,U+FD40-FDF1,U+FDF3-FEFF}
+@font-face{font-family:'BH Arabic';src:url('/album/arabic-body.woff2') format('woff2');font-style:normal;font-weight:400 700;font-display:swap;unicode-range:U+0-24F,U+600-60F,U+61B-6D5,U+6EE-6FF,U+2000-206F,U+25CC,U+FD3E-FD3F,U+FDF2}
+@font-face{font-family:'BH Arabic';src:url('/album/arabic-body-full.woff2') format('woff2');font-style:normal;font-weight:400 700;font-display:swap;unicode-range:U+610-61A,U+6D6-6ED,U+750-77F,U+8A0-8FF,U+2E41,U+FB50-FD3D,U+FD40-FDF1,U+FDF3-FEFF}
+/* Only the word بهجة of the postmark and the farewell (the bold Naskh, its four letters). */
+@font-face{font-family:'BH Mark';src:url('/album/naskh-mark.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap;unicode-range:U+20,U+628,U+629,U+62C,U+647}
 .bh-album{--paper:#fbf7ee;--cream:#f2eadc;--burgundy:#4a141c;--wine:#682b34;--ink:#362820;--muted:#796a5e;--gold:#b18d51;--pale-gold:#d9be8e;--green:#293d32;--line:#dcd0bb;--body:'BH Arabic',Arial,sans-serif;--display:'BH Naskh',Georgia,serif;scroll-behavior:smooth;scroll-padding-top:100px;color-scheme:light}
 .bh-album *{box-sizing:border-box}
 .bh-album{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.8}
@@ -762,7 +768,7 @@ to{transform:scale(1.065) translate3d(.8%,.4%,0)}
 }
 @media (min-width:801px){.bh-album .occasion-button.featured .stamp-paper:before{border:3px double #b08542}
 }
-@media (max-width:800px){.bh-album .occasions-section{background-image:linear-gradient(transparent 62%,#f8ead8 100%),url("/album/keepsake-paper.webp"),url("/album/keepsake-paper.webp");background-position:top,top center,bottom right;background-size:100% 34%,100% auto,auto 100%}
+@media (max-width:800px){.bh-album .occasions-section{background-image:linear-gradient(transparent 62%,#f8ead8 100%),url("/album/keepsake-paper-phone.webp"),url("/album/keepsake-paper-phone.webp");background-position:top,top center,bottom right;background-size:100% 34%,100% auto,auto 100%}
 .bh-album .occasion-list{width:92%;grid-template-columns:repeat(6,1fr);gap:23px 10px;margin:34px auto 43px}
 .bh-album .occasion-button{grid-column:span 2;--edge:10px;aspect-ratio:.65}
 .bh-album .occasion-button:nth-child(-n+2){grid-column:span 3;width:89%;justify-self:center;--turn:4deg;--lift:0%;aspect-ratio:.735}
@@ -775,7 +781,7 @@ to{transform:scale(1.065) translate3d(.8%,.4%,0)}
 .bh-album .occasion-count{font-size:13px}
 }
 @media (max-width:540px){.bh-album .occasions-section{padding:47px 0 42px;background:#f8ead8}
-.bh-album .occasions-section:before{opacity:1;background:linear-gradient(180deg,transparent 9%,#f8ead8 30% 67%,transparent 90%),url("/album/keepsake-paper.webp") no-repeat center top/128% auto,url("/album/keepsake-paper.webp") no-repeat center bottom/120% auto}
+.bh-album .occasions-section:before{opacity:1;background:linear-gradient(180deg,transparent 9%,#f8ead8 30% 67%,transparent 90%),url("/album/keepsake-paper-phone.webp") no-repeat center top/128% auto,url("/album/keepsake-paper-phone.webp") no-repeat center bottom/120% auto}
 .bh-album .occasion-list{width:100%;gap:16px 7px;margin:27px 0 36px}
 .bh-album #occasions-heading{font-size:min(10vw,50px)}
 .bh-album #occasions-heading:before,.bh-album #occasions-heading:after{width:11vw}
@@ -1034,6 +1040,9 @@ to{transform:scale(1.065) translate3d(.8%,.4%,0)}
   background-blend-mode:screen;mix-blend-mode:multiply;pointer-events:none;
   mask-image:linear-gradient(transparent,#000 15%);
 }
+/* The engraving is drawn (and downloaded) when the page's end comes near. */
+.bh-album .site-footer{content-visibility:auto;contain-intrinsic-size:auto clamp(290px,37.3vw,860px)}
+@media(max-width:800px){.bh-album .lake{background-image:url('/album/lake-engraving-phone.webp')}.bh-album .site-footer{contain-intrinsic-size:auto calc(186px + 29vw)}}
 .bh-album .footer-base{
   position:relative;display:flex;align-items:center;justify-content:space-between;
   background:var(--deep);color:#fffaf0;gap:20px;padding:24px var(--gutter);font-size:15px;

@@ -51,6 +51,10 @@ html:has(.bh-menu[open]) { overflow: hidden; }
   background-blend-mode: normal, soft-light; background-size: auto, 720px;
   box-shadow: 0 6px 24px #29120f2b; transition: opacity .27s, background-color .72s;
 }
+/* While the home page opens, its damask (not seen before scrolling) isn't downloaded yet (AlbumHome). */
+body:has(.bh-album[data-opening]) .bh-header[data-home]:not(.floating)::after { background-image: none; }
+/* Nor the footer's own typefaces: it is far below, and out of sight until the first move. */
+body:has(.bh-album[data-opening]) :is(.bh-footer, .bh-footer *) { font-family: system-ui, sans-serif !important; }
 .bh-header[data-home]:not(.floating)::before { opacity: 1; }
 .bh-header[data-home]:not(.floating)::after { opacity: 0; }
 .bh-header :focus-visible { outline: 2px solid var(--pale-gold); outline-offset: 3px; box-shadow: none; }
@@ -120,6 +124,10 @@ html:has(.bh-menu[open]) { overflow: hidden; }
 }
 .bh-header .choice > summary::-webkit-details-marker { display: none; }
 .bh-header .choice b { font-weight: 400; }
+/* The language's short mark (ع، سۆ، با) in the same typeface, from a file of those letters alone: the home page needs no more of it. */
+@font-face { font-family: 'Bahja Short'; src: url('/fonts/vazirmatn-short.woff2') format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+627-628, U+633, U+639, U+6C6; }
+.bh-header .choice .short { font-family: 'Bahja Short', var(--font-sans); }
+body:has(style[data-site-look]) .bh-header .choice .short { font-family: inherit; }
 .bh-header .choice .short { display: none; }
 @media (max-width: 1000px) { .bh-header .choice .long { display: none; } .bh-header .choice .short { display: inline; } }
 .bh-header .currency b { font: 15px Georgia, serif; }
@@ -221,6 +229,10 @@ main:has(.bh-album) + .bh-footer::before { content: none; }
   display: grid; grid-template-columns: 1fr 1.5fr 1fr; gap: 42px; max-width: 1440px; margin: 0 auto;
   padding: 42px var(--margin) 26px;
 }
+/* Drawn (its pictures and lettering downloaded) when the page's end comes near. */
+.bh-footer .footer-base { content-visibility: auto; contain-intrinsic-size: auto 331px; }
+@media (max-width: 980px) { .bh-footer .footer-base { contain-intrinsic-size: auto 460px; } }
+@media (max-width: 700px) { .bh-footer .footer-base { contain-intrinsic-size: auto 395px; } }
 .bh-footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px 34px; }
 .bh-footer .footer-links { display: grid; grid-template-columns: repeat(3, max-content); align-content: center; }
 .bh-footer a:hover { color: var(--pale-gold); }

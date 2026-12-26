@@ -86,6 +86,7 @@ Defined in `src/theme-sdk/types.ts`. The data is already validated, filtered to 
 | `photoPlaces` | How many photo places this invitation has: the design's `photos.max`, or fewer when its package sells fewer (Admin → package "Photos in this package"). 0 without `photos`. Template designs show that many frames in the editor; everywhere else draw only `photos`. |
 | `video` | The customer's one video (feature `video`): `{ src, poster, width, height }`, an MP4 of at most a minute (720p, sound as AAC) and a still from it, or null (none yet, samples, or a package without it). Play it with `<VideoSlot>`; show `fallback` (e.g. a photo) when null. |
 | `videos` | Every video place, in order: the customer's video there or null. Designs with several screens declare manifest `videos: { max: 2\|3, labels }` (each screen's name, shown in the editor); a package sells 1…max (Admin, `packages.video_limit`). One place for other designs; `videos[0]` is `video`. Draw each with `<VideoSlot video={props.videos[n]} place={n}>`. |
+| `voice` | The customer's voice note (feature `voice_note`): `{ src, durationSeconds }`, an MP3 of at most a minute, or null. Never play it by itself: give the guest a player (`<audio controls preload="none">`). |
 | `film` | The couple's own opening film (manifest `film: true`, owner 2026-11-25, e.g. #32 Golden Stitch): `{ src }`, an MP4 the invite renderer (`renderer/`) makes after payment and again when the names or date change (`src/server/film/film.ts`, about ten minutes), or null (samples, previews, not ready yet). Show the design's own sample film in samples and previews; while it is null on a live invitation, open straight onto the pages. |
 | `birthDate` | Newborn designs: the date of birth (`fields.birth_date`) in the invitation's language (`full`, parts) plus `lines`: the date written in the style the customer chose on the order form (Gregorian, numeric, Hijri, or Gregorian + Hijri; Arabic-Indic or Western digits), one or two lines; null when absent. Print the `lines`. With it come `fields.baby_name`, `fields.baby_gender` (`boy` / `girl`; show `labels.itsABoy` / `labels.itsAGirl`), `fields.mother_name`, `fields.father_name` and `fields.baby_quote`. The story, chocolate stickers and bottle label are platform extras drawn on the owner's artwork (Admin), unless the design draws its own (§6, "Newborn extras drawn by the design"). |
 
@@ -286,6 +287,27 @@ everywhere else and become editable only in the editor:
 
 Each photo has the customer's own `title` and `caption` (`props.photos[i].title`, `.caption`, or null). In the editor the
 design is shown already open (no entrance) and taps never open the design's own views. See `themes/bahjaflix/v1`.
+
+### Guided designs (`guide: true`)
+
+Owner, 2026-12-24 (#35 Museum for Two): a template design whose answers are many (a letter, choices, a voice note) is
+filled in a form of the design's own instead of in place. With `editor: 'template'` and `guide: true`, the version folder
+also has a `Guide.tsx` (default export, `GuideComponent`), shown on the order page and, after paying, on the receipt; the
+checkout is a step after it (`?step=checkout`).
+
+- `Guide.tsx` only draws and asks. It gets `GuideProps` (`src/theme-sdk/guide.ts`): `values` and `limits` by key
+  (`field:<key>`, `wording:<key>`), `set(key, value)`, the photos, the voice note, the design's language, `previewUrl` and
+  `finish()`. The platform (`GuidedEditor`) checks, saves and stores. It is written in the website's language and uses the
+  site's colour tokens (`var(--color-*)`), so a website look changes it too. Something kept in view on scrolling sticks at
+  `var(--guide-top, 0px)`, under the site's header.
+- Wording lines may be `multiline`, up to 4,000 letters, and up to 60 of them. `empty: 'optional'` starts empty and may
+  stay so; `empty: 'required'` must be written before ordering (one of its `group` is enough). Every other line starts
+  with the design's words. A choice is a line with `custom: false` and `options`.
+- `asks: '<wording key>'`: that line is a question to the guest. The design offers Yes, No and Later and sends the answer with
+  `useGuestAnswer()` (null in previews; resolves to false when it didn't go through). The customer sees every answer on their
+  receipt, so the design must say so before the guest answers.
+- The design must be whole with the optional lines empty, and must not break while a required one is (the customer's own
+  preview).
 
 ### 3D galleries (`<Gallery3D>`)
 

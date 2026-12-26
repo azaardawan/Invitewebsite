@@ -174,6 +174,8 @@ export type ThemeProps = {
    * designs draw each with `<VideoSlot place={n}>`.
    */
   videos: readonly (ThemeVideo | null)[];
+  /** The customer's voice note (packages with `voice_note`): an MP3 of at most a minute, or null. Play it only on a tap. */
+  voice: ThemeVoice | null;
   /**
    * The couple's own opening film (designs with manifest `film`): an MP4 made for them after payment, or null (samples
    * and previews, or not ready yet: it takes about ten minutes, and again after the names or date change). A design
@@ -183,6 +185,9 @@ export type ThemeProps = {
    */
   film: { src: string; poster: string | null } | null;
 };
+
+/** The customer's voice note. */
+export type ThemeVoice = { src: string; durationSeconds: number };
 
 /** The customer's video: where it is, its still, and its pixel size. */
 export type ThemeVideo = { src: string; poster: string; width: number; height: number };
@@ -219,6 +224,9 @@ export function hasFeature(props: Pick<ThemeProps, 'features'>, feature: Feature
 /** Guest form limits, shared by the theme runtime and the server. */
 /** `party`: the most people one reply can be for. */
 export const GUEST_LIMITS = { name: 80, message: 500, party: 20 } as const;
+
+/** The answers a guest can give to the customer's question (manifest `asks`). */
+export type GuestAnswer = 'YES' | 'NO' | 'LATER';
 
 export type GuestAttendance = 'ATTENDING' | 'NOT_ATTENDING';
 /**

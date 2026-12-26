@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import type { CSSProperties } from 'react';
 import { cookies } from 'next/headers';
 import { db } from '@/server/db/client';
 import { getSettings } from '@/server/settings/service';
@@ -18,6 +19,7 @@ import { ExtrasPreview } from '@/components/storefront/order/ExtrasPreview';
 import { PhotoSlots } from '@/components/storefront/order/PhotoSlots';
 import { SongUpload } from '@/components/storefront/order/SongUpload';
 import { songLabels } from '@/components/storefront/order/song-labels';
+import { GuidedEditor } from '@/components/storefront/order/GuidedEditor';
 import { TemplateEditor } from '@/components/storefront/order/TemplateEditor';
 import { posterLabels, templateLabels } from '@/components/storefront/order/template-labels';
 import { PosterEditor } from '@/components/storefront/order/PosterEditor';
@@ -51,12 +53,23 @@ export default async function ReviewPage({ params, searchParams }: PageProps<'/[
   // An order from Add ons (src/catalog/addons.ts): no design to preview.
   const addon = draft.theme.key === ADDONS_KEY;
   // A template design is filled in place: the design itself, editable, instead of the phone preview and photo list.
-  const template = draft.template && draft.status === 'DRAFT' && draft.photos ? { ...draft.template, photos: draft.photos } : null;
+  // A guided design (manifest `guide`) asks for everything in its own form first; the order comes after it (`?step=checkout`).
+  const guide = draft.status === 'DRAFT' ? (draft.template?.guide ?? null) : null;
+  const guiding = guide && step !== 'checkout' ? guide : null;
+  const template = draft.template && !guide && draft.status === 'DRAFT' && draft.photos ? { ...draft.template, photos: draft.photos } : null;
   // With the posters (couple_poster) the order goes: the page itself, then the posters (`?step=posters`), then checkout.
   const posters = template && hasPosters(draft.featureKeys) ? template.posters : null;
   const posterStep = Boolean(posters) && step === 'posters';
   const editor = posterStep ? null : template;
   const showCheckout = !posters || posterStep;
+  if (guiding) {
+    return (
+      // The form's picture stays in view just under the site's header.
+      <div className="mx-auto max-w-[1200px] px-4 pt-6 sm:px-6 lg:px-10 lg:pt-10" style={{ '--guide-top': 'var(--tight, 0px)' } as CSSProperties}>
+        <GuidedEditor base={`/p/${token}`} guide={guiding} photos={draft.photos?.photos ?? []} locale={locale} previewUrl={previewSrc} continueHref="?step=checkout" errors={templateLabels(t).errors} />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 pt-10 sm:px-6 lg:px-10 lg:pt-16">
@@ -139,6 +152,11 @@ export default async function ReviewPage({ params, searchParams }: PageProps<'/[
             </>
           )}
           <div className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm font-medium text-accent">
+            {guide ? (
+              <a href="?#step-13" className="underline underline-offset-4">
+                {t('edit')}
+              </a>
+            ) : null}
             {draft.status === 'DRAFT' && !draft.template ? (
               <Link href={`/order/${token}/edit`} className="underline underline-offset-4">
                 {t('edit')}
@@ -189,7 +207,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps<'/[
               </span>
             </div>
           </div>
-          {draft.photos && draft.status === 'DRAFT' && !template ? (
+          {draft.photos && draft.status === 'DRAFT' && !template && !guide ? (
             <PhotoSlots
               previewUrl={`/p/${token}`}
               base={`/p/${token}/photos`}

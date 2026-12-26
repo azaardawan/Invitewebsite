@@ -11,17 +11,20 @@ export type {
   EventDateParts,
   BirthDateParts,
   GuestAttendance,
+  GuestAnswer,
   GuestResponseInput,
   GuestbookMessage,
   ThemePhoto,
   ThemeVideo,
+  ThemeVoice,
 } from './types';
 export { hasFeature, formatNumber } from './types';
 export { ThemeBorder, Signature } from './border';
 export { Photo } from './photo';
+export type { GuideProps, GuidePhoto, GuideComponent } from './guide';
 export { EditableText, PhotoSlot, VideoSlot, useTemplateEditing } from './editing';
 export { Collage, COLLAGES } from './collage';
-export { Gallery3D, webglAvailable, useTouchScreen } from './gallery3d/Gallery3D';
+export { Gallery3D, Joystick, webglAvailable, useTouchScreen } from './gallery3d/Gallery3D';
 export type { Gallery3DHandle, Gallery3DProps } from './gallery3d/Gallery3D';
 export type { GalleryPlan, GalleryRoom, GalleryDoor } from './gallery3d/plan';
 export { World3D } from './world3d/World3D';
@@ -33,7 +36,7 @@ export type { PhotoSpec } from './manifest';
 export { ATTACHED_PHOTO_PLACE } from './places';
 export type { PrintPosterProps } from './poster';
 export type { PrintCardProps, PrintCardBackProps, PrintShapeProps, KeepsakeProps, KeepsakeMessage, SignatureDrawing, PrintLabels, PrintExtraProps } from './print';
-export { useMusic, useReducedMotion, useCountdown, useInvitationMode, GuestFormSlot, GUEST_LIMITS } from './runtime';
+export { useMusic, useReducedMotion, useCountdown, useInvitationMode, GuestFormSlot, useGuestAnswer, GUEST_LIMITS } from './runtime';
 export type { GuestFormApi, Countdown } from './runtime';
 
 /** An `initials` field's two boxes (e.g. the seal's letters): `{ first, second, whole }`. */

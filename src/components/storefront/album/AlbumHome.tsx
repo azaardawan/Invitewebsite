@@ -4,6 +4,7 @@ import { startTransition, useCallback, useEffect, useMemo, useRef, useState, typ
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { Price } from '../currency';
+import { whenSettled } from './settled';
 import { startShowcase } from './showcase';
 import { startMotion } from './motion';
 import { FAVOURITES_CHANGED, FAVOURITES_KEY, SHOW_FAVOURITES } from '../HeaderShell';
@@ -291,6 +292,29 @@ export function AlbumHome({
     return () => window.removeEventListener(SHOW_FAVOURITES, show);
   }, []);
 
+  // The pictures and textures further down come after the opening itself: 2.5 s after everything of it is in, or at the visitor's
+  // first move.
+  const [opened, setOpened] = useState(false);
+  const later = (src: string) => (opened ? src : undefined);
+  useEffect(() => {
+    const events = ['scroll', 'pointerdown', 'wheel', 'keydown', 'focusin'] as const;
+    let hold = () => {};
+    const show = () => {
+      hold();
+      setOpened(true);
+      for (const e of events) window.removeEventListener(e, show);
+    };
+    if (window.scrollY > 0 || location.hash) show();
+    else {
+      for (const e of events) window.addEventListener(e, show, { passive: true });
+      hold = whenSettled(show);
+    }
+    return () => {
+      hold();
+      for (const e of events) window.removeEventListener(e, show);
+    };
+  }, []);
+
   // The designer's motion: silk ribbons ripple, the seal presses, emblems unveil, the bell rings (once each).
   useEffect(() => (rootRef.current ? startMotion(rootRef.current) : undefined), []);
 
@@ -353,6 +377,7 @@ export function AlbumHome({
     <div
       ref={rootRef}
       className="bh-album"
+      data-opening={opened ? undefined : ''}
       dir={dir}
       data-locale={lang}
       data-season={season ?? 'classic'}
@@ -364,15 +389,17 @@ export function AlbumHome({
           <div className="hero-landscape" aria-hidden="true">
             <div className="backdrops">
               {hero.map((d, i) => (
-                // eslint-disable-next-line @next/next/no-img-element -- the scenes dissolve by hand (showcase.ts)
-                <img
-                  key={d.key}
-                  src={`/album/scene-${d.scene}.webp`}
-                  alt=""
-                  decoding="async"
-                  fetchPriority={i === 0 ? 'high' : 'low'}
-                  style={{ opacity: i === 0 ? 1 : 0, ['--focal' as string]: `${d.focal}%` }}
-                />
+                <picture key={d.key}>
+                  {/* The others come when their design is near (showcase.ts), after the page itself. */}
+                  <source media="(max-width: 700px) and (max-aspect-ratio: 3/5)" {...{ [i === 0 ? 'srcSet' : 'data-srcset']: `/album/scene-${d.scene}-phone.webp` }} />
+                  <img
+                    {...{ [i === 0 ? 'src' : 'data-src']: `/album/scene-${d.scene}.webp` }}
+                    alt=""
+                    decoding="async"
+                    fetchPriority={i === 0 ? 'high' : 'low'}
+                    style={{ opacity: i === 0 ? 1 : 0, ['--focal' as string]: `${d.focal}%` }}
+                  />
+                </picture>
               ))}
             </div>
             {lookPicture ? (
@@ -395,7 +422,7 @@ export function AlbumHome({
                 tabIndex={i === 0 ? 0 : -1}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- moved by hand */}
-                <img alt="" draggable={false} src={d.coverUrl} style={{ objectPosition: d.focus }} fetchPriority={i === 0 ? 'high' : 'auto'} />
+                <img alt="" draggable={false} src={d.coverUrl} style={{ objectPosition: d.focus }} fetchPriority={i === 0 ? 'high' : 'auto'} loading={Math.min(i, hero.length - i) > 2 ? 'lazy' : undefined} />
                 <span className="caption" aria-hidden="true">
                   <span className="cover-rule">
                     <Mark />
@@ -504,14 +531,14 @@ export function AlbumHome({
                     <span className="stamp-window">
                       <span className="emblem" aria-hidden="true">
                         {/* eslint-disable-next-line @next/next/no-img-element -- the designer's engraved emblem */}
-                        <img src={o.emblem} width={418} height={418} alt="" decoding="async" loading="lazy" />
+                        <img src={later(o.emblem)} srcSet={later(`${o.emblem.replace('.webp', '-300.webp')} 300w, ${o.emblem} 418w`)} sizes="(max-width: 800px) 100px, 12vw" width={418} height={418} alt="" decoding="async" loading="lazy" />
                         <i className="lights" />
                       </span>
                     </span>
                   ) : (
                     <span className={`stamp-window${o.art ? ' art' : ''}`}>
                       {/* eslint-disable-next-line @next/next/no-img-element -- small decorative stamp */}
-                      <img src={o.photo} alt="" loading="lazy" />
+                      <img src={later(o.photo)} alt="" loading="lazy" />
                     </span>
                   )}
                   <span className="occasion-name">{o.name}</span>
@@ -531,7 +558,7 @@ export function AlbumHome({
         <div className="seal-rule">
           <div className={`impression${newYear ? ' ny-watch' : ''}`}>
             {/* eslint-disable-next-line @next/next/no-img-element -- the wax seal */}
-            <img src="/album/seal.webp" alt="" loading="lazy" />
+            <img src={later('/album/seal.webp')} alt="" loading="lazy" />
           </div>
         </div>
       </div>
@@ -596,7 +623,7 @@ export function AlbumHome({
                   <div className="page-art shape-arch" style={{ ['--desk' as string]: `url(/album/desk-${current.scene}.webp)` }}>
                     <button type="button" className="art-preview" aria-haspopup="dialog" aria-label={`${t('preview')}: ${current.name}`} onClick={() => setPreview(current)}>
                       {/* eslint-disable-next-line @next/next/no-img-element -- the designer's desk photograph */}
-                      <img className="flatlay" src={`/album/desk-${current.scene}.webp`} alt="" />
+                      <img className="flatlay" src={later(`/album/desk-${current.scene}.webp`)} alt="" loading="lazy" />
                       <span className="mini-invitation real-cover" aria-hidden="true">
                         {/* eslint-disable-next-line @next/next/no-img-element -- the design's own cover */}
                         <img src={current.coverUrl} alt="" style={{ objectPosition: current.focus }} />
@@ -606,7 +633,7 @@ export function AlbumHome({
                   <div className="page-copy">
                     <div className="page-rosette" aria-hidden="true">
                       {/* eslint-disable-next-line @next/next/no-img-element -- ornament */}
-                      <img src="/album/peony-gold.webp" alt="" />
+                      <img src="/album/peony-gold.webp" alt="" loading="lazy" />
                     </div>
                     <p className="edition-type">{current.occasionName}</p>
                     <h3>{current.name}</h3>
@@ -633,7 +660,7 @@ export function AlbumHome({
                     {results.map((d) => (
                       <button key={d.key} type="button" aria-pressed={d.key === current.key} aria-label={d.name} onClick={() => d.key !== current.key && turnTo(d.key, results.indexOf(d) > results.indexOf(current) ? 1 : -1)}>
                         {/* eslint-disable-next-line @next/next/no-img-element -- thumbnail */}
-                        <img alt="" src={d.coverUrl} draggable={false} loading="lazy" style={{ objectPosition: d.focus }} />
+                        <img alt="" src={later(d.coverUrl)} draggable={false} loading="lazy" style={{ objectPosition: d.focus }} />
                       </button>
                     ))}
                   </div>
@@ -699,7 +726,7 @@ export function AlbumHome({
 
       <div className="paper-joint" aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element -- dried flowers over the fold */}
-        <img className="dry-flowers" src="/album/spray.webp" width={260} height={384} alt="" loading="lazy" />
+        <img className="dry-flowers" src={later('/album/spray.webp')} width={260} height={384} alt="" loading="lazy" />
       </div>
       {studioDesign ? (
         <section id="atelier" className="atelier" aria-labelledby="atelier-heading">
@@ -716,7 +743,7 @@ export function AlbumHome({
             <div className="studio">
               <div className="atelier-stage" id="studio-stage" ref={studioRef}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- the designer's desk photograph */}
-                <img key={studioDesign.scene} className="stage-image" src={`/album/desk-${studioDesign.scene}.webp`} loading="lazy" alt="" />
+                <img key={studioDesign.scene} className="stage-image" src={later(`/album/desk-${studioDesign.scene}.webp`)} loading="lazy" alt="" />
                 <div className="live-phone">
                   {studioLive ? <iframe key={studioDesign.key} src={`/t/${lang}/${studioDesign.key}`} title={`${t('livePreview')}: ${studioDesign.name}`} loading="lazy" /> : null}
                 </div>

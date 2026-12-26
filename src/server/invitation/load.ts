@@ -10,6 +10,7 @@ import { attendanceCounts } from '@/server/guests/attendance';
 import { listPhotos } from '@/server/photos/photos';
 import { customSong } from '@/server/music/custom';
 import { customerVideos, videoPlaces } from '@/server/video/video';
+import { customerVoice } from '@/server/voice/voice';
 import { filmMedia } from '@/server/film/film';
 import { pageText, type ThemeManifest } from '@/theme-sdk/manifest';
 import type { SignatureStrokes } from '@/lib/signature-strokes';
@@ -68,6 +69,7 @@ export async function invitationRenderData(db: DbOrTx, inv: InvitationRow, mode:
       videos,
       videoPlaces: places,
       openLabel: pageText(version!.manifest as ThemeManifest, 'open', inv.locale),
+      voice: await customerVoice(db, inv),
       film: mode === 'live' ? await filmMedia(db, inv) : null,
     }),
   };

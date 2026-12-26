@@ -63,6 +63,83 @@ product spec's §74 business rules override assumptions.
   (manifest `posters.texts`) and its pictures, including a picture uploaded for that poster only (an `invitation_photos` row at
   place 100/101, never listed with the page's photos); drawn by the design's `print/CouplePoster.tsx`, with Bahja's website,
   WhatsApp/phone and Instagram from Settings at the bottom.
+- Guided designs (owner, 2026-12-24, #35 Museum for Two): a template design with manifest `guide: true` is filled in its own
+  form (`Guide.tsx`, one step a room, approved by the owner as a mock-up) through `GuidedEditor`; checkout follows at `?step=checkout`.
+  Lines may be long (`multiline`) or start `empty` (`missingWording` guards checkout). Its voice note (`voice_note`,
+  `invitations.voice_asset_id`, `src/server/voice/*`, a minute at most) is personal data, deleted with the photos. The museum: `engine/visit.ts`
+  (what is said and offered), `engine/stage.ts` (3D), `engine/flat.ts` (pictures, no WebGL). The owner will improve its rooms one
+  by one: don't redesign a room unasked. THEME_CONTRACT "Guided designs".
+  Walking freely with a joystick, full screen, in all fourteen rooms (owner, 2026-12-24): `engine/roam.ts`, a plan per room in
+  `WALKS` (places to go, views, what is put aside so two can walk by); led by the joystick, arrow keys or a drag, the floor
+  read from the room's model (`reread()` after something moves). On the screen only the joystick and the stamps: no label or
+  panel; words come on a card when something happens at a place (`Visit.at`, `show`) and go as they walk on. The way is shown by
+  a ring and an arrow on the floor. Its button is for keyboards and screen readers. `tests/unit/museum-roam.test.ts` walks every plan.
+  The owner redesigns the rooms one by one in Blender (2026-12-24, all fourteen done): `scripts/museum/room.py` (needs a Python with
+  `bpy`) bakes a room's own light into its colours, `pack.py` writes `NN.glb` and its pictures, `engine/baked.ts` shows them unlit
+  (`BAKED` in `models.ts`);
+  then `node scripts/museum/squeeze.mjs NN.glb` halves the file, nothing lost (`engine/unpack.ts` opens it). The next two rooms download while
+  the couple is in this one (`engine/ahead.ts`, owner 2026-12-25), so a new file a room needs goes in `filesOf` (`models.ts`); such a room has its own size, doors that swing and its own way on (`WALKS` `bounds`, `beyond`, `ground`).
+  `engine/couple.ts` moves the two: apart, hand in hand, seated (`seated.json` from `scripts/museum/seated.py`). Room 1: the guest
+  walks in alone and takes the hand held out. Room 2: they sit on the bench before the painting (the owner's `oil.js`, 4 to 3).
+  Room 3: the guest's free hand pulls the tassel (`Couple.grip`), the silk opens on its round rail (`engine/silk.ts`), and the
+  statue is the two of them as they are dressed, in marble (`engine/marble.ts`), in the pose the customer chose (`Museum.pose`,
+  `posed.json` from `scripts/museum/posed.py`); then they stand beside it in the same pose until they walk on.
+  Room 4 (`Stage.wonder`): the footprints light one after another as they walk (`FOSSIL`, `lit` in `baked.ts`), the camera runs along the
+  skeleton, they glance at each other and look up into its jaws (`Couple.gaze`), then their plaque (`plaque()` in `pixels.ts`);
+  the footprint gate slides open on the tunnel.
+  Room 5 (`Stage.ceremony`): at the crest a card waits for «Join the crest» (or a tap on the view, `Visit.halves`); both press the star on
+  their half with a free hand (`Couple.press`; she is on the left, he on the right, whoever the guest is: `letterOf`), the crest rises over the
+  gate, the knights bow in pairs on their planted swords (`Bow1W`, `Blade1W`…), and the gate lifts its two swords before its doors slide.
+  Room 6 (`Stage.resonance`, `engine/globe.ts`): lit by the couple's own two colours (hers left, his right), so its light is baked in three
+  layers (`LAYER=0|1|2` of `room.py`, each with `ONLY=floor` too), put together in `baked.ts` (`tinted`) with the designer's look (`06-look.webp`); its
+  floor mirrors the room. They let go, walk round to their sides (`Couple.two`, `PLASMA`), a fingertip each on the glass (`Couple.tips`, `contact()`), the
+  needle runs past 100 and only then the sender's words are lit; pushed on, they meet behind the globe (`rejoin`). Dragging moves both hands.
+  Room 7 (`Stage.circle`, `weave`, `engine/woven.ts`): lit in three layers like room 6. In the circle (`CIRCLE`) two bundles of threads, each the
+  other's mirror (`thread()`), grow from their shoes, sweep round, cross and close as a heart, almost touching; a card waits for «Weave the
+  lights» (or a tap), then they join and the customer's word (a whole line, never slanted or mirrored in Arabic or Kurdish; the initials when left empty) lights
+  up from its middle. Walking on, the threads let go of the floor, and the beads part on the mirrored walk.
+  Room 8 (`Stage.uncover`, `unseal`, `fold`, `ride`): «Lift the glass»: a step to the desk (`DESK`, the guest's free hand in the middle), the hand lifts
+  the case by its knob, the envelope slides out; «Break the seal»: the hand presses the wax, the flap opens and the page rises with the
+  customer's own words (`page()` in `pixels.ts`), then the whole letter in the reader (`Sheets`, as long as they like); folded, it can be read
+  again without a second stamp. In the lift a button rides it up 3.85 m, from the dusk to the first stars, into room 9.
+  Room 9 (`Stage.theater`, `raise`): up to three little stages (`THEATER`), only those whose dream has words, closed up in the middle
+  (`stages()`; so the room is baked without them, `apart` in `room.py`, each by itself, with a soft shadow of its own). They stay on the
+  brass circle and look at the stage being shown; «Lift the curtain» sends the view to it, its curtain (a morph, `pleats`) goes up, and its
+  words stay until «Next dream» is pressed. A dream may have the customer's own photo in place of its miniature (manifest
+  `photos.attached: 3`, `DREAM_PLACES`, `scenery()` in `pixels.ts`; one that doesn't load leaves the miniature). The key opens the star doors to the right.
+  Room 10 (`Stage.firstStar`, `connect`, `engine/swans.ts`, `sky.ts`): round the recliner to its front; «Find the first star»: they sit and lean back
+  (`Couple.recline`, `moves.json` from `scripts/museum/moves.py`), the guest points up (`Couple.point`) and two stars come; «Connect our stars» (or a tap)
+  draws two swans in gold wire, the owner's own points and order (`SWAN`, `WIRE`, `MOMENTS`), then the date (or the initials) and the
+  dedication (`skyLines`: `date`, `sky`, 64 letters, may be empty). The card switches to the whole dome and offers «Save our sky» (1080 x 1350, drawn in
+  the browser, never sent). Its entrance from the star walk is ours; the two shutters open on a moonlit terrace.
+  Room 11 (`Stage.lantern`, `embrace`, `relax`, `engine/fireflies.ts`): baked twice, its lanterns dark and burning (`LIT=1` of `room.py`; `_LIT` colours,
+  `burning()` in `baked.ts`), so the light runs along the path from the first lantern (`spark`, `run`) as they walk to the middle. The message (`garden`, 66 letters,
+  left empty = no message) is on the card only; «Share a hug»: hands let go, they turn (`Stage.faced`), arms round each other, the palms turned to the other's
+  back (`Couple.hug`, `rest()`), as often as they like; walking on, their arms relax and their hands meet again. A free inner hand is the outer one's mirror,
+  skinned to forearm and hand (`opened()`).
+  Room 12 (`Stage.ball`, `home`, `engine/dance.ts`, `mirrors.ts`): three halls, one per dance (`HALLS`, `12-govend|chobi|waltz.glb`, only the chosen one is
+  loaded; `pack.py 12-govend …`). «Take the floor»: the curtain is drawn (`StageL|R`) as they turn to the guest, then the dance, twice the film's phrase: `figure()` is the
+  designer's own formula (hips, planted feet, linked hands), limbs by two-bone and never stretched, the skirt with the leg (`skirt`); the waltz is held with both
+  hands uncrossed. In the govend whoever invited (never by gender) leads with the handkerchief (`Kerchief`). They look at each other until they dance again or walk on. The far
+  curtain opens only after the stamp, on two long mirrors that really show them (`Mirrors`: the scene drawn again in a stencil, only while in view).
+  Folk steps are paired adaptations: the designer asks that people who know them check before selling.
+  Room 13 (`Stage.display`, `give`, `engine/souvenir.ts`): the gift waits wrapped on a tray with the guest's name, on a stand before whoever gives it (the customer,
+  never by gender: the stand changes sides). «Open the display»: along the counter, then the gift turning on its stand (the guest changes it there when the customer let them choose);
+  «This one» / «Unwrap it»: the giver lifts the tray by its rim, the guest's palms come under it before the giver lets go (`Couple.serve`, `tend`, `support`; `missed` = how far a hand is
+  from its place, all under 5 cm), then they join hands and the guest carries it in their free hand from there on, into room 14 (`Stage.carry`). «See again» never adds a stamp. The wall
+  behind them is ours (the design was open there). The form's gift pictures are taken in this room.
+  Room 14 (`Stage.finale`, `frame`, `nestled`, `Couple.close`): the glass bridge over room 1's court at night (its floor 6.22 m down, `ground` in `room.py`). «Take our photograph»: the
+  fountains through the glass, the camera round them as an arm goes round each other's back, the guest's gift on the outside; the customer's last words and question. The answer changes
+  nothing in the room; the guest is told first that the customer will see it, and every answer given (Yes, No, Later; again on another walk) is listed on the customer's receipt
+  (owner, 2026-12-25; manifest `asks`, `useGuestAnswer`, `guest_answers`, `src/server/guests/answers.ts`; deleted with the guest replies). The portrait looks into the camera; each «Take another» changes to the look at each other and back. «Keep» gives the last stamp, once only, and keeps the
+  photograph on the device (the two characters, `Visit.shelfMark`), so the keepsakes open again after a refresh.
+  Stamps, gift stickers and the passport (jade or night; front, stamps, both) are the owner's artwork (`assets/keepsakes/coins.webp|gifts.webp`, 2026-12-25), drawn by `engine/pixels.ts` once `loadArt()` has run.
+  **A button in every room, now and in new ones** (owner, 2026-12-25): walking to a place plays nothing. A card waits there with its button
+  and the scene plays when it is pressed (`Visit.offer`; each dream, the last star and the hug too). Stamps and gates need no button.
+  **Every finished room comes with an MP4 for the owner** (2026-12-24): the couple walking in it and its cinematic moment,
+  `node scripts/museum/film.cjs <room> <file.mp4> [photo]` (1920 x 1080). On phones the museum is played
+  horizontally only (held upright it asks to turn the phone, like Memory Museum), so pictures of it are horizontal too,
+  and every room is checked on a phone held sideways too (joystick, cards and the two in the frame).
 - Several videos (owner, 2026-11-19): a design with more screens declares manifest `videos.max` (2–3) and gets `props.videos`
   by place; place 0 is `invitations.video_asset_id`, places 1–2 `invitation_videos`; packages sell `video_limit`. Packages
   can also offer only some of the design's colour sets (`packages.palette_ids`, null = all), copied onto the order.
@@ -254,6 +331,11 @@ product spec's §74 business rules override assumptions.
   motion in `album/motion.ts`). The New Year layer is a seasonal edition separate from Website looks (`src/lib/seasons.ts`,
   Settings `season.choice`: `auto` by Baghdad dates, `classic`, `new-year`; Admin → Website looks → Seasonal edition,
   preview cookie for that browser only, `src/server/looks/season.ts`).
+- Light customer pages (owner, 2026-12-26: «no fails, fix everything»; budgets in `e2e/perf.spec.ts`): on the home page only the opening
+  and what peeks in under it are downloaded at first; pictures and textures further down come 2.5 s after the page is in or at
+  the first move (`opened` / `later()` / `data-opening` in `AlbumHome.tsx`, scenes by `showcase.ts`): a new picture below the opening uses
+  `later()`. Large artwork has a `-phone` / `-300` size. Customer pages send only the texts their client components use
+  (`src/i18n/client-texts.ts`, `StoreTexts` on pages with an order form or preview), never the Admin's.
 - A theme version that has been activated is **frozen**. Never edit its folder; copy it to `v<N+1>`.
 - `pnpm db:seed` is idempotent and runs on every deploy: permissions/roles, field library, starter
   sections, theme registration. It never overwrites owner edits.

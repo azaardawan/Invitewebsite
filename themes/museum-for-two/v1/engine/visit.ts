@@ -1,0 +1,598 @@
+/**
+ * The visit, step by step: what the panel by the museum says and offers, and what the museum does meanwhile. The guest
+ * leads: nothing moves on without a tap. `Visit.tsx` draws it.
+ */
+import type { GuestAnswer } from '@/theme-sdk';
+import { fill, type Copy } from '../copy';
+import { GIFTS, initials, lightWord, skyLines, type GiftKey, type Museum } from './data';
+import { loadArt, loadPicture } from './pixels';
+import type { Scene, Scenes } from './scene';
+
+export type Action = { label: string; kind: 'primary' | 'plain' | 'quiet'; run?: () => void; href?: string; dodge?: boolean; /** Walked freely: they go there themselves; the button is for those who can't lead them (keyboard, screen readers). */ assist?: boolean };
+export type Sheet = 'passport' | 'letter' | 'review' | 'keepsakes' | 'sky' | 'souvenir' | 'reset';
+export type Screen = {
+  small: string;
+  title: string;
+  text: string;
+  foot: string;
+  actions: Action[];
+  /** The voice note's player, and the gifts to pick from. */
+  voice: boolean;
+  shelf: GiftKey[] | null;
+};
+export type Ui = Screen & {
+  /** 0 at the ticket, else the room. */
+  room: number;
+  place: string;
+  busy: boolean;
+  /** The guest leads the couple with the joystick. */
+  roaming: boolean;
+  /** The museum alone fills the screen; its words come only with something that happens (`card`). */
+  free: boolean;
+  card: boolean;
+  count: number;
+  gift: GiftKey;
+  sheet: Sheet | null;
+  still: HTMLCanvasElement | null;
+  couple: HTMLCanvasElement | null;
+  /** In the photograph they look at each other (or into the camera). */
+  glance: boolean;
+};
+
+type Options = {
+  museum: Museum;
+  copy: Copy;
+  number: (n: number) => string;
+  voice: boolean;
+  /** Where the stamps are kept on this device. */
+  storageKey: string;
+  photo: () => Promise<HTMLCanvasElement | null>;
+  /** The photos for the little stages of room 9. */
+  scenes: () => Promise<Scenes>;
+  onChange: (ui: Ui) => void;
+  /** Sends the answer to the customer's question to their receipt; null where nothing is sent (a preview). */
+  answer: ((answer: GuestAnswer) => Promise<boolean>) | null;
+  /** The stamp flies into the passport (nothing with reduced motion). */
+  fly: (room: number) => Promise<void>;
+};
+
+const ROOMS = 14;
+/** In the order of `copy.answers`. */
+const ANSWERS: readonly GuestAnswer[] = ['YES', 'NO', 'LATER'];
+
+export class Visit {
+  private ui: Ui;
+  private scene: Scene | null = null;
+  private pleas = 0;
+  private closed = false;
+  /** What was just done shows no words (a room entered, the letter folded). */
+  private quiet = false;
+  /** What a tap on the crest, the globe or the lights begins, while its button waits. */
+  private waits: (() => Promise<void> | void) | null = null;
+
+  constructor(private o: Options) {
+    const kept = this.read();
+    const blank = { small: '', title: '', text: '', foot: '', actions: [], voice: false, shelf: null };
+    this.ui = { ...blank, room: 0, place: '', busy: true, roaming: false, free: false, card: false, count: kept.count, gift: o.museum.gift ?? kept.gift, sheet: null, still: null, couple: null, glance: false };
+    this.ticket();
+    void this.album();
+  }
+
+  get state() {
+    return this.ui;
+  }
+  private set(change: Partial<Ui>) {
+    if (this.closed) return;
+    this.ui = { ...this.ui, ...change };
+    this.o.onChange(this.ui);
+  }
+  private screen(small: string, title: string, text: string, actions: Action[], more: Partial<Screen> = {}) {
+    this.set({ small, title, text, actions, foot: '', voice: false, shelf: null, ...more });
+  }
+  /** A room's screen: its number above, its stamp below. */
+  private here(title: string, text: string, actions: Action[], more: Partial<Screen> = {}) {
+    this.screen(this.words(this.o.copy.room, { n: this.o.number(this.ui.room) }), title, text, actions, { foot: this.stop.stamp, ...more });
+  }
+  private words(text: string, more: Record<string, string> = {}) {
+    return fill(text, { you: this.o.museum.you, guest: this.o.museum.guest, ...more });
+  }
+  private get stop() {
+    return this.o.copy.stops[this.ui.room - 1]!;
+  }
+  private act(label: string, fn: () => Promise<void> | void, kind: Action['kind'] = 'primary'): Action {
+    return { label, kind, run: () => void this.run(fn) };
+  }
+  /** Something done at a place in the room: walked freely, they go there first (led by the guest, or the button takes them). */
+  private at(spot: string, label: string, fn: () => Promise<void> | void): Action {
+    const { scene } = this;
+    if (!scene?.roaming) return this.act(label, fn);
+    scene.aim?.(spot, () => {
+      if (this.ui.busy) return false;
+      void this.run(fn);
+      return true;
+    });
+    return { label, kind: 'primary', assist: true, run: () => !this.ui.busy && scene.goTo?.() };
+  }
+  /** Walked freely: shows the words of what just happened, until they walk on (and again if they come back). */
+  private show() {
+    if (!this.scene?.roaming) return;
+    this.set({ card: true });
+    this.scene.stay?.((here) => this.set({ card: here }));
+  }
+  private hide() {
+    this.quiet = true;
+    this.scene?.stay?.(null);
+    this.set({ card: false });
+  }
+  /** The way to the room's stamp. */
+  private collect(label = this.o.copy.collect) {
+    return this.at('stamp', label, () => this.reward());
+  }
+
+  private read(): { count: number; gift: GiftKey } {
+    try {
+      const v = JSON.parse(window.localStorage.getItem(this.o.storageKey) ?? 'null') as { count?: unknown; gift?: unknown } | null;
+      const count = Number.isInteger(v?.count) ? Math.min(ROOMS, Math.max(0, v!.count as number)) : 0;
+      return { count, gift: GIFTS.find((g) => g === v?.gift) ?? 'bear' };
+    } catch {
+      return { count: 0, gift: 'bear' };
+    }
+  }
+  private keep() {
+    try {
+      window.localStorage.setItem(this.o.storageKey, JSON.stringify({ count: this.ui.count, gift: this.ui.gift }));
+    } catch {
+      // Private windows: the stamps are only for this visit.
+    }
+  }
+
+  /** The kept photograph stays on this device only (the two characters, never the customer's own photo), for as long as the couple looks the same. */
+  private get shelfMark() {
+    const { you, guest, coat, dress, looks } = this.o.museum;
+    return { key: `${this.o.storageKey}:photo`, of: JSON.stringify([you, guest, coat, dress, looks]) };
+  }
+  private async album() {
+    try {
+      const { key, of } = this.shelfMark;
+      const v = JSON.parse(window.localStorage.getItem(key) ?? 'null') as { of?: string; still?: string; couple?: string | null; glance?: boolean } | null;
+      if (v?.of !== of || !v.still || this.ui.count < ROOMS) return;
+      const [still, couple] = await Promise.all([v.still, v.couple].map(async (src) => {
+        const img = src ? await loadPicture(src) : null;
+        if (!img) return null;
+        const c = document.createElement('canvas');
+        [c.width, c.height] = [img.width, img.height];
+        c.getContext('2d')!.drawImage(img, 0, 0);
+        return c;
+      }));
+      if (still && !this.ui.still) this.set({ still, couple: couple ?? null, glance: Boolean(v.glance) });
+    } catch {
+      // Nothing kept.
+    }
+  }
+  private keepAlbum() {
+    const { still, couple, glance } = this.ui;
+    const { key, of } = this.shelfMark;
+    try {
+      if (still) window.localStorage.setItem(key, JSON.stringify({ of, still: still.toDataURL('image/jpeg', 0.92), couple: couple?.toDataURL() ?? null, glance }));
+      else window.localStorage.removeItem(key);
+    } catch {
+      // No room for it: it can still be saved now.
+    }
+  }
+
+  /** The museum is ready to walk. */
+  attach(scene: Scene) {
+    this.scene = scene;
+    scene.dress(this.o.museum);
+    scene.intro();
+    this.set({ busy: false });
+    this.ahead(this.ui.count < ROOMS ? this.ui.count + 1 : 1);
+  }
+  /** The room they are likely to enter next comes while they are still here. */
+  private ahead(room: number) {
+    void loadArt()
+      .catch(() => {})
+      .then(() => !this.closed && this.scene?.ahead?.(room, this.o.museum.dance, this.ui.gift));
+  }
+  close() {
+    this.closed = true;
+  }
+
+  private async run(fn: () => Promise<void> | void) {
+    if (this.ui.busy || !this.scene) return;
+    this.quiet = false;
+    this.set({ busy: true });
+    try {
+      await fn();
+      if (!this.quiet) this.show();
+    } catch {
+      const { copy } = this.o;
+      this.set({ sheet: null, card: true });
+      this.screen('', copy.pausedTitle, copy.pausedText, [
+        this.act(copy.retry, () => this.enter(this.ui.room || Math.min(ROOMS, this.ui.count + 1))),
+        { label: copy.toTicket, kind: 'quiet', run: () => this.ticket() },
+      ]);
+    } finally {
+      this.set({ busy: false });
+    }
+  }
+
+  // ---- the ticket ----
+
+  ticket() {
+    const { copy, museum: m, number } = this.o;
+    this.pleas = 0;
+    this.scene?.drop();
+    this.scene?.intro();
+    this.set({ room: 0, place: copy.entrance, sheet: null, roaming: false, free: false, card: false });
+    const { count } = this.ui;
+    this.screen(
+      `${copy.admission}  ·  ${copy.occasion}`,
+      m.guest ? this.words(copy.invite) : copy.inviteNoName,
+      m.line,
+      [
+        this.act(copy.yes, () => this.enter(1), count > 0 ? 'plain' : 'primary'),
+        { label: copy.no, kind: 'plain', dodge: true, run: () => this.set({ text: copy.pleas[this.pleas++ % copy.pleas.length]! }) },
+        ...(count > 0 ? [this.act(count === ROOMS ? copy.finale : fill(copy.resume, { n: number(count + 1) }), () => this.enter(Math.min(ROOMS, count + 1)))] : []),
+        { label: copy.later, kind: 'quiet', run: () => this.screen(copy.occasion, copy.laterTitle, copy.laterText, [{ label: copy.openTicket, kind: 'primary', run: () => this.ticket() }]) },
+      ],
+      { foot: [m.you, m.guest].filter(Boolean).join('  &  ') + (m.date ? `  /  ${m.date}` : '') },
+    );
+  }
+  open(sheet: Sheet | null) {
+    this.set({ sheet });
+  }
+  restart() {
+    if (this.ui.busy) return;
+    this.set({ count: 0, gift: this.o.museum.gift ?? 'bear', still: null, couple: null, glance: false, sheet: null });
+    this.keep();
+    this.keepAlbum();
+    this.ticket();
+  }
+
+  // ---- the rooms ----
+
+  private async enter(room: number) {
+    const { copy, museum: m } = this.o;
+    const scene = this.scene!;
+    this.hide();
+    this.set({ sheet: null, room });
+    this.set({ place: this.stop.title, roaming: false });
+    this.here(this.stop.title, copy.opening, []);
+    scene.dance = m.dance;
+    scene.revealed = false;
+    scene.drop();
+    this.waits = null;
+    // The stamps float in the rooms.
+    await loadArt().catch(() => {});
+    await scene.place(room, m, room === 2 ? await this.o.photo() : null, room === 9 ? await this.o.scenes() : []);
+    if (room >= 13) await scene.displayGift(this.ui.gift, m.guest);
+    if (room === ROOMS) scene.carry();
+    this.ahead(room + 1);
+    const text = room === 12 ? copy.dances[m.dance] : this.stop.cue;
+    this.set({ roaming: Boolean(scene.roaming), free: Boolean(scene.roaming) });
+    this.here(this.stop.title, text, [this.offer('exhibit', this.stop.action, () => this.perform())]);
+    // Each dream has a curtain of its own.
+    if (room === 9 && scene.roaming) this.dream(0);
+  }
+
+  /** The picture was tapped: the globe and the lights answer to it. */
+  tap() {
+    if (this.waits) return void (this.ui.card && this.run(this.waits));
+    if (this.ui.room === 6 || this.ui.room === 7) if (!this.scene?.roaming && !this.scene?.revealed) void this.run(() => this.perform());
+  }
+
+  /**
+   * Something that plays at a place. Walked freely, they go there and a card waits with its button: nothing plays until it is
+   * pressed (the owner's rule for every room). In pictures the button is there at once.
+   */
+  private offer(spot: string, label: string, play: () => Promise<void> | void, card?: { title: string; text: string; label: string }): Action {
+    const { copy } = this.o;
+    const { room } = this.ui;
+    if (!this.scene?.roaming) return this.act(label, play);
+    return this.at(spot, label, () => {
+      const begin = async () => {
+        this.waits = null;
+        this.set({ actions: [], card: false });
+        // A step or two away by now: back to it first.
+        await this.scene!.come?.(spot);
+        await play();
+      };
+      // Rooms 1 and 3 keep the guest's own view until then: closer, the two would stand behind the card.
+      if (room !== 1 && room !== 3) this.scene!.view?.(room === 6 ? 'ready' : spot);
+      const { title, text } = card ?? this.ui;
+      this.here(title, text, [this.act(card?.label ?? (room === 4 ? copy.lookUp : room === 7 ? copy.lightThreads : label), begin)]);
+      if (room >= 5 && room <= 7) this.waits = begin;
+    });
+  }
+
+  /** Room 10: the two stars joined, the swans, their date and words; seen near, or with the whole dome. */
+  private async connect() {
+    this.waits = null;
+    this.set({ actions: [], card: false });
+    await this.scene!.glide('detail', 850);
+    this.scene!.view?.('swans');
+    this.constellation(false);
+  }
+  private constellation(dome: boolean) {
+    const { copy, museum: m } = this.o;
+    const look = this.act(dome ? copy.ourSwans : copy.wholeSky, () => (this.scene!.view?.(dome ? 'swans' : 'dome'), this.constellation(!dome)), 'plain');
+    this.here(copy.constellation, skyLines(m).filter(Boolean).join(' · '), [
+      this.collect(this.scene!.roaming ? copy.standUp : undefined),
+      ...(this.scene!.roaming ? [look] : []),
+      { label: copy.saveSky, kind: 'plain', run: () => this.open('sky') },
+      ...this.again(() => this.perform()),
+    ]);
+  }
+  /** Room 11: in each other's arms, as often as they like. */
+  private async hug(): Promise<void> {
+    const { copy } = this.o;
+    const scene = this.scene!;
+    this.waits = null;
+    this.set({ actions: [], card: false });
+    await scene.come?.('hug');
+    await scene.glide('detail', 1100);
+    if (!scene.roaming) return this.reward();
+    this.here(copy.stayAwhile, copy.noHurry, [this.collect(), ...(scene.reduced ? [] : [this.act(copy.hugAgain, () => this.hug(), 'plain')])]);
+  }
+  private async perform(): Promise<void> {
+    const { copy, museum: m } = this.o;
+    const scene = this.scene!;
+    const { room } = this.ui;
+    this.waits = null;
+    this.set({ actions: [], card: false });
+    if (room !== 6 && room !== 7) scene.view?.('exhibit');
+    if (room === 9) return this.dream(0);
+    if (room === 13) return this.shop();
+    await scene.glide('performance', room === 12 ? 4500 : 1320);
+    scene.revealed = true;
+    if (room === ROOMS) return this.question();
+    switch (room) {
+      case 1:
+        return scene.roaming ? this.here(this.stop.title, this.stop.cue, [this.collect()]) : this.reward();
+      case 2:
+        return this.here(m.portrait, this.o.voice ? this.words(copy.voice) : copy.justUs, [this.collect(copy.standUp)], { voice: this.o.voice });
+      case 3:
+        return this.unveiled();
+      case 4:
+        return this.here([m.you, m.guest].filter(Boolean).join(' & '), m.city || m.date || copy.plateLit, [
+          this.act(copy.readPlate, () => this.here(copy.plateTitle, m.joke, [this.collect(), ...this.again(() => this.perform())])),
+        ]);
+      case 5:
+        return this.here(initials(m), copy.bow, [this.collect(), ...this.again(() => this.perform())]);
+      case 6:
+        return this.here(copy.offScale, m.glow, [this.collect(), ...this.again(() => this.perform())]);
+      case 7:
+        if (!scene.roaming) return this.here(lightWord(m), copy.twoPaths, [this.collect()]);
+        // The two ends almost touch: joined by a press, or a tap on the picture.
+        this.waits = () => this.weave();
+        return this.here(this.stop.title, copy.almost, [this.act(copy.weave, () => this.weave())]);
+      case 8:
+        if (!scene.roaming) return this.here(this.letterTitle(), copy.takeTime, [{ label: copy.breakSeal, kind: 'primary', run: () => this.open('letter') }]);
+        // The seal: pressed by its button, or by a tap on the picture.
+        this.waits = () => this.unseal();
+        return this.here(this.letterTitle(), copy.takeTime, [this.act(copy.breakSeal, () => this.unseal())]);
+      case 10:
+        // The second star: joined by its button, or a tap on the sky.
+        this.waits = () => this.connect();
+        return this.here(copy.oneMoreStar, copy.oneMoreText, [this.act(copy.connect, () => this.connect())]);
+      case 11:
+        // The customer's words, if they wrote any; then the hug, by its button or a tap on the picture.
+        this.waits = () => this.hug();
+        return this.here(copy.wisteria, m.garden, [this.act(copy.hug, () => this.hug())]);
+      case 12:
+        return this.here(scene.reduced ? this.stop.title : copy.oneMoreTurn, copy.dances[m.dance], [this.collect(), ...(scene.reduced ? [] : [this.act(copy.danceAgain, async () => (this.set({ actions: [], card: false }), await scene.come?.('exhibit'), await this.perform()), 'plain')])]);
+    }
+  }
+
+  private async weave(): Promise<void> {
+    const { copy, museum: m } = this.o;
+    this.waits = null;
+    this.set({ actions: [], card: false });
+    await this.scene!.glide('detail', 1320);
+    this.here(lightWord(m), copy.twoPaths, [this.collect(), ...this.again(() => this.perform())]);
+  }
+  /** The statue and the two of them beside it; once more, if they like. */
+  private unveiled(): void {
+    const { museum: m } = this.o;
+    const scene = this.scene!;
+    this.here(m.plinth, [m.you, m.guest, m.date].filter(Boolean).join('  ·  '), [
+      this.collect(),
+      ...this.again(async () => {
+        this.set({ actions: [], card: false });
+        await scene.glide('detail', 1320);
+        this.unveiled();
+      }),
+    ]);
+  }
+  /** The room's cinematic moment once more (nothing with reduced motion). */
+  private again(fn: () => Promise<void>): Action[] {
+    return this.scene!.roaming && !this.scene!.reduced ? [this.act(this.o.copy.seeAgain, fn, 'plain')] : [];
+  }
+
+  letterTitle() {
+    return this.o.museum.guest ? this.words(this.o.copy.letterFor) : this.o.copy.letterForNoName;
+  }
+  foldLetter() {
+    this.set({ sheet: null });
+    void this.run(async () => {
+      const { scene } = this;
+      if (!scene?.roaming) return this.reward();
+      this.set({ actions: [], card: false });
+      await scene.fold?.();
+      const { copy } = this.o;
+      this.here(this.letterTitle(), '', [this.collect(), this.act(copy.readAgain, () => this.unseal(), 'plain')]);
+    });
+  }
+  /** The seal is pressed, the page rises; then the whole letter, for as long as they like. */
+  private async unseal(): Promise<void> {
+    this.waits = null;
+    this.set({ actions: [], card: false });
+    await this.scene!.glide('detail', 1320);
+    this.quiet = true;
+    this.open('letter');
+  }
+
+  /** Room 9: the first curtain. They stay on the circle; the stages open one after another. */
+  private dream(i: number): void {
+    const { copy, museum: m } = this.o;
+    const dreams = m.dreams.map((text, place) => ({ text, place })).filter((d) => d.text);
+    // Nothing written yet (the customer's own walk while filling it): straight to the stamp.
+    if (!dreams.length) return this.here(this.stop.title, '', [this.collect()]);
+    this.here(this.memory(i, dreams.length), copy.curtain, [this.offer('exhibit', copy.reveal, () => this.lift(dreams, i))]);
+  }
+  private memory(i: number, n: number) {
+    const { copy, number } = this.o;
+    return n === 1 ? this.stop.title : fill(copy.memory, { i: number(i + 1), n: number(n) });
+  }
+  private async lift(dreams: { text: string; place: number }[], i: number): Promise<void> {
+    const { copy } = this.o;
+    const scene = this.scene!;
+    const { place, text } = dreams[i]!;
+    const last = i + 1 === dreams.length;
+    this.set({ card: false, actions: [] });
+    // A step or two away while they read: back to the circle first.
+    if (i) await scene.come?.('exhibit');
+    scene.reveal(place);
+    await scene.glide(scene.roaming ? 'performance' : 'detail', 700);
+    // The words stay as long as they like: the next curtain only goes up when it is pressed.
+    this.here(copy.dreams[place]!, text, [last ? this.collect() : this.act(copy.nextDream, () => (scene.roaming ? this.lift(dreams, i + 1) : this.dream(i + 1)))]);
+  }
+
+  private async shop() {
+    const { copy, museum: m } = this.o;
+    const scene = this.scene!;
+    const chosen = m.gift;
+    if (scene.roaming) {
+      await scene.glide('performance', 1320);
+      return this.choose();
+    }
+    const take = async () => {
+      this.keep();
+      this.set({ actions: [], shelf: null });
+      await scene.glide('performance', 900);
+      scene.carry();
+      await scene.glide('detail', 800);
+      this.here(copy.gifts[this.ui.gift], copy.giftNote, [this.collect()]);
+    };
+    await scene.displayGift(this.ui.gift, m.guest);
+    this.here(chosen ? copy.surprise : copy.chooseGift, chosen && m.you ? this.words(copy.chosenBy) : copy.nameOnIt, [this.act(chosen ? copy.unwrap : copy.thisOne, take)], { shelf: chosen ? null : [...GIFTS] });
+  }
+  /** On its stand: the gift the customer chose, or any of the six, turned to them one after another. */
+  private choose() {
+    const { copy, museum: m } = this.o;
+    const chosen = m.gift;
+    this.here(chosen ? copy.surprise : copy.chooseGift, chosen && m.you ? this.words(copy.chosenBy) : m.guest ? copy.nameOnIt : '', [this.act(chosen ? copy.unwrap : copy.thisOne, () => this.receive())], { shelf: chosen ? null : [...GIFTS] });
+  }
+  private async receive(): Promise<void> {
+    const { copy } = this.o;
+    this.keep();
+    this.set({ actions: [], shelf: null, card: false });
+    await this.scene!.come?.('exhibit');
+    await this.scene!.glide('detail', 1320);
+    this.here(copy.gifts[this.ui.gift], copy.giftNote, [this.collect(), { label: copy.savePixels, kind: 'plain', run: () => this.open('souvenir') }, ...this.again(() => this.receive())]);
+  }
+  pick(gift: GiftKey) {
+    void this.run(async () => {
+      this.set({ gift });
+      await this.scene!.displayGift(gift, this.o.museum.guest);
+    });
+  }
+
+  // ---- the last photograph ----
+
+  /**
+   * The customer's last words, and their question if they asked one: whatever the answer, the same photograph. The guest is
+   * told before answering that the customer will see it (on their receipt); nothing is kept on this phone.
+   */
+  private question(lost = false) {
+    const { copy, museum: m } = this.o;
+    this.set({ glance: false });
+    if (!m.question) return this.shutter(m.closing);
+    this.here(
+      m.question,
+      lost ? copy.answerLost : [m.closing, this.words(copy.answerSeen)].filter(Boolean).join('\n'),
+      [
+        ...ANSWERS.map((answer, i) =>
+          this.act(
+            copy.answers[i]!,
+            async () => {
+              const { answer: send } = this.o;
+              if (send && !(await send(answer))) return this.question(true);
+              await this.answered(send ? this.words(copy.answerNote) : '');
+            },
+            i ? 'plain' : 'primary',
+          ),
+        ),
+        ...(lost ? [this.act(copy.answerSkip, () => this.answered(), 'quiet')] : []),
+      ],
+    );
+  }
+  private async answered(note = '') {
+    this.set({ actions: [], card: false });
+    await this.scene!.frame?.(this.ui.glance);
+    this.shutter(note);
+  }
+  private shutter(text = '') {
+    const { copy } = this.o;
+    this.here(copy.ready, text, [
+      this.act(copy.takePhoto, async () => {
+        const scene = this.scene!;
+        this.set({ actions: [], card: false });
+        await scene.frame?.(this.ui.glance);
+        this.set({ still: scene.snapshot(), couple: scene.snapshot(true), sheet: 'review' });
+        this.here(copy.review, '', [{ label: copy.review, kind: 'primary', run: () => this.open('review') }]);
+      }),
+    ]);
+  }
+  keepPhoto() {
+    if (this.ui.busy || this.ui.sheet !== 'review') return;
+    this.set({ sheet: null });
+    this.keepAlbum();
+    void this.run(() => this.reward());
+  }
+  /** Another one, the other way: a look at each other, or into the camera. */
+  retake() {
+    if (this.ui.busy) return;
+    this.set({ sheet: null, glance: !this.ui.glance });
+    void this.run(async () => {
+      this.set({ actions: [], card: false });
+      await this.scene!.frame?.(this.ui.glance);
+      this.shutter();
+    });
+  }
+
+  // ---- the stamp, and on to the next room ----
+
+  private async reward() {
+    const { copy, number } = this.o;
+    const { room } = this.ui;
+    this.here(this.stop.stamp, fill(copy.stampOf, { n: number(room) }), []);
+    this.show();
+    if (room === ROOMS) this.scene!.view?.('kept');
+    // The last one is only ever given once, however many photographs they take.
+    if (room < ROOMS || this.ui.count < ROOMS) await this.o.fly(room);
+    // One stamp a room, in order; walking again changes nothing.
+    if (room === this.ui.count + 1) this.set({ count: room });
+    this.keep();
+    if (room === ROOMS) {
+      this.here(copy.doneTitle, copy.doneText, [
+        { label: copy.openKeepsakes, kind: 'primary', run: () => this.open('keepsakes') },
+        { label: copy.retake, kind: 'plain', run: () => this.retake() },
+        this.act(copy.walkAgain, () => this.enter(1), 'quiet'),
+      ]);
+      this.open('keepsakes');
+      return;
+    }
+    await this.scene!.openGate(room);
+    const on = async () => {
+      this.hide();
+      this.set({ actions: [], roaming: false });
+      await this.scene!.path();
+      await this.enter(room + 1);
+    };
+    // The lift is ridden: a button of its own, once they are in it.
+    const lift = room === 8 && this.scene!.roaming;
+    this.here(copy.wayOpen, this.stop.path, [lift ? this.offer('door', copy.walkOn, on, { title: copy.lift, text: this.stop.path, label: copy.rideLift }) : this.at('door', copy.walkOn, on)]);
+  }
+}

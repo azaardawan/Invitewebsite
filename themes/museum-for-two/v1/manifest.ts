@@ -1,0 +1,37 @@
+import { defineTheme } from '@/theme-sdk/manifest';
+import { four, WORDING } from './texts';
+
+/**
+ * Museum for Two (owner, 2026-12-24, from their handoff «Bahjaaa, a museum for two»): a private museum date in 3D. The
+ * guest opens a ticket and the two of them walk hand in hand through fourteen rooms (their photo as an oil painting, their
+ * statue in marble, a letter, dreams, a dance, a gift…), a stamp in the passport for each, and leave with a photograph.
+ * The customer fills it room by room in the design's own form (`Guide.tsx`, `guide`): no date, venue or replies.
+ */
+const fields = ['person_1_name', 'person_2_name'] as const;
+
+export default defineTheme({
+  key: 'museum-for-two',
+  version: 1,
+  title: { en: 'Museum for Two', ar: 'متحف لشخصين', ckb: 'مۆزەخانەیەک بۆ دوو کەس', bdn: 'مۆزەخانەیەک بۆ دوو کەسان' },
+  experience: 'INVITATION',
+  sections: ['couples'],
+  fields: [...fields],
+  features: ['photos', 'voice_note'],
+  editor: 'template',
+  guide: true,
+  asks: 'question',
+  pageTexts: {
+    open: four('Enter the museum', 'ادخل المتحف', 'بچۆ ناو مۆزەخانەکە', 'وەرە د ناڤ مۆزەخانێ دا'),
+    share: four('I saved you a ticket. Fourteen rooms, just for the two of us.', 'حجزتُ لك تذكرة. أربع عشرة قاعة، لنا نحن الاثنين فقط.', 'بلیتێکم بۆت هەڵگرتووە. چواردە ژوور، تەنها بۆ هەردووکمان.', 'من بلیتەک بۆ تە هەلگرتیە. چاردە ژوور، بتنێ بۆ مە هەردووکان.'),
+    endedTitle: four('This museum has closed', 'أُغلق هذا المتحف', 'ئەم مۆزەخانەیە داخرا', 'ئەڤ مۆزەخانەیە هاتە گرتن'),
+    endedBody: four('Thank you for visiting. These rooms are no longer open.', 'شكراً لزيارتك. لم تعد هذه القاعات مفتوحة.', 'سوپاس بۆ سەردانەکەت. ئەم ژوورانە ئیتر کراوە نین.', 'سوپاس بۆ سەرەدانا تە. ئەڤ ژوورە ئێدی ڤەکری نینن.'),
+  },
+  validStates: [
+    { features: ['photos', 'voice_note'], fields: [...fields] },
+    { features: ['photos'], fields: [...fields] },
+  ],
+  wording: WORDING,
+  // The portrait: the frame's canvas is 4 to 3.
+  // `attached`: a photo of their own for each dream, if they like (room 9).
+  photos: { max: 1, min: 1, attached: 3, aspect: 1.3333, labels: [four('Your portrait', 'صورتكما', 'وێنەی ئێوە', 'وێنێ هەوە')] },
+});

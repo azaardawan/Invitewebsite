@@ -25,6 +25,7 @@ export class OrderError extends Error {
       | 'invalidCoupon'
       | 'couponNotForTheme'
       | 'photosMissing'
+      | 'textsMissing'
       // Referrals and rewards (src/server/referrals/referrals.ts).
       | 'oneDiscountOnly'
       | 'selfReferral'

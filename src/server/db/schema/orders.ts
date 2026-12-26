@@ -146,6 +146,8 @@ export const invitations = pgTable(
      * While set it plays instead of the design's song; null = the design's song.
      */
     customMusicAssetId: uuid('custom_music_asset_id').references(() => assets.id, { onDelete: 'set null' }),
+    /** The customer's voice note (packages with `voice_note`): at most a minute (src/server/voice/voice.ts). Personal data: deleted with the photos. */
+    voiceAssetId: uuid('voice_asset_id').references(() => assets.id, { onDelete: 'set null' }),
     /**
      * The customer's own video (packages with `video`): their upload converted to a phone-friendly MP4 of at most a
      * minute, and a still from it shown until it plays (src/server/video/video.ts). Personal data: deleted with the photos.

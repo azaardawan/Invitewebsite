@@ -1,7 +1,7 @@
 import 'server-only';
 import { and, eq, gt, inArray, isNotNull, lt, sql } from 'drizzle-orm';
 import type { DbOrTx } from '@/server/db/client';
-import { analyticsEvents, documentKind, generatedDocuments, guestResponses, invitations, paymentWebhookEvents } from '@/server/db/schema';
+import { analyticsEvents, documentKind, generatedDocuments, guestAnswers, guestResponses, invitations, paymentWebhookEvents } from '@/server/db/schema';
 import { WEBHOOK_EVENT_RETENTION_DAYS } from '@/server/payments/service';
 import { pruneRateLimits } from '@/server/rate-limit';
 import { storage } from '@/server/storage';
@@ -9,6 +9,7 @@ import { ensureDocument } from '@/server/documents/documents';
 import { deleteOrphanPhotoFiles, deletePhotosOf } from '@/server/photos/photos';
 import { deleteEndedGuestPhotos } from '@/server/guest-photos/service';
 import { deleteCustomSongsOf, deleteOrphanSongFiles } from '@/server/music/custom';
+import { deleteOrphanVoiceFiles, deleteVoicesOf } from '@/server/voice/voice';
 import { deleteOrphanVideoFiles, deleteVideosOf } from '@/server/video/video';
 import { deleteFilmsOf } from '@/server/film/film';
 import { deleteOrphanSignatures } from '@/server/media/assets';
@@ -63,7 +64,8 @@ export async function runHousekeeping(db: DbOrTx, now = new Date(), opts: { prep
   let repliesDeleted = 0;
   if (oldIds.length) {
     const gone = await db.delete(guestResponses).where(inArray(guestResponses.invitationId, oldIds)).returning({ id: guestResponses.id });
-    repliesDeleted = gone.length;
+    const answers = await db.delete(guestAnswers).where(inArray(guestAnswers.invitationId, oldIds)).returning({ id: guestAnswers.id });
+    repliesDeleted = gone.length + answers.length;
   }
 
   // The customer's photos: with the guest data, 12 months after the invitation ended; and those of orders never
@@ -73,6 +75,8 @@ export async function runHousekeeping(db: DbOrTx, now = new Date(), opts: { prep
   const guestPhotosDeleted = await deleteEndedGuestPhotos(db, now);
   // The customer's own songs go with them.
   const songsDeleted = (await deleteCustomSongsOf(db, personalIds)) + (await deleteOrphanSongFiles(db, now));
+  // And their voice notes (packages with `voice_note`).
+  const voicesDeleted = (await deleteVoicesOf(db, personalIds)) + (await deleteOrphanVoiceFiles(db, now));
   // And their videos (packages with `video`).
   // And the couples' opening films (their names: designs with manifest `film`), before the orphan sweep.
   const filmsDeleted = await deleteFilmsOf(db, personalIds);
@@ -133,5 +137,5 @@ export async function runHousekeeping(db: DbOrTx, now = new Date(), opts: { prep
   if (stale.length) await db.delete(generatedDocuments).where(inArray(generatedDocuments.id, stale.map((d) => d.id)));
 
   await pruneRateLimits(db, now);
-  return { guestPhotosDeleted, repliesDeleted, keepsakesDeleted, documentsDeleted, keepsakesPrepared, analyticsDeleted: analytics.length, previewsDeleted: stale.length, photosDeleted, songsDeleted, videosDeleted, filmsDeleted, signaturesDeleted, webhookEventsDeleted: webhookEvents.length };
+  return { guestPhotosDeleted, repliesDeleted, keepsakesDeleted, documentsDeleted, keepsakesPrepared, analyticsDeleted: analytics.length, previewsDeleted: stale.length, photosDeleted, songsDeleted, voicesDeleted, videosDeleted, filmsDeleted, signaturesDeleted, webhookEventsDeleted: webhookEvents.length };
 }

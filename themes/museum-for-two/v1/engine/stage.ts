@@ -1,0 +1,2434 @@
+/**
+ * The museum in 3D (three.js): the couple, the room they are in and the camera. From the owner's handoff
+ * ("Bahjaaa, a museum for two"): the characters, rooms, camera moves and hand hold are as approved there. Loaded on its
+ * own (dynamic import), one room at a time, and draws only when something moves.
+ */
+import * as T from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { COLOURS, dinosaurPlate, initials, letterOf, lightWord, pairOf, skyLines, type DanceKey, type GiftKey, type Museum, type PoseKey } from './data';
+import { Heads } from './hair';
+import { halo, paint, type Living, type Tint } from './baked';
+import { Couple, type Who } from './couple';
+import { Kerchief, PHRASE, ROUNDS } from './dance';
+import { Fireflies } from './fireflies';
+import { Souvenir } from './souvenir';
+import { Ahead } from './ahead';
+import { BAKED, CAST, GIFT_MODELS, HALLS, PATHS, ROOMS, SILK } from './models';
+import { unpack } from './unpack';
+import { loadPicture, page, PANE, pixelled, plaque, stamp, writeFitted, writeLetter } from './pixels';
+import { Marble } from './marble';
+import { Mirrors } from './mirrors';
+import { contact, Globe, SWUNG } from './globe';
+import { inRoom, MOMENTS, Swans } from './swans';
+import { RISEN, Woven } from './woven';
+import { arrange, CIRCLE, CREST, DESK, FOSSIL, PLASMA, PULL, Roam, stages, TASSEL, THEATER, WALKS, type Shot } from './roam';
+import { Silk } from './silk';
+import type { Scene, Scenes } from './scene';
+
+const v3 = (...p: [number, number, number]) => new T.Vector3(...p);
+const PI = Math.PI;
+const clamp = (t: number) => Math.min(1, Math.max(0, t));
+const ease = (t: number) => clamp(t) ** 2 * (3 - 2 * clamp(t));
+const FONT = "'MFT Serif', 'MFT Arabic', serif";
+
+/** The court: the guest's steps to the one who waits, then the hand, then a look up at their names. */
+const MEET = { reach: 1150, clasp: 900, look: 1700, names: 2300 };
+/** The bench: back to the seat, down, a look at the paint, and back. */
+const SIT = { back: 700, down: 1500, rest: 900, paint: 2100, up: 1250, out: 620 };
+/** Where they stand before the bench: at the ring, and with their knees at the seat. */
+const BENCH = { ring: -0.4, seat: -0.02 };
+/** The recliner under the dome, the same way. */
+const RECLINER = { ring: 0.28, seat: 0.61 };
+/** The marble couple (the owner's room 3): the statue's size, its middle (z) and the plinth's top; where the two take its pose. */
+const STATUE = { size: 1.48, z: -0.255, y: 0.78, match: 2.216 };
+/** The tassel: the hand to it, the pull, let go; the silk; the camera along the marble, and the two beside it. */
+const UNVEIL = { reach: 800, pull: 420, rest: 220, free: 900, silk: 2100, still: 700, marble: 5200, match: 1900 };
+const GRIP_Y = 1.535;
+/** The designer's lens (millimetres on a 36 wide film) as an angle, in a 16 to 9 picture. */
+const lens = (mm: number) => (2 * Math.atan(10.125 / mm) * 180) / PI;
+/** What the long mirrors behind the hall are the colour of: its own dusk. */
+const GLASS: Record<DanceKey, string> = { govend: '#5a3a26', chobi: '#54382f', waltz: '#8a6a50' };
+/**
+ * The dance (room 12), in milliseconds: the curtain drawn as they take their places; then the phrase, twice over: their feet, once
+ * round them, and the look they share.
+ */
+const DANCE = { curtain: 2100, feet: 1750, look: 1200, glance: 1500, back: 1000, home: 1150 };
+const STEPS: Shot = { from: [-0.56, 0.481, 2.32], to: [0.378, 0.3855, -1.567], fov: lens(38), width: 1.7, tall: [0, 0] };
+/** Round the two of them, from one side to the other. */
+const arcShot = (u: number): Shot => {
+  const a = -0.42 + 0.84 * u;
+  return { from: [3.95 * Math.sin(a), 1.58 - 0.24 * (2 * u - 1) ** 2, 3.95 * Math.cos(a)], to: [0, 1.067, -0.02], fov: lens(33), width: 2.9, tall: [0, 0] };
+};
+/** A camera round a point of the floor, looking at `y`, `lift` over it. */
+const round = (z: number, y: number, turn: number, far: number, mm: number, lift: number, width: number): Shot => ({
+  from: [far * Math.sin(turn), y + lift, z + far * Math.cos(turn)], to: [0, y, z], fov: lens(mm), width, tall: [0, 0],
+});
+/** Words too long for one line of the plate, in two as even as can be. */
+const halves = (text: string): string[] => {
+  if (text.length < 24) return [text];
+  const cuts = [...text.matchAll(/\s+/g)].map((x) => x.index);
+  if (!cuts.length) return [text];
+  const at = cuts.reduce((a, b) => (Math.abs(b - text.length / 2) < Math.abs(a - text.length / 2) ? b : a));
+  return [text.slice(0, at), text.slice(at).trim()];
+};
+
+/** Along the statue: from the hands up to the faces, then a quarter round it. */
+const marbleShot = (u: number, pose: PoseKey): Shot => {
+  const frame = u * 78;
+  const v = ease(frame / 38);
+  const t = ease((frame - 38) / 40);
+  // Hand in hand, their hands are lower and nearer to them, and their heads higher.
+  const [hands, near, back, heads] = pose === 'hands' ? [2.19, 0.23, 0.45, 3.2] : [2.369, 0.452, 0, 3.109];
+  return round(STATUE.z + near * (1 - v), hands + (heads - hands) * v - 0.152 * t, ((-14 - 34 * v + 90 * t) * PI) / 180, 1.365 + (0.45 + back) * v + 0.606 * t, 65 - 20 * v - 9 * t, 0.106, 0.85 + 0.6 * t);
+};
+/** The same view of the two of them, in the same pose. */
+const matchShot = (t: number): Shot =>
+  round(STATUE.match, 1.474 + 0.024 * t, ((42 - 35 * t) * PI) / 180, 2.421 / STATUE.size + 0.246 * t, 36, 0.072 + 0.087 * t, 1);
+/** The dinosaur: they turn to it; along its ribs to the skull; the whole hall; a glance at each other, then up into the jaws; its plaque. */
+const FOSSILS = { turn: 700, ribs: 3200, wide: 1700, faces: 3000, plaque: 900 };
+const JAWS = v3(4.05, 3.41, 0.1);
+const PLAQUE = v3(2.36, 0.916, 1.09);
+/** The designer's own moments of the first move: when, from where, to where, with which lens. */
+const RIBS = [
+  { u: 0, from: v3(0.206, 1.181, 3.532), to: v3(1.066, 2.17, -0.036), mm: 40 },
+  { u: 0.345, from: v3(2.108, 1.814, 3.891), to: v3(2.04, 2.766, -0.028), mm: 39.3 },
+  { u: 0.776, from: v3(4.814, 2.686, 3.559), to: v3(3.818, 3.686, -0.049), mm: 35.6 },
+  { u: 1, from: v3(5.172, 2.738, 3.415), to: v3(3.989, 3.704, -0.058), mm: 34 },
+];
+const RIBS_FROM = new T.CatmullRomCurve3(RIBS.map((k) => k.from));
+const RIBS_TO = new T.CatmullRomCurve3(RIBS.map((k) => k.to));
+const ribShot = (u: number): Shot => {
+  const i = Math.max(1, RIBS.findIndex((k) => k.u >= u));
+  const [a, b] = [RIBS[i - 1]!, RIBS[i]!];
+  const t = (u - a.u) / (b.u - a.u);
+  const along = (i - 1 + t) / 3;
+  return { from: RIBS_FROM.getPoint(along).toArray(), to: RIBS_TO.getPoint(along).toArray(), fov: lens(a.mm + (b.mm - a.mm) * t), width: 1, near: 2.059 };
+};
+/** Over the south wall: the skeleton, the amber window and the two of them, small. */
+const hallShot = (t: number): Shot => ({ from: [-3.17 + 0.5 * t, 5.34, 15.65 - 0.4 * t], to: [-0.267, 2.57, -0.13], fov: lens(40.81), width: 14.6, near: 10.2 });
+/** From between the jaws, down to their faces. */
+const facesShot = (t: number): Shot => ({ from: [4.103 - 0.02 * t, 2.869 + 0.215 * t, 1.279 + 0.091 * t], to: [3.212, 1.33, 2.473], fov: lens(38 + 4 * t), width: 1.2 });
+/**
+ * The crest: the hands to the two stars, the halves together, a moment; then from the entrance: the hands back, the crest up
+ * over the gate, and four pairs of knights bowing, the nearest first (seconds between them; down, held, up again).
+ */
+const CEREMONY = { turn: 350, reach: 1000, join: 750, rest: 550, free: 700, rise: 1900, after: 600 };
+const BOW = { next: 0.417, down: 0.625, held: 1.167, up: 1.875, angle: 0.29 };
+const BOWS = (BOW.next * 3 + BOW.up) * 1000;
+/** Where the knights stand turned to (their pairs from the entrance on). */
+const RANKS = [0.888, 0.888, 0.888, 0.47];
+/** The halves in front of the two, how far apart, and over the gate; the star on each, from its half's middle. */
+const HALF = { apart: 0.146, low: [1.58, -3.916], high: [3.105, -6.118], grown: 0.087, star: [0.457, -0.232, 0.066] } as const;
+const bowAt = (s: number) => (s < BOW.held ? ease(s / BOW.down) : 1 - ease((s - BOW.held) / (BOW.up - BOW.held)));
+/** From the entrance, a little nearer as they bow. */
+const knightsShot = (t: number): Shot => ({ from: [0, 1.75, 6.95 - 0.5 * t], to: [0, 2.5, -1.2], fov: lens(24), width: 5.4 });
+/**
+ * The globe: they let go, each walks round to their side, a fingertip each on the glass; the arcs meet; the needle runs past
+ * its numbers and the words are lit; then the two of them again. Pushed on, they meet behind the globe, hand in hand.
+ */
+const RESONANCE = { turn: 300, part: 450, gather: 550, reach: 1050, arcs: 700, glow: 1300, read: 1700, faces: 1500, back: 650 };
+const touchShot = (t: number): Shot => ({ from: [0, 1.48, 2.95 - 0.23 * t], to: [0, 1.497, 0], fov: lens(40), width: 2.62 });
+const meterShot = (t: number): Shot => ({ from: [0, 0.566, 1.76 - 0.1 * t], to: [0, 0.532, 0.6], fov: lens(42), width: 0.93 });
+const pairShot = (t: number): Shot => ({ from: [0, 1.6, 3.25 - 0.4 * t], to: [0, 1.5, 0], fov: 35, width: 2.95 });
+/** The two colours as light: as chosen, deeper, as strong as each other. */
+const asLight = (hex: string) => {
+  const c = new T.Color(hex);
+  const low = Math.min(c.r, c.g, c.b) * 0.82;
+  c.setRGB(c.r - low, c.g - low, c.b - low);
+  return c.multiplyScalar(0.86 / Math.max(c.r, c.g, c.b));
+};
+/**
+ * The circle: from behind their heels the first threads leave their shoes; the camera climbs over the two loops and comes down
+ * before the heart, its two ends almost touching. Woven: they join, the word lights up from its middle, near, then all of it.
+ */
+const WEAVING = { turn: 300, heels: 1500, climb: 4600, join: 500, word: 1100, near: 3000, back: 900 };
+const APART = 0.972;
+const heelShot = (t: number): Shot => ({ from: [0, 0.36 + 0.06 * t, 3.05 - 0.2 * t], to: [0, 0.24, 1.3], fov: lens(32), width: 1.5, tall: [0, 0] });
+/** Over the circle and down again: where, looking at, lens; how far along. */
+const CLIMB: readonly (readonly [number, T.Vector3Tuple, T.Vector3Tuple, number])[] = [
+  [0, [0, 1.85, 5.45], [0, 0.55, 1], 26], [0.3, [0, 4.3, 4.7], [0, 0.21, 0.79], 25], [0.52, [0, 5.85, 1.45], [0, 0, 0.534], 25], [0.64, [0, 5.85, 1.45], [0, 0, 0.534], 25],
+  [1, [0, 2.05, 6.04], [0, 1.72, -0.58], 22.8],
+];
+const climbShot = (t: number): Shot => {
+  const i = Math.max(1, CLIMB.findIndex(([at]) => at >= t));
+  const [[a, p, q, m], [b, p1, q1, m1]] = [CLIMB[i - 1]!, CLIMB[i]!];
+  const u = ease((t - a) / (b - a));
+  const mix = (x: T.Vector3Tuple, y: T.Vector3Tuple) => x.map((v, k) => v + (y[k]! - v) * u) as T.Vector3Tuple;
+  return { from: mix(p, p1), to: mix(q, q1), fov: lens(m + (m1 - m) * u), width: 4.6, tall: [0, 0] };
+};
+const wordShot = (t: number): Shot => ({ from: [0, 2.62, 3.6 - 0.3 * t], to: [0, 2.66, -1.3], fov: lens(32), width: 3.7, tall: [0, 0] });
+/**
+ * The letter: a step to the desk, the guest's hand on the case's knob, the case lifted; the envelope slides out and leans to
+ * them; the seal pressed; the flap, the page rising out of it, held; folded, back in its envelope.
+ */
+const LETTER = { turn: 250, step: 650, reach: 650, lift: 800, open: 900, back: 650, slide: 950, press: 620, wax: 420, flap: 620, rise: 1000, held: 1100, fold: 900 };
+/** In radians: how far the case opens, how far the hand goes with it, how the envelope leans, the flap; the page's own place. */
+const CASE = { open: -1.37, led: -0.42, knob: [0.704, 0.128] } as const;
+const LEAN = { y: 1.313, z: 0.461, turn: 0.752 };
+const FLAP = -2.55;
+const PAGE = { w: 0.676, h: 0.708, y: 1.422, z: 0.454, turn: 1.097 - PI / 2 };
+/** The knob, with the case so far open. */
+const knobAt = (turn: number) => {
+  const [r, up] = CASE.knob;
+  return v3(0, 1.05 + up * Math.cos(turn) - r * Math.sin(turn), -0.362 + up * Math.sin(turn) + r * Math.cos(turn));
+};
+/** From the seal to what the hand closes on (`GRIP` in couple.ts), so that its fingertips are on the heart. */
+const TOUCH = { side: 0.068, up: 0.03, back: 0.085 };
+/** Beside the guest's free hand (`s`: 1 on the right): the case; from above: the envelope. */
+const caseShot = (s: number, t: number): Shot => ({ from: [s * (1.42 - 0.1 * t), 1.92, 1.62 - 0.1 * t], to: [s * 0.1, 1.18, 0.12], fov: lens(30), width: 1.7, tall: [0, 0] });
+const sealShot = (t: number): Shot => ({ from: [0, 2.5 - 0.1 * t, 0.98], to: [0, 1.22 + 0.05 * t, 0.36], fov: lens(33 + 5 * t), width: 1, tall: [0, 0] });
+/** The designer's shoulder and reading views. */
+const shoulderShot = (t: number): Shot => ({ from: [-0.72 + 0.12 * t, 2.02, 1.68], to: [0, 1.28, 0.27], fov: lens(30), width: 1.4, tall: [0, 0] });
+const readShot = (t: number): Shot => ({ from: [0, 2.0, 1.36 - 0.08 * t], to: [0, 1.422, 0.454], fov: lens(24 + t), width: 0.95, tall: [0, 0] });
+/** The lift: its doors close on the two of them; from inside, up past the dusk to the first stars. */
+const LIFT = { height: 3.85, doors: 1500, rise: 5600, stars: 1500 };
+const doorsShot = (t: number): Shot => ({ from: [0, 1.62, -0.9 - 0.25 * t], to: [0, 1.5, -5], fov: lens(26), width: 2.4, tall: [0, 0] });
+/** The camera rides behind them: the wall over the doors, between it and them, is not drawn (`near`). */
+const rideShot = (t: number, up: number): Shot => ({ from: [0.34 - 0.1 * t, 1.62 + up, -4.02], to: [-0.1, 1.5 + up, -6.2], fov: lens(20), width: 1.8, tall: [0, 0], most: 86, near: 0.7 });
+/** A shot between the owner's own moments: [moment, from, looking at, lens]. */
+type Moment = readonly [number, T.Vector3Tuple, T.Vector3Tuple, number];
+const between = (moments: readonly Moment[], at: number, width: number): Shot => {
+  const i = Math.max(1, moments.findIndex(([f]) => f >= at) + (at > moments.at(-1)![0] ? moments.length : 0));
+  const [a, b] = [moments[Math.min(i, moments.length - 1) - 1]!, moments[Math.min(i, moments.length - 1)]!];
+  const u = ease((at - a[0]) / (b[0] - a[0]));
+  const mix = (x: T.Vector3Tuple, y: T.Vector3Tuple) => x.map((v, k) => v + (y[k]! - v) * u) as T.Vector3Tuple;
+  return { from: mix(a[1], b[1]), to: mix(a[2], b[2]), fov: lens(a[3] + (b[3] - a[3]) * u), width, tall: [0, 0] };
+};
+/**
+ * The planetarium, in milliseconds and the owner's moments: one points up, the first star comes where they point, then the
+ * other's; joined, the wire runs from star to star, wide, and the words are lit under the swans.
+ */
+const SKY = { find: 3900, found: 60, join: 1300, joined: 78, trace: 3400, read: 1300, hold: 900 };
+const LOOK_UP: readonly Moment[] = [
+  [12, [-1.294, 1.3, 2.518], [0.2, 1.49, 0.7], 37], [31, [-1.294, 1.3, 2.518], [0.2, 1.49, 0.7], 37], [48, [-0.825, 1.361, 2.249], [0.14, 1.612, 0.23], 29], [60, [0, 1.598, 2.648], [0, 4.42, -2.46], 31],
+];
+const bothSwans = (t: number): Shot => ({ from: [0.12, 1.43, 4.56 - 0.25 * t], to: [0, 2.637, -1.84], fov: lens(20.68), width: 4.6, tall: [0, 0] });
+/** The garden: the first lantern, near; the lights run on as they walk to the middle; the hug, an arc round it. */
+const GARDEN = { spark: 1100, rest: 500, run: 4600, still: 700, part: 420, turn: 1000, close: 1900, hold: 1500, open: 1100, dark: -3.8, all: 14.6 };
+const LANTERN = v3(-1.197, 0.66, 2.807);
+const sparkShot = (t: number): Shot => ({ from: [-1.64 + 0.05 * t, 1.02, 3.974 - 0.08 * t], to: [-1.195, 0.625, 2.806], fov: lens(42), width: 0.9, tall: [0, 0] });
+const TO_MIDDLE: readonly Moment[] = [[0, [-1.518, 1.286, 4.5], [-0.178, 1.292, 1.158], 27], [0.55, [-0.429, 1.697, 4.5], [0, 1.42, 0.388], 25], [1, [0.19, 1.529, 4.98], [0, 1.565, 0], 24.2]];
+const ROUND_THEM: readonly Moment[] = [[0, [-0.73, 1.667, 3.407], [0, 1.078, 0], 33], [0.48, [-0.142, 1.584, 2.747], [0, 1.245, 0], 43], [1, [0.52, 1.712, 2.401], [0, 1.401, 0], 47.5]];
+/** One of the two on a way of their own: along it at a walk, slowing at its end, turning to a point over its last steps. */
+function stroll(way: readonly (readonly [number, number])[], side: -1 | 1, from: number, to: number) {
+  const curve = new T.CatmullRomCurve3(way.map(([x, z]) => v3(side * x, 0, z)), false, 'centripetal');
+  const long = curve.getLength();
+  // Along one curve: up to speed over the first steps, down over the last.
+  const seconds = long / 0.98 + 0.5;
+  const turned = (a: number, b: number, t: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
+  return {
+    seconds,
+    at(s: number) {
+      const u = clamp(s / seconds);
+      const along = u < 0.18 ? (u * u) / 0.36 / 0.82 : u > 0.82 ? 1 - (1 - u) ** 2 / 0.36 / 0.82 : (u - 0.09) / 0.82;
+      const p = curve.getPointAt(clamp(along));
+      const d = curve.getTangentAt(clamp(along));
+      const gone = along * long;
+      const heading = turned(turned(from, Math.atan2(d.x, d.z), ease(gone / 0.4)), to, ease((gone - long + 0.62) / 0.62));
+      return { p, heading, gone, gait: ease(u / 0.12) * ease((1 - u) / 0.12) };
+    },
+  };
+}
+/** Room 9, in milliseconds: the two of them waiting, the view gone to the next stage, its curtain, and a look at it. */
+const THEATRE = { faces: 1700, across: 1000, raise: 1250, rest: 1500 };
+/** A little stage, from between it and the two of them; nearer as its curtain goes up (`t`). A little to the left of the
+ * picture's middle: the card is on the right. */
+const stageShot = (x: number, t: number): Shot => ({ from: [x + 0.32, 2.23 - 0.04 * t, 1.1 - 0.3 * t], to: [x + 0.32, 2.0, THEATER.z], fov: 57, width: 2.9, tall: [0, 0], most: 80 });
+/** The two of them, seen from the stages. */
+const waitingShot = (x: number, t: number): Shot => ({ from: [x * 0.12 + 0.35 - 0.12 * t, 1.62, -0.95 + 0.12 * t], to: [0, 1.5, 1.33], fov: 34, width: 1.5, tall: [0, 0] });
+/**
+ * Room 13, for a stand on the left (the giver is on the left then; `side` 1: mirrored). In milliseconds: the first step, along
+ * the counter, the gift turning on its stand; then the giver's hands, the lift, the guest's hands, the weight, hand in hand.
+ */
+const SHOP = { look: 2300, turn: 1100, swap: 520, step: 800, reach: 900, lift: 1350, meet: 950, pass: 1500, join: 1000, rest: 700 };
+/** The stand's middle, the tray's place on its top (nearer the giver, in reach); where the tray is as it changes hands; and where the two are: before it, apart, and after. */
+const STAND = { x: 0.427, z: 0.557, top: 0.944, tray: [0.372, 0.43] as const, between: [0.06, 1.05, 0.325] as const, at: 0.075, home: -0.2 };
+const shelfShot = (s: number, u: number): Shot => ({ from: [s * 0.45, 1.482, 2.044 - 0.498 * u], to: [s * 1.674, 1.187, -0.14], fov: lens(35), width: 1.6, tall: [0, 0] });
+/** A little to the left of the picture's middle: the card is on the right. */
+const tagShot = (s: number): Shot => ({ from: [s * STAND.tray[0] + 0.16, 1.386, 1.66], to: [s * STAND.tray[0] + 0.16, 1.105, STAND.tray[1]], fov: lens(40), width: 0.82, tall: [0, 0] });
+const liftShot = (s: number): Shot => ({ from: [s * 0.37, 1.54, 2.6], to: [s * 0.16, 1.3, 0.4], fov: lens(33), width: 1.3, tall: [0, 0] });
+const passShot = (s: number): Shot => ({ from: [-s * 0.12, 1.517, 2.62], to: [-s * 0.017, 1.27, 0.18], fov: lens(38), width: 1.4, tall: [0, 0] });
+const keepShot = (s: number): Shot => ({ from: [s * 0.12, 1.53, 2.75], to: [-s * 0.05 + 0.16, 1.27, -0.15], fov: lens(38), width: 1.5, tall: [0, 0] });
+
+/**
+ * Room 14, on the bridge, in milliseconds: down through the glass, round them as their arms go round each other, their look; then
+ * to the camera and back (`turn`), and their arms apart as they walk on. The designer's cameras are for a guest on the right of
+ * the picture, the gift at the outside (`s` 1; -1: mirrored).
+ */
+const LAST = { look: 2700, round: 3400, rest: 900, turn: 1000, open: 1200 };
+/** Where the gift is held meanwhile, before the guest's outer shoulder, clear of the other's arms. */
+const HELD: Record<Who, readonly [number, number, number]> = { woman: [0.5, 1.126, 0.403], man: [0.52, 1.17, 0.31] };
+const courtShot = (s: number, u: number): Shot => ({ from: [s * (-0.81 + 0.136 * u), 2.73 - 0.115 * u, -1.41 + 0.03 * u], to: [s * (1.04 + 0.136 * u), -0.292 - 0.115 * u, 0.384 + 0.03 * u], fov: lens(21), width: 3.4, tall: [0, 0] });
+const roundShot = (s: number, u: number): Shot => {
+  const a = 1.905 * (1 - u) + 0.148;
+  return { from: [s * -2.75 * Math.sin(a), 1.737 - 0.155 * u, 2.75 * Math.cos(a)], to: [s * 0.032, 1.36, 0], fov: lens(30), width: 2.3, tall: [0, 0] };
+};
+/** Their look, and the portrait: the designer's two frames. `aside`: a little to the left of the picture's middle, for the card. */
+const faceShot = (s: number, glance: boolean, aside = 0): Shot =>
+  glance
+    ? { from: [s * 0.14 + aside, 1.585, 2.317], to: [s * 0.068 + aside, 1.41, 0], fov: lens(39), width: 1.7, tall: [0, 0] }
+    : { from: [s * 0.11 + aside, 1.526, 2.66], to: [s * 0.096 + aside, 1.47, 0.069], fov: lens(43), width: 1.7, tall: [0, 0] };
+const ASIDE: Record<number, number> = { 1: 0.26, [-1]: 0.17 };
+
+type Served = NonNullable<Couple['serve']>;
+type Phase = 'intro' | 'still' | 'performance' | 'detail' | 'gate' | 'walking' | 'performanceDone' | 'detailDone' | 'gateDone' | 'walkingDone';
+type Special = { globe?: Globe; woven?: Woven; tint?: Tint; crest?: { apart: number; risen: number; bows: number }; letter?: Letter; star?: T.Mesh; read?: number; silk?: Silk; pulled?: number; swans?: Swans; garden?: { flies: Fireflies; spark: number; run: number }; stages?: Little[]; ball?: { drawn: number; kerchief: Kerchief | null; mirrors: Mirrors }; shop?: { side: -1 | 1; stand: T.Object3D; opened: boolean } };
+/** A little stage of room 9: where it stands (null: not there), how far its curtain is up, and whether its lights are on. */
+type Little = { x: number | null; raised: number; lit: boolean; cloth: T.Mesh | null; photo: boolean };
+
+/** The case and what is in it; how far each has moved. */
+type Letter = { lid: T.Object3D[]; envelope: T.Object3D; flap: T.Object3D; wax: T.Object3D; page: T.Object3D; lifted: number; out: number; pressed: number; torn: number; shown: number };
+
+const isMesh = (o: T.Object3D): o is T.Mesh => (o as T.Mesh).isMesh;
+
+function panel(parent: T.Object3D, c: HTMLCanvasElement, w: number, h: number, x: number, y: number, z: number) {
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  const o = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex, transparent: true, side: T.DoubleSide, toneMapped: false }));
+  o.position.set(x, y, z);
+  parent.add(o);
+  return o;
+}
+/** Takes a model out of the scene and frees its memory (`keep`: a copy that shares its shapes with the couple). */
+function release(root: T.Object3D | null) {
+  if (!root) return;
+  root.removeFromParent();
+  root.traverse((o) => {
+    if (!isMesh(o)) return;
+    o.geometry.dispose();
+    for (const m of [o.material].flat() as T.MeshBasicMaterial[]) {
+      m.map?.dispose();
+      m.dispose();
+    }
+  });
+}
+
+export class Stage implements Scene {
+  readonly flat = false;
+  reduced = false;
+  revealed = false;
+  dance: DanceKey = 'govend';
+  private renderer: T.WebGLRenderer;
+  private scene = new T.Scene();
+  private camera = new T.PerspectiveCamera(42, 1, 0.025, 62);
+  private spot = new T.PointLight(0xffc075, 6, 5);
+  private shadow: T.Mesh;
+  /** A soft round shadow, drawn. */
+  private soft: HTMLCanvasElement;
+  private observer: ResizeObserver;
+  private pair!: T.Group;
+  private west!: T.Group;
+  private heads: Heads | null = null;
+  private couple: Couple | null = null;
+  /** The shadow of the one who waits. */
+  private second: T.Mesh;
+  private live: Living | null = null;
+  /** Something the couple does by itself (a meeting, sitting down): the joystick waits. */
+  private acting: ((dt: number) => boolean) | null = null;
+  /** They are on the bench; pushed or called, they stand up first. */
+  private seated = false;
+  private stick: [number, number] = [0, 0];
+  /** The room is walked freely. */
+  private roam: Roam | null = null;
+  private cloth = new Map<T.MeshStandardMaterial, T.Color>();
+  private room: T.Group | null = null;
+  private corridor: T.Group | null = null;
+  private statue: T.Object3D | null = null;
+  private marble: Marble | null = null;
+  /** Each stands on their side of the globe, a finger on the glass; pushed or called, they meet again behind it. */
+  private parted = false;
+  /** In each other's arms; pushed or called, they let go and take hands again. */
+  private hugging = false;
+  /** Dancing, or looking at each other after it; pushed or called, they stand hand in hand again. */
+  private dancing = false;
+  /** When they walked out of the circle (null: not yet): the threads let go of their shoes. */
+  private gone: number | null = null;
+  /** How much higher or lower the guest drew their fingers. */
+  private slide = 0;
+  /** They stand in the statue's pose; pushed or called, they take each other's hand again. */
+  private posing = false;
+  /** The gift on its tray; the guest carries it (from room 13 on). */
+  private present: Souvenir | null = null;
+  private carrying = false;
+  /** Room 14: an arm round each other, side by side; and whether they look at each other (or at the camera). */
+  private near = false;
+  private glancing = false;
+  private special: Special = {};
+  private id = 0;
+  private museum: Museum | null = null;
+  private phase: Phase = 'intro';
+  private p = 0;
+  private open = 0;
+  /** The doors they came in by: 0 open, 1 closed behind them. */
+  private entered = 0;
+  private step = 0;
+  private dirty = true;
+  private alive = true;
+
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private dir: 'rtl' | 'ltr',
+    /** What is downloaded, now and ahead. */
+    private files = new Ahead(),
+  ) {
+    this.renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, stencil: true });
+    this.renderer.toneMapping = T.AgXToneMapping;
+    this.renderer.toneMappingExposure = 1.4;
+    this.scene.background = new T.Color(0x112737);
+    this.scene.add(new T.HemisphereLight(0xffe7d4, 0xc1a5a2, 1.12));
+    for (const [x, y, z, c, n] of [
+      [-2, 2.8, 1.7, 0xffdfbc, 2.55],
+      [1.2, 1.7, 2, 0xffe0d3, 0.84],
+      [-0.55, 1.5, -1.34, 0xffcf8b, 4],
+      [2, 1, -1, 0xd3c9ee, 1.17],
+    ] as const) {
+      const l = new T.DirectionalLight(c, n);
+      l.position.set(x, y, z);
+      this.scene.add(l);
+    }
+    this.spot.position.set(0, 2.85, 0.24);
+    this.scene.add(this.spot);
+    this.renderer.localClippingEnabled = true;
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d')!;
+    const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, '#190e09dd');
+    grad.addColorStop(1, '#190e0900');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 128);
+    this.soft = c;
+    this.shadow = panel(this.scene, c, 1.78, 1.1, 0, 0.045, 0);
+    this.shadow.rotation.x = -PI / 2;
+    this.second = panel(this.scene, c, 0.95, 0.95, 0, 0.045, 0);
+    this.second.rotation.x = -PI / 2;
+    this.second.visible = false;
+    this.observer = new ResizeObserver(() => this.resize());
+    this.observer.observe(canvas);
+    this.resize();
+  }
+
+  private resize() {
+    const w = this.canvas.clientWidth;
+    const h = this.canvas.clientHeight;
+    const q = Math.min(window.devicePixelRatio || 1, 1.8, 1480 / Math.max(w, h, 1));
+    this.renderer.setSize(Math.max(1, w * q), Math.max(1, h * q), false);
+    this.camera.aspect = Math.max(1, w) / Math.max(1, h);
+    this.camera.updateProjectionMatrix();
+    this.dirty = true;
+  }
+
+  /** Room `room` comes next: it is downloaded in the background. */
+  ahead(room: number, dance: DanceKey, gift: GiftKey) {
+    void this.files.from(room, dance, gift);
+  }
+  private async model(url: string, progress?: (share: number) => void) {
+    return new GLTFLoader().parseAsync(unpack(await this.files.model(url, progress)), '');
+  }
+
+  async init(progress: (share: number) => void) {
+    // The plates are written on canvases: their typefaces must be there first.
+    await Promise.all([document.fonts.load("40px 'MFT Sans'", 'Aa'), document.fonts.load("italic 40px 'MFT Serif'", 'Aa'), document.fonts.load(`40px ${FONT}`, 'Aa'), document.fonts.load(`40px ${FONT}`, 'نا')]).catch(() => {});
+    const share = [0, 0];
+    const both = (i: number, weight: number) => (s: number) => {
+      share[i] = s * weight;
+      progress(share[0]! + share[1]!);
+    };
+    const [b, w] = await Promise.all([this.model(CAST.couple, both(0, 0.93)), this.model(CAST.gallery, both(1, 0.07))]);
+    if (!this.alive) return;
+    this.pair = b.scene;
+    this.west = w.scene;
+    this.scene.add(this.pair, this.west);
+    this.couple = new Couple(this.pair, b.animations[0]!);
+    this.couple.pose(0, 1);
+    this.pair.traverse((o) => {
+      if (!isMesh(o)) return;
+      o.frustumCulled = false;
+      const m = o.material as T.MeshStandardMaterial;
+      if (/skin|ear/.test(m.name)) m.roughness = 0.86;
+      if (/Malachite|Cashmere/.test(m.name)) this.cloth.set(m, m.color.clone());
+    });
+    this.heads = new Heads(this.pair);
+    this.intro();
+    let last = performance.now();
+    this.renderer.setAnimationLoop((now) => {
+      if (document.hidden) return;
+      const d = Math.max(0, Math.min(0.06, (now - last) / 1000));
+      last = now;
+      const lively = !this.reduced && (this.id === 0 || ((this.id === 6 || this.id === 7) && this.phase === 'still'));
+      const flows = this.live && !this.reduced;
+      if (!this.dirty && !lively && !flows && !this.acting && !this.roam?.lively(this.reduced)) return;
+      this.dirty = false;
+      this.tick(d);
+    });
+  }
+
+  dispose() {
+    this.alive = false;
+    this.files.close();
+    this.observer.disconnect();
+    this.renderer.setAnimationLoop(null);
+    this.clearRoom();
+    this.heads?.dispose();
+    release(this.pair ?? null);
+    release(this.west ?? null);
+    release(this.shadow);
+    release(this.second);
+    this.couple?.dispose();
+    this.renderer.dispose();
+  }
+
+  redraw() {
+    this.dirty = true;
+  }
+
+  /** The couple as the customer made them: hair, beard, hijab, skin, and the colours of Aram's sweater and Noor's dress. */
+  dress(m: Museum) {
+    this.heads?.style(m.looks);
+    for (const [mat, base] of this.cloth) {
+      const dress = mat.name.startsWith('Malachite');
+      const v = dress ? m.dress : m.coat;
+      if (v === (dress ? 'emerald' : 'ivory')) mat.color.copy(base);
+      else mat.color.set(COLOURS[v]).multiplyScalar(/fold|ribbing|piping/.test(mat.name) ? 0.69 : 1);
+    }
+    this.dirty = true;
+  }
+
+  intro() {
+    this.clearRoom();
+    this.west.visible = true;
+    this.id = 0;
+    this.phase = 'intro';
+    this.pair.position.set(0, 0, 0);
+    this.pair.rotation.set(0, 0, 0);
+    this.spot.intensity = 0;
+    (this.scene.background as T.Color).set('#173239');
+    this.tick(0);
+  }
+
+  private clearRoom() {
+    if (this.statue) {
+      // It shares its shapes with the couple: only the marble is its own.
+      this.statue.removeFromParent();
+      this.marble?.dispose();
+      this.statue = null;
+    }
+    this.special.ball?.mirrors.dispose();
+    this.special.ball?.kerchief?.dispose();
+    release(this.room);
+    this.room = null;
+    this.live = null;
+    this.acting = null;
+    this.seated = this.posing = this.parted = this.hugging = this.dancing = this.near = false;
+    this.slide = 0;
+    this.gone = null;
+    this.risen = 0;
+    this.camera.near = 0.025;
+    this.renderer.toneMappingExposure = 1.4;
+    this.second.visible = false;
+    if (this.couple) {
+      this.couple.apart = this.couple.carved = this.couple.grip = this.couple.press = this.couple.gaze = this.couple.two = this.couple.tips = this.couple.point = this.couple.dance = this.couple.close = null;
+      this.couple.recline = false;
+      this.couple.hand = { man: 1, woman: 1 };
+      this.couple.seat = this.couple.glance = this.couple.hug = 0;
+    }
+    if (this.roam) {
+      this.roam = null;
+      this.couple!.pose(0, 1);
+    }
+    this.corridor = null;
+    this.special = {};
+    if (this.west) this.west.visible = false;
+  }
+
+  private words(parent: T.Object3D, text: string, w: number, x: number, y: number, z: number, color = '#ffe0ab', ground: string | null = '#102f29', shape = 228 / 1024) {
+    const c = document.createElement('canvas');
+    c.width = 1024;
+    c.height = Math.round(1024 * shape);
+    const g = c.getContext('2d')!;
+    if (ground) {
+      g.fillStyle = ground;
+      g.fillRect(0, 0, 1024, 228);
+      g.strokeStyle = color;
+      g.lineWidth = 6;
+      g.strokeRect(10, 10, 1004, 208);
+    }
+    g.direction = this.dir;
+    writeFitted(g, text, 512, c.height / 2 - 2, 940, shape < 0.2 ? c.height * 0.72 : 104, FONT, color);
+    return panel(parent, c, w, w * shape, x, y, z);
+  }
+
+  /** A room's part by the end of its name ("DoorL", "Glass"…). */
+  private part(root: T.Object3D, tag: string) {
+    return root.children.find((q) => q.name.endsWith(`_${tag}`)) ?? null;
+  }
+
+  async place(id: number, m: Museum, photo: HTMLCanvasElement | null, scenes: Scenes = []) {
+    const { scene: room } = await this.model(id === 12 ? HALLS[m.dance].room : ROOMS[id - 1]!);
+    const pictures = id === 12 ? { floor: HALLS[m.dance].floor } : BAKED[id];
+    const [mine, theirs] = m.lights;
+    // Rooms 6 and 7 are lit by their two colours, each on its own side: hers on the left.
+    const [left, right] = m.guestIs === 'woman' ? [theirs, mine] : [mine, theirs];
+    const tint = id === 6 || id === 7 ? { left: asLight(left), right: asLight(right), charge: { value: id === 7 ? 0.45 : 1 }, polish: id === 7 ? 0.5 : 0.22 } : undefined;
+    const live = pictures ? await paint(room, pictures, tint) : null;
+    const silk = id === 3 ? await loadPicture(SILK) : null;
+    if (!this.alive) return;
+    this.clearRoom();
+    this.live = live;
+    this.id = id;
+    // The dinosaur's hall is dark: less light on the two of them (the room's own is in its colours).
+    if (id === 4) this.renderer.toneMappingExposure = 1.05;
+    if (id === 5) this.renderer.toneMappingExposure = 1.2;
+    if (id === 6 || id === 7) this.renderer.toneMappingExposure = 0.78;
+    if (id === 8 || id === 9) this.renderer.toneMappingExposure = 1.1;
+    if (id === 10) this.renderer.toneMappingExposure = 0.95;
+    if (id === 12) this.renderer.toneMappingExposure = 1.15;
+    if (id === 13) this.renderer.toneMappingExposure = 1.2;
+    if (id === 14) this.renderer.toneMappingExposure = 1.15;
+    this.museum = m;
+    this.phase = 'still';
+    this.p = 0;
+    this.open = 0;
+    this.shown = null;
+    this.entered = this.reduced ? 1 : 0;
+    this.room = room;
+    let walk = WALKS[id]!;
+    if (id === 1) {
+      // The guest's place, beside the one who waits.
+      const at = this.couple!.beside(m.guestIs, 0, 0, 0);
+      walk = { ...walk, spots: { ...walk.spots, exhibit: { ...walk.spots.exhibit!, at } } };
+    }
+    if (id === 3) {
+      const { spot, view } = PULL[m.guestIs];
+      walk = { ...walk, spots: { ...walk.spots, exhibit: spot }, views: { ...walk.views, exhibit: view } };
+    }
+    if (id === 8) walk = { ...walk, spots: { ...walk.spots, exhibit: { ...walk.spots.exhibit!, at: [DESK.aside[m.guestIs], DESK.stop] } } };
+    arrange(room, walk);
+    this.scene.add(room);
+    this.spot.position.set(0, 2.85, 0.24);
+    this.spot.intensity = 5.5;
+    if (tint) this.special.tint = tint;
+    this.spot.color.set(id === 11 ? '#ffc6ad' : id === 12 ? '#ffb066' : id === 13 ? '#ffd9b8' : '#ffcc89');
+    (this.scene.background as T.Color).set(id === 1 ? '#ffe9cd' : id === 2 ? '#0d0508' : id === 3 ? '#1b3a2e' : id === 4 ? '#0c0b14' : id === 5 ? '#0b0d1a' : id === 6 ? '#05040b' : id === 7 ? '#07040f' : id === 8 ? '#1a0709' : id === 9 ? '#04141c' : id === 10 ? '#040a1c' : id === 11 ? '#10091c' : id === 12 ? '#140a08' : id === 14 ? '#0b1238' : '#0c1433');
+    this.pair.rotation.set(0, 0, 0);
+    this.pair.position.set(id === 1 ? 0 : -0.843, 0.024, id === 1 ? 0.07 : 0.73);
+    room.traverse((o) => {
+      if (!isMesh(o)) return;
+      const mat = o.material as T.MeshStandardMaterial;
+      if (mat.name === '7CBBBC' || mat.name === '3E728C') {
+        mat.transparent = true;
+        mat.opacity = 0.23;
+        mat.depthWrite = false;
+        mat.roughness = 0.09;
+      }
+    });
+    this.dress(m);
+    if (silk) room.add((this.special.silk = new Silk(silk)).group);
+    this.furnish(id, room, m, photo, scenes);
+    this.play(room, 0);
+    // Beside whoever gave the gift, never behind it.
+    if (this.special.shop?.side === 1) walk = { ...walk, spots: { ...walk.spots, stamp: { ...walk.spots.stamp!, at: [-walk.spots.stamp!.at[0], walk.spots.stamp!.at[1]] } } };
+    this.roam = new Roam(room, this.pair, walk, stamp(id - 1));
+    if (id === 1) this.apart(m.guestIs);
+    if (id === 5) this.roam.fence = CREST.fence;
+    this.tick(0);
+  }
+
+  /** The guest comes in alone; the other waits on the medallion. */
+  private apart(guest: Who) {
+    const couple = this.couple!;
+    couple.apart = { guest, at: v3(0, 0.024, 0), heading: 0 };
+    couple.hand = { man: 0, woman: 0 };
+    const [x, z] = couple.beside(guest === 'man' ? 'woman' : 'man', 0, 0, 0);
+    this.roam!.solo({ x, z });
+    this.second.visible = true;
+    this.second.position.set(x, 0.045, z);
+    this.shadow.scale.set(0.55, 0.85, 1);
+  }
+  private together() {
+    const couple = this.couple!;
+    couple.apart = null;
+    couple.glance = 0;
+    couple.hand = { man: 1, woman: 1 };
+    this.roam!.stand(0, 0, 0);
+    this.roam!.solo(null);
+    this.second.visible = false;
+    this.shadow.scale.set(1, 1, 1);
+  }
+
+  /** Runs `step` every frame until it answers true. */
+  private act(step: (dt: number) => boolean): Promise<void> {
+    return new Promise((done) => {
+      this.acting = (dt) => {
+        const over = step(dt);
+        if (over) {
+          this.acting = null;
+          done();
+        }
+        return over;
+      };
+    });
+  }
+  /** `fn(0…1)` over so many milliseconds. */
+  private during(ms: number, fn: (t: number) => void = () => {}) {
+    let t = 0;
+    return this.act((dt) => {
+      t = clamp(t + (dt * 1000) / ms);
+      fn(t);
+      return t === 1;
+    });
+  }
+
+  /** The first time they take each other's hand: a step to their side, the hand reached and held, the names above the doors. */
+  private async meet() {
+    const [couple, roam] = [this.couple!, this.roam!];
+    const guest = couple.apart!.guest;
+    const waits = guest === 'man' ? 'woman' : 'man';
+    if (this.reduced) return this.together();
+    const [x, z] = couple.beside(guest, 0, 0, 0);
+    roam.walkTo(x, z, [x, 9]);
+    let t = 0;
+    await this.act((dt) => {
+      t += dt;
+      couple.hand[waits] = Math.min(0.62, couple.hand[waits] + dt / 1.1);
+      return roam.still || t > 6;
+    });
+    const from = roam.place;
+    roam.view('hands');
+    await this.during(MEET.reach, (u) => {
+      const e = ease(u);
+      roam.stand(from.x + (x - from.x) * e, from.z + (z - from.z) * e, from.heading * (1 - e));
+      couple.hand[guest] = 0.72 * e;
+      couple.hand[waits] = 0.62 + 0.16 * e;
+      couple.glance = 1 - 0.6 * e;
+    });
+    await this.during(MEET.clasp, (u) => {
+      const e = ease(u);
+      couple.hand[guest] = 0.72 + 0.28 * e;
+      couple.hand[waits] = 0.78 + 0.22 * e;
+      couple.glance = 0.4 * (1 - e);
+    });
+    this.together();
+    await this.during(MEET.look, () => {});
+    roam.view('names');
+    await this.during(MEET.names, () => {});
+  }
+
+  /** Down on the seat (the bench, the recliner), hand in hand: from the side, then from behind. */
+  private async down() {
+    const [couple, roam] = [this.couple!, this.roam!];
+    const { seat } = this.id === 10 ? RECLINER : BENCH;
+    this.seated = true;
+    if (this.reduced) {
+      couple.seat = 1;
+      return roam.stand(0, seat, PI);
+    }
+    roam.view('side');
+    let t = 0;
+    await this.act((dt) => (t += dt) > 0.4 && (roam.still || t > 2.5));
+    const from = roam.place;
+    const turn = Math.atan2(Math.sin(PI - from.heading), Math.cos(PI - from.heading));
+    // Back to the seat, a small step.
+    await this.during(SIT.back, (u) => {
+      roam.stand(from.x * (1 - ease(u)), from.z + (seat - from.z) * ease(u), from.heading + turn * ease(u * 1.6));
+      this.shuffle = Math.sin(u * PI) * 0.55;
+    });
+    this.shuffle = 0;
+    let behind = false;
+    await this.during(SIT.down, (u) => {
+      couple.seat = u;
+      // From behind before her skirt folds.
+      if (u > 0.27 && !behind) {
+        behind = true;
+        roam.view('exhibit');
+        roam.cutTo();
+      }
+    });
+  }
+  /** On the bench before the painting: close to the paint, and back. */
+  private async sit() {
+    const roam = this.roam!;
+    await this.down();
+    if (this.reduced) return;
+    await this.during(SIT.rest);
+    roam.view('paint');
+    await this.during(SIT.paint);
+    roam.view('exhibit');
+    await this.during(SIT.rest);
+  }
+
+  /** Up again, hand in hand, and a step away from the seat. */
+  private rise() {
+    if (!this.seated || this.acting) return;
+    const [couple, roam] = [this.couple!, this.roam!];
+    const { ring, seat } = this.id === 10 ? RECLINER : BENCH;
+    couple.point = null;
+    const over = () => {
+      couple.seat = 0;
+      couple.recline = false;
+      if (this.id === 10) couple.gaze = null;
+      this.seated = false;
+      roam.stand(0, ring, PI);
+      if (this.wants) roam.goTo(this.reduced);
+      this.wants = false;
+      roam.steer(...this.stick);
+    };
+    if (this.reduced) return over();
+    roam.view('exhibit');
+    let front = false;
+    const looked = couple.gaze?.w ?? 0;
+    void this.during(SIT.up, (u) => {
+      couple.seat = 1 - u;
+      if (couple.gaze) couple.gaze.w = looked * (1 - ease(u * 1.6));
+      if (u > 0.73 && !front) {
+        front = true;
+        roam.view('side');
+        roam.cutTo();
+      }
+    })
+      .then(() =>
+        this.during(SIT.out, (u) => {
+          roam.stand(0, seat + (ring - seat) * ease(u), PI);
+          this.shuffle = Math.sin(u * PI) * 0.6;
+        }),
+      )
+      .then(() => {
+        this.shuffle = 0;
+        over();
+      });
+  }
+
+  /** Room 3: the guest draws the silk by its tassel; along the marble; then the two of them in the same pose. */
+  private async unveil(m: Museum, again: boolean) {
+    const [couple, roam, f] = [this.couple!, this.roam!, this.special];
+    if (this.reduced) {
+      f.silk!.set(1);
+      roam.reread();
+      return roam.view('statue');
+    }
+    if (!again) {
+      const grip = (couple.grip = { who: m.guestIs, at: v3(TASSEL[0], GRIP_Y, TASSEL[1]), w: 0 });
+      let t = 0;
+      // Facing it, exactly where the hand comes to it.
+      roam.walkTo(...PULL[m.guestIs].spot.at, PULL[m.guestIs].spot.face!);
+      await this.act((dt) => (t += dt) > 0.3 && (roam.still || t > 4));
+      await this.during(UNVEIL.reach, (u) => (grip.w = u));
+      await this.during(UNVEIL.pull, (u) => {
+        f.pulled = -0.197 * ease(u);
+        grip.at.y = GRIP_Y + f.pulled;
+      });
+      await this.during(UNVEIL.rest);
+      let wide = false;
+      await this.during(UNVEIL.free, (u) => {
+        grip.w = 1 - u;
+        // Let go, it springs back a little too far.
+        f.pulled = -0.197 * (1 - ease(u * 2.6)) + 0.014 * Math.sin(clamp((u - 0.35) / 0.65) * PI);
+        if (u > 0.62 && !wide) {
+          wide = true;
+          roam.view('wide');
+          roam.cutTo();
+        }
+      });
+      couple.grip = null;
+      f.pulled = 0;
+      await this.during(UNVEIL.silk, (u) => f.silk!.set(ease(u)));
+      await this.during(UNVEIL.still);
+    }
+    // Out of the camera's way, where they are found again in the statue's pose.
+    this.posing = true;
+    couple.carved = m.pose;
+    roam.stand(0, STATUE.match, 0);
+    this.shadow.scale.set(0.72, 1, 1);
+    await this.during(UNVEIL.marble, (u) => roam.hold(marbleShot(u, m.pose)));
+    await this.during(UNVEIL.match, (u) => roam.hold(matchShot(ease(u))));
+    roam.reread();
+  }
+  /** Hand in hand again, on their way. */
+  private unpose() {
+    this.posing = false;
+    this.couple!.carved = null;
+    this.shadow.scale.set(1, 1, 1);
+    this.roam!.stand(0, STATUE.match + 0.12, -PI / 2);
+    this.roam!.behind();
+  }
+  /** Room 4: along the bones to the skull; the two glance at each other and look up; then their plaque is lit. */
+  private async wonder() {
+    const [couple, roam, f] = [this.couple!, this.roam!, this.special];
+    const gaze = (couple.gaze = { other: 0, at: JAWS.clone(), w: 0 });
+    if (this.reduced) {
+      f.read = 1;
+      gaze.at.copy(PLAQUE);
+      gaze.w = 1;
+      return roam.view('plaque');
+    }
+    f.read = 0;
+    let t = 0;
+    roam.walkTo(...FOSSIL.stop, [JAWS.x, JAWS.z]);
+    await this.act((dt) => (t += dt * 1000) > FOSSILS.turn && (roam.still || t > 3500));
+    await this.during(FOSSILS.ribs, (u) => roam.hold(ribShot(ease(u))));
+    await this.during(FOSSILS.wide, (u) => roam.hold(hallShot(u)));
+    await this.during(FOSSILS.faces, (u) => {
+      roam.hold(facesShot(ease(u)));
+      gaze.other = ease(u / 0.24) * (1 - ease((u - 0.4) / 0.3));
+      gaze.w = ease((u - 0.4) / 0.3);
+    });
+    roam.view('plaque');
+    roam.cutTo();
+    gaze.at.copy(PLAQUE);
+    await this.during(FOSSILS.plaque, (u) => (f.read = ease(u)));
+  }
+  /** Room 5: each presses the star on their half; the crest is whole, rises over the gate, and the knights bow to them. */
+  private async ceremony() {
+    const [couple, roam, f] = [this.couple!, this.roam!, this.special];
+    const crest = f.crest!;
+    const again = crest.risen === 1;
+    const top = v3(0, HALF.high[0], HALF.high[1]);
+    if (this.reduced) {
+      Object.assign(crest, { apart: 0, risen: 1 });
+      roam.fence = -Infinity;
+      return roam.view('crest');
+    }
+    roam.walkTo(...CREST.stop, [0, -9]);
+    let t = 0;
+    await this.act((dt) => (t += dt * 1000) > CEREMONY.turn && (roam.still || t > 3500));
+    const gaze = (couple.gaze = { other: 0, at: v3(0, HALF.low[0], HALF.low[1]), w: 0 });
+    if (!again) {
+      roam.view('exhibit');
+      const star = (s: number) => v3(s * (HALF.star[0] + HALF.apart * crest.apart), HALF.low[0] + HALF.star[1], HALF.low[1] + HALF.star[2]);
+      const press = (couple.press = { man: star(1), woman: star(-1), w: 0 });
+      await this.during(CEREMONY.reach, (u) => {
+        press.w = u;
+        gaze.w = 0.6 * ease(u);
+      });
+      f.star!.visible = false;
+      await this.during(CEREMONY.join, (u) => {
+        crest.apart = 1 - ease(u);
+        press.man.copy(star(1));
+        press.woman.copy(star(-1));
+      });
+      await this.during(CEREMONY.rest);
+    }
+    roam.hold(knightsShot(0));
+    const all = Math.max(BOWS, again ? 0 : CEREMONY.rise) + CEREMONY.after;
+    await this.during(all, (u) => {
+      const ms = u * all;
+      roam.hold(knightsShot(ease(u)));
+      if (couple.press) couple.press.w = 1 - clamp(ms / CEREMONY.free);
+      if (!again) crest.risen = clamp(ms / CEREMONY.rise);
+      crest.bows = ms / 1000;
+      gaze.at.copy(top);
+      gaze.at.y = HALF.low[0] + (HALF.high[0] - HALF.low[0]) * ease(crest.risen);
+      gaze.w = 1;
+    });
+    couple.press = null;
+    crest.bows = 0;
+    crest.risen = 1;
+    roam.fence = -Infinity;
+    roam.view('crest');
+    roam.cutTo();
+  }
+  /** Room 6: each round the globe to their own side, a fingertip each; the arcs, the meter, the sender's words. */
+  private async resonance() {
+    const [couple, roam, f] = [this.couple!, this.roam!, this.special];
+    const globe = f.globe!;
+    const again = this.parted;
+    const sides = { woman: -1, man: 1 } as const;
+    const place = (who: Who, x: number, z: number, heading: number, time = 0, gait = 0) => ({ at: v3(x, 0.024 + (1 - gait) * 0.026, z), heading, time, gait });
+    this.parted = true;
+    this.second.visible = true;
+    const end = PLASMA.there.at(-1)!;
+    const settle = () => {
+      couple.two = { woman: place('woman', -end[0], end[1], PI / 2), man: place('man', end[0], end[1], -PI / 2) };
+      couple.hand = { man: 0, woman: 0 };
+    };
+    const gaze = (couple.gaze = { other: 0, at: v3(0, 1.52, 0), w: 0 });
+    couple.tips ??= { man: globe.tips.right, woman: globe.tips.left, w: 0 };
+    const tips = couple.tips;
+    if (this.reduced) {
+      settle();
+      Object.assign(globe, { reach: 1, swung: SWUNG });
+      tips.w = gaze.w = 1;
+      return roam.view('exhibit');
+    }
+    if (!again) {
+      let t = 0;
+      roam.walkTo(...PLASMA.stop, [0, -9]);
+      await this.act((dt) => (t += dt * 1000) > RESONANCE.turn && (roam.still || t > 3500));
+      const { x, z } = roam.place;
+      // From exactly where each of them stands.
+      const ways = (['woman', 'man'] as const).map((who) => {
+        const s = sides[who];
+        const [ax, az] = couple.beside(who, x, z, PI);
+        return { who, way: stroll([[s * ax, az], ...PLASMA.there.slice(1)], s, PI, (-s * PI) / 2) };
+      });
+      const all = Math.max(...ways.map((w) => w.way.seconds));
+      roam.view('ready');
+      const began = roam.place;
+      await this.act((dt) => {
+        // Their hands part on the first steps.
+        t += dt;
+        const u = clamp(couple.hand.man - (dt * 1000) / RESONANCE.part);
+        couple.hand = { man: u, woman: u };
+        return u === 0;
+      });
+      let s = 0;
+      await this.act((dt) => {
+        s += dt;
+        couple.two = Object.fromEntries(
+          ways.map(({ who, way }) => {
+            const at = way.at(s);
+            return [who, place(who, at.p.x, at.p.z, at.heading, at.gone / 0.672, at.gait)];
+          }),
+        ) as NonNullable<Couple['two']>;
+        gaze.w = 0.7 * ease((s - all * 0.55) / (all * 0.4));
+        return s >= all;
+      });
+      settle();
+      roam.stand(began.x, began.z, began.heading);
+    }
+    Object.assign(globe, { swung: null });
+    if (again) globe.reach = 0.35;
+    roam.hold(touchShot(0));
+    await this.during(again ? 300 : RESONANCE.gather, (u) => roam.hold(touchShot(0.2 * ease(u))));
+    await this.during(again ? 1 : RESONANCE.reach, (u) => {
+      tips.w = Math.max(tips.w, u);
+      gaze.w = 0.7 + 0.3 * u;
+      roam.hold(touchShot(0.2 + 0.4 * ease(u)));
+    });
+    await this.during(RESONANCE.arcs, (u) => {
+      globe.reach = Math.max(globe.reach, 0.05 + 0.95 * ease(u));
+      roam.hold(touchShot(0.6 + 0.2 * u));
+    });
+    await this.during(RESONANCE.glow, (u) => roam.hold(touchShot(0.8 + 0.2 * u)));
+    const time = SWUNG * 1000 + RESONANCE.read;
+    await this.during(time, (u) => {
+      globe.swung = (u * time) / 1000;
+      roam.hold(meterShot(ease(u)));
+    });
+    // The two of them, in the light of it: from the glass to each other.
+    await this.during(RESONANCE.faces, (u) => {
+      roam.hold(pairShot(ease(u)));
+      gaze.other = ease((u - 0.25) / 0.6);
+      gaze.w = 1 - gaze.other;
+    });
+    roam.view('exhibit');
+  }
+  /** Room 7: in the circle, the two threads leave their shoes, sweep apart, cross and climb to the crown, almost touching. */
+  private async circle() {
+    const [couple, roam, w] = [this.couple!, this.roam!, this.special.woven!];
+    const gaze = (couple.gaze = { other: 0, at: v3(0, 2.72, -1.28), w: 0 });
+    Object.assign(w, { reach: 0, tail: 0, open: 0, lit: 1 });
+    this.gone = null;
+    if (this.reduced) {
+      w.reach = APART;
+      gaze.w = 1;
+      return roam.view('exhibit');
+    }
+    let t = 0;
+    roam.walkTo(...CIRCLE, [0, -9]);
+    await this.act((dt) => (t += dt * 1000) > WEAVING.turn && (roam.still || t > 3500));
+    roam.hold(heelShot(0));
+    roam.cutTo();
+    const all = WEAVING.heels + WEAVING.climb;
+    const grow = (ms: number) => (w.reach = APART * (0.12 * clamp(ms / WEAVING.heels) + 0.88 * ease((ms - WEAVING.heels * 0.7) / (all * 0.96 - WEAVING.heels * 0.7))));
+    await this.during(WEAVING.heels, (u) => {
+      grow(u * WEAVING.heels);
+      roam.hold(heelShot(u));
+    });
+    roam.hold(climbShot(0));
+    roam.cutTo();
+    await this.during(WEAVING.climb, (u) => {
+      grow(WEAVING.heels + u * WEAVING.climb);
+      // They look at each other as the lights sweep round them, then up.
+      gaze.w = ease((u - 0.5) / 0.25);
+      gaze.other = ease(u / 0.15) * (1 - ease((u - 0.45) / 0.2));
+      roam.hold(climbShot(u));
+    });
+    roam.view('exhibit');
+  }
+  /** The two ends join; the word lights up between them. */
+  private async weave() {
+    const [couple, roam, w] = [this.couple!, this.roam!, this.special.woven!];
+    this.gone = null;
+    couple.gaze ??= { other: 0, at: v3(0, 2.72, -1.28), w: 1 };
+    const gaze = couple.gaze;
+    if (this.reduced) {
+      Object.assign(w, { reach: 1, open: 1 });
+      return roam.view('exhibit');
+    }
+    await this.during(WEAVING.join, (u) => (w.reach = APART + (1 - APART) * ease(u)));
+    await this.during(WEAVING.word, (u) => (w.open = ease(u)));
+    roam.hold(wordShot(0));
+    roam.cutTo();
+    await this.during(WEAVING.near, (u) => roam.hold(wordShot(ease(u))));
+    roam.view('exhibit');
+    roam.cutTo();
+    await this.during(WEAVING.back, (u) => {
+      gaze.other = ease(u);
+      gaze.w = 1 - gaze.other;
+    });
+  }
+  /** Room 8: to the desk; the guest's hand lifts the case, and the envelope comes to them. */
+  private async uncover() {
+    const [couple, roam, l] = [this.couple!, this.roam!, this.special.letter!];
+    const guest = this.museum!.guestIs;
+    const [x, s] = [DESK.aside[guest], guest === 'man' ? 1 : -1];
+    const seal = v3(0, 1.32, 0.5);
+    if (this.reduced) {
+      Object.assign(l, { lifted: 1, out: 1 });
+      roam.stand(x, DESK.press, PI);
+      return roam.hold(sealShot(1));
+    }
+    let t = 0;
+    roam.walkTo(x, DESK.press, [x, -30]);
+    await this.act((dt) => (t += dt * 1000) > LETTER.turn && (roam.still || t > 3500));
+    roam.hold(caseShot(s, 0));
+    const from = roam.place;
+    const gaze = (couple.gaze = { other: 0, at: knobAt(0), w: 0 });
+    await this.during(LETTER.step, (u) => {
+      roam.stand(from.x + (x - from.x) * ease(u), from.z + (DESK.near - from.z) * ease(u), PI);
+      this.shuffle = Math.sin(u * PI) * 0.6;
+      gaze.w = 0.8 * ease(u);
+    });
+    this.shuffle = 0;
+    const grip = (couple.grip = { who: guest, at: knobAt(0), w: 0 });
+    await this.during(LETTER.reach, (u) => (grip.w = u));
+    // The hand goes up with the knob; the case opens the rest of the way on its hinge.
+    await this.during(LETTER.lift, (u) => {
+      l.lifted = (CASE.led / CASE.open) * ease(u);
+      grip.at.copy(knobAt(CASE.open * l.lifted));
+      gaze.at.copy(grip.at);
+      roam.hold(caseShot(s, ease(u)));
+    });
+    const led = l.lifted;
+    await this.during(LETTER.open, (u) => {
+      l.lifted = led + (1 - led) * (1 - (1 - u) ** 2);
+      grip.w = 1 - clamp(u * 1.5);
+      gaze.at.lerp(seal, 0.1);
+      gaze.w = 0.8;
+    });
+    couple.grip = null;
+    await this.during(LETTER.back, (u) => {
+      roam.stand(x, DESK.near + (DESK.press - DESK.near) * ease(u), PI);
+      this.shuffle = Math.sin(u * PI) * 0.6;
+    });
+    this.shuffle = 0;
+    roam.hold(sealShot(0));
+    await this.during(LETTER.slide, (u) => {
+      l.out = ease(u);
+      roam.hold(sealShot(ease(u)));
+    });
+  }
+  /** The guest presses the heart in the wax; the flap opens and the page rises (again: from the desk). */
+  private async unseal() {
+    const [couple, roam, l] = [this.couple!, this.roam!, this.special.letter!];
+    const guest = this.museum!.guestIs;
+    const [x, s] = [DESK.aside[guest], guest === 'man' ? 1 : -1];
+    const gaze = (couple.gaze ??= { other: 0, at: v3(0, 1.3, 0.5), w: 0 });
+    const over = () => {
+      Object.assign(l, { lifted: 1, out: 0, pressed: 1, torn: 1, shown: 1 });
+      couple.grip = null;
+      roam.stand(0, DESK.read, PI);
+      gaze.at.set(0, 1.42, 0.454);
+      gaze.w = 0.85;
+      roam.hold(readShot(1));
+    };
+    if (this.reduced) return over();
+    if (l.out < 1) {
+      // Read again: it comes to them once more.
+      roam.stand(x, DESK.press, PI);
+      await this.during(LETTER.slide, (u) => {
+        l.out = ease(u);
+        roam.hold(sealShot(ease(u)));
+      });
+    }
+    const wax = l.wax.getWorldPosition(v3(0, 0, 0));
+    // The fingertips, ahead of the hand's middle, come to the heart.
+    const grip = (couple.grip = { who: guest, at: wax.clone().add(v3(-s * TOUCH.side, TOUCH.up, TOUCH.back)), w: 0 });
+    await this.during(LETTER.press, (u) => (grip.w = u));
+    const y = grip.at.y;
+    await this.during(LETTER.wax, (u) => {
+      l.pressed = ease(u);
+      grip.at.y = y - 0.012 * ease(u);
+    });
+    await this.during(LETTER.flap, (u) => {
+      grip.w = 1 - clamp(u * 1.7);
+      l.torn = ease((u - 0.3) / 0.7);
+    });
+    couple.grip = null;
+    // Behind them now, both heads over the page.
+    roam.stand(0, DESK.read, PI);
+    gaze.at.set(0, 1.42, 0.454);
+    gaze.w = 0.85;
+    roam.hold(shoulderShot(0));
+    await this.during(LETTER.rise, (u) => {
+      l.out = 1 - ease(u);
+      l.shown = ease((u - 0.1) / 0.9);
+      roam.hold(shoulderShot(ease(u)));
+    });
+    roam.hold(readShot(0));
+    await this.during(LETTER.held, (u) => roam.hold(readShot(ease(u))));
+  }
+  /** The page goes back into its envelope, under its seal. */
+  async fold() {
+    const [couple, roam, l] = [this.couple!, this.roam!, this.special.letter];
+    if (!l || !roam || this.id !== 8) return;
+    const over = () => {
+      Object.assign(l, { out: 0, pressed: 0, torn: 0, shown: 0 });
+      couple.gaze = null;
+      roam.view('exhibit');
+    };
+    if (this.reduced) return over();
+    roam.hold(shoulderShot(1));
+    await this.during(LETTER.fold, (u) => {
+      l.shown = 1 - ease(u / 0.6);
+      l.torn = 1 - ease((u - 0.55) / 0.4);
+      l.pressed = 1 - ease((u - 0.55) / 0.4);
+    });
+    over();
+    roam.cutTo();
+    roam.steer(...this.stick);
+  }
+  /** The brass lift closes on the two of them and carries them up, from the last daylight to the first stars. */
+  private async ride() {
+    const [couple, roam] = [this.couple!, this.roam!];
+    if (this.reduced) return;
+    roam.stand(...DESK.board, PI);
+    const gaze = (couple.gaze = { other: 0, at: v3(0, 1.6, -9), w: 0 });
+    roam.hold(doorsShot(0));
+    await this.during(LIFT.doors, (u) => {
+      this.open = 1 - ease(u);
+      roam.hold(doorsShot(u));
+    });
+    await this.during(LIFT.rise, (u) => {
+      this.risen = LIFT.height * ease(u);
+      gaze.at.y = 1.6 + this.risen;
+      gaze.other = ease((u - 0.12) / 0.12) * (1 - ease((u - 0.42) / 0.14));
+      gaze.w = ease((u - 0.42) / 0.14);
+      roam.hold(rideShot(ease(u), this.risen));
+    });
+    await this.during(LIFT.stars, () => {});
+  }
+  /** Their fingers leave the glass; they go on round it and take each other's hand behind it. */
+  private rejoin() {
+    if (!this.parted || this.acting) return;
+    const [couple, roam, f] = [this.couple!, this.roam!, this.special];
+    const globe = f.globe!;
+    const over = () => {
+      this.parted = false;
+      couple.two = couple.tips = couple.gaze = null;
+      couple.hand = { man: 1, woman: 1 };
+      globe.reach = 0;
+      this.second.visible = false;
+      roam.stand(...PLASMA.meet, PI);
+      roam.behind();
+      roam.cutTo();
+      if (this.wants) roam.goTo(this.reduced);
+      this.wants = false;
+      roam.steer(...this.stick);
+    };
+    if (this.reduced) return over();
+    const ways = { woman: stroll(PLASMA.on, -1, PI / 2, PI), man: stroll(PLASMA.on, 1, -PI / 2, PI) };
+    const from = { w: couple.tips!.w, other: couple.gaze?.other ?? 0 };
+    void this.during(RESONANCE.back, (u) => {
+      couple.tips!.w = from.w * (1 - u);
+      globe.reach = clamp(1 - u * 2.2);
+      if (couple.gaze) couple.gaze.other = from.other * (1 - ease(u));
+      if (couple.gaze) couple.gaze.w = 0;
+    })
+      .then(() => {
+        // Cut to the gate's side: never through the globe.
+        roam.view('meet');
+        roam.cutTo();
+        let s = 0;
+        const all = ways.man.seconds;
+        return this.act((dt) => {
+          s += dt;
+          for (const who of ['woman', 'man'] as const) {
+            const at = ways[who].at(s);
+            couple.two![who] = { at: v3(at.p.x, 0.024 + (1 - at.gait) * 0.026, at.p.z), heading: at.heading, time: at.gone / 0.672, gait: at.gait };
+          }
+          // Beside each other again, each gives their hand.
+          const u = clamp((s - all + 0.75) / 0.75);
+          couple.hand = { man: u, woman: u };
+          return s >= all;
+        });
+      })
+      .then(over);
+  }
+  /** How high the lift has carried them. */
+  private risen = 0;
+  private wants = false;
+  /** Small steps that aren't a walk. */
+  private shuffle = 0;
+  private paces = 0;
+
+  // ---- walking freely (roam.ts) ----
+
+  get roaming() {
+    return this.roam !== null;
+  }
+  steer(x: number, y: number) {
+    this.stick = [x, y];
+    if (this.seated && Math.hypot(x, y) > 0.2 && this.revealed) this.rise();
+    if (this.posing && !this.acting && Math.hypot(x, y) > 0.2) this.unpose();
+    if (this.parted && Math.hypot(x, y) > 0.2 && this.revealed) this.rejoin();
+    if (this.hugging && Math.hypot(x, y) > 0.2 && this.revealed) this.relax();
+    if (this.dancing && Math.hypot(x, y) > 0.2 && this.revealed) this.home();
+    if (this.near && Math.hypot(x, y) > 0.2 && this.revealed) this.unwind();
+    if (this.acting || this.seated || this.posing || this.parted || this.hugging || this.dancing || this.near) return;
+    this.roam?.steer(x, y);
+  }
+  turnView(dx: number, dy: number) {
+    // Fingers drawn over the glass: the arcs follow, the other's hand is its mirror.
+    if (this.parted) return void (this.slide = Math.max(-1, Math.min(1, this.slide - dy * 0.008)));
+    if (this.acting) return;
+    this.roam?.turnView(dx, dy);
+  }
+  view(name: string) {
+    this.roam?.view(name);
+  }
+  aim(spot: string | null, arrive?: () => boolean) {
+    this.roam?.aim(spot, arrive);
+  }
+  async come(name: string) {
+    const roam = this.roam;
+    const spot = roam?.back(name);
+    if (!roam || !spot) return;
+    const [x, z] = spot.at;
+    if (this.reduced) return roam.stand(x, z, spot.face ? Math.atan2(spot.face[0] - x, spot.face[1] - z) : roam.place.heading);
+    roam.walkTo(x, z, spot.face ?? null);
+    let t = 0;
+    await this.act((dt) => (t += dt) > 0.2 && (roam.still || t > 4));
+  }
+  stay(tell: ((here: boolean) => void) | null) {
+    this.roam?.stay(tell);
+  }
+  goTo() {
+    if (this.acting) return;
+    if (this.seated) {
+      this.wants = true;
+      return this.rise();
+    }
+    if (this.parted) {
+      this.wants = true;
+      return this.rejoin();
+    }
+    if (this.hugging) {
+      this.wants = true;
+      return this.relax();
+    }
+    if (this.dancing) {
+      this.wants = true;
+      return this.home();
+    }
+    if (this.near) {
+      this.wants = true;
+      return this.unwind();
+    }
+    if (this.posing) this.unpose();
+    this.roam?.goTo(this.reduced);
+  }
+
+  /** The customer's words and pictures in the room. */
+  private furnish(id: number, room: T.Group, m: Museum, photo: HTMLCanvasElement | null, scenes: Scenes) {
+    const f = this.special;
+    if (id === 12) {
+      // In the govend the one who invited leads, with the handkerchief.
+      const kerchief = m.dance === 'govend' ? new Kerchief() : null;
+      const mirrors = new Mirrors(GLASS[m.dance]);
+      f.ball = { drawn: 0, kerchief, mirrors };
+      room.add(mirrors.group);
+      if (kerchief) room.add(kerchief.mesh);
+    }
+    // Over the court's doors, on the blue lintel.
+    if (id === 1) this.words(room, [m.you, m.guest].filter(Boolean).join('   &   '), 2.1, 0, 3.335, -5.558, '#ffe6b0', null, 0.155);
+    if (id === 2) {
+      if (photo) panel(room, photo, 2.62, 1.965, 0, 2.5025, -3.034);
+      else {
+        // Nothing chosen yet: their initials on a plain canvas.
+        const c = document.createElement('canvas');
+        c.width = 640;
+        c.height = 480;
+        const g = c.getContext('2d')!;
+        g.fillStyle = '#4a2a3c';
+        g.fillRect(0, 0, 640, 480);
+        g.direction = this.dir;
+        writeFitted(g, initials(m), 320, 240, 540, 170, FONT, '#ffeac3');
+        panel(room, c, 2.62, 1.965, 0, 2.5025, -3.034);
+      }
+      this.words(room, m.portrait, 0.98, 0, 1.19, -2.955, '#f6dd9c', null, 0.13);
+    }
+    if (id === 3) {
+      // The two of them as they are dressed, in the pose they chose.
+      const couple = this.couple!;
+      couple.carved = m.pose;
+      couple.pose(0, 0);
+      const statue = (this.statue = clone(this.pair));
+      couple.carved = null;
+      couple.pose(0, 1);
+      const marble = (this.marble = new Marble());
+      statue.visible = true;
+      statue.userData.air = true;
+      statue.traverse((o) => {
+        if (!isMesh(o)) return;
+        const carved = (q: T.Material) => marble.of(q, /^(man|woman|beard) /.test(o.name));
+        o.material = Array.isArray(o.material) ? o.material.map(carved) : carved(o.material);
+      });
+      statue.position.set(0, STATUE.y, STATUE.z);
+      statue.rotation.set(0, 0, 0);
+      statue.scale.setScalar(STATUE.size);
+      room.add(statue);
+      // Their weight on the stone.
+      const under = panel(room, this.soft, 1.5, 1.05, 0, STATUE.y + 0.012, STATUE.z);
+      under.rotation.x = -PI / 2;
+      (under.material as T.Material).opacity = 0.55;
+      const rows = halves(m.plinth);
+      const middle = m.date ? 0.455 : 0.41;
+      if (rows.length === 1) this.words(room, m.plinth, 0.98, 0, middle, 0.872, '#efe7d2', null, 0.19);
+      // Long words in two lines, never smaller than the date.
+      else rows.forEach((row, i) => this.words(room, row, 0.98, 0, middle + 0.022 + (i ? -0.052 : 0.052), 0.872, '#efe7d2', null, 0.112));
+      if (m.date) this.words(room, m.date, 0.8, 0, 0.318, 0.872, '#efe7d2', null, 0.11);
+    }
+    if (id === 4) {
+      const plate = panel(room, plaque(dinosaurPlate(m), m.city || m.date, m.joke, this.dir), 2.1, 0.76, 2.327, 0.663, 1.104);
+      plate.name = 'Inscription';
+      room.add(halo(this.live!, Array.from({ length: FOSSIL.prints }, (_, i) => FOSSIL.print(i)), 1.25, this.soft));
+    }
+    if (id === 5) {
+      f.crest = { apart: 1, risen: 0, bows: 0 };
+      // Each one's letter on the half before them: she is on the left, he on the right.
+      const names = pairOf(m);
+      for (const [side, s, name] of [['L', -1, names.woman], ['R', 1, names.man]] as const) {
+        const c = document.createElement('canvas');
+        c.width = c.height = 320;
+        const g = c.getContext('2d')!;
+        g.direction = this.dir;
+        writeLetter(g, letterOf(name), 160, 160, 224, 216, '#f7f0df');
+        panel(this.part(room, `Crest${side}`)! as T.Group, c, 0.44, 0.44, s * 0.29, 0.093, 0.084);
+      }
+      // The guest's star shines until it is touched.
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const g = c.getContext('2d')!;
+      const light = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      light.addColorStop(0, '#fff1c4');
+      light.addColorStop(0.3, '#ffcf7088');
+      light.addColorStop(1, '#ffb84a00');
+      g.fillStyle = light;
+      g.fillRect(0, 0, 128, 128);
+      const s = m.guestIs === 'man' ? 1 : -1;
+      f.star = panel(this.part(room, `Crest${s > 0 ? 'R' : 'L'}`)! as T.Group, c, 0.42, 0.42, s * HALF.star[0], HALF.star[1], HALF.star[2] + 0.045);
+      const mat = f.star.material as T.MeshBasicMaterial;
+      mat.blending = T.AdditiveBlending;
+      mat.depthWrite = false;
+    }
+    if (id === 6 || id === 7) {
+      const { left, right } = f.tint!;
+      room.add((id === 6 ? (f.globe = new Globe([left, right], m.glow, this.dir, this.soft)) : (f.woven = new Woven([left, right], lightWord(m), this.dir))).group);
+      // The two lights on the two of them too.
+      for (const [x, color] of [[-3.4, left], [3.4, right]] as const) {
+        const l = new T.PointLight(color, 26, 9, 1.6);
+        l.position.set(x, 2.3, id === 6 ? 0.4 : -0.6);
+        room.add(l);
+      }
+    }
+    if (id === 8) {
+      const [envelope, flap, wax] = [this.part(room, 'Envelope')!, this.part(room, 'Flap')!, this.part(room, 'Wax')!];
+      room.updateWorldMatrix(true, true);
+      // The seal is on the flap, the flap on its envelope.
+      flap.attach(wax);
+      envelope.attach(flap);
+      const sheet = new T.Group();
+      // From its foot up, out of the envelope.
+      const paper = panel(sheet, page(m.letter), PAGE.w, PAGE.h, 0, PAGE.h / 2, 0);
+      (paper.material as T.Material).transparent = false;
+      sheet.userData.air = true;
+      sheet.visible = false;
+      room.add(sheet);
+      f.letter = { lid: [this.part(room, 'Lid')!, this.part(room, 'Glass')!], envelope, flap, wax, page: sheet, lifted: 0, out: 0, pressed: 0, torn: 0, shown: 0 };
+    }
+    if (id === 9) f.stages = this.theater(room, m, scenes);
+    if (id === 10) room.add((f.swans = new Swans(m.guestIs === 'man' ? 1 : -1, skyLines(m), this.dir)).group);
+    if (id === 11) {
+      f.garden = { flies: new Fireflies(), spark: 0, run: GARDEN.dark };
+      room.add(f.garden.flies.points);
+      this.live?.from.value.copy(LANTERN);
+    }
+    if (id === 13) {
+      // On the giver's side.
+      const side = m.guestIs === 'man' ? 1 : -1;
+      const stand = this.part(room, 'Stand')!;
+      stand.position.x = side * STAND.x;
+      const under = panel(room, this.soft, 1.15, 1.15, side * STAND.x, 0.012, STAND.z);
+      under.rotation.x = -PI / 2;
+      under.userData.air = true;
+      f.shop = { side, stand, opened: false };
+    }
+  }
+
+  /** Room 9's little stages: those with a dream, side by side; a photo in place of its little world. */
+  private theater(room: T.Group, m: Museum, scenes: Scenes): Little[] {
+    const places = stages(m.dreams);
+    // Two stages stand where the posts between three are.
+    if (places.filter((x) => x !== null).length === 2) for (const o of room.children) if (o.name.startsWith('Posts_')) o.visible = false;
+    return places.map((x, j) => {
+      const parts = [`Frame${j + 1}`, `World${j + 1}`, `Curtain${j + 1}`, ['Window', 'Boat', 'Tail'][j]!].map((tag) => this.part(room, tag)!);
+      const [frame, , curtain] = parts as [T.Object3D, T.Object3D, T.Object3D, T.Object3D];
+      const scene = scenes[j] ?? null;
+      const little: Little = { x, raised: 0, lit: false, cloth: null, photo: Boolean(scene) };
+      if (x === null) {
+        for (const o of parts) o.visible = false;
+        return little;
+      }
+      const by = x - frame.position.x;
+      for (const o of parts) o.position.x += by;
+      const under = new T.Mesh(new T.PlaneGeometry(3.1, 1.75), new T.MeshBasicMaterial({ map: new T.CanvasTexture(this.soft), transparent: true, depthWrite: false, opacity: 0.8 }));
+      under.rotation.x = -PI / 2;
+      under.position.set(x, 0.012, THEATER.z + 0.05);
+      under.userData.air = true;
+      room.add(under);
+      little.cloth = this.pleats(curtain);
+      if (scene) {
+        parts[1]!.visible = parts[3]!.visible = false;
+        const arch = new T.Shape();
+        arch.moveTo(-PANE.r, PANE.foot).lineTo(PANE.r, PANE.foot).lineTo(PANE.r, PANE.rise).absarc(0, PANE.rise, PANE.r, 0, PI, false).closePath();
+        const g = new T.ShapeGeometry(arch, 40);
+        const [at, uv] = [g.getAttribute('position'), g.getAttribute('uv')];
+        for (let i = 0; i < at.count; i++) uv.setXY(i, 0.5 + at.getX(i) / (2 * PANE.r), (at.getY(i) - PANE.foot) / (PANE.r + PANE.rise - PANE.foot));
+        const map = new T.CanvasTexture(scene);
+        map.colorSpace = T.SRGBColorSpace;
+        map.anisotropy = 8;
+        const o = new T.Mesh(g, new T.MeshBasicMaterial({ map, toneMapped: false }));
+        o.position.set(x, THEATER.y, THEATER.z - 0.16);
+        room.add(o);
+      }
+      return little;
+    });
+  }
+  /** The curtain's other shape: drawn up, every fold at the arch. */
+  private pleats(curtain: T.Object3D): T.Mesh {
+    let cloth!: T.Mesh;
+    curtain.traverse((o) => void (isMesh(o) && (cloth = o)));
+    const at = cloth.geometry.getAttribute('position');
+    const up = new Float32Array(at.count * 3);
+    for (let i = 0; i < at.count; i++) {
+      const x = at.getX(i) * cloth.scale.x + cloth.position.x;
+      up[i * 3 + 1] = (0.344 + Math.sqrt(Math.max(0, 1.09 ** 2 - x ** 2)) - cloth.position.y) / cloth.scale.y - at.getY(i);
+    }
+    cloth.geometry.morphAttributes.position = [new T.BufferAttribute(up, 3)];
+    cloth.geometry.morphTargetsRelative = true;
+    cloth.updateMorphTargets();
+    cloth.frustumCulled = false;
+    return cloth;
+  }
+  /** The next curtain to go up is dream `j`'s (from 0). */
+  reveal(j: number) {
+    this.next = j;
+  }
+  private next = 0;
+  /** Room 9: they stay on the circle and look at the stage; the view goes to it, its curtain rises, its lights come on. */
+  private async raise() {
+    const [couple, roam] = [this.couple!, this.roam!];
+    const all = this.special.stages!;
+    const little = all[this.next]!;
+    const x = little.x ?? 0;
+    const at = v3(x, THEATER.y, THEATER.z);
+    if (this.reduced) {
+      Object.assign(little, { raised: 1, lit: true });
+      couple.gaze = { other: 0, at, w: 1 };
+      return roam.hold(stageShot(x, 1));
+    }
+    const before = this.shown;
+    const gaze = (couple.gaze ??= { other: 0, at: at.clone(), w: 0 });
+    const [from, w] = [gaze.at.clone(), gaze.w];
+    const look = (u: number) => {
+      gaze.at.lerpVectors(from, at, ease(u));
+      gaze.w = w + (1 - w) * ease(u);
+      gaze.other = 0;
+    };
+    if (before === null) {
+      // The first: their faces, waiting; then the stage.
+      roam.hold(waitingShot(x, 0));
+      await this.during(THEATRE.faces, (u) => {
+        gaze.at.copy(at);
+        gaze.w = ease(u * 2);
+        gaze.other = 0.7 * ease(u / 0.3) * (1 - ease((u - 0.5) / 0.3));
+        roam.hold(waitingShot(x, u));
+      });
+      roam.hold(stageShot(x, 0));
+    } else
+      await this.during(THEATRE.across, (u) => {
+        look(u);
+        roam.hold(stageShot(before + (x - before) * ease(u), 1 - ease(u)));
+      });
+    this.shown = x;
+    const all_ = THEATRE.raise + THEATRE.rest;
+    await this.during(THEATRE.raise, (u) => {
+      little.raised = ease(u);
+      roam.hold(stageShot(x, ease((u * THEATRE.raise) / all_)));
+    });
+    little.raised = 1;
+    await this.during(THEATRE.rest, (u) => {
+      little.lit ||= u > 0.12;
+      roam.hold(stageShot(x, ease((THEATRE.raise + u * THEATRE.rest) / all_)));
+    });
+  }
+  /** Room 10: they lean back on the recliner; the guest points up, and two stars come, one for each of them. */
+  private async firstStar() {
+    const [couple, roam, swans] = [this.couple!, this.roam!, this.special.swans!];
+    const { guestIs } = this.museum!;
+    const s = guestIs === 'man' ? 1 : -1;
+    Object.assign(swans, { told: 0, read: 0 });
+    couple.recline = true;
+    const [mine, theirs] = [inRoom(s * 0.22, 0.315), inRoom(-s * 0.22, 0.315)];
+    if (!this.seated) await this.down();
+    if (this.reduced) {
+      swans.told = SKY.found;
+      return roam.view('sky');
+    }
+    const gaze = (couple.gaze = { other: couple.gaze?.other ?? 0, at: mine.clone(), w: couple.gaze?.w ?? 0 });
+    const [was, w] = [gaze.other, gaze.w];
+    const point = (couple.point = { who: guestIs, u: 0 });
+    await this.during(SKY.find, (u) => {
+      const frame = SKY.found * u;
+      swans.told = frame;
+      point.u = clamp((frame - 9) / 12) + clamp((frame - 21) / 16);
+      gaze.other = was * (1 - ease(u * 4));
+      gaze.w = w + (1 - w) * ease((frame - 9) / 26);
+      gaze.at.lerpVectors(mine, theirs, 0.5 * ease((frame - 40) / 14));
+      roam.hold(between(LOOK_UP, frame, 1.7));
+    });
+    roam.view('sky');
+  }
+  /** The two stars joined: the wire bridges them, both swans open their wings, and their words are lit. */
+  private async connect() {
+    const [couple, roam, swans] = [this.couple!, this.roam!, this.special.swans!];
+    if (this.reduced) return void Object.assign(swans, { told: MOMENTS.all + 8, read: 1 });
+    const point = couple.point;
+    await this.during(SKY.join, (u) => (swans.told = SKY.found + (SKY.joined - SKY.found) * u));
+    roam.hold(bothSwans(0));
+    await this.during(SKY.trace, (u) => {
+      swans.told = SKY.joined + (MOMENTS.all + 4 - SKY.joined) * u;
+      if (point) point.u = 2 * (1 - ease(u * 1.7));
+      roam.hold(bothSwans(ease(u)));
+    });
+    couple.point = null;
+    roam.view('sky');
+    await this.during(SKY.read, (u) => (swans.read = ease((u - 0.25) / 0.75)));
+    await this.during(SKY.hold);
+  }
+  /** Room 11: the first lantern is lit; the light runs along both sides as they walk to the middle, under the wisteria. */
+  private async lantern() {
+    const [couple, roam, garden] = [this.couple!, this.roam!, this.special.garden!];
+    if (this.reduced) {
+      Object.assign(garden, { spark: 1, run: GARDEN.all });
+      roam.stand(0, 0, PI);
+      return roam.view('wide');
+    }
+    const gaze = (couple.gaze = { other: 0, at: LANTERN.clone(), w: 0 });
+    await this.during(GARDEN.rest, (u) => {
+      gaze.w = ease(u);
+      roam.hold(sparkShot(0));
+    });
+    await this.during(GARDEN.spark, (u) => {
+      garden.spark = ease(u);
+      roam.hold(sparkShot(ease(u)));
+    });
+    await this.during(GARDEN.rest, () => {});
+    const from = roam.place.z;
+    roam.walkTo(0, 0, [0, -9]);
+    let t = 0;
+    const up = v3(0, 2.4, -3);
+    await this.act((dt) => {
+      t += dt * 1000;
+      garden.run = GARDEN.dark + (GARDEN.all - GARDEN.dark) * ease(t / GARDEN.run);
+      const there = clamp((from - roam.place.z) / from);
+      // From the lantern to the lights that come on over their heads.
+      gaze.at.lerpVectors(LANTERN, up, ease(t / 1200));
+      gaze.w = 0.75;
+      roam.hold(between(TO_MIDDLE, there, 2.9));
+      return t > GARDEN.run && (roam.still || t > GARDEN.run * 2);
+    });
+    await this.during(GARDEN.still, (u) => (gaze.w = 0.75 * (1 - ease(u))));
+    couple.gaze = null;
+    roam.view('wide');
+  }
+  /** How the two stand face to face: `turned` 0 beside each other, 1 turned; `near`: how close they came. */
+  private faced(turned: number, near: number, time = 0, gait = 0) {
+    const close = near < 0.5 ? 0.65 * ease(near * 2) : 0.65 + 0.35 * ease(near * 2 - 1);
+    const couple = this.couple!;
+    const one = (who: Who, s: 1 | -1) => {
+      const [x] = couple.beside(who, 0, 0, PI);
+      return { at: v3(x + (s * 0.264 - x) * turned - s * 0.11 * close, 0.024 + (1 - gait) * 0.026, -s * 0.075 * close), heading: PI + (s * turned * PI) / 2, time, gait };
+    };
+    couple.two = { man: one('man', 1), woman: one('woman', -1) };
+  }
+  /** They let go of each other's hand, turn to each other, and hold each other. */
+  private async embrace() {
+    const [couple, roam] = [this.couple!, this.roam!];
+    const again = this.hugging;
+    this.hugging = true;
+    if (this.reduced) {
+      roam.stand(0, 0, PI);
+      couple.hand = { man: 0, woman: 0 };
+      couple.hug = 1;
+      this.second.visible = true;
+      this.faced(1, 1);
+      return roam.view('hug');
+    }
+    const all = GARDEN.turn + GARDEN.close + GARDEN.hold;
+    couple.gaze = null;
+    if (again)
+      await this.during(GARDEN.open, (u) => {
+        couple.hug = 1 - 0.55 * ease(u);
+        this.faced(1, couple.hug);
+      });
+    else {
+      roam.walkTo(0, 0, [0, -9]);
+      let t = 0;
+      await this.act((dt) => (t += dt) > 0.2 && (roam.still || t > 3));
+      roam.stand(0, 0, PI);
+      roam.hold(between(ROUND_THEM, 0, 1.5));
+      await this.during(GARDEN.part, (u) => (couple.hand = { man: 1 - u, woman: 1 - u }));
+      this.second.visible = true;
+      await this.during(GARDEN.turn, (u) => {
+        this.faced(ease(u), 0, u * 0.9, 0.42 * Math.sin(u * PI));
+        roam.hold(between(ROUND_THEM, (u * GARDEN.turn) / all, 1.5));
+      });
+    }
+    const from = couple.hug;
+    await this.during(GARDEN.close, (u) => {
+      couple.hug = from + (1 - from) * u;
+      this.faced(1, couple.hug, u * 0.8, again ? 0 : 0.26 * Math.sin(u * PI));
+      roam.hold(between(ROUND_THEM, (GARDEN.turn + u * GARDEN.close) / all, 1.5));
+    });
+    this.faced(1, 1);
+    await this.during(GARDEN.hold, (u) => roam.hold(between(ROUND_THEM, (GARDEN.turn + GARDEN.close + u * GARDEN.hold) / all, 1.5)));
+    roam.view('hug');
+  }
+  /** Their arms relax, they turn to the way on, and their hands meet again. */
+  private relax() {
+    if (!this.hugging || this.acting) return;
+    const [couple, roam] = [this.couple!, this.roam!];
+    const over = () => {
+      this.hugging = false;
+      couple.two = null;
+      couple.hug = 0;
+      couple.hand = { man: 1, woman: 1 };
+      this.second.visible = false;
+      this.shadow.scale.set(1, 1, 1);
+      roam.stand(0, 0, PI);
+      roam.behind();
+      if (this.wants) roam.goTo(this.reduced);
+      this.wants = false;
+      roam.steer(...this.stick);
+    };
+    if (this.reduced) return over();
+    void this.during(GARDEN.open, (u) => {
+      couple.hug = 1 - u;
+      this.faced(1, 1 - u, u * 0.8, 0.22 * Math.sin(u * PI));
+    })
+      .then(() =>
+        this.during(GARDEN.turn, (u) => {
+          this.faced(1 - ease(u), 0, u * 0.9, 0.42 * Math.sin(u * PI));
+          const w = ease((u - 0.55) / 0.45);
+          couple.hand = { man: w, woman: w };
+        }),
+      )
+      .then(over);
+  }
+  /** Room 12: the curtain is drawn as they take their places; the dance the customer chose; then the look they share. */
+  private async ball() {
+    const [couple, roam, hall] = [this.couple!, this.roam!, this.special.ball!];
+    const key = this.museum!.dance;
+    const over = { t: 1, arms: 1, look: 1 };
+    if (this.reduced) {
+      roam.stand(0, 0, 0);
+      hall.drawn = 1;
+      if (hall.kerchief) hall.kerchief.out = 1;
+      couple.dance = { key, at: over, w: 1, from: null };
+      this.dancing = true;
+      return roam.view('glance');
+    }
+    const again = this.dancing;
+    if (!again) {
+      let t = 0;
+      if (Math.hypot(roam.place.x, roam.place.z) > 0.03 || Math.abs(roam.place.heading) > 0.03) roam.walkTo(0, 0, [0, 30]);
+      await this.act((dt) => (t += dt) > 0.2 && (roam.still || t > 4));
+      roam.stand(0, 0, 0);
+    }
+    this.dancing = true;
+    this.second.visible = true;
+    roam.view('exhibit');
+    if (again) roam.cutTo();
+    // From where they stand (or from the look of the last dance) to its first step.
+    const from = again ? couple.danced : null;
+    await this.during(again ? DANCE.back : DANCE.curtain, (u) => {
+      const w = again ? u : clamp((u - 0.2) / 0.8);
+      hall.drawn = Math.max(hall.drawn, ease(u * 1.15));
+      if (hall.kerchief) hall.kerchief.out = Math.max(hall.kerchief.out, ease((u - 0.45) / 0.55));
+      couple.dance = { key, at: { t: 0, arms: again ? 1 : ease(w), look: 0 }, w, from };
+    });
+    const all = PHRASE * ROUNDS * 1000;
+    await this.during(all, (u) => {
+      couple.dance = { key, at: { t: u, arms: 1, look: ease((u * all - all + DANCE.look) / DANCE.look) }, w: 1, from: null };
+      const s = u * all;
+      if (s < DANCE.feet) roam.hold(STEPS);
+      else if (s < all - 150) roam.hold(arcShot(ease((s - DANCE.feet) / (all - 150 - DANCE.feet)) * 0.6 + 0.4 * ((s - DANCE.feet) / (all - 150 - DANCE.feet))));
+      else {
+        roam.view('glance');
+        roam.cutTo();
+      }
+    });
+    couple.dance = { key, at: over, w: 1, from: null };
+    roam.reread();
+    await this.during(DANCE.glance);
+  }
+  /** Out of the dance: a step each, side by side, hand in hand; and on. */
+  private home() {
+    if (!this.dancing || this.acting) return;
+    const [couple, roam, hall] = [this.couple!, this.roam!, this.special.ball!];
+    const over = () => {
+      this.dancing = false;
+      couple.dance = null;
+      if (hall.kerchief) hall.kerchief.out = 0;
+      this.second.visible = false;
+      roam.stand(0, 0, 0);
+      // The way on is behind them: the view stays on them until they have turned.
+      if (this.wants) roam.goTo(this.reduced);
+      this.wants = false;
+      roam.steer(...this.stick);
+    };
+    if (this.reduced) return over();
+    const { dance } = couple;
+    void this.during(DANCE.home, (u) => {
+      couple.dance = { ...dance!, w: 1 - u };
+      if (hall.kerchief) hall.kerchief.out = 1 - ease(u / 0.7);
+    }).then(over);
+  }
+  /** The stage the view is on (null: none yet). */
+  private shown: number | null = null;
+
+  async displayGift(key: GiftKey, name: string) {
+    const { scene: item } = await this.model(GIFT_MODELS[key]);
+    if (!this.alive) return;
+    const shop = this.special.shop;
+    const { present } = this;
+    if (present && shop?.opened && !this.carrying && !this.reduced) {
+      // Another one from the shelves: it turns to them as the last one did.
+      await this.during(SHOP.swap * 0.5, (u) => (this.turned = 1.3 * ease(u)));
+      release(present.put(key, item));
+      await this.during(SHOP.swap, (u) => (this.turned = -1.3 * (1 - ease(u))));
+      return;
+    }
+    if (present) release(present.put(key, item));
+    else {
+      this.present = new Souvenir(name, this.dir);
+      this.present.put(key, item);
+      this.present.wrapped = Boolean(shop && !shop.opened);
+      this.scene.add(this.present.group);
+      this.onStand();
+    }
+    this.tick(0);
+  }
+  /** How far the tray is turned on its stand. */
+  private turned = 0;
+  /** The tray on the stand, nobody's hands on it. */
+  private onStand() {
+    const shop = this.special.shop;
+    if (!this.present || !shop || this.carrying || this.couple!.serve) return;
+    this.present.group.position.set(shop.side * STAND.tray[0], STAND.top, STAND.tray[1]);
+    this.present.group.rotation.set(0, this.turned, 0);
+  }
+
+  /** The guest carries the tray on their free arm, whatever the walk does. */
+  carry() {
+    const { present, couple, museum } = this;
+    if (!present || !couple || !museum) return;
+    this.carrying = true;
+    const who = museum.guestIs;
+    const none = { inner: 0, outer: 0 };
+    couple.serve = { tray: present.group, who, at: v3(0, 0, 0), turn: 0, carried: 1, hands: { man: { ...none }, woman: { ...none }, [who]: { inner: 0, outer: 1 } } as Served['hands'], lean: { man: 0, woman: 0 } };
+    this.tick(0);
+  }
+
+  drop() {
+    if (this.couple) this.couple.serve = null;
+    this.carrying = false;
+    this.turned = 0;
+    release(this.present?.group ?? null);
+    this.present = null;
+  }
+
+  /** Room 13: along the counter; then the parcel is a gift, turning to them on its stand, their name before it. */
+  private async display() {
+    const [roam, shop] = [this.roam!, this.special.shop!];
+    const { side } = shop;
+    const open = () => {
+      shop.opened = true;
+      if (this.present) this.present.wrapped = false;
+    };
+    if (this.reduced) {
+      open();
+      return roam.hold(tagShot(side));
+    }
+    await this.during(SHOP.look, (u) => roam.hold(shelfShot(side, ease(u))));
+    open();
+    await this.during(SHOP.turn, (u) => {
+      this.turned = -side * 0.95 * (1 - ease(u));
+      roam.hold(tagShot(side));
+    });
+  }
+  /** The giver lifts the tray off the stand, the guest takes its weight, and they hold hands again. */
+  private async give() {
+    const [couple, roam, shop, tray] = [this.couple!, this.roam!, this.special.shop!, this.present!];
+    const guest = this.museum!.guestIs;
+    const giver = guest === 'man' ? 'woman' : 'man';
+    const { side } = shop;
+    if (this.reduced) {
+      this.carry();
+      return roam.hold(keepShot(side));
+    }
+    // Once more: the tray is on its stand again.
+    this.carrying = false;
+    couple.serve = null;
+    this.onStand();
+    roam.stand(0, STAND.home, 0);
+    const stand = v3(side * STAND.tray[0], STAND.top, STAND.tray[1]);
+    const between = v3(side * STAND.between[0], STAND.between[1], STAND.between[2]);
+    const hands = { man: { inner: 0, outer: 0 }, woman: { inner: 0, outer: 0 } };
+    const lean = { man: 0, woman: 0 };
+    const serve: Served = (couple.serve = { tray: tray.group, who: guest, at: stand.clone(), turn: 0, carried: 0, hands, lean });
+    const gaze = (couple.gaze = { other: 0, at: v3(0, 0, 0), w: 0 });
+    this.second.visible = true;
+    const from = { man: couple.beside('man', 0, STAND.home, 0), woman: couple.beside('woman', 0, STAND.home, 0) };
+    /** The giver faces the stand until the tray is off it. */
+    let turned = 0;
+    /** Where each stands: together, or apart and turned to each other (`u` 0 to 1). */
+    const apart = (u: number, gait = 0) => {
+      const at = (who: Who) => {
+        const s = who === giver ? side : -side;
+        const [x, z] = from[who];
+        return { at: v3(x + (s * 0.3 - x) * u, 0.024 + (1 - gait) * 0.026, z + (STAND.at - z) * u), heading: -s * 0.3 * u * (who === giver ? turned : 1), time: this.paces, gait };
+      };
+      couple.two = { man: at('man'), woman: at('woman') };
+    };
+    const look = () => void gaze.at.copy(tray.group.position).add(v3(0, 0.16, 0));
+    roam.hold(liftShot(side));
+    this.paces = 0;
+    await this.during(SHOP.step, (u) => {
+      this.paces = u * 0.55;
+      apart(ease(u), 0.55 * Math.sin(u * PI));
+      const w = 1 - ease(u / 0.6);
+      couple.hand = { man: w, woman: w };
+      gaze.w = 0.8 * ease(u);
+      look();
+    });
+    await this.during(SHOP.reach, (u) => {
+      hands[giver].outer = hands[giver].inner = u;
+      lean[giver] = 0.42 * ease(u);
+    });
+    await this.during(SHOP.lift, (u) => {
+      // Off the stand first, then towards them.
+      const [up, on] = [ease(u / 0.6), ease((u - 0.25) / 0.75)];
+      serve.at.set(stand.x + (between.x - stand.x) * on, stand.y + (between.y - stand.y) * up, stand.z + (between.z - stand.z) * on);
+      lean[giver] = 0.42 * (1 - 0.72 * on);
+      turned = on;
+      apart(1);
+      look();
+    });
+    roam.hold(passShot(side));
+    // Their hand under it before the giver's nearer one lets go; then their other hand.
+    await this.during(SHOP.meet, (u) => {
+      hands[guest].inner = clamp(u / 0.62);
+      hands[giver].inner = 1 - clamp((u - 0.66) / 0.34);
+      lean[guest] = 0.27 * ease(u / 0.62);
+      gaze.other = 0;
+    });
+    await this.during(SHOP.pass, (u) => {
+      hands[guest].outer = clamp(u / 0.45);
+      lean[guest] = 0.27 * (1 - ease((u - 0.12) / 0.5));
+      serve.carried = ease((u - 0.12) / 0.88);
+      hands[giver].outer = 1 - clamp((u - 0.46) / 0.28);
+      lean[giver] = 0.118 * (1 - ease(u));
+      look();
+    });
+    roam.hold(keepShot(side));
+    await this.during(SHOP.join, (u) => {
+      hands[guest].inner = 1 - clamp(u / 0.4);
+      const back = ease(u / 0.85);
+      this.paces = -0.45 * back;
+      apart(1 - back, 0.5 * Math.sin(clamp(u / 0.85) * PI));
+      const w = ease((u - 0.4) / 0.6);
+      couple.hand = { man: w, woman: w };
+      gaze.w = 0.8 * (1 - u);
+      gaze.other = 0.9 * ease(u);
+      look();
+    });
+    couple.two = null;
+    couple.hand = { man: 1, woman: 1 };
+    this.second.visible = false;
+    this.carry();
+    roam.stand(0, STAND.home, 0);
+    await this.during(SHOP.rest);
+  }
+
+  /** 1: the guest, and the gift, are on the right of the picture. */
+  private get side() {
+    return this.museum!.guestIs === 'woman' ? 1 : -1;
+  }
+  /** On the bridge, side by side: how far their arms are round each other, how far they have turned to each other. */
+  private nestled(t: number, hug: number, gait = 0) {
+    const { couple, museum } = this;
+    const guest = museum!.guestIs;
+    const [k, h] = [ease(t), ease(hug)];
+    const one = (s: 1 | -1) => ({ at: v3(s * (0.264 - 0.078 * k), 0.024 + (1 - gait) * 0.026, s * 0.077 * k), heading: -s * (0.42 * h + 0.12 * k), time: this.paces, gait });
+    couple!.two = { man: one(-1), woman: one(1) };
+    couple!.close = { t, hug, giver: guest === 'man' ? 'woman' : 'man' };
+    // The held hands let go first.
+    const w = 1 - clamp(t / 0.3);
+    couple!.hand = { man: w, woman: w };
+    const serve = couple!.serve;
+    if (serve) {
+      const [x, y, z] = HELD[guest];
+      serve.at.set(this.side * x, y, z);
+      serve.turn = 0;
+      serve.carried = 1 - k;
+    }
+  }
+  /** Room 14: the fountains where they came in, down through the glass; then round to their faces, an arm round each other. */
+  private async finale() {
+    const [couple, roam, s] = [this.couple!, this.roam!, this.side];
+    roam.stand(0, 0, 0);
+    this.near = this.glancing = true;
+    this.second.visible = true;
+    this.paces = 0;
+    const gaze = (couple.gaze = { other: 0, at: v3(s * 2.3, -4.6, 2), w: 0 });
+    if (this.reduced) {
+      this.nestled(1, 1);
+      gaze.other = 0.8;
+      return roam.hold(faceShot(s, true, ASIDE[s]!));
+    }
+    await this.during(LAST.look, (u) => {
+      gaze.w = 0.9 * ease(u / 0.35);
+      roam.hold(courtShot(s, u));
+    });
+    await this.during(LAST.round, (u) => {
+      gaze.w = 0.9 * (1 - ease(u / 0.35));
+      gaze.other = 0.8 * ease((u - 0.45) / 0.45);
+      const t = clamp((u - 0.05) / 0.75);
+      this.paces = 0.5 * ease(t);
+      this.nestled(t, clamp((u - 0.4) / 0.6), 0.3 * Math.sin(t * PI));
+      roam.hold(roundShot(s, ease(u)));
+    });
+    this.nestled(1, 1);
+    await this.during(LAST.rest, () => {});
+    roam.hold(faceShot(s, true, ASIDE[s]!));
+  }
+  /** For the photograph: they look at each other, or into the camera (back at their place first, if they walked on). */
+  async frame(glance: boolean) {
+    const [couple, roam, s] = [this.couple!, this.roam!, this.side];
+    if (!this.near) {
+      await this.come('exhibit');
+      roam.stand(0, 0, 0);
+      this.near = true;
+      this.glancing = glance;
+      this.second.visible = true;
+      this.paces = 0;
+      couple.gaze = { other: 0, at: v3(0, 1.5, 2.6), w: 0 };
+      if (!this.reduced)
+        await this.during(LAST.round * 0.7, (u) => {
+          this.paces = 0.5 * ease(u);
+          this.nestled(u, glance ? u : 0, 0.3 * Math.sin(u * PI));
+        });
+    }
+    const from = this.glancing ? 1 : 0;
+    const to = glance ? 1 : 0;
+    this.glancing = glance;
+    const gaze = (couple.gaze ??= { other: 0, at: v3(0, 0, 0), w: 0 });
+    roam.hold(faceShot(s, glance, ASIDE[s]!));
+    const lens = () => gaze.at.set(...faceShot(s, false).from);
+    const [other, w] = [gaze.other, gaze.w];
+    const step = (u: number) => {
+      lens();
+      this.nestled(1, from + (to - from) * u, from === to ? 0 : 0.2 * Math.sin(u * PI));
+      gaze.other = other + (0.8 * to - other) * ease(u);
+      gaze.w = w + (1 - to - w) * ease(u);
+    };
+    if (!this.reduced && (from !== to || other !== 0.8 * to || w !== 1 - to)) await this.during(LAST.turn, step);
+    step(1);
+    this.dirty = true;
+  }
+  /** They walk on: their arms apart, side by side, hand in hand again. */
+  private unwind() {
+    if (!this.near || this.acting) return;
+    const [couple, roam] = [this.couple!, this.roam!];
+    const over = () => {
+      this.near = false;
+      couple.two = couple.close = null;
+      this.second.visible = false;
+      this.shadow.scale.set(1, 1, 1);
+      this.carry();
+      couple.hand = { man: 1, woman: 1 };
+      roam.stand(0, 0, 0);
+      roam.behind();
+      if (this.wants) roam.goTo(this.reduced);
+      this.wants = false;
+      roam.steer(...this.stick);
+    };
+    if (this.reduced) return over();
+    const hug = this.glancing ? 1 : 0;
+    const gaze = couple.gaze;
+    const [other, w] = [gaze?.other ?? 0, gaze?.w ?? 0];
+    void this.during(LAST.open, (u) => {
+      this.nestled(1 - u, hug * (1 - u), 0.25 * Math.sin(u * PI));
+      if (gaze) [gaze.other, gaze.w] = [other * (1 - ease(u)), w * (1 - ease(u))];
+    }).then(over);
+  }
+
+  /** Opens the room's gate onto the passage behind it. */
+  async openGate(n: number) {
+    if (this.live) {
+      // The way on is the room's own: a stair, a gallery.
+      if (this.roam) this.roam.open = true;
+      if (n === 4 || n >= 6) this.roam?.view('gate');
+      if (n === 5) {
+        this.roam?.view('gate');
+        // The swords first, then the doors.
+        await this.glide('gate', 2600);
+        return this.roam?.reread();
+      }
+      return this.glide('gate', n === 4 || n >= 6 ? 1900 : 1300);
+    }
+    const { scene } = await this.model(PATHS[n - 1]!);
+    if (!this.alive || !this.room) return;
+    this.corridor = scene;
+    scene.position.set(0, 0, -10.73);
+    // The room stays as it is: they go to the gate themselves.
+    this.cut(scene, [new T.Plane(v3(0, 0, -1), -4.88)]);
+    this.room.add(scene);
+    this.spot.position.set(0, 2.37, -6.22);
+    await this.glide('gate', 920);
+    if (this.roam) this.roam.open = true;
+  }
+
+  /** Shows the passage only behind the gate's wall, while the room is still there to walk in. */
+  private cut(passage: T.Object3D, planes: T.Plane[] | null) {
+    passage.traverse((o) => {
+      if (isMesh(o)) for (const m of [o.material].flat()) m.clippingPlanes = planes;
+    });
+  }
+
+  /** The couple walks the passage to the next room. */
+  async path() {
+    if (this.id === 8) return this.ride();
+    const corridor = this.corridor;
+    // Already walked.
+    if (!corridor) return;
+    corridor.removeFromParent();
+    this.cut(corridor, null);
+    this.clearRoom();
+    this.room = corridor;
+    corridor.position.set(0, 0, 0);
+    this.scene.add(corridor);
+    this.id = -1;
+    this.spot.position.set(0, 2.85, 0.24);
+    this.pair.position.set(0, 0.022, 0.8);
+    this.pair.rotation.set(0, 0, 0);
+    this.open = 0;
+    await this.glide('walking', 2700);
+  }
+
+  glide(mode: 'performance' | 'detail' | 'gate' | 'walking', duration: number): Promise<void> {
+    // In a room the camera is the guest's: only what moves there takes time.
+    if (this.roam && ((mode === 'performance') || (mode === 'detail' && [3, 4, 7, 8, 10, 11, 13].includes(this.id)))) {
+      this.phase = mode;
+      this.p = 0;
+      const { id, roam } = this;
+      return (id === 1 ? this.meet() : id === 2 ? this.sit() : id === 4 ? this.wonder() : id === 5 ? this.ceremony() : id === 6 ? this.resonance() : id === 7 ? (mode === 'detail' ? this.weave() : this.circle()) : id === 8 ? (mode === 'detail' ? this.unseal() : this.uncover()) : id === 9 ? this.raise() : id === 10 ? (mode === 'detail' ? this.connect() : this.firstStar()) : id === 11 ? (mode === 'detail' ? this.embrace() : this.lantern()) : id === 12 ? this.ball() : id === 13 ? (mode === 'detail' ? this.give() : this.display()) : id === 14 ? this.finale() : this.unveil(this.museum!, mode === 'detail')).then(() => {
+        if (!this.alive || this.roam !== roam) return;
+        this.phase = 'performanceDone';
+        this.revealed = true;
+        if (id === 1) roam.view('exhibit');
+        this.dirty = true;
+        // A stick held all the while.
+        if (id === 1) roam.steer(...this.stick);
+      });
+    }
+    if (this.roam && mode === 'detail') return Promise.resolve();
+    this.phase = mode;
+    this.p = 0;
+    return new Promise((done) => {
+      const start = performance.now();
+      const step = () => {
+        if (!this.alive) return done();
+        const f = this.reduced ? 1 : clamp((performance.now() - start) / duration);
+        if (!this.reduced) this.step = (f * duration) / 1000;
+        this.p = f;
+        this.tick(0);
+        if (f < 1) return void requestAnimationFrame(step);
+        this.phase = `${mode}Done`;
+        if (mode === 'performance') this.revealed = true;
+        this.tick(0);
+        // The guards and the curtains stand elsewhere now.
+        if (mode === 'performance') this.roam?.reread();
+        done();
+      };
+      step();
+    });
+  }
+
+  private look(x: number, y: number, z: number, lx: number, ly: number, lz: number, f = 43, minWidth = 0) {
+    const c = this.camera;
+    c.position.set(x, y, z);
+    c.lookAt(lx, ly, lz);
+    c.fov = Math.max(f, (2 * Math.atan(minWidth / (2 * c.aspect * Math.max(0.3, c.position.distanceTo(v3(lx, ly, lz))))) * 180) / PI);
+    c.updateProjectionMatrix();
+  }
+
+  private tick(dt: number) {
+    if (!this.couple || !this.alive) return;
+    const M = this.phase;
+    const N = this.id;
+    const t = this.reduced ? 0 : performance.now() / 1000;
+    const walking = M === 'walking' || M === 'intro';
+    if (walking && !this.reduced) this.step += dt;
+    if (this.roam) return this.roamed(this.roam, dt, t);
+    this.couple.pose(walking && !this.reduced ? this.step : 0, 1);
+    const ac = this.pair;
+    const u = ease(this.p);
+    if (N === 0) this.look(-0.075, 1.06, 4.74, 0, 0.967, 0, 27.4, 1.66);
+    else if (N === -1) {
+      ac.position.z = -2.8 + u * 5.62;
+      this.look(0.25 * Math.sin(u * PI), 1.31, ac.position.z + 3.66, 0, 1.074, ac.position.z, 35, 2.14);
+    }
+    this.shadow.position.set(ac.position.x, ac.position.y + 0.014, ac.position.z);
+    this.shadow.rotation.z = 0;
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  private roamed(roam: Roam, dt: number, t: number) {
+    roam.busy = Boolean(this.acting);
+    this.acting?.(dt);
+    const { time, gait } = roam.step(dt, this.reduced);
+    // The visit may have moved on at the step's arrival.
+    if (this.roam !== roam) return;
+    if (this.risen) this.pair.position.y += this.risen;
+    const couple = this.couple!;
+    if (this.shuffle) this.paces -= dt * 0.9;
+    if (couple.apart && !this.acting) {
+      // The one who waits sees them come.
+      const far = Math.hypot(this.pair.position.x, this.pair.position.z);
+      couple.glance = Math.min(1, couple.glance + dt * 1.2) * clamp((9 - far) / 2);
+      if (far < 1.9) couple.hand[couple.apart.guest === 'man' ? 'woman' : 'man'] = Math.min(0.62, couple.hand[couple.apart.guest === 'man' ? 'woman' : 'man'] + dt / 1.4);
+    }
+    // They look ahead again as they walk on.
+    if (couple.gaze && !this.acting && (gait || !roam.still)) {
+      couple.gaze.w = Math.max(0, couple.gaze.w - dt * 1.6);
+      couple.gaze.other = 0;
+      if (!couple.gaze.w) couple.gaze = null;
+    }
+    if (this.id >= 4) this.spot.position.set(this.pair.position.x + 0.5, this.risen + 2.7, this.pair.position.z + 0.6);
+    couple.pose(this.shuffle ? this.paces : time, this.shuffle || gait);
+    if (this.live) this.live.time.value = t;
+    if (this.id === 2) this.entered = clamp(this.entered + dt / 1.6);
+    this.play(this.room!, t);
+    this.onStand();
+    roam.frame(dt, this.reduced, t, this.camera.aspect < 0.8, (...at) => this.look(...at));
+    if (this.camera.near !== roam.nearest) {
+      this.camera.near = roam.nearest;
+      this.camera.updateProjectionMatrix();
+    }
+    // Seen from outside, over the wall behind the bench; or the whole length of the dinosaur.
+    const south = this.id === 2 ? 3.02 : this.id === 4 ? 4.6 : 0;
+    if (south) for (const o of this.room!.children) if (o.name.startsWith('South_')) o.visible = this.camera.position.z < south;
+    // A tall phone: as wide as it can be without bending the room.
+    const most = roam.widest;
+    if (this.camera.fov > most) {
+      this.camera.fov = most;
+      this.camera.updateProjectionMatrix();
+    }
+    this.shadow.position.set(this.pair.position.x, this.pair.position.y + 0.014 - (1 - gait) * 0.026, this.pair.position.z);
+    this.shadow.rotation.z = this.pair.rotation.y;
+    const ball = this.special.ball;
+    if (ball) {
+      ball.kerchief?.play(couple.fingers(this.museum!.guestIs === 'man' ? 'woman' : 'man'), dt);
+      ball.mirrors.open = this.open > 0;
+    }
+    if (couple.dance && couple.danced) {
+      // Under each of them, where their hips are.
+      for (const [o, who] of [[this.shadow, 'man'], [this.second, 'woman']] as const) {
+        const { p } = couple.danced[who].spots.Hips!;
+        o.position.set(p.x, 0.045, -p.y);
+        o.scale.set(0.55, 0.85, 1);
+      }
+    } else if (couple.two) {
+      for (const [o, { at }] of [[this.shadow, couple.two.man], [this.second, couple.two.woman]] as const) o.position.set(at.x, 0.045, at.z);
+      this.shadow.scale.set(0.55, 0.85, 1);
+    } else if (this.id === 6 || this.id === 11 || this.id === 12 || this.id >= 13) this.shadow.scale.set(1, 1, 1);
+    this.renderer.render(this.scene, this.camera);
+    ball?.mirrors.draw(this.renderer, this.scene, this.camera);
+  }
+
+  /** A room's moving parts. */
+  private play(root: T.Group, t: number) {
+    const N = this.id;
+    const f = this.special;
+    const u = ease(this.p);
+    if (this.phase === 'gate') this.open = u;
+    const at = (tag: string) => this.part(root, tag);
+    if (N === 5) this.knights(at, t);
+    for (const k of ['L', 'R'] as const) {
+      const s = k === 'L' ? -1 : 1;
+      const door = at(`Door${k}`);
+      if (N === 5) continue;
+      if (door && (N === 6 || N === 7)) door.position.x = s * (N === 6 ? 1.236 : 1.46) * this.open;
+      else if (door && N === 8) door.position.x = s * 1.08 * this.open;
+      else if (door && N === 13) door.position.x = s * (0.509 + 1.076 * this.open);
+      else if (door && N === 10) door.position.x = s * 1.88 * this.open;
+      else if (door && N === 9) door.position.z = -s * 1.434 * this.open;
+      else if (door && N === 4) door.position.z = s * 1.384 * this.open;
+      else if (door && this.live) door.rotation.y = -s * this.open * (N === 1 ? 1.66 : N === 3 ? 0.257 : 1.567);
+      else if (door) door.position.x = s * this.open * 1.17;
+      // The doors they came in by close behind them.
+      if (N === 12) {
+        door!.scale.x = 1 - 0.921 * this.open;
+        at(`Stage${k}`)!.scale.x = 1 - 0.826 * (f.ball?.drawn ?? 0);
+        continue;
+      }
+      const back = this.live && at(`In${k}`);
+      if (back) back.rotation.y = -s * 1.567 * (1 - ease(this.entered));
+    }
+    if (this.live) this.live.glow.value = N === 4 ? (f.read ?? 0) : N === 11 ? (f.garden?.spark ?? 0) : this.open;
+    // The footprints come up before them as they walk; the gate lights those of the tunnel.
+    if (this.live && N === 4) this.live.lit.value = this.open ? FOSSIL.walked + (FOSSIL.far - FOSSIL.walked) * this.open : Math.max(this.live.lit.value, Math.min(FOSSIL.walked, this.pair.position.x + 1.35));
+    if (N === 3) {
+      const drop = f.pulled ?? 0;
+      at('Tassel')!.position.y = 1.681 + drop;
+      at('Cord')!.scale.y = 1 - drop / 2.189;
+    }
+    if (f.letter) {
+      const l = f.letter;
+      for (const o of l.lid) o.rotation.x = CASE.open * l.lifted;
+      l.envelope.position.set(0, 1.055 + (LEAN.y - 1.055) * l.out, LEAN.z * l.out);
+      l.envelope.rotation.x = LEAN.turn * l.out;
+      // Pressed flat it lets go of the paper, and stays on the flap.
+      l.wax.scale.set(1 + 0.1 * l.pressed, 1 - 0.5 * l.pressed, 1 + 0.1 * l.pressed);
+      l.flap.rotation.x = FLAP * l.torn;
+      l.page.visible = l.shown > 0;
+      l.page.rotation.x = PAGE.turn;
+      const foot = PAGE.h / 2;
+      const [sin, cos] = [Math.sin(PAGE.turn), Math.cos(PAGE.turn)];
+      const u = Math.max(0.02, l.shown);
+      l.page.scale.set(1, u, 1);
+      l.page.position.set(0, 1.09 + (PAGE.y - cos * foot - 1.09) * u, 0.02 + (PAGE.z - sin * foot - 0.02) * u);
+    }
+    const lift = N === 8 && at('Lift');
+    if (lift) lift.position.y = this.risen;
+    f.swans?.play(t);
+    if (f.garden && this.live) {
+      const { flies, spark, run } = f.garden;
+      this.live.lit.value = run;
+      flies.play(t);
+      // The two of them are lit by the lanterns round them.
+      const near = Math.max(0.55 * spark * clamp(1.6 - Math.hypot(this.pair.position.x + 1.2, this.pair.position.z - 2.8)), ease((run - 3.4 + this.pair.position.z) / 1.7));
+      this.renderer.toneMappingExposure = 0.62 + 0.42 * near;
+      this.spot.intensity = 1.2 + 5 * near;
+    }
+    f.stages?.forEach((little, j) => {
+      const { x, raised, lit, cloth, photo } = little;
+      if (x === null || !cloth) return;
+      cloth.morphTargetInfluences![0] = raised;
+      cloth.visible = raised < 1;
+      if (photo) return;
+      if (j === 0) at('Window')!.visible = lit;
+      // The boat rocks on its waves, the puppy wags, as soon as they can be seen.
+      if (j === 1) at('Boat')!.rotation.z = raised && !this.reduced ? 0.1 * Math.sin(t * 2.1) : 0;
+      if (j === 2) at('Tail')!.rotation.z = raised && !this.reduced ? -0.36 * Math.cos(t * 9) : 0;
+    });
+    if (f.globe) {
+      const u = 0.5 + 0.5 * this.slide + (this.slide ? 0 : 0.12 * Math.sin(t * 0.9));
+      f.globe.tips.left.copy(contact(-1, u * 0.494));
+      f.globe.tips.right.copy(contact(1, u * 0.494));
+      f.globe.play(t);
+      f.tint!.charge.value = 0.82 + 0.4 * f.globe.reach;
+    }
+    if (f.woven) {
+      const w = f.woven;
+      // They walk out from under it: the threads let go of their shoes, the heart stays over them until the curtain opens.
+      if (this.roam && w.open && !this.acting && this.gone === null && Math.hypot(this.pair.position.x - CIRCLE[0], this.pair.position.z - CIRCLE[1]) > 0.35) {
+        this.gone = t;
+        if (this.couple) this.couple.gaze = null;
+      }
+      const left = this.gone === null ? 0 : this.reduced ? 1 : ease((t - this.gone) / 1.5);
+      if (this.revealed) w.tail = RISEN * left + (1.01 - RISEN) * this.open;
+      w.lit = 1 - this.open;
+      w.play(t);
+      f.tint!.charge.value = 0.5 + 0.6 * w.reach * (1 - 0.35 * left) + 0.15 * w.open;
+    }
+  }
+
+  /** The halves of the crest, the bows, the gate's swords and doors. */
+  private knights(at: (tag: string) => T.Object3D | null, t: number) {
+    const { crest, star } = this.special;
+    if (!crest) return;
+    const gate = this.phase === 'gate' ? this.p : this.open;
+    const [swords, doors] = [ease(gate / 0.42), ease((gate - 0.46) / 0.54)];
+    const [up, on] = [ease(crest.risen * 1.25), ease((crest.risen - 0.2) / 0.8)];
+    const { low, high } = HALF;
+    for (const [side, s] of [['L', -1], ['R', 1]] as const) {
+      at(`Door${side}`)!.position.x = s * 1.679 * doors;
+      at(`Sword${side}`)!.rotation.z = -s * 1.332 * swords;
+      const half = at(`Crest${side}`)!;
+      half.position.set(s * (HALF.apart * crest.apart + 1.679 * doors), low[0] + (high[0] - low[0]) * up, low[1] + (high[1] - low[1]) * on);
+      half.scale.setScalar(1 + HALF.grown * up);
+      RANKS.forEach((turn, i) => {
+        const b = bowAt(crest.bows - i * BOW.next);
+        const across = v3(Math.cos(turn), 0, s * Math.sin(turn));
+        at(`Bow${i + 1}${s < 0 ? 'W' : 'E'}`)!.quaternion.setFromAxisAngle(across, BOW.angle * b);
+        // The sword stays on its stone; its hilt goes with the hands.
+        at(`Blade${i + 1}${s < 0 ? 'W' : 'E'}`)!.quaternion.setFromAxisAngle(across, 0.05 * b);
+      });
+    }
+    if (star?.visible) {
+      const beat = this.reduced ? 0.5 : 0.5 + 0.5 * Math.sin(t * 3.4);
+      (star.material as T.MeshBasicMaterial).opacity = 0.35 + 0.5 * beat;
+      star.scale.setScalar(0.9 + 0.2 * beat);
+    }
+  }
+
+  /**
+   * The photograph, 1632 x 1020: the designer's own frame of how they stand now, without a mark or a word of the screen's.
+   * `cutout`: the two of them and the gift alone, small, in pixels.
+   */
+  snapshot(cutout = false): HTMLCanvasElement {
+    const ground = this.scene.background;
+    const room = this.room!;
+    if (cutout) this.scene.background = null;
+    const hidden = [this.shadow, this.second, room, ...room.children.filter((o) => o.userData.air)].filter((o) => o.visible && (cutout || (o !== room && o !== this.shadow && o !== this.second)));
+    for (const o of hidden) o.visible = false;
+    const { glancing } = this;
+    const [w, h] = [1632, 1020];
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    const { from, to } = faceShot(this.side, glancing);
+    this.look(...(from as T.Vector3Tuple), ...(to as T.Vector3Tuple), (2 * Math.atan(11.25 / (glancing ? 39 : 43)) * 180) / PI);
+    this.renderer.render(this.scene, this.camera);
+    const c = document.createElement('canvas');
+    [c.width, c.height] = cutout ? [99, 96] : [w, h];
+    const g = c.getContext('2d', { willReadFrequently: cutout })!;
+    g.imageSmoothingQuality = 'high';
+    // The middle of the frame, a little to the side of the gift.
+    const left = this.side === 1 ? 140 : 36;
+    if (cutout) g.drawImage(this.canvas, left * 2, 0, 1280, 1020, 0, 17, 99, 79);
+    else g.drawImage(this.canvas, 0, 0);
+    for (const o of hidden) o.visible = true;
+    this.scene.background = ground;
+    this.resize();
+    this.tick(0);
+    return cutout ? pixelled(c) : c;
+  }
+}

@@ -22,7 +22,7 @@ import { isLocale } from '@/i18n/config';
 import { InvitationView } from '@/components/invitation/InvitationView';
 import { TextOverrides } from '@/components/invitation/TextOverrides';
 import { InvitationEnded } from '@/components/invitation/InvitationEnded';
-import { submitGuestAction } from './actions';
+import { answerAction, submitGuestAction } from './actions';
 import { InvitationOpenBeacon } from '@/components/analytics/Beacon';
 
 /** The manifest stored with an invitation's design version (its own words for the page). */
@@ -103,6 +103,7 @@ export default async function PublicInvitationPage({ params }: PageProps<'/i/[pa
         ribbon={null}
         errorText={{ message: msgs.renderError, retry: msgs.retry }}
         submitGuestResponse={submitGuestAction.bind(null, r.invitation.id)}
+        submitGuestAnswer={answerAction.bind(null, r.invitation.id)}
         turnstileSiteKey={env().TURNSTILE_SITE_KEY ?? null}
         referral={referral}
       />

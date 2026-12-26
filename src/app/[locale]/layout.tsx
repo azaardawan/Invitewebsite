@@ -2,15 +2,16 @@ import '@fontsource-variable/vazirmatn';
 import '../aref-ruqaa.css';
 import '../globals.css';
 import type { Metadata } from 'next';
-import { preload } from 'react-dom';
 import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
+import { pickTexts, SITE_TEXTS } from '@/i18n/client-texts';
 import { localeMeta } from '@/i18n/config';
 import { routing } from '@/i18n/routing';
 import { SiteHeader } from '@/components/storefront/SiteHeader';
 import { SiteFooter } from '@/components/storefront/SiteFooter';
 import { newbornTermsPublished, publicContact } from '@/server/settings/public';
+import { LetteringPreload } from '@/components/storefront/LetteringPreload';
 import { PageViewBeacon } from '@/components/analytics/Beacon';
 import { SiteLook } from '@/components/storefront/SiteLook';
 import { lookForRequest } from '@/server/looks/request';
@@ -44,21 +45,19 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
   const meta = localeMeta[locale];
   const [contact, newbornTerms, look] = await Promise.all([publicContact(), newbornTermsPublished(), lookForRequest()]);
 
-  // The display lettering arrives with the page, so a first visit never shows it in a stand-in font first.
-  for (const file of meta.dir === 'rtl' ? ['arabic-700', 'arabic-400'] : ['latin-700', 'latin-400'])
-    preload(`/fonts/aref-ruqaa/aref-ruqaa-${file}-normal.woff2`, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' });
-
   return (
     <html lang={meta.htmlLang} dir={meta.dir}>
       <body className="relative flex min-h-dvh flex-col antialiased">
         <SiteLook look={look} />
+        {/* In the site's typeface only when it shows (keyboard focus), so it never makes a page download it. */}
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded focus:bg-surface focus:px-4 focus:py-2"
+          className="sr-only not-focus:font-[Arial] focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded focus:bg-surface focus:px-4 focus:py-2"
         >
           {t('skipToContent')}
         </a>
-        <NextIntlClientProvider>
+        <NextIntlClientProvider messages={pickTexts(await getMessages(), SITE_TEXTS)}>
+          <LetteringPreload rtl={meta.dir === 'rtl'} />
           <SiteHeader logo={look?.design.art?.logo ? look.urls[look.design.art.logo] : undefined} />
           <main id="main" className="flex-1">
             {children}

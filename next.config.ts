@@ -33,6 +33,9 @@ const tourCsp = csp
   .replace("connect-src 'self'", "connect-src 'self' blob:")
   .replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'");
 
+/** The order form and the receipt may record the customer's voice note (guided designs); nothing else gets the microphone. */
+const withMicrophone = { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=(), payment=()' };
+
 const baseSecurityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
@@ -82,7 +85,7 @@ const nextConfig: NextConfig = {
       // Customer invitations, personalized previews and private receipts are never indexed.
       { source: '/i/:path*', headers: [noIndex] },
       { source: '/p/:path*', headers: [noIndex] },
-      { source: '/r/:path*', headers: [noIndex] },
+      { source: '/r/:path*', headers: [noIndex, withMicrophone] },
       { source: '/t/:path*', headers: [noIndex] },
       // A private tour's link carries its code: never sent on to the sites its buttons open.
       {
@@ -92,8 +95,8 @@ const nextConfig: NextConfig = {
       // The tours' editor draws the café's model (as the tour page: its pictures come as blobs, its decoder is WebAssembly).
       ...(isProd ? [{ source: '/admin/tour-editor/:path*', headers: [{ key: 'Content-Security-Policy', value: tourCsp }] }] : []),
       // A customer's order screens carry their private preview token in the URL.
-      { source: '/order/:path*', headers: [noIndex, { key: 'Cache-Control', value: 'no-store' }, { key: 'Referrer-Policy', value: 'no-referrer' }] },
-      { source: '/:locale(en|ckb|bdn)/order/:path*', headers: [noIndex, { key: 'Cache-Control', value: 'no-store' }, { key: 'Referrer-Policy', value: 'no-referrer' }] },
+      { source: '/order/:path*', headers: [noIndex, withMicrophone, { key: 'Cache-Control', value: 'no-store' }, { key: 'Referrer-Policy', value: 'no-referrer' }] },
+      { source: '/:locale(en|ckb|bdn)/order/:path*', headers: [noIndex, withMicrophone, { key: 'Cache-Control', value: 'no-store' }, { key: 'Referrer-Policy', value: 'no-referrer' }] },
     ];
   },
 };

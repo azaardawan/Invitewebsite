@@ -4,6 +4,8 @@
  * dissolve by the strip's fractional position (also halfway through a drag, and when it reverses). React draws the covers
  * and scenes once; this moves them, so nothing re-renders sixty times a second.
  */
+import { whenSettled } from './settled';
+
 export type ShowcaseParts = {
   hero: HTMLElement;
   stage: HTMLElement;
@@ -61,7 +63,30 @@ export function startShowcase(p: ShowcaseParts): { cleanup: () => void; setPlayi
     });
     if (keepFocus) parts[index]!.button.focus({ preventScroll: true });
     announce = true;
+    nearScenes();
   }
+  // Only the scenes about to be seen are downloaded, once the page is in: two ahead, one behind.
+  let started = false;
+  function nearScenes() {
+    if (!started) return;
+    for (const by of [0, 1, -1, 2]) {
+      const layer = scenes[mod(active + by)]!;
+      const src = layer.dataset.src;
+      if (!src) continue;
+      delete layer.dataset.src;
+      // Phones get the part of the picture they show.
+      const phone = layer.previousElementSibling as HTMLSourceElement | null;
+      if (phone?.dataset.srcset) phone.srcset = phone.dataset.srcset;
+      layer.src = src;
+    }
+  }
+  const startScenes = () => {
+    holdScenes();
+    if (started) return;
+    started = true;
+    nearScenes();
+  };
+  let holdScenes = () => {};
   // The page around the opening (its colours, the album) follows the middle cover once the strip comes to rest, never
   // mid-slide: restyling the page then cost a dropped frame at every turn (owner, 2026-12-18: «too buggy»).
   let announce = false;
@@ -218,6 +243,10 @@ export function startShowcase(p: ShowcaseParts): { cleanup: () => void; setPlayi
     p.onOpen(mod(Math.round(position)));
   }
 
+  holdScenes = whenSettled(startScenes);
+  // Touched before that: at once.
+  for (const type of ['pointerdown', 'wheel', 'focusin']) on(hero, type, startScenes, { once: true, passive: true });
+
   parts.forEach(({ button }, i) =>
     on(button, 'click', (e: MouseEvent) => {
       if (suppressClick && e.detail) return;
@@ -352,6 +381,7 @@ export function startShowcase(p: ShowcaseParts): { cleanup: () => void; setPlayi
       seen.disconnect();
       motion.removeEventListener('change', motionChange);
       clearTimeout(timer);
+      holdScenes();
       clearTimeout(wheelTimer);
       cancelAnimationFrame(frame);
       delete stage.dataset.ready;

@@ -17,6 +17,7 @@ import { orderNumber } from '@/lib/ids';
 import { OrderError, loadPurchasable, sameSet } from './common';
 import { acceptedVersions } from '@/server/legal/policies';
 import { trackEvent } from '@/server/analytics/events';
+import { missingWording, type ThemeManifest } from '@/theme-sdk/manifest';
 import { redeemCoupon } from './coupons';
 import { checkoutDiscount, recordCheckoutDiscount } from '@/server/referrals/referrals';
 import { markOrderPaid } from './payment';
@@ -96,6 +97,8 @@ export async function createOrder(db: DbOrTx, input: CheckoutInput, ctx: Request
     // A design that needs photos (manifest `photos.min`) is not ordered without them.
     const photos = await photoSpec(tx, inv!);
     if (photos && photos.min > 0 && (await listPhotos(tx, inv!.id)).length < photos.min) throw new OrderError('photosMissing');
+    // A guided design's own required texts (e.g. the museum's letter).
+    if (missingWording((p.version.manifest as ThemeManifest).wording ?? [], inv!.wording).length) throw new OrderError('textsMissing');
     // Like the price, the online time is the package's at checkout (the owner may have changed it since the draft).
     // So are its photo and video counts and its colour sets.
     if (

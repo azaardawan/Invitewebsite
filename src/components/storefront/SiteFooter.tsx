@@ -32,7 +32,7 @@ export async function SiteFooter({ contact, newbornTerms = false }: { contact: C
         <div className="call-desk" data-arrive>
           <Link href="/contact">
             {/* eslint-disable-next-line @next/next/no-img-element -- the bell drawing */}
-            <img src="/album/emblems/bell.webp" width={90} height={90} alt="" />
+            <img src="/album/emblems/bell-small.webp" width={90} height={90} alt="" loading="lazy" />
             {nav('contact')}
           </Link>
           <div className="contact-lines">

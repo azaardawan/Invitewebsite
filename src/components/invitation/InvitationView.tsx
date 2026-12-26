@@ -1,5 +1,5 @@
 import type React from 'react';
-import type { ThemeProps, GuestResponseInput, GuestSubmitResult } from '@/theme-sdk/types';
+import type { ThemeProps, GuestAnswer, GuestResponseInput, GuestSubmitResult } from '@/theme-sdk/types';
 import { ThemeHost } from '@/theme-registry/loaders.generated';
 import { InvitationRuntime } from '@/theme-sdk/runtime';
 import { ThemeErrorBoundary } from './ThemeErrorBoundary';
@@ -29,6 +29,7 @@ export function InvitationView({
   ribbon,
   errorText,
   submitGuestResponse,
+  submitGuestAnswer,
   turnstileSiteKey,
   watermark,
   referral,
@@ -39,6 +40,8 @@ export function InvitationView({
   ribbon: string | null;
   errorText: { message: string; retry: string };
   submitGuestResponse?: (input: GuestResponseInput, captchaToken?: string) => Promise<GuestSubmitResult>;
+  /** Sends the guest's answer to the customer's question (the live invitation only). */
+  submitGuestAnswer?: (answer: GuestAnswer) => Promise<GuestSubmitResult>;
   turnstileSiteKey?: string | null;
   watermark?: WatermarkText | null;
   /** The couple's referral code at the foot of their published invitation (live only), with its words. */
@@ -59,7 +62,7 @@ export function InvitationView({
     attendanceRequired: props.occasion !== 'newborn',
   };
   return (
-    <InvitationRuntime mode={props.mode} labels={props.labels} musicSrc={props.music?.src ?? null} guest={guest}>
+    <InvitationRuntime mode={props.mode} labels={props.labels} musicSrc={props.music?.src ?? null} guest={guest} answer={submitGuestAnswer}>
       <div
         data-bahja-theme={codeRef}
         data-asset-surface="invitation"

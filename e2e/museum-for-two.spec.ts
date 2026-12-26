@@ -1,0 +1,287 @@
+import { execFileSync } from 'node:child_process';
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import sharp from 'sharp';
+import { E2E_DATABASE_URL, makeMp3 } from './helpers';
+
+/**
+ * Museum for Two (owner, 2026-12-24): a guided design. The customer fills it in the design's own form, a step a room,
+ * then the guest walks fourteen rooms, a stamp for each, and leaves with keepsakes.
+ */
+
+function script<T>(name: string, env: Record<string, string> = {}): T {
+  const out = execFileSync('pnpm', ['-s', 'exec', 'tsx', '--conditions=react-server', '--env-file-if-exists=.env', `e2e/scripts/${name}.ts`], {
+    env: { ...process.env, ...env, DATABASE_URL: E2E_DATABASE_URL },
+  }).toString();
+  return JSON.parse(out.trim().split('\n').at(-1)!) as T;
+}
+const draft = () => script<{ previewToken: string }>('make-museum-for-two-order').previewToken;
+
+function watchErrors(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  return errors;
+}
+const photo = () => sharp({ create: { width: 1200, height: 900, channels: 3, background: '#b98a62' } }).jpeg().toBuffer();
+const saved = (page: Page) => expect(page.locator('[data-guide-saving="saved"]')).toBeVisible();
+const noOverflow = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+
+/** Everything the order needs, saved straight through the form's own addresses. */
+async function fill(page: Page, token: string, texts: Record<string, string>) {
+  for (const [key, value] of Object.entries(texts)) {
+    const res = await page.request.patch(`/p/${token}/text`, { data: { key, value } });
+    expect(res.ok(), key).toBe(true);
+  }
+  const res = await page.request.post(`/p/${token}/photos/0`, { multipart: { file: { name: 'us.jpg', mimeType: 'image/jpeg', buffer: await photo() } } });
+  expect(res.ok()).toBe(true);
+}
+
+/** Walks the whole museum by the panel's own buttons; returns the rooms seen. */
+async function walk(page: Page, shot: (room: number, screen: number) => Promise<void>) {
+  const panel = page.locator('[data-museum-room]');
+  const rooms = new Set<string>();
+  const screens: Record<string, number> = {};
+  for (let i = 0; i < 90; i++) {
+    await expect(panel).toHaveAttribute('data-museum-busy', 'false', { timeout: 30_000 });
+    const room = (await panel.getAttribute('data-museum-room'))!;
+    rooms.add(room);
+    screens[room] = (screens[room] ?? 0) + 1;
+    await shot(Number(room), screens[room]);
+    const dialog = page.getByRole('dialog');
+    if (await dialog.count()) {
+      if (await dialog.locator('a[download]').count()) return rooms;
+      await dialog.locator('button').nth(1).click();
+    } else {
+      const button = panel.locator('button:not([aria-pressed])').first();
+      // Walked freely, the way on is a button for the keyboard only: it shows once it has the focus (the room may only now be opening).
+      await button.focus();
+      await button.click();
+    }
+  }
+  throw new Error('the visit never ended');
+}
+
+test('the customer fills the museum step by step; it is saved, checked and leads to the order', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'stateful flow runs once, widths set here');
+  test.setTimeout(150_000);
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/en/order/${draft()}`);
+  const form = page.locator('[data-guide-step]');
+  const next = page.locator('[data-guide-next]');
+  await expect(form).toHaveAttribute('data-guide-step', '1');
+  await expect(form).toContainText('4 steps still need you');
+  await page.getByLabel('Your name').fill('Aram');
+  await page.getByLabel('Your guest’s name').fill('Noor');
+  await saved(page);
+  await noOverflow(page);
+  await page.screenshot({ path: info.outputPath('step-1.png') });
+
+  // The museum's language: its ready words follow, the customer's own stay.
+  await page.getByRole('button', { name: 'کوردی - سۆرانی' }).click();
+  await expect(page.getByLabel('The question on the ticket')).not.toHaveValue(/[a-z]/i);
+  await page.getByRole('button', { name: 'English', exact: true }).last().click();
+  await expect(page.getByLabel('The question on the ticket')).toHaveValue(/[a-z]/i);
+
+  await next.click();
+  await expect(form).toHaveAttribute('data-guide-step', '2');
+  await page.locator('[data-choice="curly"]').click();
+  await expect(page.locator('[data-choice="curly"]')).toHaveAttribute('aria-pressed', 'true');
+  // The character's own skin is marked until another is chosen.
+  await expect(page.getByRole('button', { name: 'Tan', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Golden', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Golden', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.screenshot({ path: info.outputPath('step-2.png'), fullPage: true });
+  // A hijab has its colour; other hair doesn't ask for one.
+  const olive = page.getByRole('button', { name: 'Olive', exact: true });
+  await expect(olive).toHaveCount(0);
+  await page.getByRole('button', { name: /^Your guest/ }).click();
+  await page.locator('[data-choice="scarf"]').click();
+  await olive.click();
+  await expect(olive).toHaveAttribute('aria-pressed', 'true');
+  await saved(page);
+  await noOverflow(page);
+  await page.screenshot({ path: info.outputPath('step-2-hijab.png'), fullPage: true });
+
+  await next.click();
+  await page.locator('input[type="file"][accept="image/*"]').setInputFiles({ name: 'us.jpg', mimeType: 'image/jpeg', buffer: await photo() });
+  await expect(page.locator('[data-room-picture="portrait"] img').nth(1)).toBeVisible();
+  await page.locator('input[type="file"][accept^="audio"]').setInputFiles({ name: 'voice.mp3', mimeType: 'audio/mpeg', buffer: makeMp3(3) });
+  await expect(page.locator('audio')).toBeVisible();
+  await page.getByLabel('Zoom in').fill('2');
+  await saved(page);
+  await page.screenshot({ path: info.outputPath('step-3.png'), fullPage: true });
+
+  // A line emptied goes back to the design's words.
+  const title = page.getByLabel('Name of the painting');
+  const start = await title.inputValue();
+  await title.fill('');
+  await title.blur();
+  await expect(title).toHaveValue(start);
+
+  for (let step = 4; step <= 6; step++) {
+    await next.click();
+    await expect(form).toHaveAttribute('data-guide-step', String(step));
+    await noOverflow(page);
+    await page.screenshot({ path: info.outputPath(`step-${step}.png`), fullPage: true });
+  }
+  await next.click();
+  await page.getByRole('textbox', { name: 'Your letter' }).fill('My love,\n\nThank you for every day.');
+  await next.click();
+  await page.getByLabel('A home').fill('A house with a lemon tree');
+  await saved(page);
+  // A photo of their own behind a curtain, instead of the little cottage: added, framed, changed, and taken away again.
+  const home = page.locator('[data-guide-dream="1"]');
+  await expect(page.locator('[data-guide-dream="2"] input[type="file"]')).toHaveCount(0);
+  await home.locator('input[type="file"]').setInputFiles({ name: 'home.jpg', mimeType: 'image/jpeg', buffer: await photo() });
+  await home.getByLabel('Zoom in').fill('1.5');
+  await expect(page.locator('[data-room-picture="dreams"] span img')).toHaveCount(1);
+  await saved(page);
+  await noOverflow(page);
+  await page.screenshot({ path: info.outputPath('step-8-photo.png'), fullPage: true });
+  await home.getByRole('button', { name: 'Remove the photo' }).click();
+  await expect(page.locator('[data-room-picture="dreams"] span img')).toHaveCount(0);
+  await home.locator('input[type="file"]').setInputFiles({ name: 'home.jpg', mimeType: 'image/jpeg', buffer: await photo() });
+  await expect(home.getByRole('button', { name: 'Remove the photo' })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('step-8.png'), fullPage: true });
+  for (let step = 9; step <= 13; step++) {
+    await next.click();
+    await expect(form).toHaveAttribute('data-guide-step', String(step));
+    await noOverflow(page);
+    await page.screenshot({ path: info.outputPath(`step-${step}.png`), fullPage: true });
+  }
+  await expect(form).toContainText('Everything needed is in');
+
+  // Everything was stored: a reload shows it, and the browser's Back button goes a step back.
+  await page.reload();
+  await expect(form).toHaveAttribute('data-guide-step', '13');
+  await expect(form).toContainText('Aram & Noor');
+  await page.goBack();
+  await expect(form).toHaveAttribute('data-guide-step', '12');
+  await page.evaluate(() => (window.location.hash = 'step-7'));
+  await expect(page.getByRole('textbox', { name: 'Your letter' })).toHaveValue('My love,\n\nThank you for every day.');
+  await page.evaluate(() => (window.location.hash = 'step-13'));
+  await next.click();
+  await expect(page.locator('#checkout')).toBeVisible();
+  await page.screenshot({ path: info.outputPath('checkout.png'), fullPage: true });
+  expect(errors).toEqual([]);
+});
+
+test('the guest walks the fourteen rooms in 3D and leaves with keepsakes', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'runs once');
+  test.setTimeout(400_000);
+  const token = draft();
+  await fill(page, token, { 'field:person_1_name': 'Aram', 'field:person_2_name': 'Noor', 'wording:letter': 'My love,\n\nThank you for every day.', 'wording:dreamHome': 'A house with a lemon tree', 'wording:dreamCompanion': 'A cat called Tuesday', 'wording:question': 'Dinner on Friday?', 'wording:date': '2024-02-14',
+    // The couple as they made themselves: the characters wear it in every room.
+    'wording:hairManA': 'fade', 'wording:beardA': 'stubble', 'wording:skinA': 'brown', 'wording:hairWomanB': 'scarf', 'wording:scarfB': 'burgundy', 'wording:skinB': 'fair',
+  });
+  const own = await page.request.post(`/p/${token}/photos/50`, { multipart: { file: { name: 'home.jpg', mimeType: 'image/jpeg', buffer: await photo() } } });
+  expect(own.ok()).toBe(true);
+  const errors = watchErrors(page);
+  const models: string[] = [];
+  page.on('request', (r) => /\.glb/.test(r.url()) && models.push(r.url().split('/').pop()!));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(`/p/${token}`);
+  await page.screenshot({ path: info.outputPath('cover.png') });
+  await page.getByRole('button', { name: 'Enter the museum' }).click();
+  await expect(page.getByRole('heading', { name: /Noor/ })).toBeVisible();
+  // The first two rooms arrive while the ticket is read; the others follow as they walk, each model once.
+  await expect.poll(() => models.filter((m) => /^0\d\./.test(m)).map((m) => m.slice(0, 2)), { timeout: 60_000 }).toEqual(['01', '02']);
+  const rooms = await walk(page, async (room, screen) => {
+    // Every room is walked freely, with the joystick; the ticket is only answered.
+    await expect(page.locator('[data-museum-roaming]')).toHaveAttribute('data-museum-roaming', String(room > 0));
+    await expect(page.locator('[data-pad-side]')).toHaveCount(room > 0 ? 1 : 0);
+    await page.screenshot({ path: info.outputPath(`room-${String(room).padStart(2, '0')}-${screen}.png`) });
+  });
+  expect(rooms.size).toBe(15);
+  // The gift is asked for in both of the last rooms (the browser has it by then).
+  const rooms3d = models.filter((m) => /^\d\d[.-]/.test(m));
+  expect([rooms3d.length, new Set(rooms3d).size]).toEqual([14, 14]);
+  await expect(page.locator('[data-museum-count]')).toHaveAttribute('data-museum-count', '14');
+  await expect(page.getByRole('dialog').locator('a[download]')).toHaveCount(6);
+  await page.getByRole('dialog').screenshot({ path: info.outputPath('keepsakes.png') });
+  // The stamps are kept on this device.
+  await page.reload();
+  await page.getByRole('button', { name: 'Enter the museum' }).click();
+  await expect(page.locator('[data-museum-count]')).toHaveAttribute('data-museum-count', '14');
+  // So is the photograph, never the answer to the customer's question (it goes to their receipt).
+  await expect(page.locator('[data-museum-count]')).toBeEnabled({ timeout: 60_000 });
+  await page.locator('[data-museum-count]').click();
+  await page.getByRole('button', { name: 'Open your keepsakes' }).click();
+  await expect(page.getByRole('dialog').locator('a[download]')).toHaveCount(6);
+  expect(await page.evaluate(() => Object.values(localStorage).join())).not.toContain('Friday');
+  expect(errors).toEqual([]);
+});
+
+test('on a phone the museum is walked sideways: held upright, it asks to turn the phone', async ({ browser }, info) => {
+  test.skip(info.project.name !== 'desktop', 'runs once');
+  test.setTimeout(150_000);
+  const token = draft();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await fill(page, token, { 'field:person_1_name': 'Aram', 'field:person_2_name': 'Noor', 'wording:letter': 'My love' });
+  const errors = watchErrors(page);
+  await page.goto(`/p/${token}`);
+  await page.getByRole('button', { name: 'Enter the museum' }).click();
+  await expect(page.locator('[data-museum-turn]')).toContainText('Turn your phone sideways');
+  await page.screenshot({ path: info.outputPath('upright.png') });
+  // Entering asked for the full screen, to be locked sideways where the browser allows it.
+  expect(await page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
+  await page.evaluate(() => document.exitFullscreen());
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.locator('[data-museum-turn]')).toHaveCount(0);
+  const panel = page.locator('[data-museum-room]');
+  await expect(panel).toHaveAttribute('data-museum-busy', 'false', { timeout: 60_000 });
+  await page.screenshot({ path: info.outputPath('ticket.png') });
+  await panel.locator('button').first().click();
+  await expect(panel).toHaveAttribute('data-museum-room', '1', { timeout: 60_000 });
+  await expect(panel).toHaveAttribute('data-museum-busy', 'false', { timeout: 60_000 });
+  // The joystick is on the screen, not under its edge.
+  await expect(page.locator('[data-pad-side]')).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: info.outputPath('sideways.png') });
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
+/** A phone without 3D, in Sorani: the museum in pictures. */
+async function flatPhone(browser: Browser) {
+  const context = await browser.newContext({ viewport: { width: 360, height: 780 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      return type.startsWith('webgl') ? null : (original as (...a: unknown[]) => RenderingContext | null).call(this, type, ...rest);
+    } as typeof original;
+  });
+  return page;
+}
+test('without 3D the museum is walked in pictures, right to left on a phone', async ({ browser }, info) => {
+  test.skip(info.project.name !== 'desktop', 'runs once');
+  test.setTimeout(150_000);
+  const token = draft();
+  const page = await flatPhone(browser);
+  await fill(page, token, { language: 'ckb', 'field:person_1_name': 'ئارام', 'field:person_2_name': 'نور', 'wording:letter': 'خۆشەویستەکەم', 'wording:dreamJourney': 'گەشتێک بۆ دەریا', 'wording:gift': 'flowers', 'wording:question': 'هەینی نانی ئێوارە؟' });
+  const { receiptToken, path } = script<{ receiptToken: string; path: string }>('pay-draft', { PREVIEW_TOKEN: token });
+  const errors = watchErrors(page);
+  // The first answer doesn't get through: the guest is asked again, and may carry on.
+  let lost = 0;
+  await page.route(`**${path}`, (route) => (route.request().method() === 'POST' && !lost++ ? route.abort() : route.fallback()));
+  await page.goto(path);
+  await page.getByRole('button', { name: 'بچۆ ناو مۆزەخانەکە' }).click();
+  const rooms = await walk(page, async (room, screen) => {
+    await noOverflow(page);
+    await page.screenshot({ path: info.outputPath(`flat-${String(room).padStart(2, '0')}-${screen}.png`) });
+  });
+  expect(rooms.size).toBe(15);
+  expect(lost).toBe(2);
+  expect(errors.filter((e) => !e.includes('ERR_FAILED'))).toEqual([]);
+  // The customer reads the answer on their receipt, once.
+  await page.goto(`/r/${receiptToken}`);
+  const answers = page.locator('#answers');
+  await expect(answers).toContainText('هەینی نانی ئێوارە؟');
+  await expect(answers.locator('[data-guest-answer]')).toHaveCount(1);
+  await expect(answers.locator('[data-guest-answer="YES"]')).toContainText('بەڵێ');
+  await noOverflow(page);
+  await answers.screenshot({ path: info.outputPath('receipt-answers.png') });
+  await page.context().close();
+});
