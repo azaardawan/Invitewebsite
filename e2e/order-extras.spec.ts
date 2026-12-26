@@ -54,8 +54,12 @@ test('the customer signs, picks colours and writes the back of the card when ord
 
   // The preview shows the signature and the chosen colours.
   const frame = page.frameLocator('iframe');
-  await frame.getByRole('button', { name: 'افتح الدعوة' }).click().catch(() => {});
-  await expect(frame.locator('[data-bahja-signature] img')).toHaveCount(2);
+  // Tapped again until it opens: a tap before the page's code has arrived does nothing.
+  const cover = frame.getByRole('button', { name: 'افتح الدعوة' });
+  await expect(async () => {
+    if (await cover.count()) await cover.click({ timeout: 2000 });
+    await expect(frame.locator('[data-bahja-signature] img')).toHaveCount(2, { timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
   // Each signature draws itself (as the customer drew it) once it is on screen, then stays.
   await frame.locator('[data-bahja-signature]').scrollIntoViewIfNeeded();
   await expect(frame.locator('[data-bahja-signature-drawing="done"]')).toHaveCount(2, { timeout: 15_000 });

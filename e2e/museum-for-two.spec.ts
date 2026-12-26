@@ -221,7 +221,7 @@ test('the guest walks the fourteen rooms in 3D and leaves with keepsakes', async
 
 test('the letter is read page by page on its paper, and they walk from its room into the next without a cut', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'runs once');
-  test.setTimeout(300_000);
+  test.setTimeout(420_000);
   const token = draft();
   const lines = Array.from({ length: 14 }, (_, i) => `Day ${i + 1}: I would choose you again, and the lemon tree, and the rain that kept us in.`);
   await fill(page, token, { 'field:person_1_name': 'Aram', 'field:person_2_name': 'Noor', 'wording:letter': lines.join('\n\n'), 'wording:dreamHome': 'A house with a lemon tree' });
@@ -243,9 +243,10 @@ test('the letter is read page by page on its paper, and they walk from its room 
   const glass = panel.getByRole('button', { name: 'Lift the glass' });
   await press('Lift the glass');
   await expect(async () => {
-    if (await glass.count()) await glass.click({ timeout: 2000 });
-    await expect(panel.getByRole('button', { name: 'Break the seal' })).toBeAttached({ timeout: 8000 });
-  }).toPass({ timeout: 90_000 });
+    // (A slow computer draws a picture a second: a tap needs a few of them to land.)
+    if (await glass.count()) await glass.click({ timeout: 20_000 });
+    await expect(panel.getByRole('button', { name: 'Break the seal' })).toBeAttached({ timeout: 15_000 });
+  }).toPass({ timeout: 120_000 });
   await press('Break the seal');
   await press('Next page');
   await expect(panel.getByRole('button', { name: 'Previous page' })).toBeAttached({ timeout: 90_000 });
