@@ -341,6 +341,9 @@ product spec's §74 business rules override assumptions.
   Baghdad dates cover today. Preview: `/admin/looks/<id>/preview` sets a one-hour cookie for that browser only.
   Storefront components get the look as props (`lookForRequest()` in the layouts/pages); a new storefront colour should
   use a token, not a fixed hex, so looks can change it.
+- Website background (owner, 2026-12-26): Admin → the design → «Website background» picks the picture behind its cover in the
+  home page's opening: one of the designer's eight sets (`themes.scene_set`, null = by its colours, `sceneSetFor`) or the owner's
+  own picture (`themes.scene_asset_id`, `src/server/catalog/scene.ts`, audited); the set still gives the desk further down.
 - The site's look (owner, 2026-12-23, the designer's «Bahja · New Year 2027»): header, phone menu and footer on every
   storefront page (`SiteHeader`/`HeaderShell`/`MobileMenu`/`SiteFooter`, `site-chrome.css`; over the home page's opening,
   compact elsewhere), the home page's emblems, ribbon, seal, flowers, bow and add-on prints (`album/campaign.css`,

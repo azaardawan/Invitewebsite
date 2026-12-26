@@ -246,6 +246,10 @@ export const themes = pgTable(
     borderAssetId: uuid('border_asset_id').references(() => assets.id, { onDelete: 'restrict' }),
     /** How the replacement border is laid out (`strips` or `corners`, size in px on a phone). */
     borderStyle: jsonb('border_style').$type<{ kind: 'strips' | 'corners'; size: number }>(),
+    /** The home page's background set behind this design (`src/catalog/album-scenes.ts`); null = chosen by its colours. */
+    sceneSet: text('scene_set'),
+    /** The owner's own picture for that background (Admin → the design → Website background); null = the set's. */
+    sceneAssetId: uuid('scene_asset_id').references(() => assets.id, { onDelete: 'restrict' }),
     /** The owner's artwork for the front and/or back of the printable card; null = the theme's own. */
     cardDesign: jsonb('card_design').$type<CardDesign>(),
     archivedAt: timestamp('archived_at', { withTimezone: true }),

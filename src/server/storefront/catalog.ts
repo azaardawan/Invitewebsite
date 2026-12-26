@@ -86,6 +86,8 @@ export async function storefrontThemes(opts: { sectionKey?: string; subsectionKe
       section: sections,
       sub: subsections,
       coverKey: assets.storageKey,
+      // The owner's own picture behind the design on the home page (Admin → the design → Website background).
+      sceneKey: sql<string | null>`(select a."storage_key" from "assets" a where a."id" = "themes"."scene_asset_id")`,
       minPrice: sql<number | null>`(select min(${packages.priceIqd})::bigint from ${packages} where ${packages.themeId} = ${themes.id} and ${packages.status} = 'ACTIVE')`,
       // Other occasions the design is also sold in (shown on the website only), in the owner's order.
       alsoIn: sql<{ key: string; name: I18nContent }[]>`(select coalesce(json_agg(json_build_object('key', s."key", 'name', s."name_i18n") order by s."sort_order"), '[]'::json) from "theme_extra_sections" x join "sections" s on s."id" = x."section_id" where x."theme_id" = "themes"."id" and s."status" = 'ACTIVE')`,
@@ -129,6 +131,8 @@ export async function storefrontThemes(opts: { sectionKey?: string; subsectionKe
       subsection: r.sub && shown.key === r.section.key ? { key: r.sub.key, name: r.sub.name } : null,
       coverUrl: r.coverKey ? publicMediaUrl(r.coverKey) : null,
       coverFocus: r.theme.coverFocus ?? null,
+      sceneSet: r.theme.sceneSet,
+      sceneUrl: r.sceneKey ? publicMediaUrl(r.sceneKey) : null,
       minPriceIqd: r.minPrice === null ? null : Number(r.minPrice),
       rank: ranks.get(r.theme.id) ?? null,
     };

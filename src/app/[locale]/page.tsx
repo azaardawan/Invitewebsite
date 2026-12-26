@@ -34,7 +34,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   const designs: AlbumDesign[] = themes
     .filter((th) => th.coverUrl)
     .map((th) => {
-      const set = sceneSetFor(th.key, th.sectionKey);
+      const set = sceneSetFor(th.key, th.sectionKey, th.sceneSet);
       return {
         key: th.key,
         name: localized(th.name, locale),
@@ -47,6 +47,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
         minPriceIqd: th.minPriceIqd,
         rank: th.rank,
         scene: set,
+        sceneUrl: th.sceneUrl ?? undefined,
         shade: SCENE_SETS[set].shade,
         focal: SCENE_SETS[set].focal,
         soft: SCENE_SETS[set].tone === 'soft',
