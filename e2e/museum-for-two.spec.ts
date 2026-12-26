@@ -156,6 +156,11 @@ test('the customer fills the museum step by step; it is saved, checked and leads
   await page.reload();
   await expect(form).toHaveAttribute('data-guide-step', '13');
   await expect(form).toContainText('Aram & Noor');
+  // Their link opened again another day: at the step where they stopped.
+  const again = await page.context().newPage();
+  await again.goto(page.url().split('#')[0]!);
+  await expect(again.locator('[data-guide-step]')).toHaveAttribute('data-guide-step', '13');
+  await again.close();
   await page.goBack();
   await expect(form).toHaveAttribute('data-guide-step', '12');
   await page.evaluate(() => (window.location.hash = 'step-7'));
@@ -270,6 +275,50 @@ test('the letter is read page by page on its paper, and they walk from its room 
   expect(await page.evaluate(() => [...(window as unknown as { roaming: Set<string> }).roaming])).not.toContain('false');
   await expect(panel).toHaveAttribute('data-museum-busy', 'false', { timeout: 90_000 });
   await page.screenshot({ path: info.outputPath('next-room.png') });
+  expect(errors).toEqual([]);
+});
+
+test('closed in the middle of a room, the visit goes on from that room', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'runs once');
+  test.setTimeout(180_000);
+  const token = draft();
+  await fill(page, token, { 'field:person_1_name': 'Aram', 'field:person_2_name': 'Noor', 'wording:letter': 'My love' });
+  const errors = watchErrors(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 844, height: 390 });
+  const panel = page.locator('[data-museum-room]');
+  const idle = () => expect(panel).toHaveAttribute('data-museum-busy', 'false', { timeout: 60_000 });
+  const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem(`mft:${location.pathname}`) ?? 'null') as { count: number; room: number } | null);
+  await page.goto(`/p/${token}`);
+  await idle();
+  await expect(page.getByRole('button', { name: 'Start from the first room' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Yes, let’s go' }).click();
+  await expect(panel).toHaveAttribute('data-museum-room', '1', { timeout: 60_000 });
+  // The first room, before its stamp.
+  await expect.poll(kept).toMatchObject({ count: 0, room: 1 });
+  await page.evaluate(() => localStorage.setItem(`mft:${location.pathname}`, JSON.stringify({ count: 4, gift: 'bear', room: 5 })));
+  await page.reload();
+  await idle();
+  await expect(panel).toContainText('Welcome back');
+  await expect(page.getByRole('button', { name: 'No', exact: true })).toBeHidden();
+  const on = page.getByRole('button', { name: 'Carry on from room 5' });
+  for (const [name, width, height] of [['sideways', 844, 390], ['upright', 390, 844], ['desktop', 1280, 720]] as const) {
+    await page.setViewportSize({ width, height });
+    await expect(on, name).toBeInViewport({ ratio: 1 });
+    await noOverflow(page);
+    await page.screenshot({ path: info.outputPath(`back-${name}.png`) });
+  }
+  await on.click();
+  await expect(panel).toHaveAttribute('data-museum-room', '5', { timeout: 60_000 });
+  await idle();
+  await page.reload();
+  await idle();
+  await expect(on).toBeVisible();
+  // Or from the beginning; the stamps stay.
+  await page.getByRole('button', { name: 'Start from the first room' }).click();
+  await expect(panel).toHaveAttribute('data-museum-room', '1', { timeout: 60_000 });
+  await expect(page.locator('[data-museum-count]')).toHaveAttribute('data-museum-count', '4');
+  await expect.poll(kept).toMatchObject({ count: 4, room: 1 });
   expect(errors).toEqual([]);
 });
 

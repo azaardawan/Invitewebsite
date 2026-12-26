@@ -21,7 +21,7 @@ type Props = {
   calm: boolean;
   /** The picture of the doors, where «No» flies about. */
   lobby: React.RefObject<HTMLElement | null>;
-  /** The visit's own words for a stamp already given: on from there. */
+  /** They have been here before: the words for going on from the room they left. */
   resume: string | null;
   /** The `n`th «No», or the «Yes»: whoever asks answers with a pose. */
   onAnswer: (answer: number | 'yes') => void;
@@ -138,7 +138,7 @@ export function Entrance({ museum, copy, number, calm, lobby, resume, onAnswer, 
   };
 
   const names = [museum.you, museum.guest].filter(Boolean).join('  &  ');
-  const asked = later ? copy.laterText : museum.line;
+  const asked = later ? copy.laterText : resume ? copy.welcomeBack : museum.line;
   // Only a decoration: it opens nothing.
   const serial = String([...names, ...museum.date].reduce((a, c) => (31 * a + c.codePointAt(0)!) % 1_000_000, 173)).padStart(6, '0');
   const digits = (t: string) => [...t].map((d) => number(Number(d))).join('');
@@ -179,20 +179,20 @@ export function Entrance({ museum, copy, number, calm, lobby, resume, onAnswer, 
         {asked}
       </p>
       <div ref={zone} className={s.zone} hidden={later}>
-        <button type="button" className={s.yes} disabled={closed} onClick={() => void accept(false)}>
-          {copy.yes}
+        <button type="button" className={`${s.yes} ${resume ? s.on : ''}`} disabled={closed} onClick={() => void accept(Boolean(resume))}>
+          {resume ?? copy.yes}
           <svg viewBox="0 0 18 12" width="16" height="11" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
             <path d="M1 6h15M11 1l5 5-5 5" />
           </svg>
         </button>
-        <button ref={no} type="button" className={s.no} hidden={closed} aria-live="polite" onClick={refuse}>
+        <button ref={no} type="button" className={s.no} hidden={closed || Boolean(resume)} aria-live="polite" onClick={refuse}>
           {taps ? copy.pleas[(taps - 1) % copy.pleas.length] : copy.no}
         </button>
       </div>
       <div className={s.links}>
         {resume ? (
-          <button type="button" disabled={closed} onClick={() => void accept(true)}>
-            {resume}
+          <button type="button" disabled={closed} onClick={() => void accept(false)}>
+            {copy.fromStart}
           </button>
         ) : null}
         <button type="button" disabled={closed} onClick={() => setLater(!later)}>

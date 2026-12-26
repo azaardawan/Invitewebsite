@@ -474,7 +474,7 @@ export class Roam {
   private stick = { x: 0, y: 0 };
   private route: Point[] = [];
   private face: Point | null = null;
-  private goal: { spot: Spot; arrive: () => boolean; armed: boolean; there: boolean } | null = null;
+  private goal: { spot: Spot; arrive: () => boolean; armed: boolean; there: boolean; from: Point } | null = null;
   private yaw = 0;
   private height = 1.95;
   private shot: Shot | null;
@@ -655,7 +655,7 @@ export class Roam {
   aim(name: string | null, arrive: () => boolean = () => true) {
     const spot = name ? this.plan.spots[name] : undefined;
     this.route = [];
-    this.goal = spot ? { spot, arrive, armed: !this.near(spot), there: false } : null;
+    this.goal = spot ? { spot, arrive, armed: !this.near(spot), there: false, from: [this.x, this.z] } : null;
     this.settled = false;
   }
   /** They walk there by themselves (`now`: at once). */
@@ -672,6 +672,11 @@ export class Roam {
       goal.there = true;
     }
     this.settled = false;
+  }
+
+  /** They are as good as there: at the doorway, however they walked round the ring before it. */
+  reached(name: string) {
+    if (this.goal && this.goal.spot === this.plan.spots[name]) this.goal.there = true;
   }
 
   /** Tells when they walk on from where they are now, and when they come back. */
@@ -810,7 +815,8 @@ export class Roam {
     const goal = this.goal;
     if (goal) {
       const near = this.near(goal.spot);
-      if (!near) goal.armed = true;
+      // Offered where they already stand: a step is enough, they need not go away and come back.
+      if (!near || Math.hypot(goal.from[0] - this.x, goal.from[1] - this.z) > 0.3) goal.armed = true;
       if (near && goal.armed && !this.route.length) goal.there = true;
       if (goal.there && goal.arrive()) {
         if (goal.spot.face) this.face = goal.spot.face;
@@ -915,10 +921,10 @@ export class Roam {
     const at = goal ? goal.spot.at : left?.away ? ([left.x, left.z] as const) : null;
     const far = at ? Math.hypot(at[0] - this.x, at[1] - this.z) : 0;
     this.arrow.visible = far > 1.2;
-    // Where they already are (its words are on the screen): nothing to find.
-    this.mark.visible = Boolean(at) && (!goal || goal.armed || !this.near(goal.spot));
-    if (!at) return;
     const stamp = goal?.spot.mark === 'stamp';
+    // Where they already are (its words are on the screen): nothing to find, but a stamp never goes unseen.
+    this.mark.visible = Boolean(at) && (stamp || !goal || goal.armed || !this.near(goal.spot));
+    if (!at) return;
     // Never in the way of a view that is acted, or of them meeting again.
     this.stamp.visible = stamp && !this.busy;
     this.gem.visible = !stamp;

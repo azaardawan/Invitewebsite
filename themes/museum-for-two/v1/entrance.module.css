@@ -309,6 +309,10 @@
   border: 0;
   box-shadow: inset 0 1px 0 #ffebba, 0 4px 12px #0002;
 }
+/* Back again: one way on, from the room they left. */
+.zone .on {
+  inset-inline: 9%;
+}
 [dir='rtl'] .yes svg {
   transform: scaleX(-1);
 }

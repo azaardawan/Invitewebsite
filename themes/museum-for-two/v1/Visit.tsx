@@ -65,7 +65,7 @@ export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduce
     const b = to.getBoundingClientRect();
     const x = b.left + b.width / 2 - (a.left + a.width / 2);
     const y = b.top + b.height / 2 - (a.top + a.height / 2);
-    await el
+    const flight = el
       .animate(
         [
           { transform: 'translate(-50%, -50%) scale(.35) rotateY(-540deg)' },
@@ -75,6 +75,8 @@ export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduce
         { duration: 1000, easing: 'ease-in-out' },
       )
       .finished.catch(() => {});
+    // Never waited for longer than it takes, whatever the browser makes of it.
+    await Promise.race([flight, new Promise((done) => setTimeout(done, 1600))]);
     setFlying(null);
   }, []);
 

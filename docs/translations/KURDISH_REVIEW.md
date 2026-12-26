@@ -3549,6 +3549,13 @@ rest live in the design (`themes/museum-for-two/v1`): tell us the correction.
 | Will you come to the museum with me? (example) | لەگەڵم دێیت بۆ مۆزەخانە؟ | دێ دگەل من هێیە مۆزەخانێ؟ |
 | Your guest opens this ticket first, at the museum’s doors. You stand there and ask. | میوانەکەت سەرەتا ئەم بلیتە دەکاتەوە، لەبەر دەرگاکانی مۆزەخانەکە. تۆ لەوێ وەستاویت و دەپرسیت. | مێهڤانێ تە ئێکەم جار ڤێ بلیتێ ڤەدکەت، ل بەر دەرگەهێن مۆزەخانێ. تو ل وێرێ ڕاوەستیایی و پسیار دکەی. |
 
+### Coming back to a visit (2026-12-26)
+
+| English | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| Welcome back. Your visit is just as you left it. | بەخێربێیتەوە. سەردانەکەت وەک خۆی ماوە. | ب خێر بێیەڤە. سەرەدانا تە وەکی خۆ مایە. |
+| Start from the first room | لە ژووری یەکەمەوە دەستپێبکە | ژ ژوورا ئێکێ دەستپێبکە |
+
 ## Batch 111 — Customer view (the owner's look at a design before it is on sale) — ✅ AUTO-APPROVED (2026-12-26, owner checks in Admin → Translations)
 
 | English | Sorani | Badini |
