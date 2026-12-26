@@ -10,13 +10,15 @@ import { COLOURS, dinosaurPlate, initials, letterOf, lightWord, pairOf, skyLines
 import { Heads } from './hair';
 import { halo, paint, type Living, type Tint } from './baked';
 import { Couple, type Who } from './couple';
+import { Plead } from './plead';
 import { Kerchief, PHRASE, ROUNDS } from './dance';
 import { Fireflies } from './fireflies';
 import { Souvenir } from './souvenir';
 import { Ahead } from './ahead';
 import { BAKED, CAST, GIFT_MODELS, HALLS, PATHS, ROOMS, SILK } from './models';
 import { unpack } from './unpack';
-import { loadPicture, page, PANE, pixelled, plaque, stamp, writeFitted, writeLetter } from './pixels';
+import { across, arrival, aside, Doorway, frameOf, JOINS, onward, past, through, type Seam } from './join';
+import { loadPicture, pages, PANE, pixelled, plaque, stamp, writeFitted, writeLetter } from './pixels';
 import { Marble } from './marble';
 import { Mirrors } from './mirrors';
 import { contact, Globe, SWUNG } from './globe';
@@ -162,7 +164,7 @@ const wordShot = (t: number): Shot => ({ from: [0, 2.62, 3.6 - 0.3 * t], to: [0,
  * The letter: a step to the desk, the guest's hand on the case's knob, the case lifted; the envelope slides out and leans to
  * them; the seal pressed; the flap, the page rising out of it, held; folded, back in its envelope.
  */
-const LETTER = { turn: 250, step: 650, reach: 650, lift: 800, open: 900, back: 650, slide: 950, press: 620, wax: 420, flap: 620, rise: 1000, held: 1100, fold: 900 };
+const LETTER = { turn: 250, step: 650, reach: 650, lift: 800, open: 900, back: 650, slide: 950, press: 620, wax: 420, flap: 620, rise: 1000, held: 900, near: 1300, turned: 620, fold: 900 };
 /** In radians: how far the case opens, how far the hand goes with it, how the envelope leans, the flap; the page's own place. */
 const CASE = { open: -1.37, led: -0.42, knob: [0.704, 0.128] } as const;
 const LEAN = { y: 1.313, z: 0.461, turn: 0.752 };
@@ -181,6 +183,14 @@ const sealShot = (t: number): Shot => ({ from: [0, 2.5 - 0.1 * t, 0.98], to: [0,
 /** The designer's shoulder and reading views. */
 const shoulderShot = (t: number): Shot => ({ from: [-0.72 + 0.12 * t, 2.02, 1.68], to: [0, 1.28, 0.27], fov: lens(30), width: 1.4, tall: [0, 0] });
 const readShot = (t: number): Shot => ({ from: [0, 2.0, 1.36 - 0.08 * t], to: [0, 1.422, 0.454], fov: lens(24 + t), width: 0.95, tall: [0, 0] });
+/** The page held before their eyes, straight on: as high as the picture, so that it is read on the paper itself. */
+const nearShot = (t: number): Shot => {
+  const u = ease(t);
+  const far = 0.95 - 0.19 * u;
+  const [a, b] = [readShot(1), { from: [0, PAGE.y - Math.sin(PAGE.turn) * far, PAGE.z + Math.cos(PAGE.turn) * far], to: [0, PAGE.y, PAGE.z] }];
+  const mix = (x: readonly number[], y: readonly number[]) => x.map((v, i) => v + (y[i]! - v) * u) as unknown as T.Vector3Tuple;
+  return { from: mix(a.from, b.from), to: mix(a.to, b.to), fov: a.fov + ((360 / PI) * Math.atan((PAGE.h * 0.515) / far) - a.fov) * u, width: 0.72, tall: [0, 0] };
+};
 /** The lift: its doors close on the two of them; from inside, up past the dusk to the first stars. */
 const LIFT = { height: 3.85, doors: 1500, rise: 5600, stars: 1500 };
 const doorsShot = (t: number): Shot => ({ from: [0, 1.62, -0.9 - 0.25 * t], to: [0, 1.5, -5], fov: lens(26), width: 2.4, tall: [0, 0] });
@@ -278,8 +288,38 @@ type Special = { globe?: Globe; woven?: Woven; tint?: Tint; crest?: { apart: num
 type Little = { x: number | null; raised: number; lit: boolean; cloth: T.Mesh | null; photo: boolean };
 
 /** The case and what is in it; how far each has moved. */
-type Letter = { lid: T.Object3D[]; envelope: T.Object3D; flap: T.Object3D; wax: T.Object3D; page: T.Object3D; lifted: number; out: number; pressed: number; torn: number; shown: number };
+/** The letter's sheets: the one read (`front`), the one it is turned to (`back`). */
+type Paper = { sheets: ReturnType<typeof pages>; front: T.Mesh; back: T.Mesh; at: number };
+type Letter = { lid: T.Object3D[]; envelope: T.Object3D; flap: T.Object3D; wax: T.Object3D; page: T.Object3D; paper: Paper; lifted: number; out: number; pressed: number; torn: number; shown: number };
 
+/** A room as it stands, with what happens in it: the one they are in, or the next one, seen through its doorway. */
+type Hall = {
+  id: number; room: T.Group; live: Living | null; special: Special; roam: Roam; statue: T.Object3D | null; marble: Marble | null;
+  phase: Phase; p: number; open: number; entered: number; revealed: boolean; gone: number | null; risen: number; slide: number; shown: number | null; turned: number;
+};
+/** The doorway at the end of a room's way on, and the room behind it. */
+type Joint = { n: number; door: Doorway; hall: Hall | null; ready: Promise<boolean> | null; crossed: boolean; shut: boolean };
+/** Each room's air: what is behind everything, and the light on the two of them. */
+const AIR: Record<number, readonly [ground: string, exposure: number, light?: string]> = {
+  1: ['#ffe9cd', 1.4], 2: ['#0d0508', 1.4], 3: ['#1b3a2e', 1.4], 4: ['#0c0b14', 1.05], 5: ['#0b0d1a', 1.2], 6: ['#05040b', 0.78], 7: ['#07040f', 0.78],
+  8: ['#1a0709', 1.1], 9: ['#04141c', 1.1], 10: ['#040a1c', 0.95], 11: ['#10091c', 1.4, '#ffc6ad'], 12: ['#140a08', 1.15, '#ffb066'], 13: ['#0c1433', 1.2, '#ffd9b8'], 14: ['#0b1238', 1.15],
+};
+
+/** On the other side of the doorway after room `n`, near it. */
+const beyond = (n: number, x: number, z: number) => {
+  const { out } = JOINS[n]!;
+  return past(out, x, z) > -0.15 && Math.hypot(x - out.at[0], z - out.at[1]) < 2.2;
+};
+/** The view goes through a doorway as they do: by its middle. */
+const led = (seam: Seam) => (eye: T.Vector3) => {
+  const most = 0.5 + Math.max(0, Math.abs(past(seam, eye.x, eye.z)) - 0.3) * 1.6;
+  const off = aside(seam, eye.x, eye.z);
+  if (Math.abs(off) <= most || Math.hypot(eye.x - seam.at[0], eye.z - seam.at[1]) > 2.4) return;
+  const back = off - Math.sign(off) * most;
+  eye.x -= Math.cos(seam.turn) * back;
+  eye.z += Math.sin(seam.turn) * back;
+};
+const wrapped = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const isMesh = (o: T.Object3D): o is T.Mesh => (o as T.Mesh).isMesh;
 
 function panel(parent: T.Object3D, c: HTMLCanvasElement, w: number, h: number, x: number, y: number, z: number) {
@@ -313,12 +353,22 @@ export class Stage implements Scene {
   private scene = new T.Scene();
   private camera = new T.PerspectiveCamera(42, 1, 0.025, 62);
   private spot = new T.PointLight(0xffc075, 6, 5);
+  /** The lamps on the two of them, turned with them from one room into the next. */
+  private lamps = new T.Group();
+  /** The two coloured lights of rooms 6 and 7 on them. */
+  private sides = new T.Group();
+  /** The doorway ahead, and the one they came in by until it is shut behind them. */
+  private next: Joint | null = null;
+  private last: Joint | null = null;
+  /** They have just come from another room: its light on them goes over into this one's. */
+  private fade: { t: number; exposure: number; color: T.Color; intensity: number; at: T.Vector3; turn: number } | null = null;
   private shadow: T.Mesh;
   /** A soft round shadow, drawn. */
   private soft: HTMLCanvasElement;
   private observer: ResizeObserver;
   private pair!: T.Group;
-  private west!: T.Group;
+  /** At the doors: how whoever asks takes a «No». */
+  private pleading = new Plead();
   private heads: Heads | null = null;
   private couple: Couple | null = null;
   /** The shadow of the one who waits. */
@@ -351,12 +401,15 @@ export class Stage implements Scene {
   /** The gift on its tray; the guest carries it (from room 13 on). */
   private present: Souvenir | null = null;
   private carrying = false;
+  /** The letter is before their eyes: they stay until it is folded. */
+  private reading = false;
   /** Room 14: an arm round each other, side by side; and whether they look at each other (or at the camera). */
   private near = false;
   private glancing = false;
   private special: Special = {};
   private id = 0;
   private museum: Museum | null = null;
+  private sender: Who = 'man';
   private phase: Phase = 'intro';
   private p = 0;
   private open = 0;
@@ -376,7 +429,7 @@ export class Stage implements Scene {
     this.renderer.toneMapping = T.AgXToneMapping;
     this.renderer.toneMappingExposure = 1.4;
     this.scene.background = new T.Color(0x112737);
-    this.scene.add(new T.HemisphereLight(0xffe7d4, 0xc1a5a2, 1.12));
+    this.scene.add(new T.HemisphereLight(0xffe7d4, 0xc1a5a2, 1.12), this.lamps);
     for (const [x, y, z, c, n] of [
       [-2, 2.8, 1.7, 0xffdfbc, 2.55],
       [1.2, 1.7, 2, 0xffe0d3, 0.84],
@@ -385,7 +438,12 @@ export class Stage implements Scene {
     ] as const) {
       const l = new T.DirectionalLight(c, n);
       l.position.set(x, y, z);
-      this.scene.add(l);
+      this.lamps.add(l, l.target);
+    }
+    for (const x of [-3.4, 3.4]) {
+      const l = new T.PointLight('#fff', 26, 9, 1.6);
+      l.position.set(x, 2.3, 0);
+      this.sides.add(l);
     }
     this.spot.position.set(0, 2.85, 0.24);
     this.scene.add(this.spot);
@@ -430,16 +488,10 @@ export class Stage implements Scene {
   async init(progress: (share: number) => void) {
     // The plates are written on canvases: their typefaces must be there first.
     await Promise.all([document.fonts.load("40px 'MFT Sans'", 'Aa'), document.fonts.load("italic 40px 'MFT Serif'", 'Aa'), document.fonts.load(`40px ${FONT}`, 'Aa'), document.fonts.load(`40px ${FONT}`, 'نا')]).catch(() => {});
-    const share = [0, 0];
-    const both = (i: number, weight: number) => (s: number) => {
-      share[i] = s * weight;
-      progress(share[0]! + share[1]!);
-    };
-    const [b, w] = await Promise.all([this.model(CAST.couple, both(0, 0.93)), this.model(CAST.gallery, both(1, 0.07))]);
+    const b = await this.model(CAST.couple, progress);
     if (!this.alive) return;
     this.pair = b.scene;
-    this.west = w.scene;
-    this.scene.add(this.pair, this.west);
+    this.scene.add(this.pair);
     this.couple = new Couple(this.pair, b.animations[0]!);
     this.couple.pose(0, 1);
     this.pair.traverse((o) => {
@@ -472,7 +524,6 @@ export class Stage implements Scene {
     this.clearRoom();
     this.heads?.dispose();
     release(this.pair ?? null);
-    release(this.west ?? null);
     release(this.shadow);
     release(this.second);
     this.couple?.dispose();
@@ -485,6 +536,7 @@ export class Stage implements Scene {
 
   /** The couple as the customer made them: hair, beard, hijab, skin, and the colours of Aram's sweater and Noor's dress. */
   dress(m: Museum) {
+    this.sender = m.guestIs === 'man' ? 'woman' : 'man';
     this.heads?.style(m.looks);
     for (const [mat, base] of this.cloth) {
       const dress = mat.name.startsWith('Malachite');
@@ -497,49 +549,74 @@ export class Stage implements Scene {
 
   intro() {
     this.clearRoom();
-    this.west.visible = true;
     this.id = 0;
+    this.pleading = new Plead();
+    this.shadow.visible = false;
     this.phase = 'intro';
     this.pair.position.set(0, 0, 0);
     this.pair.rotation.set(0, 0, 0);
     this.spot.intensity = 0;
-    (this.scene.background as T.Color).set('#173239');
+    // The doors behind them are a picture on the page.
+    this.scene.background = null;
     this.tick(0);
+  }
+  plead(answer: number | 'yes') {
+    if (this.id) return;
+    this.pleading.react(answer);
+    this.dirty = true;
+  }
+
+  /** A room they have left. */
+  private discard({ statue, marble, special, room }: Pick<Hall, 'statue' | 'marble' | 'special'> & { room: T.Group | null }) {
+    // It shares its shapes with the couple: only the marble is its own.
+    statue?.removeFromParent();
+    marble?.dispose();
+    special.ball?.mirrors.dispose();
+    special.ball?.kerchief?.dispose();
+    release(room);
   }
 
   private clearRoom() {
-    if (this.statue) {
-      // It shares its shapes with the couple: only the marble is its own.
-      this.statue.removeFromParent();
-      this.marble?.dispose();
-      this.statue = null;
+    for (const joint of [this.next, this.last]) {
+      if (!joint) continue;
+      joint.door.dispose();
+      if (joint.hall) this.discard(joint.hall);
+      joint.hall = null;
     }
-    this.special.ball?.mirrors.dispose();
-    this.special.ball?.kerchief?.dispose();
-    release(this.room);
+    this.next = this.last = this.fade = null;
+    this.lamps.rotation.y = 0;
+    this.sides.removeFromParent();
+    this.discard({ statue: this.statue, marble: this.marble, special: this.special, room: this.room });
+    this.statue = this.marble = null;
     this.room = null;
     this.live = null;
     this.acting = null;
-    this.seated = this.posing = this.parted = this.hugging = this.dancing = this.near = false;
     this.slide = 0;
     this.gone = null;
     this.risen = 0;
     this.camera.near = 0.025;
     this.renderer.toneMappingExposure = 1.4;
-    this.second.visible = false;
-    if (this.couple) {
-      this.couple.apart = this.couple.carved = this.couple.grip = this.couple.press = this.couple.gaze = this.couple.two = this.couple.tips = this.couple.point = this.couple.dance = this.couple.close = null;
-      this.couple.recline = false;
-      this.couple.hand = { man: 1, woman: 1 };
-      this.couple.seat = this.couple.glance = this.couple.hug = 0;
-    }
+    this.calm();
     if (this.roam) {
       this.roam = null;
       this.couple!.pose(0, 1);
     }
     this.corridor = null;
     this.special = {};
-    if (this.west) this.west.visible = false;
+    this.shadow.visible = true;
+    this.scene.background ??= new T.Color();
+  }
+
+  /** The two of them hand in hand, nothing else going on. */
+  private calm() {
+    this.seated = this.posing = this.parted = this.hugging = this.dancing = this.near = this.reading = false;
+    this.second.visible = false;
+    if (!this.couple) return;
+    this.couple.apart = this.couple.carved = this.couple.grip = this.couple.press = this.couple.gaze = this.couple.two = this.couple.tips = this.couple.point = this.couple.dance = this.couple.close = this.couple.plea = null;
+    this.couple.only(null);
+    this.couple.recline = false;
+    this.couple.hand = { man: 1, woman: 1 };
+    this.couple.seat = this.couple.glance = this.couple.hug = 0;
   }
 
   private words(parent: T.Object3D, text: string, w: number, x: number, y: number, z: number, color = '#ffe0ab', ground: string | null = '#102f29', shape = 228 / 1024) {
@@ -564,7 +641,8 @@ export class Stage implements Scene {
     return root.children.find((q) => q.name.endsWith(`_${tag}`)) ?? null;
   }
 
-  async place(id: number, m: Museum, photo: HTMLCanvasElement | null, scenes: Scenes = []) {
+  /** A room's model in its own light. */
+  private async load(id: number, m: Museum) {
     const { scene: room } = await this.model(id === 12 ? HALLS[m.dance].room : ROOMS[id - 1]!);
     const pictures = id === 12 ? { floor: HALLS[m.dance].floor } : BAKED[id];
     const [mine, theirs] = m.lights;
@@ -572,28 +650,12 @@ export class Stage implements Scene {
     const [left, right] = m.guestIs === 'woman' ? [theirs, mine] : [mine, theirs];
     const tint = id === 6 || id === 7 ? { left: asLight(left), right: asLight(right), charge: { value: id === 7 ? 0.45 : 1 }, polish: id === 7 ? 0.5 : 0.22 } : undefined;
     const live = pictures ? await paint(room, pictures, tint) : null;
-    const silk = id === 3 ? await loadPicture(SILK) : null;
-    if (!this.alive) return;
-    this.clearRoom();
-    this.live = live;
-    this.id = id;
-    // The dinosaur's hall is dark: less light on the two of them (the room's own is in its colours).
-    if (id === 4) this.renderer.toneMappingExposure = 1.05;
-    if (id === 5) this.renderer.toneMappingExposure = 1.2;
-    if (id === 6 || id === 7) this.renderer.toneMappingExposure = 0.78;
-    if (id === 8 || id === 9) this.renderer.toneMappingExposure = 1.1;
-    if (id === 10) this.renderer.toneMappingExposure = 0.95;
-    if (id === 12) this.renderer.toneMappingExposure = 1.15;
-    if (id === 13) this.renderer.toneMappingExposure = 1.2;
-    if (id === 14) this.renderer.toneMappingExposure = 1.15;
-    this.museum = m;
-    this.phase = 'still';
-    this.p = 0;
-    this.open = 0;
-    this.shown = null;
-    this.entered = this.reduced ? 1 : 0;
-    this.room = room;
-    let walk = WALKS[id]!;
+    return { room, live, tint, silk: id === 3 ? await loadPicture(SILK) : null };
+  }
+  /** That room with the customer's words and pictures, ready to be walked in. */
+  private build(id: number, { room, live, tint, silk }: Awaited<ReturnType<Stage['load']>>, m: Museum, photo: HTMLCanvasElement | null, scenes: Scenes): Hall {
+    const hall: Hall = { id, room, live, special: tint ? { tint } : {}, roam: null!, statue: null, marble: null, phase: 'still', p: 0, open: 0, entered: this.reduced ? 1 : 0, revealed: false, gone: null, risen: 0, slide: 0, shown: null, turned: 0 };
+    let walk = onward(WALKS[id]!, id);
     if (id === 1) {
       // The guest's place, beside the one who waits.
       const at = this.couple!.beside(m.guestIs, 0, 0, 0);
@@ -605,14 +667,6 @@ export class Stage implements Scene {
     }
     if (id === 8) walk = { ...walk, spots: { ...walk.spots, exhibit: { ...walk.spots.exhibit!, at: [DESK.aside[m.guestIs], DESK.stop] } } };
     arrange(room, walk);
-    this.scene.add(room);
-    this.spot.position.set(0, 2.85, 0.24);
-    this.spot.intensity = 5.5;
-    if (tint) this.special.tint = tint;
-    this.spot.color.set(id === 11 ? '#ffc6ad' : id === 12 ? '#ffb066' : id === 13 ? '#ffd9b8' : '#ffcc89');
-    (this.scene.background as T.Color).set(id === 1 ? '#ffe9cd' : id === 2 ? '#0d0508' : id === 3 ? '#1b3a2e' : id === 4 ? '#0c0b14' : id === 5 ? '#0b0d1a' : id === 6 ? '#05040b' : id === 7 ? '#07040f' : id === 8 ? '#1a0709' : id === 9 ? '#04141c' : id === 10 ? '#040a1c' : id === 11 ? '#10091c' : id === 12 ? '#140a08' : id === 14 ? '#0b1238' : '#0c1433');
-    this.pair.rotation.set(0, 0, 0);
-    this.pair.position.set(id === 1 ? 0 : -0.843, 0.024, id === 1 ? 0.07 : 0.73);
     room.traverse((o) => {
       if (!isMesh(o)) return;
       const mat = o.material as T.MeshStandardMaterial;
@@ -623,16 +677,237 @@ export class Stage implements Scene {
         mat.roughness = 0.09;
       }
     });
-    this.dress(m);
-    if (silk) room.add((this.special.silk = new Silk(silk)).group);
-    this.furnish(id, room, m, photo, scenes);
-    this.play(room, 0);
+    if (silk) room.add((hall.special.silk = new Silk(silk)).group);
+    this.within(hall, () => {
+      this.furnish(id, room, m, photo, scenes);
+      this.play(room, 0);
+    });
     // Beside whoever gave the gift, never behind it.
-    if (this.special.shop?.side === 1) walk = { ...walk, spots: { ...walk.spots, stamp: { ...walk.spots.stamp!, at: [-walk.spots.stamp!.at[0], walk.spots.stamp!.at[1]] } } };
-    this.roam = new Roam(room, this.pair, walk, stamp(id - 1));
+    if (hall.special.shop?.side === 1) walk = { ...walk, spots: { ...walk.spots, stamp: { ...walk.spots.stamp!, at: [-walk.spots.stamp!.at[0], walk.spots.stamp!.at[1]] } } };
+    hall.roam = new Roam(room, this.pair, walk, stamp(id - 1));
+    if (id === 5) hall.roam.fence = CREST.fence;
+    return hall;
+  }
+  /** What the stage holds of the room they are in. */
+  private get hall(): Hall {
+    const { id, live, special, statue, marble, phase, p, open, entered, revealed, gone, risen, slide, shown, turned } = this;
+    return { id, room: this.room!, live, special, roam: this.roam!, statue, marble, phase, p, open, entered, revealed, gone, risen, slide, shown, turned };
+  }
+  /** Something done in another room than theirs. */
+  private within<R>(hall: Hall, fn: () => R): R {
+    const mine = this.hall;
+    const { exposure, intensity, acting } = { exposure: this.renderer.toneMappingExposure, intensity: this.spot.intensity, acting: this.acting };
+    Object.assign(this, hall);
+    const out = fn();
+    Object.assign(hall, this.hall);
+    Object.assign(this, mine, { acting });
+    this.renderer.toneMappingExposure = exposure;
+    this.spot.intensity = intensity;
+    return out;
+  }
+  /** They are in this room now. */
+  private settle(hall: Hall) {
+    const { id, room } = hall;
+    Object.assign(this, hall);
+    const [ground, exposure, light = '#ffcc89'] = AIR[id]!;
+    (this.scene.background as T.Color).set(ground);
+    // The dinosaur's hall is dark: less light on the two of them (the room's own is in its colours).
+    this.renderer.toneMappingExposure = exposure;
+    this.spot.position.set(0, 2.85, 0.24);
+    this.spot.intensity = 5.5;
+    this.spot.color.set(light);
+    this.sides.removeFromParent();
+    if (id === 6 || id === 7) this.coloured(hall);
+    this.scene.add(room);
+    room.visible = true;
+    room.matrixAutoUpdate = true;
+    if (!JOINS[id]) return;
+    this.next = { n: id, door: new Doorway(id), hall: null, ready: null, crossed: false, shut: false };
+    this.next.door.put(frameOf(JOINS[id]!.out));
+    this.scene.add(this.next.door.group);
+  }
+  /** The couple's two colours on them too. */
+  private coloured({ id, special }: Hall) {
+    const { left, right } = special.tint!;
+    this.sides.children.forEach((l, i) => ((l as T.PointLight).color.copy(i ? right : left), (l.position.z = id === 6 ? 0.4 : -0.6)));
+    this.scene.add(this.sides);
+  }
+
+  async place(id: number, m: Museum, photo: HTMLCanvasElement | null, scenes: Scenes = []) {
+    const loaded = await this.load(id, m);
+    if (!this.alive) return;
+    this.clearRoom();
+    this.museum = m;
+    this.pair.rotation.set(0, 0, 0);
+    this.pair.position.set(id === 1 ? 0 : -0.843, 0.024, id === 1 ? 0.07 : 0.73);
+    this.dress(m);
+    this.settle(this.build(id, loaded, m, photo, scenes));
+    const { next } = this;
+    // Never through the doorway before they walk through it.
+    if (next) this.roam!.wall = (x, z) => (beyond(next.n, x, z) ? true : null);
     if (id === 1) this.apart(m.guestIs);
-    if (id === 5) this.roam.fence = CREST.fence;
     this.tick(0);
+  }
+
+  // ---- from room to room (join.ts) ----
+
+  join(m: Museum, photo: () => Promise<HTMLCanvasElement | null>, scenes: () => Promise<Scenes>, gift: GiftKey) {
+    const { next } = this;
+    if (!next || next.ready || this.reduced) return;
+    const id = next.n + 1;
+    const here = () => this.alive && this.next === next;
+    next.ready = (async () => {
+      const [loaded, picture, small, item] = await Promise.all([this.load(id, m), id === 2 ? photo() : null, id === 9 ? scenes() : [], id === 13 ? this.model(GIFT_MODELS[gift]) : null]);
+      if (!here()) return false;
+      const hall = this.build(id, loaded, m, picture, small);
+      if (item) this.within(hall, () => this.lay(gift, item.scene, m.guest));
+      // In its own place, seen only through the doorway.
+      hall.room.visible = false;
+      hall.room.matrixAutoUpdate = false;
+      this.scene.add(hall.room);
+      // Made ready to be drawn before it is seen, a little at a time.
+      const coloured = id === 6 || id === 7;
+      if (coloured) this.coloured(hall);
+      const made = this.renderer.compileAsync(this.scene, this.camera);
+      if (coloured && this.id !== 6) this.sides.removeFromParent();
+      await Promise.race([made, new Promise((r) => setTimeout(r, 4000))]);
+      const maps = new Set<T.Texture>();
+      hall.room.traverse((o) => {
+        if (!isMesh(o)) return;
+        for (const mat of [o.material].flat()) {
+          const own = Object.values((mat as T.ShaderMaterial).uniforms ?? {}).map((u) => u?.value as unknown);
+          for (const map of [(mat as T.MeshBasicMaterial).map, ...own]) if (map instanceof T.Texture) maps.add(map);
+        }
+      });
+      for (const map of maps) {
+        if (!here()) return false;
+        this.renderer.initTexture(map);
+        await new Promise((r) => setTimeout(r, 30));
+      }
+      if (!here()) return false;
+      next.hall = hall;
+      return true;
+    })().catch(() => false);
+  }
+  /** From the room they are in into the other one, through the doorway that is open now. */
+  private over(joint: Joint) {
+    const to = across(joint.n, joint.n === 8 ? (joint.crossed ? joint.hall!.risen : this.risen) : undefined);
+    return joint.crossed ? to.invert() : to;
+  }
+  /** The doors: open as they come near the next room, closed again once they and the view are through. */
+  private doors(dt: number) {
+    const { next, last, roam } = this;
+    if (next?.n === 8) next.door.put(frameOf({ ...JOINS[8]!.out, y: this.risen }));
+    if (next?.hall && roam) {
+      const { x, z } = roam.place;
+      const { out, near = 3.4 } = JOINS[next.n]!;
+      const far = Math.hypot(x - out.at[0], z - out.at[1]);
+      // (A stair that winds is on the other side of it before too.)
+      if (past(out, x, z) > 0 && far < 1.1 && next.door.wide > 0.5) this.cross(next);
+      else if (next.door.wide < 1 && far < near && (next.n !== 8 || this.risen > LIFT.height - 0.01)) next.door.swing(Math.min(1, next.door.wide + dt / 0.9));
+    }
+    if (last && this.roam) {
+      const { into } = JOINS[last.n]!;
+      const [x, z] = this.roam.camera;
+      const { x: px, z: pz } = this.roam.place;
+      if (!last.shut && past(into, x, z) > 0.4 && past(into, px, pz) > 1.2) last.shut = true;
+      if (!last.shut) return;
+      last.door.swing(Math.max(0, last.door.wide - dt / 0.9));
+      if (last.door.wide) return;
+      // It is a part of this room from now on.
+      this.room!.add(last.door.group);
+      this.roam.lead = null;
+      if (last.hall) this.discard(last.hall);
+      this.last = null;
+    }
+  }
+  /** Over the threshold: the next room is theirs, and they go on in it as they walked. */
+  private cross(joint: Joint) {
+    const to = this.over(joint);
+    const [near, far] = [this.hall, joint.hall!];
+    const { n } = joint;
+    const { into } = JOINS[n]!;
+    if (this.present && this.carrying) this.scene.attach(this.present.group);
+    this.fade = {
+      t: 0, exposure: this.renderer.toneMappingExposure, color: this.spot.color.clone(), intensity: this.spot.intensity,
+      at: this.spot.position.clone().applyMatrix4(to), turn: this.lamps.rotation.y + Math.atan2(to.elements[8]!, to.elements[0]!),
+    };
+    if (this.last) {
+      this.last.door.dispose();
+      if (this.last.hall) this.discard(this.last.hall);
+    }
+    this.last = joint;
+    this.calm();
+    this.settle(far);
+    joint.hall = near;
+    joint.crossed = true;
+    joint.door.put(frameOf(into));
+    near.room.visible = false;
+    near.room.matrixAutoUpdate = false;
+    const roam = far.roam;
+    roam.take(near.roam, to);
+    const back = this.over(joint);
+    const lane = past(into, ...arrival(n, WALKS[n + 1]!));
+    const { next } = this;
+    const at = new T.Vector3();
+    roam.wall = (x, z) => {
+      if (next && beyond(next.n, x, z)) return true;
+      const gone = past(into, x, z);
+      // Back over the threshold while the doors are open: as the room they left allows.
+      if (gone < 0.3) return joint.shut ? true : gone < -0.12 ? !near.roam.sees(at.set(x, 0, z).applyMatrix4(back).x, at.z) : false;
+      return gone < lane && Math.hypot(x - into.at[0], z - into.at[1]) ** 2 - gone ** 2 < 0.5 ? false : null;
+    };
+    roam.swift = true;
+    roam.lead = led(into);
+    roam.follow([arrival(n, WALKS[n + 1]!)]);
+  }
+  /** The picture: the room they see from, and through an open doorway the other one. */
+  private render() {
+    const { renderer, scene, camera } = this;
+    const joint = this.last ?? this.next;
+    const far = joint?.hall;
+    const ball = this.special.ball;
+    if (!joint || !far || !joint.door.wide) {
+      renderer.render(scene, camera);
+      ball?.mirrors.draw(renderer, scene, camera);
+      return;
+    }
+    const mine = this.room!;
+    const ground = scene.background as T.Color;
+    const other = new T.Color(AIR[far.id]![0]);
+    const to = this.over(joint);
+    const { x, z } = camera.position;
+    const { into } = JOINS[joint.n]!;
+    const outside = joint.crossed && past(into, x, z) < 0;
+    const there = (cam: T.Camera, air: T.Color | null) => {
+      mine.visible = false;
+      far.room.visible = true;
+      scene.background = air;
+      scene.matrixAutoUpdate = false;
+      scene.matrix.copy(to);
+      far.room.matrix.copy(to).invert();
+      scene.updateMatrixWorld(true);
+      renderer.render(scene, cam);
+      if (air) far.special.ball?.mirrors.draw(renderer, scene, cam, to);
+      mine.visible = true;
+      far.room.visible = false;
+      scene.background = ground;
+      scene.matrix.identity();
+      scene.matrixAutoUpdate = true;
+      scene.updateMatrixWorld(true);
+    };
+    if (outside) {
+      there(joint.door.beyond(camera, to, false), other);
+      joint.door.open(renderer, camera, new T.Matrix4(), ground, (cam) => {
+        scene.background = null;
+        renderer.render(scene, cam);
+        scene.background = ground;
+      });
+    } else {
+      renderer.render(scene, camera);
+      ball?.mirrors.draw(renderer, scene, camera);
+      joint.door.open(renderer, camera, to, other, (cam) => there(cam, null));
+    }
   }
 
   /** The guest comes in alone; the other waits on the medallion. */
@@ -1126,13 +1401,14 @@ export class Stage implements Scene {
     const guest = this.museum!.guestIs;
     const [x, s] = [DESK.aside[guest], guest === 'man' ? 1 : -1];
     const gaze = (couple.gaze ??= { other: 0, at: v3(0, 1.3, 0.5), w: 0 });
+    this.reading = true;
     const over = () => {
       Object.assign(l, { lifted: 1, out: 0, pressed: 1, torn: 1, shown: 1 });
       couple.grip = null;
       roam.stand(0, DESK.read, PI);
       gaze.at.set(0, 1.42, 0.454);
       gaze.w = 0.85;
-      roam.hold(readShot(1));
+      roam.hold(nearShot(1));
     };
     if (this.reduced) return over();
     if (l.out < 1) {
@@ -1169,6 +1445,48 @@ export class Stage implements Scene {
     });
     roam.hold(readShot(0));
     await this.during(LETTER.held, (u) => roam.hold(readShot(ease(u))));
+    await this.during(LETTER.near, (u) => roam.hold(nearShot(u)));
+  }
+  /** Which sheet of the letter is before them, and how many there are. */
+  get sheet(): readonly [at: number, of: number] {
+    const paper = this.special.letter?.paper;
+    return [paper?.at ?? 0, paper?.sheets.count ?? 1];
+  }
+  /** The next sheet (or the one before): this one is drawn aside and put behind it. */
+  async turnSheet(by: 1 | -1) {
+    const paper = this.special.letter?.paper;
+    if (!paper || !paper.sheets.count) return;
+    const to = paper.at + by;
+    if (to < 0 || to >= paper.sheets.count) return;
+    const show = (o: T.Mesh, n: number) => {
+      const map = (o.material as T.MeshBasicMaterial).map!;
+      map.image = paper.sheets.draw(n);
+      map.needsUpdate = true;
+    };
+    const { front, back } = paper;
+    show(back, to);
+    if (!this.reduced) {
+      back.visible = true;
+      // Forward, the one read leaves to where the line begins; back, the last one comes from there.
+      const side = (paper.sheets.rtl ? 1 : -1) * 0.78 * PAGE.w * 1.35;
+      const [moving, resting] = by > 0 ? [front, back] : [back, front];
+      const place = (out: number, behind: boolean) => {
+        moving.position.x = side * out;
+        moving.position.z = behind ? -0.008 : 0.008;
+        moving.rotation.z = (side < 0 ? 1 : -1) * 0.07 * out;
+        resting.position.set(0, PAGE.h / 2, 0);
+      };
+      await this.during(LETTER.turned, (u) => (by > 0 ? place(ease(u * 2), false) : place(ease(u * 2), true)));
+      await this.during(LETTER.turned, (u) => (by > 0 ? place(1 - ease(u), true) : place(1 - ease(u), false)));
+    }
+    show(front, to);
+    for (const o of [front, back]) {
+      o.position.set(0, PAGE.h / 2, 0);
+      o.rotation.z = 0;
+    }
+    back.visible = false;
+    paper.at = to;
+    this.dirty = true;
   }
   /** The page goes back into its envelope, under its seal. */
   async fold() {
@@ -1176,10 +1494,15 @@ export class Stage implements Scene {
     if (!l || !roam || this.id !== 8) return;
     const over = () => {
       Object.assign(l, { out: 0, pressed: 0, torn: 0, shown: 0 });
+      this.reading = false;
       couple.gaze = null;
       roam.view('exhibit');
     };
-    if (this.reduced) return over();
+    if (this.reduced) {
+      if (l.paper.at) await this.turnSheet(-l.paper.at as -1);
+      return over();
+    }
+    await this.during(LETTER.near * 0.7, (u) => roam.hold(nearShot(1 - u)));
     roam.hold(shoulderShot(1));
     await this.during(LETTER.fold, (u) => {
       l.shown = 1 - ease(u / 0.6);
@@ -1187,6 +1510,11 @@ export class Stage implements Scene {
       l.pressed = 1 - ease((u - 0.55) / 0.4);
     });
     over();
+    // Read again, it begins with its first sheet.
+    const { reduced } = this;
+    this.reduced = true;
+    if (l.paper.at) await this.turnSheet(-l.paper.at as -1);
+    this.reduced = reduced;
     roam.cutTo();
     roam.steer(...this.stick);
   }
@@ -1277,13 +1605,13 @@ export class Stage implements Scene {
     if (this.hugging && Math.hypot(x, y) > 0.2 && this.revealed) this.relax();
     if (this.dancing && Math.hypot(x, y) > 0.2 && this.revealed) this.home();
     if (this.near && Math.hypot(x, y) > 0.2 && this.revealed) this.unwind();
-    if (this.acting || this.seated || this.posing || this.parted || this.hugging || this.dancing || this.near) return;
+    if (this.acting || this.seated || this.posing || this.parted || this.hugging || this.dancing || this.near || this.reading) return;
     this.roam?.steer(x, y);
   }
   turnView(dx: number, dy: number) {
     // Fingers drawn over the glass: the arcs follow, the other's hand is its mirror.
     if (this.parted) return void (this.slide = Math.max(-1, Math.min(1, this.slide - dy * 0.008)));
-    if (this.acting) return;
+    if (this.acting || this.reading) return;
     this.roam?.turnView(dx, dy);
   }
   view(name: string) {
@@ -1427,12 +1755,6 @@ export class Stage implements Scene {
     if (id === 6 || id === 7) {
       const { left, right } = f.tint!;
       room.add((id === 6 ? (f.globe = new Globe([left, right], m.glow, this.dir, this.soft)) : (f.woven = new Woven([left, right], lightWord(m), this.dir))).group);
-      // The two lights on the two of them too.
-      for (const [x, color] of [[-3.4, left], [3.4, right]] as const) {
-        const l = new T.PointLight(color, 26, 9, 1.6);
-        l.position.set(x, 2.3, id === 6 ? 0.4 : -0.6);
-        room.add(l);
-      }
     }
     if (id === 8) {
       const [envelope, flap, wax] = [this.part(room, 'Envelope')!, this.part(room, 'Flap')!, this.part(room, 'Wax')!];
@@ -1442,12 +1764,19 @@ export class Stage implements Scene {
       envelope.attach(flap);
       const sheet = new T.Group();
       // From its foot up, out of the envelope.
-      const paper = panel(sheet, page(m.letter), PAGE.w, PAGE.h, 0, PAGE.h / 2, 0);
-      (paper.material as T.Material).transparent = false;
+      const sheets = pages(m.letter);
+      const [front, back] = [0, 0].map((n) => {
+        const o = panel(sheet, sheets.draw(n), PAGE.w, PAGE.h, 0, PAGE.h / 2, 0);
+        const mat = o.material as T.MeshBasicMaterial;
+        mat.transparent = false;
+        mat.map!.anisotropy = 8;
+        return o;
+      }) as unknown as [T.Mesh, T.Mesh];
+      back.visible = false;
       sheet.userData.air = true;
       sheet.visible = false;
       room.add(sheet);
-      f.letter = { lid: [this.part(room, 'Lid')!, this.part(room, 'Glass')!], envelope, flap, wax, page: sheet, lifted: 0, out: 0, pressed: 0, torn: 0, shown: 0 };
+      f.letter = { lid: [this.part(room, 'Lid')!, this.part(room, 'Glass')!], envelope, flap, wax, page: sheet, paper: { sheets, front, back, at: 0 }, lifted: 0, out: 0, pressed: 0, torn: 0, shown: 0 };
     }
     if (id === 9) f.stages = this.theater(room, m, scenes);
     if (id === 10) room.add((f.swans = new Swans(m.guestIs === 'man' ? 1 : -1, skyLines(m), this.dir)).group);
@@ -1468,14 +1797,40 @@ export class Stage implements Scene {
     }
   }
 
+  /** The hills behind the puppy: the corners hidden inside a flower were baked black; they take the green round them. */
+  private evened(world: T.Object3D | null | undefined) {
+    world?.traverse((o) => {
+      const colour = isMesh(o) && o.geometry.getAttribute('color');
+      const index = isMesh(o) && o.geometry.index;
+      if (!colour || !index) return;
+      // Each hill is a piece of its own: every corner by the piece it belongs to.
+      const of = Array.from({ length: colour.count }, (_, i) => i);
+      const root = (i: number): number => (of[i] === i ? i : (of[i] = root(of[i]!)));
+      for (let i = 0; i < index.count; i += 3) for (const k of [1, 2]) of[root(index.getX(i + k))] = root(index.getX(i));
+      const light = (i: number) => colour.getX(i) + colour.getY(i) + colour.getZ(i);
+      const best = new Map<number, number>();
+      for (let i = 0; i < of.length; i++) if (light(i) > light(best.get(root(i)) ?? i) || !best.has(root(i))) best.set(root(i), i);
+      for (let i = 0; i < of.length; i++) {
+        const b = best.get(root(i))!;
+        const [red, green, blue] = [colour.getX(b), colour.getY(b), colour.getZ(b)];
+        if (green < 1.05 * red || green < 1.2 * blue || light(i) > 0.72 * light(b)) continue;
+        colour.setXYZ(i, red * 0.7, green * 0.74, blue * 0.62);
+      }
+      colour.needsUpdate = true;
+    });
+  }
+
   /** Room 9's little stages: those with a dream, side by side; a photo in place of its little world. */
   private theater(room: T.Group, m: Museum, scenes: Scenes): Little[] {
     const places = stages(m.dreams);
+    // The puppy has no tail (owner, 2026-12-26).
+    release(this.part(room, 'Tail'));
+    this.evened(this.part(room, 'World3'));
     // Two stages stand where the posts between three are.
     if (places.filter((x) => x !== null).length === 2) for (const o of room.children) if (o.name.startsWith('Posts_')) o.visible = false;
     return places.map((x, j) => {
-      const parts = [`Frame${j + 1}`, `World${j + 1}`, `Curtain${j + 1}`, ['Window', 'Boat', 'Tail'][j]!].map((tag) => this.part(room, tag)!);
-      const [frame, , curtain] = parts as [T.Object3D, T.Object3D, T.Object3D, T.Object3D];
+      const parts = [`Frame${j + 1}`, `World${j + 1}`, `Curtain${j + 1}`, ['Window', 'Boat'][j]].flatMap((tag) => (tag && this.part(room, tag)) || []);
+      const [frame, , curtain] = parts as [T.Object3D, T.Object3D, T.Object3D];
       const scene = scenes[j] ?? null;
       const little: Little = { x, raised: 0, lit: false, cloth: null, photo: Boolean(scene) };
       if (x === null) {
@@ -1491,7 +1846,7 @@ export class Stage implements Scene {
       room.add(under);
       little.cloth = this.pleats(curtain);
       if (scene) {
-        parts[1]!.visible = parts[3]!.visible = false;
+        for (const o of [parts[1]!, parts[3]]) if (o) o.visible = false;
         const arch = new T.Shape();
         arch.moveTo(-PANE.r, PANE.foot).lineTo(PANE.r, PANE.foot).lineTo(PANE.r, PANE.rise).absarc(0, PANE.rise, PANE.r, 0, PI, false).closePath();
         const g = new T.ShapeGeometry(arch, 40);
@@ -1525,14 +1880,14 @@ export class Stage implements Scene {
   }
   /** The next curtain to go up is dream `j`'s (from 0). */
   reveal(j: number) {
-    this.next = j;
+    this.dream = j;
   }
-  private next = 0;
+  private dream = 0;
   /** Room 9: they stay on the circle and look at the stage; the view goes to it, its curtain rises, its lights come on. */
   private async raise() {
     const [couple, roam] = [this.couple!, this.roam!];
     const all = this.special.stages!;
-    const little = all[this.next]!;
+    const little = all[this.dream]!;
     const x = little.x ?? 0;
     const at = v3(x, THEATER.y, THEATER.z);
     if (this.reduced) {
@@ -1824,14 +2179,17 @@ export class Stage implements Scene {
       return;
     }
     if (present) release(present.put(key, item));
-    else {
-      this.present = new Souvenir(name, this.dir);
-      this.present.put(key, item);
-      this.present.wrapped = Boolean(shop && !shop.opened);
-      this.scene.add(this.present.group);
-      this.onStand();
-    }
+    else this.lay(key, item, name);
     this.tick(0);
+  }
+  private lay(key: GiftKey, item: T.Group, name: string) {
+    const shop = this.special.shop;
+    this.present = new Souvenir(name, this.dir);
+    this.present.put(key, item);
+    this.present.wrapped = Boolean(shop && !shop.opened);
+    this.present.group.userData.air = true;
+    (shop ? this.room! : this.scene).add(this.present.group);
+    this.onStand();
   }
   /** How far the tray is turned on its stand. */
   private turned = 0;
@@ -2121,24 +2479,39 @@ export class Stage implements Scene {
     });
   }
 
-  /** The couple walks the passage to the next room. */
+  /** Through the doorway into the next room, never stopping; false when there is none to walk into (yet). */
+  get waiting() {
+    return Boolean(this.next?.ready && !this.next.hall);
+  }
   async path() {
-    if (this.id === 8) return this.ride();
-    const corridor = this.corridor;
-    // Already walked.
-    if (!corridor) return;
-    corridor.removeFromParent();
-    this.cut(corridor, null);
-    this.clearRoom();
-    this.room = corridor;
-    corridor.position.set(0, 0, 0);
-    this.scene.add(corridor);
-    this.id = -1;
-    this.spot.position.set(0, 2.85, 0.24);
-    this.pair.position.set(0, 0.022, 0.8);
-    this.pair.rotation.set(0, 0, 0);
-    this.open = 0;
-    await this.glide('walking', 2700);
+    if (this.id === 8) await this.ride();
+    const { next } = this;
+    if (this.reduced || !next?.ready) return false;
+    // Before closed doors until the room behind them is there.
+    let ready: boolean | null = null;
+    void next.ready.then((yes) => (ready = yes));
+    await this.act(() => ready !== null);
+    if (!ready || !this.alive || this.next !== next) return false;
+    let going = false;
+    const [x, z] = arrival(next.n, WALKS[next.n + 1]!);
+    await this.act((dt) => {
+      const { gaze } = this.couple!;
+      if (gaze) gaze.w = Math.max(0, gaze.w - dt * 1.4);
+      if (!next.crossed) {
+        if (!going && next.door.wide > 0.5) {
+          this.roam!.swift = true;
+          this.roam!.follow(through(next.n));
+        }
+        going ||= next.door.wide > 0.5;
+        return false;
+      }
+      const { place, still } = this.roam!;
+      // A stick held all the while: they never stop.
+      return still || (Math.hypot(...this.stick) > 0.2 && Math.hypot(place.x - x, place.z - z) < 0.7);
+    });
+    this.roam!.swift = false;
+    this.roam!.steer(...this.stick);
+    return true;
   }
 
   glide(mode: 'performance' | 'detail' | 'gate' | 'walking', duration: number): Promise<void> {
@@ -2195,11 +2568,18 @@ export class Stage implements Scene {
     const t = this.reduced ? 0 : performance.now() / 1000;
     const walking = M === 'walking' || M === 'intro';
     if (walking && !this.reduced) this.step += dt;
-    if (this.roam) return this.roamed(this.roam, dt, t);
+    if (this.roam) {
+      this.doors(dt);
+      return this.roamed(this.roam, dt, t);
+    }
+    if (N === 0) {
+      this.couple.only(this.sender);
+      this.couple.plea = { who: this.sender, at: this.pleading.at(dt, this.reduced) };
+    }
     this.couple.pose(walking && !this.reduced ? this.step : 0, 1);
     const ac = this.pair;
     const u = ease(this.p);
-    if (N === 0) this.look(-0.075, 1.06, 4.74, 0, 0.967, 0, 27.4, 1.66);
+    if (N === 0) this.look(0, 1.22, 4.74, 0, 1.075, 0, 27.4);
     else if (N === -1) {
       ac.position.z = -2.8 + u * 5.62;
       this.look(0.25 * Math.sin(u * PI), 1.31, ac.position.z + 3.66, 0, 1.074, ac.position.z, 35, 2.14);
@@ -2230,11 +2610,25 @@ export class Stage implements Scene {
       couple.gaze.other = 0;
       if (!couple.gaze.w) couple.gaze = null;
     }
-    if (this.id >= 4) this.spot.position.set(this.pair.position.x + 0.5, this.risen + 2.7, this.pair.position.z + 0.6);
+    if (this.id < 4) this.spot.position.set(0, 2.85, 0.24);
+    else this.spot.position.set(this.pair.position.x + 0.5, this.risen + 2.7, this.pair.position.z + 0.6);
     couple.pose(this.shuffle ? this.paces : time, this.shuffle || gait);
     if (this.live) this.live.time.value = t;
-    if (this.id === 2) this.entered = clamp(this.entered + dt / 1.6);
+    // Room 2's own doors: once the view is in.
+    if (this.id === 2 && (!this.last || this.camera.position.x < 2.95)) this.entered = clamp(this.entered + dt / 1.6);
     this.play(this.room!, t);
+    this.changing(dt);
+    const seen = this.next?.door.wide ? this.next.hall : null;
+    if (seen) {
+      // As if they were in it already.
+      const at = this.pair.position.clone();
+      this.pair.position.applyMatrix4(this.over(this.next!));
+      this.within(seen, () => {
+        if (this.live) this.live.time.value = t;
+        this.play(seen.room, t);
+      });
+      this.pair.position.copy(at);
+    }
     this.onStand();
     roam.frame(dt, this.reduced, t, this.camera.aspect < 0.8, (...at) => this.look(...at));
     if (this.camera.near !== roam.nearest) {
@@ -2268,8 +2662,22 @@ export class Stage implements Scene {
       for (const [o, { at }] of [[this.shadow, couple.two.man], [this.second, couple.two.woman]] as const) o.position.set(at.x, 0.045, at.z);
       this.shadow.scale.set(0.55, 0.85, 1);
     } else if (this.id === 6 || this.id === 11 || this.id === 12 || this.id >= 13) this.shadow.scale.set(1, 1, 1);
-    this.renderer.render(this.scene, this.camera);
-    ball?.mirrors.draw(this.renderer, this.scene, this.camera);
+    this.render();
+  }
+  /** The light on them goes over from the last room's into this one's. */
+  private changing(dt: number) {
+    const f = this.fade;
+    if (!f) return;
+    f.t = clamp(f.t + dt / 1.8);
+    const u = ease(f.t);
+    const [, exposure, light = '#ffcc89'] = AIR[this.id]!;
+    const garden = this.id === 11;
+    this.renderer.toneMappingExposure = f.exposure + ((garden ? this.renderer.toneMappingExposure : exposure) - f.exposure) * u;
+    this.spot.intensity = f.intensity + ((garden ? this.spot.intensity : 5.5) - f.intensity) * u;
+    this.spot.color.copy(f.color).lerp(new T.Color(light), u);
+    this.spot.position.lerp(f.at, 1 - u);
+    this.lamps.rotation.y = wrapped(f.turn) * (1 - u);
+    if (f.t === 1) this.fade = null;
   }
 
   /** A room's moving parts. */
@@ -2344,9 +2752,8 @@ export class Stage implements Scene {
       cloth.visible = raised < 1;
       if (photo) return;
       if (j === 0) at('Window')!.visible = lit;
-      // The boat rocks on its waves, the puppy wags, as soon as they can be seen.
+      // The boat rocks on its waves, as soon as they can be seen.
       if (j === 1) at('Boat')!.rotation.z = raised && !this.reduced ? 0.1 * Math.sin(t * 2.1) : 0;
-      if (j === 2) at('Tail')!.rotation.z = raised && !this.reduced ? -0.36 * Math.cos(t * 9) : 0;
     });
     if (f.globe) {
       const u = 0.5 + 0.5 * this.slide + (this.slide ? 0 : 0.12 * Math.sin(t * 0.9));

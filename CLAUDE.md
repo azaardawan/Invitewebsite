@@ -79,6 +79,15 @@ product spec's §74 business rules override assumptions.
   (`BAKED` in `models.ts`);
   then `node scripts/museum/squeeze.mjs NN.glb` halves the file, nothing lost (`engine/unpack.ts` opens it). The next two rooms download while
   the couple is in this one (`engine/ahead.ts`, owner 2026-12-25), so a new file a room needs goes in `filesOf` (`models.ts`); such a room has its own size, doors that swing and its own way on (`WALKS` `bounds`, `beyond`, `ground`).
+  **From room to room without a cut** (owner, 2026-12-26): `engine/join.ts`, one doorway per room (`JOINS`: its place in this room, `out`, and
+  the same place in the next one, `into`). The next room is built behind its closed doors while they walk (`Stage.join`), seen through
+  them as they open (a stencil: the two rooms need not fit into each other), walked into (`Stage.path`), and the doors close behind them.
+  A changed exit or entrance: move its seam; `tests/unit/museum-join.test.ts` walks all thirteen. Only with reduced motion or in
+  pictures are they put into the next room.
+  **The entrance** (owner's own design, 2026-12-26): no cover (`opening: 'auto'`); the ticket (`Entrance.tsx`) before the museum's doors, a picture,
+  with whoever asks (the customer's own character) on the red carpet (`engine/plead.ts`: the designer's twelve poses, one a «No», the face more fed up
+  each time, `Face`; a leap at «Yes»). «No» flies away with other words, «Yes» tears the stub off and leads into room 1; read upright or sideways, the
+  phone is turned only after it. Its picture in the form: `doors` (`pictures.ts`).
   `engine/couple.ts` moves the two: apart, hand in hand, seated (`seated.json` from `scripts/museum/seated.py`). Room 1: the guest
   walks in alone and takes the hand held out. Room 2: they sit on the bench before the painting (the owner's `oil.js`, 4 to 3).
   Room 3: the guest's free hand pulls the tassel (`Couple.grip`), the silk opens on its round rail (`engine/silk.ts`), and the
@@ -100,8 +109,9 @@ product spec's §74 business rules override assumptions.
   up from its middle. Walking on, the threads let go of the floor, and the beads part on the mirrored walk.
   Room 8 (`Stage.uncover`, `unseal`, `fold`, `ride`): «Lift the glass»: a step to the desk (`DESK`, the guest's free hand in the middle), the hand lifts
   the case by its knob, the envelope slides out; «Break the seal»: the hand presses the wax, the flap opens and the page rises with the
-  customer's own words (`page()` in `pixels.ts`), then the whole letter in the reader (`Sheets`, as long as they like); folded, it can be read
-  again without a second stamp. In the lift a button rides it up 3.85 m, from the dusk to the first stars, into room 9.
+  customer's own words, brought before their eyes and read on the paper itself, never in a text box (owner, 2026-12-26): `pages()` in `pixels.ts`,
+  a longer letter page by page (`turnSheet`); folded, it can be read again without a second stamp. In the lift a button rides it up 3.85 m, from the dusk to the first stars, into room 9.
+  (The puppy in room 9 has no tail; owner, 2026-12-26.)
   Room 9 (`Stage.theater`, `raise`): up to three little stages (`THEATER`), only those whose dream has words, closed up in the middle
   (`stages()`; so the room is baked without them, `apart` in `room.py`, each by itself, with a soft shadow of its own). They stay on the
   brass circle and look at the stage being shown; «Lift the curtain» sends the view to it, its curtain (a morph, `pleats`) goes up, and its

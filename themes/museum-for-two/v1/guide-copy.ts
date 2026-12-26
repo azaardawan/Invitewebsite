@@ -23,7 +23,7 @@ const en = {
   notSaved: 'Not saved. Check your connection.',
   picture: 'The museum room for: {name}',
   steps: [
-    { name: 'The ticket', sub: 'Your guest opens this ticket first. Your names hang over the museum’s entrance.' },
+    { name: 'The ticket', sub: 'Your guest opens this ticket first, at the museum’s doors. You stand there and ask.' },
     { name: 'The two of you', sub: 'These two walk through the museum hand in hand. Dress each one the way you like.' },
     { name: 'Your portrait', sub: 'You sit together on the velvet bench and see your photo hanging as an oil painting.' },
     { name: 'Your statue', sub: 'A curtain opens on the two of you, carved in marble.' },
@@ -171,7 +171,7 @@ const ar: GuideCopy = {
   notSaved: 'لم يُحفظ. تأكد من اتصالك.',
   picture: 'قاعة المتحف: {name}',
   steps: [
-    { name: 'التذكرة', sub: 'يفتح ضيفك هذه التذكرة أولاً، ويُعلَّق اسماكما فوق مدخل المتحف.' },
+    { name: 'التذكرة', sub: 'يفتح ضيفك هذه التذكرة أولاً، عند أبواب المتحف، وأنت تقف هناك وتسأل.' },
     { name: 'أنتما الاثنان', sub: 'يمشي هذان في المتحف يداً بيد. اختر مظهر كل واحد كما تحب.' },
     { name: 'لوحتكما', sub: 'تجلسان معاً على المقعد المخملي وتريان صورتكما معلّقة كلوحة زيتية.' },
     { name: 'تمثالكما', sub: 'تُفتح ستارة عليكما أنتما الاثنين، منحوتَين من الرخام.' },
@@ -318,7 +318,7 @@ const ckb: GuideCopy = {
   notSaved: 'پاشەکەوت نەکرا. ئینتەرنێتەکەت بپشکنە.',
   picture: 'ژووری مۆزەخانە: {name}',
   steps: [
-    { name: 'بلیتەکە', sub: 'میوانەکەت سەرەتا ئەم بلیتە دەکاتەوە. ناوەکانتان لەسەر دەرگای مۆزەخانەکە هەڵدەواسرێن.' },
+    { name: 'بلیتەکە', sub: 'میوانەکەت سەرەتا ئەم بلیتە دەکاتەوە، لەبەر دەرگاکانی مۆزەخانەکە. تۆ لەوێ وەستاویت و دەپرسیت.' },
     { name: 'ئێوەی دووان', sub: 'ئەم دووانە دەست لە دەست بە مۆزەخانەکەدا دەگەڕێن. هەریەکەیان بەو شێوەیە بڕازێنەرەوە کە حەزت لێیەتی.' },
     { name: 'تابلۆکەتان', sub: 'پێکەوە لەسەر کورسییە مەخمەڵییەکە دادەنیشن و وێنەکەتان وەک تابلۆیەکی ڕۆنی دەبینن.' },
     { name: 'پەیکەرەکەتان', sub: 'پەردەیەک لەسەر ئێوەی دووان لادەچێت، لە مەڕمەڕ داتاشراون.' },
@@ -465,7 +465,7 @@ const bdn: GuideCopy = {
   notSaved: 'نەهاتە پاشەکەفتکرن. ئینتەرنێتا خوە بپشکنە.',
   picture: 'ژوورا مۆزەخانێ: {name}',
   steps: [
-    { name: 'بلیت', sub: 'مێهڤانێ تە ئێکەم جار ڤێ بلیتێ ڤەدکەت. ناڤێن هەوە ل سەر دەرگەهێ مۆزەخانێ دهێنە هەلاویستن.' },
+    { name: 'بلیت', sub: 'مێهڤانێ تە ئێکەم جار ڤێ بلیتێ ڤەدکەت، ل بەر دەرگەهێن مۆزەخانێ. تو ل وێرێ ڕاوەستیایی و پسیار دکەی.' },
     { name: 'هوین هەردوو', sub: 'ئەڤ هەردووە دەست د دەستێن ئێک دا د مۆزەخانێ دا دگەڕن. هەر ئێکی وەکی تە دڤێت بخەملینە.' },
     { name: 'تابلۆیا هەوە', sub: 'هوین پێکڤە ل سەر کورسیکا مەخمەلی دڕوینن و وێنێ خوە وەکی تابلۆیەکا ڕۆنی دبینن.' },
     { name: 'پەیکەرێ هەوە', sub: 'پەردەیەک ل سەر هەوە هەردووکان ڤەدبیت، ژ مەڕمەڕی هاتینە تراشین.' },

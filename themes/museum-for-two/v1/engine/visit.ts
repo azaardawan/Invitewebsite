@@ -8,7 +8,7 @@ import { GIFTS, initials, lightWord, skyLines, type GiftKey, type Museum } from 
 import { loadArt, loadPicture } from './pixels';
 import type { Scene, Scenes } from './scene';
 
-export type Action = { label: string; kind: 'primary' | 'plain' | 'quiet'; run?: () => void; href?: string; dodge?: boolean; /** Walked freely: they go there themselves; the button is for those who can't lead them (keyboard, screen readers). */ assist?: boolean };
+export type Action = { label: string; kind: 'primary' | 'plain' | 'quiet'; run?: () => void; href?: string; /** Walked freely: they go there themselves; the button is for those who can't lead them (keyboard, screen readers). */ assist?: boolean };
 export type Sheet = 'passport' | 'letter' | 'review' | 'keepsakes' | 'sky' | 'souvenir' | 'reset';
 export type Screen = {
   small: string;
@@ -30,6 +30,8 @@ export type Ui = Screen & {
   /** The museum alone fills the screen; its words come only with something that happens (`card`). */
   free: boolean;
   card: boolean;
+  /** The letter is read on its own paper: only its buttons are on the screen. */
+  reading: boolean;
   count: number;
   gift: GiftKey;
   sheet: Sheet | null;
@@ -63,7 +65,6 @@ const ANSWERS: readonly GuestAnswer[] = ['YES', 'NO', 'LATER'];
 export class Visit {
   private ui: Ui;
   private scene: Scene | null = null;
-  private pleas = 0;
   private closed = false;
   /** What was just done shows no words (a room entered, the letter folded). */
   private quiet = false;
@@ -73,7 +74,7 @@ export class Visit {
   constructor(private o: Options) {
     const kept = this.read();
     const blank = { small: '', title: '', text: '', foot: '', actions: [], voice: false, shelf: null };
-    this.ui = { ...blank, room: 0, place: '', busy: true, roaming: false, free: false, card: false, count: kept.count, gift: o.museum.gift ?? kept.gift, sheet: null, still: null, couple: null, glance: false };
+    this.ui = { ...blank, room: 0, place: '', busy: true, roaming: false, free: false, card: false, reading: false, count: kept.count, gift: o.museum.gift ?? kept.gift, sheet: null, still: null, couple: null, glance: false };
     this.ticket();
     void this.album();
   }
@@ -219,25 +220,26 @@ export class Visit {
 
   // ---- the ticket ----
 
+  /** At the museum's doors: the ticket and its answers are drawn by `Entrance.tsx`. */
   ticket() {
-    const { copy, museum: m, number } = this.o;
-    this.pleas = 0;
     this.scene?.drop();
     this.scene?.intro();
-    this.set({ room: 0, place: copy.entrance, sheet: null, roaming: false, free: false, card: false });
+    this.set({ room: 0, place: this.o.copy.entrance, sheet: null, roaming: false, free: false, card: false, reading: false });
+    this.screen('', '', '', []);
+  }
+  /** Another «No», or the «Yes»: whoever asks answers with a pose. */
+  plead(answer: number | 'yes') {
+    this.scene?.plead?.(answer);
+  }
+  /** Where a visit left off goes on: the next room, or the last one again. */
+  get resumes(): string | null {
+    const { copy, number } = this.o;
     const { count } = this.ui;
-    this.screen(
-      `${copy.admission}  ·  ${copy.occasion}`,
-      m.guest ? this.words(copy.invite) : copy.inviteNoName,
-      m.line,
-      [
-        this.act(copy.yes, () => this.enter(1), count > 0 ? 'plain' : 'primary'),
-        { label: copy.no, kind: 'plain', dodge: true, run: () => this.set({ text: copy.pleas[this.pleas++ % copy.pleas.length]! }) },
-        ...(count > 0 ? [this.act(count === ROOMS ? copy.finale : fill(copy.resume, { n: number(count + 1) }), () => this.enter(Math.min(ROOMS, count + 1)))] : []),
-        { label: copy.later, kind: 'quiet', run: () => this.screen(copy.occasion, copy.laterTitle, copy.laterText, [{ label: copy.openTicket, kind: 'primary', run: () => this.ticket() }]) },
-      ],
-      { foot: [m.you, m.guest].filter(Boolean).join('  &  ') + (m.date ? `  /  ${m.date}` : '') },
-    );
+    return !count ? null : count === ROOMS ? copy.finale : fill(copy.resume, { n: number(count + 1) });
+  }
+  /** The ticket is torn: into the first room, or on from the last stamp. */
+  begin(resume: boolean) {
+    return this.run(() => this.enter(resume ? Math.min(ROOMS, this.ui.count + 1) : 1));
   }
   open(sheet: Sheet | null) {
     this.set({ sheet });
@@ -252,22 +254,25 @@ export class Visit {
 
   // ---- the rooms ----
 
-  private async enter(room: number) {
+  /** `walked`: they came through the doorway, the room is there already. */
+  private async enter(room: number, walked = false) {
     const { copy, museum: m } = this.o;
     const scene = this.scene!;
     this.hide();
-    this.set({ sheet: null, room });
-    this.set({ place: this.stop.title, roaming: false });
+    this.set({ sheet: null, reading: false, room });
+    this.set({ place: this.stop.title, roaming: walked });
     this.here(this.stop.title, copy.opening, []);
     scene.dance = m.dance;
     scene.revealed = false;
-    scene.drop();
     this.waits = null;
-    // The stamps float in the rooms.
-    await loadArt().catch(() => {});
-    await scene.place(room, m, room === 2 ? await this.o.photo() : null, room === 9 ? await this.o.scenes() : []);
-    if (room >= 13) await scene.displayGift(this.ui.gift, m.guest);
-    if (room === ROOMS) scene.carry();
+    if (!walked) {
+      scene.drop();
+      // The stamps float in the rooms.
+      await loadArt().catch(() => {});
+      await scene.place(room, m, room === 2 ? await this.o.photo() : null, room === 9 ? await this.o.scenes() : []);
+      if (room >= 13) await scene.displayGift(this.ui.gift, m.guest);
+      if (room === ROOMS) scene.carry();
+    }
     this.ahead(room + 1);
     const text = room === 12 ? copy.dances[m.dance] : this.stop.cue;
     this.set({ roaming: Boolean(scene.roaming), free: Boolean(scene.roaming) });
@@ -415,22 +420,41 @@ export class Visit {
   }
   foldLetter() {
     this.set({ sheet: null });
-    void this.run(async () => {
-      const { scene } = this;
-      if (!scene?.roaming) return this.reward();
-      this.set({ actions: [], card: false });
-      await scene.fold?.();
-      const { copy } = this.o;
-      this.here(this.letterTitle(), '', [this.collect(), this.act(copy.readAgain, () => this.unseal(), 'plain')]);
-    });
+    void this.run(() => this.fold());
   }
-  /** The seal is pressed, the page rises; then the whole letter, for as long as they like. */
+  private async fold(): Promise<void> {
+    const { scene } = this;
+    if (!scene?.roaming) return this.reward();
+    const { copy } = this.o;
+    this.waits = null;
+    this.set({ actions: [], card: false, reading: false });
+    await scene.fold?.();
+    this.here(this.letterTitle(), '', [this.collect(), this.act(copy.readAgain, () => this.unseal(), 'plain')]);
+  }
+  /** The seal is pressed, the page rises to them; it is read on the paper itself, for as long as they like. */
   private async unseal(): Promise<void> {
     this.waits = null;
     this.set({ actions: [], card: false });
     await this.scene!.glide('detail', 1320);
-    this.quiet = true;
-    this.open('letter');
+    this.reading();
+  }
+  /** One sheet of the letter before them: on, back, or into its envelope. A tap on it turns it too. */
+  private reading(): void {
+    const { copy } = this.o;
+    const [at, of] = this.scene!.sheet ?? [0, 1];
+    const turn = async (by: 1 | -1) => {
+      this.waits = null;
+      await this.scene!.turnSheet?.(by);
+      this.reading();
+    };
+    const more = at + 1 < of;
+    this.set({ reading: true });
+    this.waits = more ? () => turn(1) : null;
+    this.here(this.letterTitle(), '', [
+      ...(more ? [this.act(copy.nextPage, () => turn(1))] : []),
+      ...(at ? [this.act(copy.lastPage, () => turn(-1), 'plain')] : []),
+      this.act(copy.fold, () => this.fold(), more ? 'plain' : 'primary'),
+    ]);
   }
 
   /** Room 9: the first curtain. They stay on the circle; the stages open one after another. */
@@ -585,11 +609,18 @@ export class Visit {
       return;
     }
     await this.scene!.openGate(room);
+    // Built behind its doorway while they walk there.
+    this.scene!.join?.(this.o.museum, this.o.photo, this.o.scenes, this.ui.gift);
     const on = async () => {
       this.hide();
-      this.set({ actions: [], roaming: false });
-      await this.scene!.path();
-      await this.enter(room + 1);
+      this.set({ actions: [] });
+      // A slow line: said before the closed doors, so nobody thinks it stopped.
+      const slow = setTimeout(() => {
+        if (this.scene?.waiting) this.here(this.stop.title, copy.opening, []);
+      }, 1500);
+      const walked = await this.scene!.path();
+      clearTimeout(slow);
+      await this.enter(room + 1, walked);
     };
     // The lift is ridden: a button of its own, once they are in it.
     const lift = room === 8 && this.scene!.roaming;

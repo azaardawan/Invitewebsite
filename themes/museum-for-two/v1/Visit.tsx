@@ -10,6 +10,8 @@ import { expand, loadArt, loadPicture, namedGift, oil, outlined, passport, scene
 import type { Scene } from './engine/scene';
 import { skyPicture } from './engine/sky';
 import { Visit, type Ui } from './engine/visit';
+import { Entrance } from './Entrance';
+import e from './entrance.module.css';
 import { Fan } from './Fan';
 import s from './theme.module.css';
 
@@ -22,10 +24,14 @@ function onTurn(tell: () => void) {
 }
 const KEYS: Record<string, readonly [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
 
-type Props = { museum: Museum; copy: Copy; locale: InvitationLocale; photo: ThemePhoto | null; scenes: readonly (ThemePhoto | null)[]; voice: ThemeVoice | null; reduced: boolean; /** How long the ticket takes to open, ms. */ opening: number };
+type Props = { museum: Museum; copy: Copy; locale: InvitationLocale; photo: ThemePhoto | null; scenes: readonly (ThemePhoto | null)[]; voice: ThemeVoice | null; reduced: boolean; /** The guest's «Yes», the tap itself. */ onTap: () => void };
+
+/** How long the ticket and whoever asks are given before the 3D is built (it holds a slow phone up), and the veil to close. */
+const ARRIVE_MS = 800;
+const VEIL_MS = 340;
 
 /** The visit: the museum (3D, or pictures where there is none), the panel beside it and the passport. */
-export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduced, opening }: Props) {
+export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduced, onTap }: Props) {
   const number = useCallback((n: number) => formatNumber(n, locale), [locale]);
   const supported = useSyncExternalStore(never, webglAvailable, () => true);
   const [failed, setFailed] = useState(false);
@@ -46,7 +52,7 @@ export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduce
   const answer = useGuestAnswer();
 
   // What the visit starts from: a change of the customer's texts (their preview) starts it again on the next load.
-  const [start] = useState(() => ({ museum, copy, photo, scenes, voice: Boolean(voice), answer, opened: performance.now() + opening }));
+  const [start] = useState(() => ({ museum, copy, photo, scenes, voice: Boolean(voice), answer, opened: performance.now() + (reduced ? 0 : ARRIVE_MS) }));
   const [ui, setUi] = useState<Ui | null>(null);
   const [visit, setVisit] = useState<Visit | null>(null);
 
@@ -104,8 +110,8 @@ export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduce
     const files = new Ahead();
     (async () => {
       try {
-        // Building the 3D museum holds the page up, on a slow phone for seconds: only its files come while the ticket opens.
-        if (!flat) files.bring(CAST.couple, CAST.gallery);
+        // Building the 3D museum holds the page up, on a slow phone for seconds: only its files come while the ticket arrives.
+        if (!flat) files.bring(CAST.couple);
         const [engine] = await Promise.all([flat ? import('./engine/flat') : import('./engine/stage'), new Promise((r) => setTimeout(r, start.opened - performance.now()))]);
         if (gone) return;
         made = 'Stage' in engine ? new engine.Stage(el, start.museum.dir, files) : new engine.FlatScene(el);
@@ -154,14 +160,14 @@ export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduce
       const length = Math.max(1, Math.hypot(x, y));
       steer(x / length, y / length);
     };
-    const press = (e: KeyboardEvent) => {
-      if (!KEYS[e.code] || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest?.('input, textarea, select, audio')) return;
-      e.preventDefault();
-      if (down.has(e.code)) return;
-      down.add(e.code);
+    const press = (ev: KeyboardEvent) => {
+      if (!KEYS[ev.code] || ev.ctrlKey || ev.metaKey || ev.altKey || (ev.target as HTMLElement).closest?.('input, textarea, select, audio')) return;
+      ev.preventDefault();
+      if (down.has(ev.code)) return;
+      down.add(ev.code);
       push();
     };
-    const lift = (e: KeyboardEvent) => down.delete(e.code) && push();
+    const lift = (ev: KeyboardEvent) => down.delete(ev.code) && push();
     const stop = () => {
       down.clear();
       push();
@@ -184,43 +190,71 @@ export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduce
     if (panel.current) panel.current.scrollTop = 0;
   }, [title]);
 
-  const [dodges, setDodges] = useState(0);
-  const dodge = calm ? undefined : { transform: `translate(${[0, 15, -4, 13][dodges % 4]}px, ${[0, 9, -12, -14][dodges % 4]}px)` };
+  // The ticket is torn: the first room is lit behind the veil, as soon as the museum is there.
+  const [going, setGoing] = useState<{ resume: boolean } | null>(null);
+  const ready = progress === null;
+  useEffect(() => {
+    if (!going || !ready || !visit) return;
+    let gone = false;
+    const t = window.setTimeout(() => void visit.begin(going.resume).finally(() => !gone && setGoing(null)), calm ? 0 : VEIL_MS);
+    return () => {
+      gone = true;
+      window.clearTimeout(t);
+    };
+  }, [going, ready, visit]); // eslint-disable-line react-hooks/exhaustive-deps -- only when they go
+  const lobby = useRef<HTMLElement>(null);
+  const motion = !flat && !reduced;
+  const doors = !ui?.room;
+  const book = (
+    <button ref={passportButton} type="button" className={doors ? undefined : s.passportButton} hidden={doors && !ui?.count} aria-label={copy.passport} disabled={!ui || ui.busy} onClick={() => visit?.open('passport')} data-museum-count={ui?.count ?? 0}>
+      {number(ui?.count ?? 0)} / {number(14)}
+    </button>
+  );
 
   return (
-    <main className={free ? `${s.visit} ${s.free}` : s.visit}>
+    <main className={doors ? `${e.doors} ${calm ? e.still : ''}` : free ? `${s.visit} ${s.free}` : s.visit}>
+      {doors ? (
+        <div className={e.top}>
+          {book}
+          <span />
+          {motion ? (
+            <button type="button" onClick={() => setStill(!still)}>
+              {still ? copy.moreMotion : copy.stillMotion}
+            </button>
+          ) : null}
+        </div>
+      ) : (
       <header className={s.header}>
         <p className={s.brand}>
           <Fan />
           <span>{copy.museum}</span>
         </p>
-        <button ref={passportButton} type="button" className={s.passportButton} aria-label={copy.passport} disabled={!ui || ui.busy} onClick={() => visit?.open('passport')} data-museum-count={ui?.count ?? 0}>
-          {number(ui?.count ?? 0)} / {number(14)}
-        </button>
+        {book}
       </header>
-      <div className={s.layout}>
-        <section className={roaming ? `${s.scene} ${s.roaming}` : s.scene} data-museum-roaming={roaming} aria-label={ui?.place || copy.entrance}>
+      )}
+      <div className={doors ? e.within : s.layout}>
+        <section ref={lobby} className={doors ? e.lobby : roaming ? `${s.scene} ${s.roaming}` : s.scene} data-museum-roaming={roaming} aria-label={ui?.place || copy.entrance}>
           <canvas
             key={flat ? 'flat' : '3d'}
             ref={canvas}
-            className={s.canvas}
+            className={doors ? `${e.sender} ${ready && !flat ? e.here : ''}` : s.canvas}
             aria-hidden="true"
             onClick={() => visit?.tap()}
-            onPointerMove={(e) => {
+            onPointerMove={(ev) => {
               const d = drag.current;
-              if (d?.id !== e.pointerId) return;
-              scene.current?.turnView?.(e.clientX - d.x, e.clientY - d.y);
-              drag.current = { id: d.id, x: e.clientX, y: e.clientY };
+              if (d?.id !== ev.pointerId) return;
+              scene.current?.turnView?.(ev.clientX - d.x, ev.clientY - d.y);
+              drag.current = { id: d.id, x: ev.clientX, y: ev.clientY };
             }}
-            onPointerDown={(e) => {
+            onPointerDown={(ev) => {
               if (!roaming) return;
-              e.currentTarget.setPointerCapture(e.pointerId);
-              drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+              ev.currentTarget.setPointerCapture(ev.pointerId);
+              drag.current = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
             }}
             onPointerUp={() => (drag.current = null)}
             onPointerCancel={() => (drag.current = null)}
           />
-          {progress !== null ? (
+          {doors ? null : progress !== null ? (
             <div className={s.loading} role="status">
               <span>{copy.loading}</span>
               <span className={s.bar}>
@@ -230,7 +264,7 @@ export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduce
           ) : (
             <>
               {free ? null : <p className={s.place}>{ui?.place}</p>}
-              {roaming ? (
+              {roaming && !ui?.reading ? (
                 <Joystick className={s.joystick} knobClassName={s.knob} onMove={steer} />
               ) : null}
               {flat || reduced || free ? null : (
@@ -247,14 +281,19 @@ export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduce
             {flying ? <img src={flying} alt="" /> : null}
           </div>
         </section>
-        <section className={free ? `${s.card} ${ui?.card ? '' : s.away}` : s.panel} ref={panel} data-museum-room={ui?.room ?? 0} data-museum-busy={ui?.busy ?? true}>
+        <section className={doors ? e.within : free ? `${s.card} ${ui?.card ? '' : s.away} ${ui?.reading ? s.reading : ''}` : s.panel} ref={panel} data-museum-room={ui?.room ?? 0} data-museum-busy={Boolean(going) || (ui?.busy ?? true)}>
+          {doors ? (
+            <Entrance museum={start.museum} copy={copy} number={number} calm={calm} lobby={lobby} resume={visit?.resumes ?? null} onAnswer={(n) => visit?.plead(n)} onTap={onTap} onEnter={(resume) => setGoing({ resume })} />
+          ) : (
+            <>
           <div className={s.words} aria-live="polite">
             {ui?.small ? <p className={s.eyebrow}>{ui.small}</p> : null}
             <h1 className={s.title} dir="auto">
               {ui?.title}
             </h1>
+            {/* On the paper in the picture; here for those who listen. */}
             <p className={s.text} dir="auto">
-              {ui?.text}
+              {ui?.reading ? start.museum.letter : ui?.text}
             </p>
           </div>
           {ui?.voice && voice ? <audio className={s.audio} controls preload="none" src={voice.src} /> : null}
@@ -279,11 +318,7 @@ export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduce
                   type="button"
                   className={`${s.button} ${s[a.kind]} ${free && a.assist ? s.assist : ''}`}
                   disabled={ui.busy}
-                  style={a.dodge ? dodge : undefined}
-                  onClick={() => {
-                    if (a.dodge) setDodges((n) => n + 1);
-                    a.run?.();
-                  }}
+                  onClick={() => a.run?.()}
                 >
                   {a.label}
                 </button>
@@ -300,9 +335,21 @@ export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduce
               {copy.startOver}
             </button>
           ) : null}
+            </>
+          )}
         </section>
       </div>
-      {turn ? (
+      <div className={`${e.veil} ${going ? e.down : ''}`} role="status">
+        {going && !ready ? (
+          <>
+            <span>{copy.loading}</span>
+            <span className={s.bar}>
+              <i style={{ transform: `scaleX(${Math.max(0.04, progress ?? 1)})` }} />
+            </span>
+          </>
+        ) : null}
+      </div>
+      {turn && !doors ? (
         <div className={s.turn} role="status" data-museum-turn>
           <span className={s.turnPhone} aria-hidden />
           <p className={s.turnText}>{copy.rotate}</p>
@@ -343,9 +390,14 @@ function Sheets({ ui, visit, museum, copy, number }: { ui: Ui; visit: Visit; mus
   if (ui.sheet === 'letter') {
     return (
       <SheetBox title={visit.letterTitle()} close={copy.close} onClose={ui.free ? () => visit.foldLetter() : close}>
-        <p className={s.letter} dir="auto">
-          {museum.letter}
-        </p>
+        <div className={s.paper}>
+          <svg viewBox="0 0 32 30" width="34" height="32" fill="#c8363a" aria-hidden="true">
+            <path d="M16 29C5 20 1 14 1 8.500A7.500 7.500 0 0 1 16 6a7.500 7.500 0 0 1 15 2.500C31 14 27 20 16 29z" />
+          </svg>
+          <p className={s.letter} dir="auto">
+            {museum.letter}
+          </p>
+        </div>
         <div className={s.letterFoot}>
           <button type="button" className={`${s.button} ${s.primary}`} onClick={() => visit.foldLetter()}>
             {copy.fold}

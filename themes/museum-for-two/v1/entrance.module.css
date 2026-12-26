@@ -1,0 +1,406 @@
+/* The entrance (owner, 2026-12-26, their own design): the museum's doors at dusk, whoever asks on the red carpet, the ticket. */
+.doors {
+  --space: clamp(270px, min(100svh - 282px, 136vw), 660px);
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  padding: env(safe-area-inset-top) 0 max(10px, env(safe-area-inset-bottom));
+  overflow: hidden;
+  isolation: isolate;
+  color: #fbefd4;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 64%, #46131b, #140f14 78%);
+}
+/* The same dusk behind, out of focus. */
+.doors::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: url('./assets/entrance/dusk.webp') center 52% / cover;
+  filter: brightness(0.31);
+  opacity: 0.68;
+  mask: linear-gradient(black, transparent 95%);
+}
+.lobby {
+  position: relative;
+  flex: none;
+  isolation: isolate;
+  width: min(100%, 638px);
+  height: var(--space);
+  margin: 0 auto 6px;
+  pointer-events: none;
+}
+.lobby::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 112%;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  background:
+    linear-gradient(#0b1017a8, transparent 12%, transparent 67%, #160e1399 88%, #1c1015),
+    url('./assets/entrance/facade.webp') center / cover;
+  mask:
+    linear-gradient(black 81%, transparent 100%),
+    linear-gradient(90deg, transparent, black 8% 92%, transparent);
+  mask-composite: intersect;
+}
+@media (max-width: 620px) {
+  .lobby::before {
+    background:
+      linear-gradient(#0b1017a8, transparent 12%, transparent 67%, #160e1399 88%, #1c1015),
+      url('./assets/entrance/facade-phone.webp') center / cover;
+  }
+}
+.lobby::after {
+  content: '';
+  position: absolute;
+  inset: 86% 0 0;
+  background:
+    radial-gradient(ellipse calc(var(--space) * 0.16) 23% at 50% 50%, #0e0710dc, transparent),
+    radial-gradient(ellipse calc(var(--space) * 0.28) 32% at 50% 50%, #2405099c, transparent);
+}
+.sender {
+  position: absolute;
+  bottom: 3%;
+  left: 50%;
+  z-index: 1;
+  width: calc(var(--space) * 0.82);
+  height: 82%;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 2px 4px #260d0966);
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.here {
+  opacity: 1;
+}
+.top {
+  position: absolute;
+  top: env(safe-area-inset-top);
+  inset-inline: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 6px;
+}
+.top button {
+  min-height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 14px;
+  color: #fff5dd;
+  text-shadow: 0 1px 3px #000, 0 0 7px #000;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.column {
+  position: relative;
+  z-index: 3;
+  width: min(94%, 430px);
+  margin: 0 auto;
+}
+.piece {
+  width: min(72vw, 284px);
+  margin: auto;
+  transform: rotate(-2deg);
+  filter: drop-shadow(0 8px 9px #12051180);
+  container-type: inline-size;
+  animation: arrive 0.75s cubic-bezier(0.21, 0.77, 0.21, 1);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-32px) rotate(-7deg);
+  }
+  76% {
+    opacity: 1;
+    transform: translateY(4px) rotate(-1.3deg);
+  }
+}
+.ticket {
+  position: relative;
+  display: flex;
+  height: 36cqw;
+  color: #602526;
+  transform-origin: 50% 87%;
+}
+.paper {
+  position: relative;
+  background: linear-gradient(105deg, #ffdf9e, #ffeac1 54%, #ebbd7a);
+}
+.paper::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('./assets/entrance/grain.webp');
+  mix-blend-mode: multiply;
+  opacity: 0.19;
+  pointer-events: none;
+}
+.main {
+  width: 78%;
+  mask: radial-gradient(circle 1.24cqw at left, transparent 96%, black) 0 0 / 100% 4cqw repeat-y;
+}
+.main::before {
+  content: '';
+  position: absolute;
+  inset: 2cqw 1cqw 2cqw 3cqw;
+  border: 0.9cqw double #a0432f;
+}
+.main:dir(rtl) {
+  mask-image: radial-gradient(circle 1.24cqw at right, transparent 96%, black);
+}
+.main:dir(rtl)::before {
+  inset: 2cqw 3cqw 2cqw 1cqw;
+}
+.main p,
+.title {
+  position: absolute;
+  inset-inline: 8% 6%;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.main .mast {
+  top: 12%;
+  font: 600 3.12cqw/1.25 'MFT Sans', 'MFT Arabic', sans-serif;
+  letter-spacing: 0.32cqw;
+  word-spacing: 0.6cqw;
+  text-transform: uppercase;
+  color: #a33b22;
+}
+.main .title {
+  top: 26%;
+  font: 700 8cqw/1.15 'MFT Serif', 'MFT Arabic', Georgia, serif;
+  letter-spacing: -0.3cqw;
+}
+.main .pair {
+  top: 50%;
+  display: grid;
+  place-content: center;
+  height: 8.4cqw;
+  font: italic 6cqw/1.3 'MFT Serif', 'MFT Arabic', serif;
+}
+.main .row {
+  top: 75%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  font: 3.3cqw/1.5 'MFT Sans', 'MFT Arabic', sans-serif;
+  color: #84312a;
+}
+.row > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.row > span + span {
+  border-inline-start: 1px solid #987249;
+}
+.stub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2cqw;
+  width: 22%;
+  border-inline-start: 1px dashed #8c3227;
+  transform-origin: 0 0;
+  mask: radial-gradient(circle 1.25cqw at right, transparent 96%, black) 0 0 / 100% 4cqw repeat-y;
+}
+.stub:dir(rtl) {
+  transform-origin: 100% 0;
+  mask-image: radial-gradient(circle 1.25cqw at left, transparent 96%, black);
+}
+.two {
+  padding: 2cqw 0.85cqw;
+  font: 700 4cqw/1.18 'MFT Serif', 'MFT Arabic', serif;
+  letter-spacing: 0.3cqw;
+  color: #a6402c;
+  border: 0.7cqw solid #a33b27;
+  transform: rotate(6deg);
+}
+.two b {
+  display: block;
+  font-size: 5.2cqw;
+}
+.two:dir(rtl),
+.main:dir(rtl) .mast,
+.main:dir(rtl) .title {
+  letter-spacing: 0;
+}
+.serial {
+  font: 3cqw monospace;
+  color: #393124;
+}
+.seal {
+  position: absolute;
+  top: 19%;
+  inset-inline-start: 61%;
+  width: 25cqw;
+  height: 25cqw;
+  padding-top: 3cqw;
+  font: 700 6cqw/1.38 Georgia, serif;
+  color: #a9271c;
+  background: #fff2d6d9;
+  border: 1cqw double #af3023;
+  border-radius: 50%;
+  transform: rotate(-13deg);
+  opacity: 0;
+  pointer-events: none;
+}
+.seal span {
+  display: block;
+  font: 700 3cqw 'MFT Sans', 'MFT Arabic', sans-serif;
+}
+.column .ask {
+  margin: 16px 0 0;
+  font: italic clamp(18px, 5vw, 23px) / 1.34 'MFT Serif', 'MFT Arabic', serif;
+  text-wrap: balance;
+}
+.ask:dir(rtl),
+.pair:dir(rtl) {
+  font-style: normal;
+}
+.zone {
+  position: relative;
+  height: 68px;
+}
+.zone[hidden],
+.no[hidden] {
+  display: none;
+}
+.zone button {
+  position: absolute;
+  top: 11px;
+  height: 46px;
+  white-space: nowrap;
+  border-radius: 40px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.zone .yes {
+  inset-inline-start: 9%;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 40%;
+  padding: 0 17px;
+  font: 500 17px 'MFT Sans', 'MFT Arabic', sans-serif;
+  color: #4c121b;
+  background: #ffdf99;
+  border: 0;
+  box-shadow: inset 0 1px 0 #ffebba, 0 4px 12px #0002;
+}
+.yes:dir(rtl) svg {
+  transform: scaleX(-1);
+}
+.zone .no {
+  left: 62%;
+  z-index: 3;
+  min-width: 24%;
+  padding: 0 14px;
+  font: 600 16px 'MFT Sans', 'MFT Arabic', sans-serif;
+  color: #6d1923;
+  background: #fff2d7;
+  border: 2px solid #cc774e;
+  box-shadow: 0 4px 0 #672023, 0 7px 13px #25111455;
+  transform-origin: 50% 70%;
+}
+.links {
+  display: flex;
+  justify-content: center;
+}
+.links button {
+  min-height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 14px;
+  color: #eedab6;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+@media (min-width: 600px) {
+  .doors {
+    --space: clamp(300px, 100svh - 291px, 680px);
+  }
+}
+@media (max-height: 735px) {
+  .doors {
+    --space: max(265px, 100svh - 262px);
+  }
+  .piece {
+    width: 222px;
+  }
+  .column .ask {
+    margin-top: 10px;
+  }
+}
+/* A phone held sideways: the doors on one side, the ticket on the other. */
+@media (min-width: 560px) and (max-height: 520px) {
+  .doors {
+    --space: 100svh;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  }
+  .lobby {
+    width: 52%;
+    margin: 0;
+  }
+  .lobby::before {
+    height: 100%;
+    aspect-ratio: auto;
+    width: 116%;
+    background-position: center, center 34%;
+    mask: linear-gradient(90deg, transparent, black 8% 86%, transparent);
+  }
+  .column {
+    width: min(46%, 400px);
+  }
+  .piece {
+    width: min(100%, 284px);
+  }
+  .column .ask {
+    margin-top: 14px;
+    font-size: 19px;
+  }
+}
+.still .piece {
+  animation: none;
+}
+/* Between the torn ticket and the first room. */
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  color: #fbefd4;
+  background: radial-gradient(ellipse at 50% 64%, #46131b, #140f14 78%);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.35s, visibility 0s 0.35s;
+}
+.down {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.3s;
+}
+/* The museum's own screen stays in its place in the page, for the doors to use. */
+.within {
+  display: contents;
+}

@@ -16,6 +16,7 @@ export const PICTURES = {
   'dance-govend': new URL('./assets/pictures/dance-govend.webp', import.meta.url).href,
   'dance-waltz': new URL('./assets/pictures/dance-waltz.webp', import.meta.url).href,
   'dino': new URL('./assets/pictures/dino.webp', import.meta.url).href,
+  'doors': new URL('./assets/pictures/doors.webp', import.meta.url).href,
   'dreams': new URL('./assets/pictures/dreams.webp', import.meta.url).href,
   'dreamsEmpty': new URL('./assets/pictures/dreamsEmpty.webp', import.meta.url).href,
   'dress0': new URL('./assets/pictures/dress0.webp', import.meta.url).href,
@@ -100,6 +101,8 @@ export const PLATES: Partial<Record<PictureKey, readonly Plate[]>> = {
   'statue-foreheads': [{ at: [40.2, 85.4, 19.6, 5.5], ink: '#efe7d2' }],
   'statue-hands': [{ at: [40.2, 85.4, 19.6, 5.5], ink: '#efe7d2' }],
   'statue-hug': [{ at: [40.2, 85.4, 19.6, 5.5], ink: '#efe7d2' }],
+  // The ticket before the doors: its title, the names, the date, who it admits.
+  'doors': [{ at: [20, 53, 46, 11.5], ink: '#602526' }, { at: [20, 64, 46, 8], ink: '#7d3a30' }, { at: [20, 72, 46, 6], ink: '#84312a' }, { at: [70, 60, 11.5, 9], ink: '#a6402c' }],
   'ticket': [{ at: [47.2, 30.63, 17.73, 4.25], ink: '#ffe6b0' }],
 };
 /** The painting's canvas in the portrait picture. */

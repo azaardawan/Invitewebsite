@@ -3514,3 +3514,37 @@ rest live in the design (`themes/museum-for-two/v1`): tell us the correction.
 | No | نەخێر | نەخێر |
 | Later | دواتر | پاشی |
 | In designs that ask your guest a question: their answer and its time, shown to you on your receipt page and deleted with the guest replies. | لەو دیزاینانەدا کە پرسیارێک لە میوانەکەت دەکەن: وەڵامەکەی و کاتەکەی، لە پەڕەی پسوولەکەتدا پیشانت دەدرێن و لەگەڵ وەڵامی میوانەکاندا دەسڕدرێنەوە. | د وان دیزاینان دا یێن پرسیارەکێ ژ مێڤانێ تە دکەن: بەرسڤا وی و دەمێ وێ، ل لاپەرێ پسوولا تە بۆ تە دهێنە نیشادان و دگەل بەرسڤێن مێڤانان دهێنە ژێبرن. |
+
+### Room 8, the letter read on its own paper (2026-12-26)
+
+| English | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| Next page | لاپەڕەی دواتر | لاپەرێ دی |
+| Previous page | لاپەڕەی پێشوو | لاپەرێ بەری |
+
+### The entrance: the ticket at the museum's doors (2026-12-26)
+
+| English | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| Museum for Two | مۆزەخانەیەک بۆ دوو کەس | مۆزەخانەیەک بۆ دوو کەسان |
+| The museum’s doors | دەرگاکانی مۆزەخانەکە | دەرگەهێن مۆزەخانێ |
+| ADMITTED | پێشوازی کرا | هاتە وەرگرتن |
+| Any day you like | هەر ڕۆژێک | هەر ڕۆژەکێ |
+| Your ticket will be here when you’re ready. | بلیتەکەت لێرە دەبێت کاتێک ئامادە بوویت. | بلیتا تە دێ ل ڤێرێ بیت دەمێ تو بەرهەڤ بی. |
+| Open my ticket | بلیتەکەم بکەرەوە | بلیتا من ڤەکە |
+| ADMIT | چوونەژوور | چوونەژوور |
+| TWO | بۆ دووان | بۆ دووان |
+| Wait… | چاوەڕێ بە… | راوەستە… |
+| Seriously? | بەڕاستی؟ | ب ڕاستی؟ |
+| Catch me! | من خێراترم! | ئەز لەزترم! |
+| Duck! | سەرت! | سەرێ تە! |
+| Please? | تکایە؟ | هیڤیە؟ |
+| Oh, come on! | ئەی خوایە! | ئەی خودێ! |
+| Not again! | دیسان؟! | دیسان؟! |
+| I need you! | پێویستم پێتە! | من پێدڤی ب تە هەیە! |
+| My hair! | قژم! | پرچا من! |
+| Over here! | لێرەم! | ئەز ل ڤێرێمە! |
+| One date? | یەک ژوان؟ | ب تنێ ژڤانەک؟ |
+| I give up… | وازم هێنا… | من هێلا… |
+| Will you come to the museum with me? (example) | لەگەڵم دێیت بۆ مۆزەخانە؟ | دێ دگەل من هێیە مۆزەخانێ؟ |
+| Your guest opens this ticket first, at the museum’s doors. You stand there and ask. | میوانەکەت سەرەتا ئەم بلیتە دەکاتەوە، لەبەر دەرگاکانی مۆزەخانەکە. تۆ لەوێ وەستاویت و دەپرسیت. | مێهڤانێ تە ئێکەم جار ڤێ بلیتێ ڤەدکەت، ل بەر دەرگەهێن مۆزەخانێ. تو ل وێرێ ڕاوەستیایی و پسیار دکەی. |

@@ -182,18 +182,25 @@ test('the guest walks the fourteen rooms in 3D and leaves with keepsakes', async
   page.on('request', (r) => /\.glb/.test(r.url()) && models.push(r.url().split('/').pop()!));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(`/p/${token}`);
+  // The ticket is there at once, with their names.
+  await expect(page.locator('[data-museum-ticket]')).toContainText('Aram & Noor');
   await page.screenshot({ path: info.outputPath('cover.png') });
-  await page.getByRole('button', { name: 'Enter the museum' }).click();
-  await expect(page.getByRole('heading', { name: /Noor/ })).toBeVisible();
   // The first two rooms arrive while the ticket is read; the others follow as they walk, each model once.
   await expect.poll(() => models.filter((m) => /^0\d\./.test(m)).map((m) => m.slice(0, 2)), { timeout: 60_000 }).toEqual(['01', '02']);
+  let letters = 0;
   const rooms = await walk(page, async (room, screen) => {
     // Every room is walked freely, with the joystick; the ticket is only answered.
     await expect(page.locator('[data-museum-roaming]')).toHaveAttribute('data-museum-roaming', String(room > 0));
-    await expect(page.locator('[data-pad-side]')).toHaveCount(room > 0 ? 1 : 0);
+    // (Put away only while the letter is before their eyes.)
+    const reading = (await page.getByRole('button', { name: 'Fold the letter' }).count()) > 0;
+    if (reading) await expect(page.locator('[data-museum-room]')).toContainText('Thank you for every day.');
+    letters += Number(reading);
+    await expect(page.locator('[data-pad-side]')).toHaveCount(room > 0 && !reading ? 1 : 0);
     await page.screenshot({ path: info.outputPath(`room-${String(room).padStart(2, '0')}-${screen}.png`) });
   });
   expect(rooms.size).toBe(15);
+  // The letter was read on its own paper, never in a window over the museum.
+  expect(letters).toBeGreaterThan(0);
   // The gift is asked for in both of the last rooms (the browser has it by then).
   const rooms3d = models.filter((m) => /^\d\d[.-]/.test(m));
   expect([rooms3d.length, new Set(rooms3d).size]).toEqual([14, 14]);
@@ -202,7 +209,6 @@ test('the guest walks the fourteen rooms in 3D and leaves with keepsakes', async
   await page.getByRole('dialog').screenshot({ path: info.outputPath('keepsakes.png') });
   // The stamps are kept on this device.
   await page.reload();
-  await page.getByRole('button', { name: 'Enter the museum' }).click();
   await expect(page.locator('[data-museum-count]')).toHaveAttribute('data-museum-count', '14');
   // So is the photograph, never the answer to the customer's question (it goes to their receipt).
   await expect(page.locator('[data-museum-count]')).toBeEnabled({ timeout: 60_000 });
@@ -210,6 +216,59 @@ test('the guest walks the fourteen rooms in 3D and leaves with keepsakes', async
   await page.getByRole('button', { name: 'Open your keepsakes' }).click();
   await expect(page.getByRole('dialog').locator('a[download]')).toHaveCount(6);
   expect(await page.evaluate(() => Object.values(localStorage).join())).not.toContain('Friday');
+  expect(errors).toEqual([]);
+});
+
+test('the letter is read page by page on its paper, and they walk from its room into the next without a cut', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'runs once');
+  test.setTimeout(300_000);
+  const token = draft();
+  const lines = Array.from({ length: 14 }, (_, i) => `Day ${i + 1}: I would choose you again, and the lemon tree, and the rain that kept us in.`);
+  await fill(page, token, { 'field:person_1_name': 'Aram', 'field:person_2_name': 'Noor', 'wording:letter': lines.join('\n\n'), 'wording:dreamHome': 'A house with a lemon tree' });
+  const errors = watchErrors(page);
+  // Small: every step is drawn by the computer itself here.
+  await page.setViewportSize({ width: 560, height: 315 });
+  await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ count: 7, gift: 'bear' })), `mft:/p/${token}`);
+  await page.goto(`/p/${token}`);
+  const panel = page.locator('[data-museum-room]');
+  const press = async (name: string) => {
+    const button = panel.getByRole('button', { name });
+    await expect(button).toBeAttached({ timeout: 90_000 });
+    await expect(panel).toHaveAttribute('data-museum-busy', 'false', { timeout: 90_000 });
+    await button.focus();
+    await button.click();
+  };
+  await press('Carry on from room 8');
+  // Led to the desk by the first press; there a card waits with the button.
+  const glass = panel.getByRole('button', { name: 'Lift the glass' });
+  await press('Lift the glass');
+  await expect(async () => {
+    if (await glass.count()) await glass.click({ timeout: 2000 });
+    await expect(panel.getByRole('button', { name: 'Break the seal' })).toBeAttached({ timeout: 8000 });
+  }).toPass({ timeout: 90_000 });
+  await press('Break the seal');
+  await press('Next page');
+  await expect(panel.getByRole('button', { name: 'Previous page' })).toBeAttached({ timeout: 90_000 });
+  await expect(panel).toContainText('Day 14');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('second-page.png') });
+  await press('Fold the letter');
+  await press('Collect the stamp');
+  // Which rooms are drawn, and whether the picture was ever taken away.
+  await expect(panel).toHaveAttribute('data-museum-busy', 'false', { timeout: 90_000 });
+  await page.evaluate(() => {
+    const seen = new Set<string>();
+    (window as unknown as { roaming: Set<string> }).roaming = seen;
+    const scene = document.querySelector('[data-museum-roaming]')!;
+    new MutationObserver(() => seen.add(scene.getAttribute('data-museum-roaming')!)).observe(scene, { attributes: true });
+  });
+  // To the lift, up in it, and through its doors.
+  await press('Walk on');
+  await press('Ride the lift');
+  await expect(panel).toHaveAttribute('data-museum-room', '9', { timeout: 120_000 });
+  expect(await page.evaluate(() => [...(window as unknown as { roaming: Set<string> }).roaming])).not.toContain('false');
+  await expect(panel).toHaveAttribute('data-museum-busy', 'false', { timeout: 90_000 });
+  await page.screenshot({ path: info.outputPath('next-room.png') });
   expect(errors).toEqual([]);
 });
 
@@ -222,7 +281,9 @@ test('on a phone the museum is walked sideways: held upright, it asks to turn th
   await fill(page, token, { 'field:person_1_name': 'Aram', 'field:person_2_name': 'Noor', 'wording:letter': 'My love' });
   const errors = watchErrors(page);
   await page.goto(`/p/${token}`);
-  await page.getByRole('button', { name: 'Enter the museum' }).click();
+  // The ticket is read either way; the museum asks for the turn.
+  await expect(page.locator('[data-museum-turn]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Yes, let’s go' }).click();
   await expect(page.locator('[data-museum-turn]')).toContainText('Turn your phone sideways');
   await page.screenshot({ path: info.outputPath('upright.png') });
   // Entering asked for the full screen, to be locked sideways where the browser allows it.
@@ -232,10 +293,7 @@ test('on a phone the museum is walked sideways: held upright, it asks to turn th
   await expect(page.locator('[data-museum-turn]')).toHaveCount(0);
   const panel = page.locator('[data-museum-room]');
   await expect(panel).toHaveAttribute('data-museum-busy', 'false', { timeout: 60_000 });
-  await page.screenshot({ path: info.outputPath('ticket.png') });
-  await panel.locator('button').first().click();
   await expect(panel).toHaveAttribute('data-museum-room', '1', { timeout: 60_000 });
-  await expect(panel).toHaveAttribute('data-museum-busy', 'false', { timeout: 60_000 });
   // The joystick is on the screen, not under its edge.
   await expect(page.locator('[data-pad-side]')).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: info.outputPath('sideways.png') });
@@ -267,7 +325,6 @@ test('without 3D the museum is walked in pictures, right to left on a phone', as
   let lost = 0;
   await page.route(`**${path}`, (route) => (route.request().method() === 'POST' && !lost++ ? route.abort() : route.fallback()));
   await page.goto(path);
-  await page.getByRole('button', { name: 'بچۆ ناو مۆزەخانەکە' }).click();
   const rooms = await walk(page, async (room, screen) => {
     await noOverflow(page);
     await page.screenshot({ path: info.outputPath(`flat-${String(room).padStart(2, '0')}-${screen}.png`) });
@@ -284,4 +341,55 @@ test('without 3D the museum is walked in pictures, right to left on a phone', as
   await noOverflow(page);
   await answers.screenshot({ path: info.outputPath('receipt-answers.png') });
   await page.context().close();
+});
+
+test('at the doors «No» runs away, whoever asks pleads, and «Yes» tears the ticket', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'runs once');
+  test.setTimeout(120_000);
+  const token = draft();
+  await fill(page, token, { 'field:person_1_name': 'Aram', 'field:person_2_name': 'Noor', 'wording:line': 'Will you come to the museum with me?', 'wording:date': '2027-02-14' });
+  const errors = watchErrors(page);
+  await page.goto(`/p/${token}`);
+  const panel = page.locator('[data-museum-room]');
+  await expect(panel).toHaveAttribute('data-museum-busy', 'false', { timeout: 60_000 });
+  const yes = page.getByRole('button', { name: 'Yes, let’s go' });
+  const words = ['No', 'Wait…', 'Seriously?', 'Catch me!', 'Duck!', 'Please?', 'Oh, come on!', 'Not again!', 'I need you!', 'My hair!', 'Over here!', 'One date?', 'I give up…'];
+  // The whole ticket on every screen, a phone held either way too: nothing to scroll for the answers.
+  for (const [name, width, height] of [['desktop', 1280, 720], ['sideways', 844, 390], ['upright', 390, 844], ['small', 360, 640]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: info.outputPath(`doors-${name}.png`) });
+    for (const button of [yes, page.getByRole('button', { name: 'Maybe later' })]) await expect(button, name).toBeInViewport({ ratio: 1 });
+    await noOverflow(page);
+  }
+  await page.setViewportSize({ width: 844, height: 390 });
+  let last = '';
+  for (let i = 0; i < 12; i++) {
+    // It is tapped where it is now, also far from the ticket.
+    await page.getByRole('button', { name: words[i]!, exact: true }).click();
+    const button = page.getByRole('button', { name: words[i + 1]!, exact: true });
+    await button.evaluate((b) => Promise.all(b.getAnimations().map((a) => a.finished)));
+    await expect(button, words[i + 1]).toBeInViewport({ ratio: 1 });
+    const box = (await button.boundingBox())!;
+    const y = (await yes.boundingBox())!;
+    // Never over the «Yes».
+    expect(box.x + box.width <= y.x || box.x >= y.x + y.width || box.y + box.height <= y.y || box.y >= y.y + y.height, words[i + 1]).toBe(true);
+    // Somewhere else each time.
+    const place = `${Math.round(box.x)},${Math.round(box.y)}`;
+    expect(place).not.toBe(last);
+    last = place;
+    if (i % 3 === 2) await page.screenshot({ path: info.outputPath(`no-${i + 1}.png`) });
+  }
+  await page.getByRole('button', { name: 'Maybe later' }).click();
+  await expect(yes).toBeHidden();
+  await expect(panel).toContainText('Your ticket will be here');
+  await page.getByRole('button', { name: 'Open my ticket' }).click();
+  await yes.click();
+  await expect(page.locator('[data-museum-ticket]')).toHaveAttribute('data-museum-ticket', 'torn');
+  await page.waitForTimeout(450);
+  await page.screenshot({ path: info.outputPath('yes.png') });
+  await expect(panel).toHaveAttribute('data-museum-room', '1', { timeout: 30_000 });
+  await expect(panel).toHaveAttribute('data-museum-busy', 'false', { timeout: 60_000 });
+  await page.screenshot({ path: info.outputPath('inside.png') });
+  expect(errors).toEqual([]);
 });

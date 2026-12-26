@@ -100,7 +100,7 @@ export default function MuseumGuide(props: GuideProps) {
     ][i]!;
   };
   const thumb = (i: number): PictureKey =>
-    (['ticket', 'coat0', 'portrait', `statue-${museum.pose}`, 'dino', `globe${museum.pair}`, 'letter', 'dreams', 'garden', `dance-${museum.dance}`, `gift-${gift}`, `end-${gift}`] as PictureKey[])[i]!;
+    (['doors', 'coat0', 'portrait', `statue-${museum.pose}`, 'dino', `globe${museum.pair}`, 'letter', 'dreams', 'garden', `dance-${museum.dance}`, `gift-${gift}`, `end-${gift}`] as PictureKey[])[i]!;
 
   const tag = (i: number, long = false) => {
     const ok = filled(i);
@@ -189,7 +189,11 @@ export default function MuseumGuide(props: GuideProps) {
 
   const steps: { views?: string[]; picture: () => ReactNode; form: () => ReactNode }[] = [
     {
-      picture: () => room(1, bubble(copy.line, museum.line), !you && !guest),
+      picture: () => (
+        <Picture name="doors" text={[COPY[designLocale].name, [shown.you, shown.guest].filter(Boolean).join('  &  '), shown.date || COPY[designLocale].openDate, COPY[designLocale].admit.join(' ')].join('\n')} empty={!you && !guest}>
+          {bubble(copy.line, museum.line)}
+        </Picture>
+      ),
       form: () => (
         <>
           {text('field:person_1_name', copy.yourName, { example: fill(copy.example, { text: designLocale === 'en' ? 'Aram' : 'ئارام' }) })}
