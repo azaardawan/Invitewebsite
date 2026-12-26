@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { and, asc, desc, eq, isNotNull } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import sharp from 'sharp';
 import type { DbOrTx } from '@/server/db/client';
 import { guestResponses, invitations, orders, subsections, themePalettes, themeVersions, themes, sections } from '@/server/db/schema';
@@ -24,7 +24,7 @@ import { BOTTLE_SIZE_KEYS, DEFAULT_BOTTLE_SIZE } from '@/catalog/products';
 import { EVENT_KIND_SECTIONS, EVENT_NAME_MAX } from '@/catalog/occasion-wording';
 import { MAIN_CARD, shapeFeature } from '@/catalog/features';
 import { cardBackLimits, themeTextLimit } from '@/catalog/text-limits';
-import { TEST_WORDS, testLine, testWishes, textOfLength, textUpTo, type TestLevel } from '@/catalog/test-orders';
+import { TEST_LEVELS, TEST_WORDS, testLine, testWishes, textOfLength, textUpTo, type TestLevel } from '@/catalog/test-orders';
 import { sampleSignature } from '@/components/board/samples';
 import { themeNumber } from '@/theme-registry';
 import { ATTACHED_PHOTO_PLACE } from '@/theme-sdk/places';
@@ -284,7 +284,7 @@ export async function testOrdersOf(db: DbOrTx, themeId: string) {
     .from(orders)
     .innerJoin(invitations, eq(invitations.id, orders.invitationId))
     .innerJoin(themeVersions, eq(themeVersions.id, invitations.themeVersionId))
-    .where(and(eq(invitations.themeId, themeId), isNotNull(orders.testLevel), eq(orders.status, 'PAID')))
+    .where(and(eq(invitations.themeId, themeId), inArray(orders.testLevel, [...TEST_LEVELS]), eq(orders.status, 'PAID')))
     .orderBy(desc(orders.createdAt));
   const out = new Map<string, { orderId: string; invitationId: string; level: TestLevel; locale: Locale; createdAt: Date; version: number; receiptToken: string; path: string }>();
   for (const r of rows) {

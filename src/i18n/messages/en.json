@@ -809,6 +809,10 @@
         "failed": "Couldn’t make it. Try again.",
         "failed_noPackage": "This design has no package yet.",
         "failed_notInBuild": "This design’s version isn’t in the site yet."
+      },
+      "customerView": {
+        "button": "Go to customer view",
+        "hint": "Go through this design as a customer would: its page, the order form, the preview and the receipt, even before it is on sale. Only this browser sees it, for 4 hours; paying makes a test order (no payment, never counted, nothing sent)."
       }
     },
     "settings": {
@@ -2490,6 +2494,11 @@
       },
       "reviewTitle": "Review your order",
       "reviewSubtitle": "Check your details before paying. The preview link works for 24 hours after your last edit."
+    },
+    "customerView": {
+      "note": "Customer view: «{name}» as your customers will see it, even before it is on sale. Only you see this; paying makes a test order.",
+      "admin": "Back to Admin",
+      "leave": "Leave customer view"
     }
   },
   "contact": {

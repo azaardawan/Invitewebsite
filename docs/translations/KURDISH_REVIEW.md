@@ -3514,3 +3514,11 @@ rest live in the design (`themes/museum-for-two/v1`): tell us the correction.
 | No | نەخێر | نەخێر |
 | Later | دواتر | پاشی |
 | In designs that ask your guest a question: their answer and its time, shown to you on your receipt page and deleted with the guest replies. | لەو دیزاینانەدا کە پرسیارێک لە میوانەکەت دەکەن: وەڵامەکەی و کاتەکەی، لە پەڕەی پسوولەکەتدا پیشانت دەدرێن و لەگەڵ وەڵامی میوانەکاندا دەسڕدرێنەوە. | د وان دیزاینان دا یێن پرسیارەکێ ژ مێڤانێ تە دکەن: بەرسڤا وی و دەمێ وێ، ل لاپەرێ پسوولا تە بۆ تە دهێنە نیشادان و دگەل بەرسڤێن مێڤانان دهێنە ژێبرن. |
+
+## Batch 111 — Customer view (the owner's look at a design before it is on sale) — ✅ AUTO-APPROVED (2026-12-26, owner checks in Admin → Translations)
+
+| English | Sorani | Badini |
+| --- | --- | --- |
+| Customer view: «{name}» as your customers will see it, even before it is on sale. Only you see this; paying makes a test order. | بینینی کڕیار: «{name}» وەک ئەوەی کڕیارەکانت دەیبینن، تەنانەت پێش ئەوەی بخرێتە فرۆشتن. تەنها تۆ ئەمە دەبینیت؛ پارەدان داواکارییەکی تاقیکاری دروست دەکات. | دیتنا کڕیاری: «{name}» وەکی کڕیارێن تە دێ بینن، هەتا بەری بکەڤیتە فرۆتنێ. بتنێ تو ڤێ دبینی؛ پارەدان داخوازەکا تاقیکرنێ چێدکەت. |
+| Back to Admin | گەڕانەوە بۆ بەڕێوەبردن | زڤڕین بۆ ڕێڤەبرنێ |
+| Leave customer view | دەرچوون لە بینینی کڕیار | دەرکەفتن ژ دیتنا کڕیاری |

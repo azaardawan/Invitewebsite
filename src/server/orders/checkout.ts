@@ -53,7 +53,7 @@ export type CheckoutResult = { orderId: string; orderNumber: string; receiptToke
  * Safe to call repeatedly: the same checkout never creates two orders.
  */
 /** `test`: the owner's test order at that level (src/server/orders/test-orders.ts): marked, not counted in analytics. */
-export async function createOrder(db: DbOrTx, input: CheckoutInput, ctx: RequestContext, now = new Date(), opts: { test?: TestLevel } = {}): Promise<CheckoutResult> {
+export async function createOrder(db: DbOrTx, input: CheckoutInput, ctx: RequestContext, now = new Date(), opts: { test?: TestLevel | 'view' } = {}): Promise<CheckoutResult> {
   if (!input.acceptedTerms) throw new OrderError('termsRequired');
   const c = customerSchema.safeParse(input.customer);
   const phone = c.success ? normalizePhone(c.data.phone) : null;

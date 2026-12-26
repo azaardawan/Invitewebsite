@@ -12,6 +12,8 @@ import { createDraft, updateDraft } from '@/server/orders/drafts';
 import type { OrderExtras } from '@/server/orders/extras';
 import { createOrder } from '@/server/orders/checkout';
 import { startPayment } from '@/server/payments/service';
+import { markOrderPaid } from '@/server/orders/payment';
+import { CUSTOMER_VIEW_LEVEL, customerViewOfDraft, endCustomerView, inCustomerView } from '@/server/storefront/customer-view';
 import { fieldValuesFromForm } from '@/catalog/fields';
 
 /** What storefront order forms get back when something needs fixing. Codes are keys under `store`. */
@@ -107,6 +109,9 @@ export async function startOrderAction(_prev: OrderFormState, form: FormData): P
       db(),
       { themeKey: str(form, 'themeKey'), packageId: str(form, 'packageId'), locale: invitationLocale(form, locale), values, extras: orderExtras(form), occasion: str(form, 'occasion') || undefined },
       await requestContext(),
+      new Date(),
+      // In customer view: the design need not be on sale (a test draft, not counted).
+      { test: await inCustomerView(str(form, 'themeKey')) },
     ));
   } catch (e) {
     return failure(e, typedValues(form));
@@ -140,6 +145,8 @@ export async function placeOrderAction(_prev: OrderFormState, form: FormData): P
   const checkoutCookie = `bahja_co_${createHash('sha256').update(str(form, 'token')).digest('hex').slice(0, 16)}`;
   const earlier = jar.get(checkoutCookie)?.value;
   const idempotencyKey = earlier && /^[A-Za-z0-9_-]{16,64}$/.test(earlier) ? earlier : str(form, 'idempotencyKey');
+  // In customer view (owner, 2026-12-26): a test order, paid at once, no real payment.
+  const viewer = await customerViewOfDraft(str(form, 'token'));
   try {
     ({ receiptToken, orderId, amountIqd } = await createOrder(
       db(),
@@ -154,9 +161,15 @@ export async function placeOrderAction(_prev: OrderFormState, form: FormData): P
         rewardsProof: discount === 'rewards' ? str(form, 'rewardsProof') : null,
       },
       await requestContext(),
+      new Date(),
+      viewer ? { test: CUSTOMER_VIEW_LEVEL } : {},
     ));
   } catch (e) {
     return failure(e, values);
+  }
+  if (viewer) {
+    await markOrderPaid(db(), orderId, { kind: 'TEST', adminId: viewer });
+    redirect(`/r/${receiptToken}`);
   }
   jar.set(checkoutCookie, idempotencyKey, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 30 });
   // A 100% coupon: already paid and published, nothing to collect.
@@ -170,3 +183,9 @@ export async function placeOrderAction(_prev: OrderFormState, form: FormData): P
   redirect(`/r/${receiptToken}${pay.kind === 'error' ? '?pay=error' : ''}`);
 }
 
+
+/** «Leave customer view»: this browser back to the website as it is. */
+export async function leaveCustomerViewAction() {
+  await endCustomerView();
+  redirect('/admin');
+}

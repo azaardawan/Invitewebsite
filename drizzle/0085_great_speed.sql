@@ -1,0 +1,2 @@
+ALTER TABLE "orders" DROP CONSTRAINT "orders_test_level";--> statement-breakpoint
+ALTER TABLE "orders" ADD CONSTRAINT "orders_test_level" CHECK ("orders"."test_level" is null or "orders"."test_level" in ('small', 'medium', 'max', 'view'));

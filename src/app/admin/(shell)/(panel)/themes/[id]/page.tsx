@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { db } from '@/server/db/client';
 import { requireAdmin } from '@/server/auth/guard';
+import { goToCustomerViewAction } from '@/app/admin/_actions/customer-view';
 import { can } from '@/server/rbac/authz';
 import { THEME_TRANSITIONS, getThemeDetail, themeExtraSectionIds, type ThemeStatus } from '@/server/catalog/themes';
 import { listSections } from '@/server/catalog/sections';
@@ -136,6 +137,17 @@ export default async function ThemeDetailPage({ params }: PageProps<'/admin/them
           {d.theme.key} · themes/{d.theme.key}/
         </p>
         {manifest?.internal ? <p className="text-sm text-danger">{t('themes.internal')}</p> : null}
+        {/* Go to customer view (owner, 2026-12-26): the customer's own pages for this design, before it is on sale. */}
+        {canManage && d.theme.status !== 'ARCHIVED' && d.versions.find((v) => v.id === d.theme.currentVersionId)?.inBuild ? (
+          <form action={goToCustomerViewAction} className="flex flex-wrap items-center gap-3 pt-2" data-customer-view-start="">
+            <input type="hidden" name="id" value={d.theme.id} />
+            <input type="hidden" name="locale" value={locale} />
+            <button type="submit" className="inline-flex h-10 items-center rounded-md bg-accent px-4 text-sm font-semibold text-accent-ink">
+              👁 {t('customerView.button')}
+            </button>
+            <span className="max-w-xl text-xs text-muted">{t('customerView.hint')}</span>
+          </form>
+        ) : null}
       </header>
 
       <Card className="space-y-4">
