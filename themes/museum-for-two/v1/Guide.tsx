@@ -3,10 +3,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { formatNumber, type GuideProps } from '@/theme-sdk';
 import { COPY, dateWords, fill } from './copy';
-import { COLOURS, DANCES, GIFTS, LIGHTS, POSES, SCARVES, SKINS, TONES, initials, lightWord, skyLines, skinOf, type ColourKey, type GiftKey, type ScarfKey, type SkinKey, type ToneKey } from './engine/data';
+import { COLOURS, DANCES, GIFTS, LIGHTS, POSES, SCARVES, SKINS, initials, lightWord, skyLines, skinOf, type ColourKey, type GiftKey, type ScarfKey, type SkinKey } from './engine/data';
 import { loadPicture, oil } from './engine/pixels';
 import { GUIDE_COPY, LANGUAGES, type GuideCopy } from './guide-copy';
-import { Fitting } from './Fitting';
 import { Head } from './Head';
 import { DREAM_SPANS, museumOf, roomPicture } from './museum';
 import { DREAM_PLACES } from './dream-places';
@@ -104,13 +103,10 @@ export default function MuseumGuide(props: GuideProps) {
   const summary = (i: number): string => {
     const m = museum;
     const c = copy;
-    const wear = (p: 'A' | 'B') => {
-      const him = (w(`person${p}`) === 'man') as boolean;
-      return c.wear[him ? 'man' : 'woman'][m.outfits[him ? 'man' : 'woman']];
-    };
+    const wear = (k: string) => c.wear[k as keyof GuideCopy['wear']] ?? '';
     return [
       you || guest ? `${shown.you} & ${shown.guest}` : c.addNames,
-      `${c.you}: ${wear('A')} · ${c.guest}: ${wear('B')}`,
+      `${c.you}: ${wear(w('wearA'))} · ${c.guest}: ${wear(w('wearB'))}`,
       photo ? m.portrait : c.addPhoto,
       m.plinth,
       m.joke,
@@ -124,7 +120,7 @@ export default function MuseumGuide(props: GuideProps) {
     ][i]!;
   };
   const thumb = (i: number): PictureKey =>
-    (['doors', 'couple', 'portrait', `statue-${museum.pose}`, 'dino', `globe${museum.pair}`, 'letter', 'dreams', 'garden', `dance-${museum.dance}`, `gift-${gift}`, `end-${gift}`] as PictureKey[])[i]!;
+    (['doors', 'coat0', 'portrait', `statue-${museum.pose}`, 'dino', `globe${museum.pair}`, 'letter', 'dreams', 'garden', `dance-${museum.dance}`, `gift-${gift}`, `end-${gift}`] as PictureKey[])[i]!;
 
   const tag = (i: number, long = false) => {
     const ok = filled(i);
@@ -207,7 +203,7 @@ export default function MuseumGuide(props: GuideProps) {
   const side = who ? 'B' : 'A';
   const man = w(`person${side}`) === 'man';
   const tone = skinOf(w(`skin${side}`), man);
-  const dressed = { man, hair: w(`hair${man ? 'Man' : 'Woman'}${side}`), beard: w(`beard${side}`), glasses: w(`glasses${side}`) === 'yes', colour: COLOURS[w(`colour${side}`) as ColourKey] ?? '#793b50', tone: TONES[w(`tone${side}`) as ToneKey]?.[0] ?? TONES.espresso[0], scarfColour: SCARVES[w(`scarf${side}`) as ScarfKey] ?? SCARVES.rose, skin: SKINS[tone][0] };
+  const dressed = { man, hair: w(`hair${man ? 'Man' : 'Woman'}${side}`), beard: w(`beard${side}`), glasses: w(`glasses${side}`) === 'yes', colour: COLOURS[w(`colour${side}`) as ColourKey] ?? '#793b50', scarfColour: SCARVES[w(`scarf${side}`) as ScarfKey] ?? SCARVES.rose, skin: SKINS[tone][0] };
   const colourNumber = (k: ColourKey) => Object.keys(COLOURS).indexOf(k);
   const letter = museum.letter.replace(/\s+/g, ' ');
 
@@ -236,14 +232,12 @@ export default function MuseumGuide(props: GuideProps) {
       ),
     },
     {
-      // Live in 3D; without it, his picture and hers (each cut out) together.
+      // The man's picture, with the woman's half of hers over it: any two colours together.
       picture: () => (
-        <Fitting museum={museum} who={man ? 'man' : 'woman'} name={(who ? guest : you) || (who ? copy.guest : copy.you)} copy={copy}>
-          <Picture name={`${museum.outfits.man === 'kurdish' ? 'suit' : 'coat'}${colourNumber(museum.coat)}` as PictureKey} text="">
-            {/* eslint-disable-next-line @next/next/no-img-element -- the design's own pictures */}
-            <img src={PICTURES[`${museum.outfits.woman === 'kurdish' ? 'gown' : 'dress'}${colourNumber(museum.dress)}` as PictureKey]} alt="" />
-          </Picture>
-        </Fitting>
+        <Picture name={`coat${colourNumber(museum.coat)}` as PictureKey} text="">
+          {/* eslint-disable-next-line @next/next/no-img-element -- the design's own pictures */}
+          <img src={PICTURES[`dress${colourNumber(museum.dress)}` as PictureKey]} alt="" style={{ clipPath: 'polygon(50.3% 0, 100% 0, 100% 100%, 46% 100%, 46% 60%, 50.3% 50%)' }} />
+        </Picture>
       ),
       form: () => (
         <>
@@ -259,14 +253,6 @@ export default function MuseumGuide(props: GuideProps) {
             })}
           </div>
           {chips(copy.character, options(['man', 'woman'] as const, copy.characters), man ? 'man' : 'woman', (v) => set(`wording:person${side}`, v))}
-          {chips(copy.clothes, options(WEAR, copy.wear[man ? 'man' : 'woman']), museum.outfits[man ? 'man' : 'woman'], (v) => set(`wording:wear${side}`, v))}
-          <Group label={copy.colour}>
-            <div className={s.chips}>
-              {(Object.keys(COLOURS) as ColourKey[]).map((k) => (
-                <button key={k} type="button" className={s.swatch} aria-label={copy.colours[k]} title={copy.colours[k]} aria-pressed={k === w(`colour${side}`)} style={{ background: COLOURS[k] }} onClick={() => set(`wording:colour${side}`, k)} />
-              ))}
-            </div>
-          </Group>
           <Group label={copy.skin}>
             <div className={s.chips}>
               {(Object.keys(SKINS) as SkinKey[]).map((k) => (
@@ -291,13 +277,6 @@ export default function MuseumGuide(props: GuideProps) {
               </div>
             </Group>
           ) : null}
-          <Group label={copy.tone}>
-            <div className={s.chips}>
-              {(Object.keys(TONES) as ToneKey[]).map((k) => (
-                <button key={k} type="button" className={s.swatch} aria-label={copy.tones[k]} title={copy.tones[k]} aria-pressed={dressed.tone === TONES[k][0]} style={{ background: TONES[k][0] }} onClick={() => set(`wording:tone${side}`, k)} data-choice={k} />
-              ))}
-            </div>
-          </Group>
           {man ? (
             <Heads label={copy.beard} columns={3}>
               {(['none', ...BEARDS.filter((b) => b !== 'none')] as const).map((k) => (
@@ -309,6 +288,14 @@ export default function MuseumGuide(props: GuideProps) {
             </Heads>
           ) : null}
           {chips(copy.glasses, options(['no', 'yes'] as const, copy.glassesOptions), dressed.glasses ? 'yes' : 'no', (v) => set(`wording:glasses${side}`, v))}
+          {chips(copy.clothes, options(WEAR, copy.wear), w(`wear${side}`) as (typeof WEAR)[number], (v) => set(`wording:wear${side}`, v))}
+          <Group label={copy.colour}>
+            <div className={s.chips}>
+              {(Object.keys(COLOURS) as ColourKey[]).map((k) => (
+                <button key={k} type="button" className={s.swatch} aria-label={copy.colours[k]} title={copy.colours[k]} aria-pressed={k === w(`colour${side}`)} style={{ background: COLOURS[k] }} onClick={() => set(`wording:colour${side}`, k)} />
+              ))}
+            </div>
+          </Group>
         </>
       ),
     },

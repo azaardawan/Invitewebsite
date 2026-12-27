@@ -487,10 +487,14 @@ test('the owner copies a piece, moves the copy to the other side, and deletes it
   // Then to the back.
   await page.locator('[data-arranger-flip]').click();
   await expect(page.locator(`[data-asset-clone="card:front|${copy}"]`)).toBeVisible();
-  const back = page.locator('[data-asset-surface="card:back"]').first();
-  const bb = (await back.boundingBox())!;
-  const cb = (await page.locator(`[data-asset-clone="card:front|${copy}"]`).boundingBox())!;
-  expect(cb.x).toBeGreaterThanOrEqual(bb.x - 1);
+  // It arrives there with the editor's next redraw. Both are measured in one go: every redraw draws the copies anew, so a
+  // copy found in one step and measured in the next may be the one just replaced.
+  const fromBack = () =>
+    page.evaluate((k) => {
+      const [back, copied] = ['[data-asset-surface="card:back"]', `[data-asset-clone="card:front|${k}"]`].map((q) => document.querySelector(q)!.getBoundingClientRect().x);
+      return copied! - back!;
+    }, copy);
+  await expect.poll(fromBack).toBeGreaterThanOrEqual(-1);
   await page.locator('[data-arranger-save]').click();
   await expect(page.getByRole('status')).toContainText(/Saved|حُفظ/);
 

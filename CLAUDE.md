@@ -63,6 +63,8 @@ product spec's §74 business rules override assumptions.
   (manifest `posters.texts`) and its pictures, including a picture uploaded for that poster only (an `invitation_photos` row at
   place 100/101, never listed with the page's photos); drawn by the design's `print/CouplePoster.tsx`, with Bahja's website,
   WhatsApp/phone and Instagram from Settings at the bottom.
+- **#35 Museum for Two: v1 is activated, so frozen** (2026-12-27): work in `v2` (v1 + the Kurdish wardrobe) until the owner activates
+  that too, then copy to `v3`. Ask before changing it: a changed manifest of an activated version stops the whole site's deploy.
 - Guided designs (owner, 2026-12-24, #35 Museum for Two): a template design with manifest `guide: true` is filled in its own
   form (`Guide.tsx`, one step a room, approved by the owner as a mock-up) through `GuidedEditor`; checkout follows at `?step=checkout`.
   Lines may be long (`multiline`) or start `empty` (`missingWording` guards checkout). Its voice note (`voice_note`,

@@ -6,9 +6,8 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { dinosaurPlate, initials, letterOf, lightWord, pairOf, skyLines, type DanceKey, type GiftKey, type Museum, type PoseKey } from './data';
+import { COLOURS, dinosaurPlate, initials, letterOf, lightWord, pairOf, skyLines, type DanceKey, type GiftKey, type Museum, type PoseKey } from './data';
 import { Heads } from './hair';
-import { Wardrobe } from './wardrobe';
 import { halo, paint, type Living, type Tint } from './baked';
 import { Couple, type Who } from './couple';
 import { Plead } from './plead';
@@ -367,7 +366,6 @@ export class Stage implements Scene {
   /** At the doors: how whoever asks takes a «No». */
   private pleading = new Plead();
   private heads: Heads | null = null;
-  private wardrobe: Wardrobe | null = null;
   private couple: Couple | null = null;
   /** The shadow of the one who waits. */
   private second: T.Mesh;
@@ -379,6 +377,7 @@ export class Stage implements Scene {
   private stick: [number, number] = [0, 0];
   /** The room is walked freely. */
   private roam: Roam | null = null;
+  private cloth = new Map<T.MeshStandardMaterial, T.Color>();
   private room: T.Group | null = null;
   private corridor: T.Group | null = null;
   private statue: T.Object3D | null = null;
@@ -496,9 +495,9 @@ export class Stage implements Scene {
       o.frustumCulled = false;
       const m = o.material as T.MeshStandardMaterial;
       if (/skin|ear/.test(m.name)) m.roughness = 0.86;
+      if (/Malachite|Cashmere/.test(m.name)) this.cloth.set(m, m.color.clone());
     });
     this.heads = new Heads(this.pair);
-    this.couple.wardrobe = this.wardrobe = new Wardrobe(this.pair);
     this.intro();
     let last = performance.now();
     this.renderer.setAnimationLoop((now) => {
@@ -525,7 +524,6 @@ export class Stage implements Scene {
     this.renderer.setAnimationLoop(null);
     this.clearRoom();
     this.heads?.dispose();
-    this.wardrobe?.dispose();
     release(this.pair ?? null);
     release(this.shadow);
     release(this.second);
@@ -540,9 +538,13 @@ export class Stage implements Scene {
   /** The couple as the customer made them: hair, beard, hijab, skin, and the colours of Aram's sweater and Noor's dress. */
   dress(m: Museum) {
     this.sender = m.guestIs === 'man' ? 'woman' : 'man';
-    this.wardrobe?.dress(m);
-    this.heads?.style(m.looks, this.wardrobe?.over());
-    this.couple?.wardrobe?.settle(this.couple.seat);
+    this.heads?.style(m.looks);
+    for (const [mat, base] of this.cloth) {
+      const dress = mat.name.startsWith('Malachite');
+      const v = dress ? m.dress : m.coat;
+      if (v === (dress ? 'emerald' : 'ivory')) mat.color.copy(base);
+      else mat.color.set(COLOURS[v]).multiplyScalar(/fold|ribbing|piping/.test(mat.name) ? 0.69 : 1);
+    }
     this.dirty = true;
   }
 

@@ -494,13 +494,6 @@ const WOMEN: Record<Exclude<WomanHair, 'scarf'>, (c: Carver) => void> = {
     c.length(ring, ring.map(() => 0.5), { strands: 0, depth: 0, cols: 10, steps: 2, dim: 0.3 });
     c.length([[0, -10.6, 6.7], [0, -12.6, 7.5], [0, -15.6, 7], [0, -17.6, 3], [0.3, -17.9, -4], [-0.2, -17.1, -12], [0.3, -16.2, -20], [0.7, -16.4, -27.5]], [1.2, 1.4, 2.5, 3.1, 3.3, 3, 2.1, 0.08], { strands: 13, depth: 0.2, twist: 0.12, cols: 84, steps: 8 });
   },
-  // Drawn back to a soft knot on the neck, two locks loose beside the face (the owner's «Low bun»).
-  low(c) {
-    c.drawn([0, -11.2, -2.6], 1.1);
-    c.bun([0, -12.8, -3.2], 4.9, unit([0, -1, -0.12]), 2.1);
-    for (const s of [-1, 1])
-      c.length([[s * 3.4, 7.6, 8.1], [s * 6.6, 6.7, 5.2], [s * 7.9, 5.4, 0.6], [s * 8, 5.1, -4], [s * 7.3, 5.9, -8.6], [s * 7.5, 5.6, -13]], [0.3, 0.75, 0.85, 0.75, 0.55, 0.05], { strands: 5, depth: 0.2, twist: 0.35, cols: 30, steps: 7 });
-  },
   bun(c) {
     c.drawn([0, -5.6, 11.4]);
     c.bun([0, -6.2, 13], 4.3, unit([0, -0.4, 1]));
@@ -508,7 +501,7 @@ const WOMEN: Record<Exclude<WomanHair, 'scarf'>, (c: Carver) => void> = {
 };
 
 /** The beard on the jaw: `thick` at its fullest, `trim` shorter at its lowest edge, `amount` of hair over the skin. */
-function jaw(c: Carver, thick: number, trim: number, amount: number, ink: 'hair' | 'crop', grown = 0) {
+function jaw(c: Carver, thick: number, trim: number, amount: number, ink: 'hair' | 'crop') {
   const top = [[0, -8.5], [1.14, -8.7], [1.94, -8.7], [2.68, -8.1], [3.3, -7.1], [3.9, -6.5], [4.9, -6.3], [5.61, -5.4], [6.18, -4], [6.66, -2], [6.96, 0.6], [7.3, 2.8]] as const;
   const lowZ = [-12.62, -12.58, -12.5, -12.3, -12, -11.6, -11, -10.2, -9.2, -7.8, -4.8, 0.4];
   const lowX = [0, 1.34, 2.15, 2.88, 3.52, 4.28, 4.91, 5.69, 6.32, 6.95, 7.6, 7.95];
@@ -540,11 +533,6 @@ function jaw(c: Carver, thick: number, trim: number, amount: number, ink: 'hair'
       const rim = smooth(min(t * 4.5, (11 - u) / 1.4, u > 8 ? (1 - t) * 4 + (9.6 - min(u, 9.6)) * 0.6 : 9));
       const h = strands((k / n) * 17 + 40);
       const slim = 1 - 0.75 * smooth((t - 0.6) / 0.4) * smooth((u - 3.5) / 3);
-      // A long one falls from the chin, narrower on its way.
-      const fall = grown * smooth((-z - 8.6) / 3.6) * smooth((9 - u) / 6);
-      p[2] -= fall;
-      p[1] += 0.12 * fall;
-      p[0] *= 1 - 0.045 * fall;
       row.push(add(p, v, blend(-0.1, 0.08, min(1, rim * 5)) + rim * slim * (thick * (0.75 + 0.25 * sin(PI * t)) + 0.16 * min(1, thick) * (h - 0.6))));
       tone.push(ink === 'crop' ? rim * amount : 0.1 + 0.55 * h);
       under.push(add(p, v, -0.7));
@@ -587,10 +575,6 @@ const FACIAL: Record<Beard, (c: Carver) => void> = {
   short(c) {
     jaw(c, 0.32, 0.45, 0.8, 'crop');
     lip(c, 0.8, 0.3);
-  },
-  long(c) {
-    jaw(c, 1.25, 0, 1, 'hair', 3.4);
-    moustache(c, 1.25, true);
   },
   full(c) {
     jaw(c, 1, 0, 1, 'hair');
@@ -845,13 +829,10 @@ export class Heads {
   private worn = new Map<string, { style: string; meshes: T.SkinnedMesh[] }>();
   private skins = new Map<string, T.SkinnedMesh>();
   private palettes = new Map<string, Palette>();
-  /** The hair's own colours, and the brows that go with it. */
-  private grown = new Map<string, { to: string | null; brows: T.MeshStandardMaterial; own: readonly [T.Color, T.Color, T.Color] }>();
   private earrings: T.Object3D[] = [];
   /** What takes the colour of the skin: the material, its own colour, and how far it follows the skin. */
   private flesh = new Map<string, [T.MeshStandardMaterial, T.Color, number][]>();
-  private torso: T.Mesh[] = [];
-  private over: T.Mesh[] = [];
+  private torso: T.SkinnedMesh[] = [];
   private inks: Record<Ink, T.MeshStandardMaterial>;
 
   constructor(pair: T.Object3D) {
@@ -872,7 +853,6 @@ export class Heads {
     });
     for (const [who, name] of [['man', 'Aram'], ['woman', 'Noor']] as const) {
       const of = (tint: string) => paints.get(`${name} • ${tint}`)!.color;
-      const brows = paints.get(`${name} • cocoa`)!;
       this.flesh.set(
         who,
         ([['skin', 1], ['cinnamon', 1], ['nostril', 1], ['eyelid', 1], ['natural nail', 0.8], ['lower lip', 0.5], ['vermilion', 0.4]] as const).flatMap(([part, k]) => {
@@ -880,23 +860,16 @@ export class Heads {
           return m ? [[m, m.color.clone(), k] as [T.MeshStandardMaterial, T.Color, number]] : [];
         }),
       );
-      this.palettes.set(who, { skin: of('skin'), lo: of('cocoa').clone(), hair: of('dark chestnut'), mid: of('auburn') });
-      this.grown.set(who, { to: null, brows, own: [of('cocoa').clone(), of('dark chestnut').clone(), of('auburn').clone()] });
+      this.palettes.set(who, { skin: of('skin'), lo: of('cocoa'), hair: of('dark chestnut'), mid: of('auburn') });
     }
     const ink = (roughness: number) => new T.MeshStandardMaterial({ vertexColors: true, roughness, side: T.DoubleSide });
     this.inks = { hair: ink(0.56), crop: ink(0.86), cloth: ink(0.88) };
   }
 
-  /** The couple's hair and beard, by the choices' own words, and the hijab's colour. `over`: what she wears over her dress. */
-  style(looks: Looks, over: T.Mesh[] = []) {
-    // Other clothes under the hijab: it is laid again.
-    const worn = this.worn.get('woman');
-    if (worn?.style === 'scarf' && over.length !== this.over.length) worn.style = '';
-    this.over = over;
+  /** The couple's hair and beard, by the choices' own words, and the hijab's colour. */
+  style(looks: Looks) {
     this.tone('man', looks.skin.man);
     this.tone('woman', looks.skin.woman);
-    this.dye('man', looks.tone.man);
-    this.dye('woman', looks.tone.woman);
     this.wear('man', looks.man);
     this.wear('woman', looks.woman);
     this.wear('beard', looks.beard);
@@ -918,30 +891,11 @@ export class Heads {
     }
   }
 
-  /** Colours the hair, the beard and the brows. */
-  private dye(who: 'man' | 'woman', to: string | null) {
-    const now = this.grown.get(who)!;
-    if (now.to === to) return;
-    now.to = to;
-    const p = this.palettes.get(who)!;
-    const goal = to ? new T.Color(to) : null;
-    const [lo, hair, mid] = goal ? [goal.clone().multiplyScalar(0.42), goal, goal.clone().lerp(new T.Color('#fff0dc'), 0.16)] : now.own;
-    p.lo.copy(lo!);
-    p.hair = hair!.clone();
-    p.mid = mid!.clone();
-    // Brows stay a little darker than the hair.
-    now.brows.color.copy(goal ? goal.clone().multiplyScalar(0.5) : now.own[0]);
-    for (const slot of who === 'man' ? ['man', 'beard'] : ['woman']) {
-      const worn = this.worn.get(slot);
-      if (worn) worn.style = '';
-    }
-  }
-
   /** The woman's shoulders, neck and dress in the model's own pose, in centimetres: x, forward, up. */
   private body(): Body {
     const at: number[] = [];
     const faces: number[] = [];
-    for (const { geometry: g } of [...this.torso, ...this.over]) {
+    for (const { geometry: g } of this.torso) {
       const p = g.getAttribute('position');
       const base = at.length / 3;
       for (let i = 0; i < p.count; i++) {

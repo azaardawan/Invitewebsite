@@ -1,6 +1,6 @@
-import { COLOURS, DANCES, GIFTS, LIGHTS, POSES, SCARVES, SKINS, TONES, dinosaurPlate, letterOf, lightWord, pairOf, skyLines, type ColourKey, type DanceKey, type GiftKey, type Museum, type PoseKey, type ScarfKey, type ToneKey, type SkinKey } from './engine/data';
+import { COLOURS, DANCES, GIFTS, LIGHTS, POSES, SCARVES, SKINS, dinosaurPlate, letterOf, lightWord, pairOf, skyLines, type ColourKey, type DanceKey, type GiftKey, type Museum, type PoseKey, type ScarfKey, type SkinKey } from './engine/data';
 import type { PictureKey } from './pictures';
-import { BEARDS, MEN_HAIR, WEAR, WOMEN_HAIR } from './texts';
+import { BEARDS, MEN_HAIR, WOMEN_HAIR } from './texts';
 
 /** One of `keys`, or the first when the answer isn't one of them. */
 const oneOf = <T extends string>(keys: readonly T[], value: string | undefined): T => keys.find((k) => k === value) ?? keys[0]!;
@@ -16,9 +16,6 @@ export function museumOf(word: (key: string) => string, names: { you: string; gu
   const swapped = w('personA') === 'woman' && w('personB') === 'man';
   const [him, her] = swapped ? ['B', 'A'] : ['A', 'B'];
   const skin = (side: string) => SKINS[w(`skin${side}`) as SkinKey]?.[1] ?? null;
-  const tone = (side: string) => TONES[w(`tone${side}`) as ToneKey]?.[1] ?? null;
-  // «Everyday» and «Formal»: the words of the first drafts.
-  const outfit = (side: string) => (/^(everyday|formal)$/.test(w(`wear${side}`)) ? 'classic' : oneOf(WEAR, w(`wear${side}`)));
   const gift = w('gift');
   return {
     you: names.you.trim(),
@@ -33,10 +30,7 @@ export function museumOf(word: (key: string) => string, names: { you: string; gu
       beard: oneOf(BEARDS, w(`beard${him}`)),
       scarf: SCARVES[w(`scarf${her}`) as ScarfKey] ?? SCARVES.rose,
       skin: { man: skin(him!), woman: skin(her!) },
-      tone: { man: tone(him!), woman: tone(her!) },
-      glasses: { man: w(`glasses${him}`) === 'yes', woman: w(`glasses${her}`) === 'yes' },
     },
-    outfits: { man: outfit(him!), woman: outfit(her!) },
     guestIs: swapped ? 'man' : 'woman',
     portrait: w('portrait'),
     plinth: w('plinth'),
