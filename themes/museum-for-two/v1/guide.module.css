@@ -111,6 +111,66 @@
   width: 100%;
   height: 100%;
 }
+/* The mirror where the two of them are dressed. */
+.fitting {
+  position: relative;
+  width: min(100%, calc(44svh * 4 / 3));
+  margin: auto;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, #6a4a50, #2c1a22 78%);
+  border-radius: 18px;
+}
+.fitting > .picture {
+  width: 100%;
+  background: none;
+}
+.fitting > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  cursor: grab;
+  transition: opacity 0.4s;
+}
+.fitting[data-mirror='here'] {
+  aspect-ratio: 4 / 3;
+}
+.mirrorBar {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 8px;
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  pointer-events: none;
+}
+.mirrorBar button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px !important;
+  color: #fff !important;
+  pointer-events: auto;
+  background: rgb(30 16 22 / 62%);
+  border: 1px solid rgb(255 255 255 / 28%);
+  border-radius: 99px;
+}
+.mirrorBar button[aria-pressed='true'] {
+  color: #2c1a22 !important;
+  background: #f6dd9c;
+}
+.mirrorName {
+  position: absolute;
+  top: 10px;
+  inset-inline-start: 14px;
+  max-width: 60%;
+  overflow: hidden;
+  font-size: 14px;
+  color: #f6dd9c;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .plate {
   position: absolute;
   display: grid;

@@ -3556,6 +3556,23 @@ rest live in the design (`themes/museum-for-two/v1`): tell us the correction.
 | Welcome back. Your visit is just as you left it. | بەخێربێیتەوە. سەردانەکەت وەک خۆی ماوە. | ب خێر بێیەڤە. سەرەدانا تە وەکی خۆ مایە. |
 | Start from the first room | لە ژووری یەکەمەوە دەستپێبکە | ژ ژوورا ئێکێ دەستپێبکە |
 
+### The new clothes, hair and mirror (2026-12-26)
+
+| English | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| Kurdish suit | جلی کوردی | جلکێن کوردی |
+| Sweater | بلوز | بلوز |
+| Kurdish gown | کراسی کوردی | کراسێ کوردی |
+| Evening dress | کراسی ئێوارە | کراسێ ئێڤاری |
+| Low bun | گرێدراو لە پشتەوە | گرێدای ل پشتێ |
+| Long beard | ڕیشی درێژ | ڕهێن درێژ |
+| Hair colour | ڕەنگی قژ | ڕەنگێ پرچێ |
+| Espresso · Black · Chestnut · Honey · Silver | قاوەیی تۆخ · ڕەش · شابەڕوویی · هەنگوینی · زیوی | قەهوەییێ تاری · ڕەش · شاهبەڕوویی · هنگڤینی · زیڤی |
+| The two of you, live | هەردووکتان ئێستا | هەردووک نوکە |
+| Both · Outfit · Face | هەردووک · جلەکان · ڕوو | هەردووک · جلک · ڕوی |
+| Turn | بیسووڕێنە | بزڤڕینە |
+| Drag to turn them. | ڕایبکێشە بۆ ئەوەی بیانسووڕێنیت. | ڕابکێشە دا بزڤڕینی. |
+
 ## Batch 111 — Customer view (the owner's look at a design before it is on sale) — ✅ AUTO-APPROVED (2026-12-26, owner checks in Admin → Translations)
 
 | English | Sorani | Badini |

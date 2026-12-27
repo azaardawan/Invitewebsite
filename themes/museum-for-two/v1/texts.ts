@@ -1,5 +1,5 @@
 import type { InvitationLocale, WordingLine } from './types';
-import { COLOURS, DANCES, GIFTS, LIGHTS, POSES, SCARVES, SKINS } from './engine/data';
+import { COLOURS, DANCES, GIFTS, LIGHTS, POSES, SCARVES, SKINS, TONES } from './engine/data';
 
 /** One text in the four languages. */
 export type Four = Record<InvitationLocale, string>;
@@ -63,10 +63,11 @@ export const TEXTS: readonly Text[] = [
   { key: 'question', max: 96, empty: 'optional', label: four('A question at the end', 'سؤال في النهاية', 'پرسیارێک لە کۆتاییدا', 'پرسیارەک ل دووماهیکێ'), text: four('Another museum date?', 'موعد آخر في المتحف؟', 'ژوانێکی دیکە لە مۆزەخانە؟', 'ژڤانەکێ دی ل مۆزەخانێ؟') },
 ];
 
-export const WOMEN_HAIR = ['wavy', 'straight', 'curly', 'shoulder', 'bob', 'ponytail', 'bun', 'scarf'] as const;
+/** The Kurdish suit and gown, or the sweater and the evening dress. */
+export const WEAR = ['kurdish', 'classic'] as const;
+export const WOMEN_HAIR = ['wavy', 'straight', 'curly', 'shoulder', 'bob', 'ponytail', 'bun', 'low', 'scarf'] as const;
 export const MEN_HAIR = ['swept', 'side', 'fade', 'curly', 'long', 'tied', 'buzz', 'bald'] as const;
-export const BEARDS = ['full', 'none', 'moustache', 'stubble', 'goatee', 'short'] as const;
-export const WEAR = ['everyday', 'formal', 'kurdish', 'iraqi'] as const;
+export const BEARDS = ['full', 'none', 'moustache', 'stubble', 'goatee', 'short', 'long'] as const;
 
 const colours = Object.keys(COLOURS);
 const start = (key: string) => [key, ...colours.filter((c) => c !== key)];
@@ -82,6 +83,7 @@ export const CHOICES: readonly { key: string; label: Four; keys: readonly string
       { key: `hairWoman${p}`, label: of(four('hair (woman)', 'الشعر (امرأة)', 'قژ (ژن)', 'پرچ (ژن)')), keys: WOMEN_HAIR },
       { key: `scarf${p}`, label: of(four('colour of the hijab', 'لون الحجاب', 'ڕەنگی سەرپۆشەکە', 'ڕەنگێ سەرپۆشێ')), keys: Object.keys(SCARVES) },
       { key: `hairMan${p}`, label: of(four('hair (man)', 'الشعر (رجل)', 'قژ (پیاو)', 'پرچ (زەلام)')), keys: MEN_HAIR },
+      { key: `tone${p}`, label: of(four('hair colour', 'لون الشعر', 'ڕەنگی قژ', 'ڕەنگێ پرچێ')), keys: Object.keys(TONES) },
       { key: `beard${p}`, label: of(four('beard', 'اللحية', 'ڕیش', 'ڕه')), keys: BEARDS },
       { key: `glasses${p}`, label: of(four('glasses', 'النظارات', 'چاویلکە', 'بەرچاڤک')), keys: ['no', 'yes'] },
       { key: `wear${p}`, label: of(four('clothes', 'الملابس', 'جل', 'جلک')), keys: WEAR },

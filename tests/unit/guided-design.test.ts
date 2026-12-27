@@ -40,8 +40,8 @@ describe('guided designs (manifest `guide`)', () => {
 
   it('the characters look as each person chose, whichever of the two is the customer', () => {
     const looks = (chosen: Record<string, string>) => museumOf((k) => chosen[k] ?? wordingStart(line(k), 'en'), { you: 'A', guest: 'B' }, '', 'ltr').looks;
-    expect(looks({})).toEqual({ man: 'swept', woman: 'wavy', beard: 'full', scarf: SCARVES.rose, skin: { man: null, woman: null } });
-    expect(looks({ hairManA: 'fade', beardA: 'none', skinA: 'brown', hairWomanB: 'scarf', scarfB: 'navy' })).toEqual({ man: 'fade', woman: 'scarf', beard: 'none', scarf: SCARVES.navy, skin: { man: SKINS.brown[1], woman: null } });
+    expect(looks({})).toEqual({ man: 'swept', woman: 'wavy', beard: 'full', scarf: SCARVES.rose, skin: { man: null, woman: null }, tone: { man: null, woman: null }, glasses: { man: false, woman: false } });
+    expect(looks({ hairManA: 'fade', beardA: 'none', skinA: 'brown', hairWomanB: 'scarf', scarfB: 'navy' })).toMatchObject({ man: 'fade', woman: 'scarf', beard: 'none', scarf: SCARVES.navy, skin: { man: SKINS.brown[1], woman: null } });
     expect(looks({ personA: 'woman', personB: 'man', hairWomanA: 'bun', skinA: 'fair', hairManB: 'buzz', beardB: 'short' })).toMatchObject({ man: 'buzz', woman: 'bun', beard: 'short', skin: { man: null, woman: SKINS.fair[1] } });
     expect(looks({ hairManA: 'toString', skinA: 'nothing' })).toMatchObject({ man: 'swept', skin: { man: null } });
   });

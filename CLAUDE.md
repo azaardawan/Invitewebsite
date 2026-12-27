@@ -146,6 +146,10 @@ product spec's §74 business rules override assumptions.
   nothing in the room; the guest is told first that the customer will see it, and every answer given (Yes, No, Later; again on another walk) is listed on the customer's receipt
   (owner, 2026-12-25; manifest `asks`, `useGuestAnswer`, `guest_answers`, `src/server/guests/answers.ts`; deleted with the guest replies). The portrait looks into the camera; each «Take another» changes to the look at each other and back. «Keep» gives the last stamp, once only, and keeps the
   photograph on the device (the two characters, `Visit.shelfMark`), so the keepsakes open again after a refresh.
+  **Clothes, hair, beards** (owner's «Kurdish wardrobe», 2026-12-26): each wears the Kurdish suit or gown (from the start) or the sweater / evening dress
+  (`wearA|B`), in any of the eight colours: `engine/wardrobe.ts`, cut from code on the two skeletons; the hanging sleeves fall by their weight and the skirt has a shape for her lap
+  (`settle`, after every pose). Hair colours (`toneA|B`, `TONES`, brows too), low bun and long beard in `engine/hair.ts`; glasses are worn too. The hijab is laid on whatever she
+  wears (`over()`). In the form's second step they are dressed live in 3D (`Fitting.tsx`, `engine/mirror.ts`; without 3D the cut-out pictures `suit|coat|gown|dress0-7`).
   Stamps, gift stickers and the passport (jade or night; front, stamps, both) are the owner's artwork (`assets/keepsakes/coins.webp|gifts.webp`, 2026-12-25), drawn by `engine/pixels.ts` once `loadArt()` has run.
   **A button in every room, now and in new ones** (owner, 2026-12-25): walking to a place plays nothing. A card waits there with its button
   and the scene plays when it is pressed (`Visit.offer`; each dream, the last star and the hug too). Stamps and gates need no button.

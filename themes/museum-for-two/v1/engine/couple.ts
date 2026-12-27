@@ -10,6 +10,7 @@ import seated from './seated.json';
 import { bend, between, figure, skirt, type Body, type Figure, type Moment, type Side, type Spot } from './dance';
 import type { DanceKey, PoseKey } from './data';
 import { Face, type Plea } from './plead';
+import type { Wardrobe } from './wardrobe';
 
 export type Who = 'man' | 'woman';
 type Joints = [T.Object3D, T.Vector3, T.Quaternion, T.Vector3][];
@@ -85,6 +86,8 @@ export class Couple {
   dance: { key: DanceKey; at: Moment; w: number; from: Record<Who, Figure> | null } | null = null;
   /** At the museum's doors (the entrance): one of them alone, asking the other to come. */
   plea: { who: Who; at: Plea } | null = null;
+  /** What they wear follows every pose. */
+  wardrobe: Wardrobe | null = null;
   private faces: Partial<Record<Who, Face>> = {};
   /** How they were last drawn, dancing. */
   danced: Record<Who, Figure> | null = null;
@@ -230,8 +233,9 @@ export class Couple {
     if (this.gaze && this.gaze.other + this.gaze.w > 0) this.regard(this.gaze);
     if (this.point?.u) this.raise(this.point.who, this.point.u);
     const low = this.seat > 0.55;
-    this.lap.visible = low;
-    if (this.pleats) this.pleats.visible = !low;
+    this.lap.visible = low && this.wardrobe?.worn.woman !== 'kurdish';
+    if (this.pleats) this.pleats.visible = !low && this.wardrobe?.worn.woman !== 'kurdish';
+    this.wardrobe?.settle(this.seat);
   }
   /** Where a joint is now, and how it is turned from how it was made: in the designer's own measures. */
   private spot(rig: Rig, name: string): Spot {

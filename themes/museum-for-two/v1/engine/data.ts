@@ -1,5 +1,6 @@
 /** What the visit needs from the order: the customer's words and choices, ready to show (see `museumData` in Theme.tsx). */
 import type { BEARDS, MEN_HAIR, WOMEN_HAIR } from '../texts';
+import type { Outfit } from './wardrobe';
 
 export type GiftKey = 'bear' | 'flowers' | 'globe' | 'charm' | 'car' | 'fob';
 export type DanceKey = 'govend' | 'chobi' | 'waltz';
@@ -62,7 +63,14 @@ export type Looks = {
   scarf: string;
   /** Their skin, or null: the character's own. */
   skin: { man: string | null; woman: string | null };
+  /** The colour of their hair, or null: the character's own. */
+  tone: { man: string | null; woman: string | null };
+  glasses: { man: boolean; woman: boolean };
 };
+
+/** Hair colours (the owner's, 2026-12-26): the swatch, and what the hair is painted with (null: the character's own). */
+export const TONES = { espresso: ['#3b2226', null], black: ['#221d20', '#18151b'], chestnut: ['#7a4433', '#69382b'], honey: ['#b27a4c', '#99613d'], silver: ['#b3a9a0', '#998d85'] } as const;
+export type ToneKey = keyof typeof TONES;
 
 /** The statue's poses. */
 export const POSES = ['hands', 'foreheads', 'hug'] as const;
@@ -78,6 +86,8 @@ export type Museum = {
   coat: ColourKey;
   dress: ColourKey;
   looks: Looks;
+  /** What each wears: the Kurdish suit and gown, or the sweater and evening dress. */
+  outfits: { man: Outfit; woman: Outfit };
   /** Which of the two characters is the guest. */
   guestIs: 'man' | 'woman';
   portrait: string;

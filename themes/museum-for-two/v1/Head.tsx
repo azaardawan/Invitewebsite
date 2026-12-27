@@ -23,6 +23,7 @@ const WOMEN: Record<WomanHair, [ReactNode, ReactNode]> = {
   bob: [<path key="b" d="M27 48C24 16 76 16 73 48L74 68C68 73 62 71 61 66H39C38 71 32 73 26 68Z" />, <path key="f" d="M30 48C28 22 72 22 70 48 62 42 38 42 30 48Z" />],
   ponytail: [<path key="b" d="M60 22C88 15 92 48 80 80 73 68 78 44 62 36Z" />, <path key="f" d="M31 48C28 22 72 20 69 48 64 34 44 31 31 48Z" />],
   bun: [<circle key="b" cx="50" cy="18" r="11" />, PART],
+  low: [<circle key="b" cx="50" cy="74" r="15" />, <g key="f">{PART}<path d="M32 50C30 60 29 70 33 79 34 70 34 60 35 48ZM68 50C70 60 71 70 67 79 66 70 66 60 65 48Z" /></g>],
   scarf: [null, null],
 };
 const MEN: Record<ManHair, [ReactNode, ReactNode]> = {
@@ -54,6 +55,12 @@ const BEARD: Record<Beard, ReactNode> = {
     </>
   ),
   short: <path opacity=".85" d="M31 53C32 69 39 78 50 78S68 69 69 53C67 64 62 67 57 63 53 60 47 60 43 63 38 67 33 64 31 53Z" />,
+  long: (
+    <>
+      {JAW}
+      <path d="M33 62C33 82 41 96 50 96S67 82 67 62Z" />
+    </>
+  ),
   full: (
     <>
       {JAW}
@@ -62,12 +69,12 @@ const BEARD: Record<Beard, ReactNode> = {
   ),
 };
 
-export function Head({ man, hair, beard, glasses, colour, scarfColour, skin }: { man: boolean; hair: string; beard: string; glasses: boolean; colour: string; scarfColour: string; skin: string }) {
+export function Head({ man, hair, tone, beard, glasses, colour, scarfColour, skin }: { man: boolean; hair: string; tone: string; beard: string; glasses: boolean; colour: string; scarfColour: string; skin: string }) {
   const scarf = !man && hair === 'scarf';
   const [back, front] = (man ? MEN[hair as ManHair] : WOMEN[hair as WomanHair]) ?? [null, null];
   return (
     <svg viewBox="8 5 84 95" aria-hidden="true">
-      <g fill={HAIR}>{back}</g>
+      <g fill={tone}>{back}</g>
       {scarf ? (
         <path fill={scarfColour} d="M50 17C22 17 24 48 27 64 29 78 21 86 16 100H84C79 86 71 78 73 64 76 48 78 17 50 17Z" />
       ) : (
@@ -82,14 +89,14 @@ export function Head({ man, hair, beard, glasses, colour, scarfColour, skin }: {
           <path fill="#000" opacity=".14" d="M30 60C36 80 64 80 70 60 78 82 64 95 50 95S22 82 30 60Z" />
         </>
       ) : null}
-      <g fill={HAIR}>{man ? BEARD[beard as Beard] : null}</g>
+      <g fill={tone}>{man ? BEARD[beard as Beard] : null}</g>
       <path stroke={HAIR} strokeWidth="2" strokeLinecap="round" fill="none" d="M37 46q4-3 8-1M55 45q4-2 8 1" />
       <g fill={HAIR}>
         <circle cx="41.5" cy="52" r="1.9" />
         <circle cx="58.5" cy="52" r="1.9" />
       </g>
       <path fill="none" stroke="#a8483f" strokeWidth="2" strokeLinecap="round" d="M45 67q5 3 10 0" />
-      <g fill={HAIR}>{front}</g>
+      <g fill={tone}>{front}</g>
       {glasses ? (
         <g fill="none" stroke="#7a5528" strokeWidth="1.8">
           <circle cx="41.5" cy="52" r="6.5" />
