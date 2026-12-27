@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { TONES } from '../../themes/museum-for-two/v1/engine/data';
-import { museumOf } from '../../themes/museum-for-two/v1/museum';
-import { CHOICES } from '../../themes/museum-for-two/v1/texts';
+import { TONES } from '../../themes/museum-for-two/v2/engine/data';
+import { museumOf } from '../../themes/museum-for-two/v2/museum';
+import { CHOICES } from '../../themes/museum-for-two/v2/texts';
 
 const museum = (words: Record<string, string>) => museumOf((k) => words[k] ?? '', { you: 'Aram', guest: 'Noor' }, '', 'ltr');
 
