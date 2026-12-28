@@ -229,10 +229,8 @@ main:has(.bh-album) + .bh-footer::before { content: none; }
   display: grid; grid-template-columns: 1fr 1.5fr 1fr; gap: 42px; max-width: 1440px; margin: 0 auto;
   padding: 42px var(--margin) 26px;
 }
-/* Drawn (its pictures and lettering downloaded) when the page's end comes near. */
-.bh-footer .footer-base { content-visibility: auto; contain-intrinsic-size: auto 331px; }
-@media (max-width: 980px) { .bh-footer .footer-base { contain-intrinsic-size: auto 460px; } }
-@media (max-width: 700px) { .bh-footer .footer-base { contain-intrinsic-size: auto 395px; } }
+/* Not `content-visibility: auto` (owner, 2026-12-28): iPhones left the page's end white while scrolling. Its pictures are
+   lazy; on the home page its lettering waits for the opening (`data-opening` above). */
 .bh-footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px 34px; }
 .bh-footer .footer-links { display: grid; grid-template-columns: repeat(3, max-content); align-content: center; }
 .bh-footer a:hover { color: var(--pale-gold); }
