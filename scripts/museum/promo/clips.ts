@@ -43,7 +43,7 @@ export const CLIPS: Record<string, Clip> = {
     ticket: [[1.35, 'no'], [2.75, 'no'], [4.15, 'no'], [5.6, 'yes']],
     cam: (t) => {
       const u = soft(t / 8);
-      return doors(mix(3.5, 3.3, u), mix(-0.14, 0.12, u), 1.5, 74, 0.29);
+      return doors(mix(3.5, 3.3, u), mix(-0.14, 0.12, u), 1.5, 74, mix(0.292, 0.306, u));
     },
   },
   // Their meeting, the doors and the walk are the museum's; only its pause to look at each other is shortened.
