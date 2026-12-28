@@ -1131,7 +1131,9 @@ to{translate:0 0}
 .bh-album .studio-choice h3{font-size:30px}
 .bh-album .studio-choice .edition-type{font-size:13px;color:var(--gold)}
 .bh-album .style-rail{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:10px;padding-bottom:8px;scrollbar-width:thin}
-.bh-album .style-rail .theme-thumb{flex:none}
+/* A plain size (owner, 2026-12-28): left to its picture's shape, Safari drew the thumbs as huge white boxes on iPhones. */
+.bh-album .style-rail .theme-thumb{flex:0 0 72px;width:72px;height:96px;aspect-ratio:auto;overflow:hidden}
+.bh-album .style-rail .theme-thumb img{display:block;width:100%;height:100%;max-height:none}
 .bh-album .form-actions a{display:inline-flex;align-items:center;gap:8px}
 /* The preview: the design's real invitation in a phone-sized window. */
 .bh-album .modal-invitation-wrap.real-preview{width:min(360px,100%);height:min(640px,calc(100dvh - 230px));border-radius:26px;overflow:hidden;border:6px solid #1d1413;background:#1d1413;perspective:none}
