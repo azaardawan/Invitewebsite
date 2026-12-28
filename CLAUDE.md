@@ -268,6 +268,10 @@ product spec's §74 business rules override assumptions.
   its room kept (`data-asset-hidden`; still counted, so later pieces keep their names); the editor shows it faded to show
   it again. The card styles carry every fixed line of the owner's references (`occasionLines`, `cardLines`); the owner
   hides those not wanted.
+- Finding a piece (owner, 2026-12-28): the editor's «☰ Pieces» lists every piece of the page by its words or what it is
+  (`pieceLabel`), searchable, lit up on the page as it is pointed at, with an eye to hide/show it; a click where pieces lie
+  on each other opens «Which piece?» with just those, the top one first (it replaced clicking again to go down the pile).
+  A QR code sent to the other side or hidden takes its caption with it (`QR_CAPTION` in `CardPages`).
 - Copy a piece (owner, 2026-12-22): the editor's «Copy piece» makes a piece of its own, named after its original with
   `*<n>` (`t:name#0*1`, `copyOf`, `nextCopyKey`), drawn as a copy (`placeCopy`) on this side or the other (`to`, placed by
   its corner), moved, sized, turned, hidden or sent across like any piece; «Delete copy» removes it. The original stays.

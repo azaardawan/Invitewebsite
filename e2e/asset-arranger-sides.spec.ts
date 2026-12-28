@@ -18,6 +18,11 @@ test('the owner sends the QR code to the back of the card, and arranges the two-
   await page.locator('[data-arranger-flip]').click();
   // Drawn on the back now, hidden on the front.
   await expect(page.locator('[data-asset-surface="card:back"] [data-asset-clone="card:front|qr:0"]')).toBeAttached();
+  // Its caption goes with it: none left behind on the front (owner, 2026-12-28), and the copy keeps its own.
+  const leftBehind = () =>
+    page.evaluate(() => Array.from(document.querySelectorAll('[data-asset-surface="card:front"] [data-asset-sent] figcaption, [data-asset-surface="card:front"] figure[data-asset-sent] ~ figcaption')).filter((c) => getComputedStyle(c).visibility !== 'hidden').length);
+  expect(await leftBehind()).toBe(0);
+  await expect(page.locator('[data-asset-clone="card:front|qr:0"] figcaption, [data-asset-clone="card:front|qr:0"]:is(figure) > figcaption').first()).toBeVisible();
   await page.locator('[data-arranger-save]').click();
   await expect(page.getByRole('status')).toContainText(/Saved|حُفظ/);
   await page.screenshot({ path: info.outputPath('arrange-sent.png'), fullPage: true });
@@ -27,6 +32,7 @@ test('the owner sends the QR code to the back of the card, and arranges the two-
   await expect(page.locator('[data-card-side="back"] [data-asset-clone="card:front|qr:0"]')).toBeVisible();
   await page.goto(`${base}&side=front`, { waitUntil: 'networkidle' });
   await expect(page.locator('[data-asset-surface="card:front"] [data-asset-sent="card:back"]')).toBeAttached();
+  expect(await leftBehind()).toBe(0);
 
   // The two-QR card starts from the one-QR arrangement, and is saved on its own.
   await page.goto(`${base}&arrange=1&photos=1`, { waitUntil: 'networkidle' });

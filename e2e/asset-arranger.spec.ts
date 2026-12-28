@@ -102,9 +102,9 @@ test('the owner opens the invitation in the editor and moves a piece inside it',
   await expect(page.getByRole('status')).toContainText(/Saved|حُفظ/);
 });
 
-// Owner, 2026-12-11 («some pieces are frozen»): smaller pieces sit on top of larger ones, and clicking the piece already
-// picked picks the one under it.
-test('the owner picks a piece that lies under another by clicking again', async ({ page }, info) => {
+// Owner, 2026-12-11 («some pieces are frozen»): smaller pieces sit on top of larger ones; the one under is picked from
+// «Which piece?» (owner, 2026-12-28; it replaced clicking again).
+test('the owner picks a piece that lies under another from «Which piece?»', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop');
   test.setTimeout(120_000);
   await signInAsNewOwner(page);
@@ -123,11 +123,11 @@ test('the owner picks a piece that lies under another by clicking again', async 
   await page.mouse.click(g.x, g.y);
   const selected = page.locator('[data-arranger-selected]');
   await expect(selected).toHaveAttribute('data-arranger-selected', 'qr:0');
-  await page.mouse.click(g.x, g.y);
+  const menu = page.locator('[data-arranger-menu]');
+  await expect(menu.locator('[data-piece-row]').first()).toHaveAttribute('data-piece-row', 'qr:0');
+  await menu.locator('[data-piece-row="family#0"]').click();
   await expect(selected).toHaveAttribute('data-arranger-selected', 'family#0');
-  // And round again.
-  await page.mouse.click(g.x, g.y);
-  await expect(selected).toHaveAttribute('data-arranger-selected', 'qr:0');
+  await expect(menu).toBeHidden();
 });
 
 // Owner, 2026-12-11: the editor's panel can be hidden (it sometimes covers what is under it); pieces still move.

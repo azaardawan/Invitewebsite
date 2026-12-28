@@ -912,6 +912,8 @@ export function placeCopy(el: HTMLElement, surfaceName: string, key: string, edi
   copy.style.visibility = edit.h ? 'hidden' : 'visible';
   if (edit.h) copy.dataset.assetHidden = '1';
   else delete copy.dataset.assetHidden;
+  // The copy is drawn, not sent (its QR caption is kept visible like any card's).
+  delete copy.dataset.assetSent;
   copy.dataset.assetClone = `${surfaceName}|${key}`;
   Object.assign(copy.style, {
     position: 'absolute',
