@@ -559,7 +559,7 @@
           "auto": "Automatic ({name})",
           "setHint": "Automatic follows the design's colours, as before.",
           "own": "Your own picture (optional)",
-          "ownHint": "Takes the place of the chosen background at the top of the home page. A wide picture works best (about 1920 × 1080); phones show its middle. The colour set above still gives the table further down.",
+          "ownHint": "Takes the place of the chosen background everywhere on the home page: behind the design's cover at the top, and behind its pages in the album, the cards and the studio further down. A wide picture works best (about 1920 × 1080); phones show its middle.",
           "save": "Save background",
           "sets": {
             "ivory": "Ivory",

@@ -19,8 +19,6 @@ const EMBLEMS = new Set(['wedding', 'engagement', 'nishan', 'graduation', 'birth
  * (`src/catalog/album-scenes.ts`). Below: occasion stamps, the album and grids, «Add your touch» (the design's real
  * invitation live), Add ons, questions and the engraved lake. A website look's colours and top picture apply here too.
  */
-const FEATURED = 8;
-
 export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   const { locale } = (await params) as { locale: Locale };
   setRequestLocale(locale);
@@ -54,15 +52,15 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
       };
     });
 
-  // The opening: the owner's top picks first, then one design of each occasion in turn, up to eight.
+  // The opening: every design on sale (owner, 2026-12-28: «all, not eight»), the owner's top picks first, then one
+  // design of each occasion in turn.
   const ranked = [...designs].filter((d) => d.rank).sort((a, b) => a.rank! - b.rank!);
   const featured: AlbumDesign[] = [...ranked];
   const byOccasion = sections.map((s) => designs.filter((d) => d.occasion === s.key && !featured.includes(d)));
-  for (let round = 0; featured.length < FEATURED && byOccasion.some((l) => l.length > round); round++)
-    for (const list of byOccasion) if (list[round] && featured.length < FEATURED) featured.push(list[round]!);
+  for (let round = 0; byOccasion.some((l) => l.length > round); round++) for (const list of byOccasion) if (list[round]) featured.push(list[round]!);
+  for (const d of designs) if (!featured.includes(d)) featured.push(d);
 
   const occasions: AlbumOccasion[] = sections
-    .filter((s) => s.themeCount > 0)
     .map((s) => ({
       key: s.key,
       name: localized(s.name, locale),

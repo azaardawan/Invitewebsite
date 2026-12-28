@@ -10,9 +10,9 @@ import { CHOICES } from '../../themes/museum-for-two/v3/texts';
 const museum = (words: Record<string, string>) => museumOf((k) => words[k] ?? '', { you: 'Aram', guest: 'Noor' }, '', 'ltr');
 
 describe('what the couple wears in the museum', () => {
-  it('starts in the Kurdish suit and gown, their own hair colour and no glasses', () => {
+  it('starts in the sweater and evening dress (not Kurdish, owner 2026-12-28), their own hair colour and no glasses', () => {
     const m = museum({});
-    expect(m.outfits).toEqual({ man: 'kurdish', woman: 'kurdish' });
+    expect(m.outfits).toEqual({ man: 'classic', woman: 'classic' });
     expect(m.looks.tone).toEqual({ man: null, woman: null });
     expect(m.looks.glasses).toEqual({ man: false, woman: false });
   });

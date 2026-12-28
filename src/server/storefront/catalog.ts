@@ -1,6 +1,7 @@
 import { mayStayEmpty } from '@/catalog/fields';
 import { themeTextLimit } from '@/catalog/text-limits';
 import 'server-only';
+import { sceneSetFor } from '@/catalog/album-scenes';
 import { inCustomerView } from './customer-view';
 import { connection } from 'next/server';
 import { and, asc, eq, inArray, ne, or, sql } from 'drizzle-orm';
@@ -147,7 +148,7 @@ export async function storefrontTheme(key: string, opts: { addons?: boolean } = 
   // The Add ons design has no design page: only the Add ons pages load it.
   if ((key === ADDONS_KEY) !== Boolean(opts.addons)) return null;
   const [row] = await db()
-    .select({ theme: themes, section: sections, version: themeVersions, coverKey: assets.storageKey, subKey: subsections.key })
+    .select({ theme: themes, section: sections, version: themeVersions, coverKey: assets.storageKey, subKey: subsections.key, sceneKey: sql<string | null>`(select a."storage_key" from "assets" a where a."id" = "themes"."scene_asset_id")` })
     .from(themes)
     .innerJoin(sections, eq(sections.id, themes.sectionId))
     .innerJoin(themeVersions, eq(themeVersions.id, themes.currentVersionId))
@@ -170,6 +171,8 @@ export async function storefrontTheme(key: string, opts: { addons?: boolean } = 
     /** Every occasion it is sold in, the main one first (one entry for most designs). */
     occasions: [{ key: row.section.key, name: row.section.name }, ...(await alsoSoldIn(row.theme.id))],
     coverUrl: row.coverKey ? publicMediaUrl(row.coverKey) : null,
+    /** Its background on the website (Admin → the design → Website background): the owner's own picture or its set's. */
+    scene: row.sceneKey ? publicMediaUrl(row.sceneKey) : `/album/scene-${sceneSetFor(row.theme.key, row.section.key, row.theme.sceneSet)}.webp`,
     rank: (await featuredRanks()).get(row.theme.id) ?? null,
     codeRef: row.version.codeRef,
     version: row.version.version,
