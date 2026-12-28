@@ -1,4 +1,5 @@
 import 'server-only';
+import { sampleWording } from '@/catalog/sample-wording';
 import { and, eq } from 'drizzle-orm';
 import type { DbOrTx } from '@/server/db/client';
 import { assets, musicTracks, subsections, themeVersions, themes } from '@/server/db/schema';
@@ -99,7 +100,7 @@ export async function resolveSample(db: DbOrTx, req: SampleRequest) {
     colorSlots: manifest.colors?.slots ?? [],
     colors: req.colors ?? null,
     wordingLines: manifest.wording ?? [],
-    wording: req.wording ?? null,
+    wording: { ...sampleWording(theme.key, manifest.wording ?? []), ...req.wording },
     switchDefs: manifest.switches ?? [],
     // A package may sell fewer photos than the design holds (e.g. fewer rooms of a gallery): its preview shows that many.
     photoSpec: manifest.photos && pkg?.photoLimit != null ? { ...manifest.photos, max: Math.min(manifest.photos.max, pkg.photoLimit) } : (manifest.photos ?? null),

@@ -79,7 +79,7 @@ export default async function ThemePage({
   return (
     <div className="relative isolate">
       {/* The design's background on the website (owner, 2026-12-28: everywhere, not only the home page), softened
-          under the title and fading into the page. */}
+          under the title and fading into the page. The largest thing in view, so asked for first (`e2e/perf.spec.ts`). */}
       <div
         aria-hidden
         data-design-backdrop=""
@@ -90,7 +90,7 @@ export default async function ThemePage({
           src={th.scene}
           alt=""
           decoding="async"
-          fetchPriority="low"
+          fetchPriority="high"
           className="size-full object-cover"
         />
         <div

@@ -20,6 +20,8 @@ const [, , room, out, ...rest] = process.argv;
 const look = Object.fromEntries(rest.filter((a) => /^\w+=/.test(a)).map((a) => a.split('=')));
 const photo = rest.find((a) => !/^\w+=/.test(a));
 // SIZE=480x270 for a quick look first.
+// MUSEUM=christmas-museum/v1 films another edition of the museum.
+const museum = process.env.MUSEUM ?? 'museum-for-two/v3';
 const [width, height] = (process.env.SIZE ?? '1920x1080').split('x').map(Number);
 
 (async () => {
@@ -34,8 +36,9 @@ const [width, height] = (process.env.SIZE ?? '1920x1080').split('x').map(Number)
       {
         name: 'museum',
         setup(b) {
+          b.onResolve({ filter: /themes\/museum-for-two\/v\d+\// }, (a) => ({ path: path.join(ROOT, 'themes', museum, `${a.path.split(/museum-for-two\/v\d+\//)[1]}.ts`) }));
           b.onResolve({ filter: /^@\// }, (a) => b.resolve(`./src/${a.path.slice(2)}`, { resolveDir: ROOT, kind: a.kind }));
-          b.onLoad({ filter: /museum-for-two\/v\d+\/.*\.tsx?$/ }, (a) => ({
+          b.onLoad({ filter: /themes\/[\w-]*museum[\w-]*\/v\d+\/.*\.tsx?$/ }, (a) => ({
             loader: a.path.endsWith('x') ? 'tsx' : 'ts',
             contents: fs.readFileSync(a.path, 'utf8').replace(/new URL\('([^']+)', import\.meta\.url\)\.href/g, (_, u) => {
               const file = path.resolve(path.dirname(a.path), u);

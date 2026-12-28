@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { skyLines } from '../../themes/museum-for-two/v2/engine/data';
-import { SWAN, WIRE } from '../../themes/museum-for-two/v2/engine/sky';
-import { inRoom, MOMENTS } from '../../themes/museum-for-two/v2/engine/swans';
-import { WORDING } from '../../themes/museum-for-two/v2/texts';
+import { skyLines } from '../../themes/museum-for-two/v3/engine/data';
+import { SWAN, WIRE } from '../../themes/museum-for-two/v3/engine/sky';
+import { inRoom, MOMENTS } from '../../themes/museum-for-two/v3/engine/swans';
+import { WORDING } from '../../themes/museum-for-two/v3/texts';
 
 describe('Museum for Two: the sky and the garden’s words', () => {
   const names = { you: 'Aram', guest: 'Noor' };

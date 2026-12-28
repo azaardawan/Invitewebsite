@@ -63,8 +63,15 @@ product spec's §74 business rules override assumptions.
   (manifest `posters.texts`) and its pictures, including a picture uploaded for that poster only (an `invitation_photos` row at
   place 100/101, never listed with the page's photos); drawn by the design's `print/CouplePoster.tsx`, with Bahja's website,
   WhatsApp/phone and Instagram from Settings at the bottom.
-- **#35 Museum for Two: v1 is activated, so frozen** (2026-12-27): work in `v2` (v1 + the Kurdish wardrobe) until the owner activates
-  that too, then copy to `v3`. Ask before changing it: a changed manifest of an activated version stops the whole site's deploy.
+- **#35 Museum for Two: v1 and v2 are frozen** (v2 = v1 + the Kurdish wardrobe; most likely on sale, 2026-12-28): work in `v3` (v2 without the
+  wait before the garden's card) until the owner activates that too, then copy to `v4`. Ask before changing it: a changed manifest of an activated version stops the whole site's deploy.
+- **#36 Christmas Museum for Two** (`christmas-museum`, owner's «Christmas edition», 2026-12-28): a design of its own, a copy of #35's `v2`, so the
+  museum itself stays as it is. Different in it: the doors dressed for Christmas (`assets/entrance`, both trees in view on narrow phones) and
+  room 11, two trees and a present with each name (`engine/christmas.ts`; `Stage.lantern`: «Light the trees» or a tap, the lanterns as they
+  walk, then the trees and last their stars). An improvement to the museum's rooms goes in both. Its film: `MUSEUM=christmas-museum/v1 node scripts/museum/film.cjs …`;
+  the museum's e2e: `MUSEUM=christmas-museum`.
+- The museums' sample on the website (`/t/`) shows the sweater and the evening dress (owner, 2026-12-28; `src/catalog/sample-wording.ts`); a customer's
+  own form starts with them too, the Kurdish clothes are a choice.
 - Guided designs (owner, 2026-12-24, #35 Museum for Two): a template design with manifest `guide: true` is filled in its own
   form (`Guide.tsx`, one step a room, approved by the owner as a mock-up) through `GuidedEditor`; checkout follows at `?step=checkout`.
   Lines may be long (`multiline`) or start `empty` (`missingWording` guards checkout). Its voice note (`voice_note`,

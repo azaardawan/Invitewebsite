@@ -404,9 +404,8 @@ test('without 3D the museum is walked in pictures, right to left on a phone', as
   await page.context().close();
 });
 
-test('at the doors «No» runs away, whoever asks pleads, and «Yes» tears the ticket', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'runs once');
-  test.setTimeout(120_000);
+/** The museum's doors, open for the customer's own draft. */
+async function atTheDoors(page: Page) {
   const token = draft();
   await fill(page, token, { 'field:person_1_name': 'Aram', 'field:person_2_name': 'Noor', 'wording:line': 'Will you come to the museum with me?', 'wording:date': '2027-02-14' });
   const errors = watchErrors(page);
@@ -414,7 +413,13 @@ test('at the doors «No» runs away, whoever asks pleads, and «Yes» tears the 
   const panel = page.locator('[data-museum-room]');
   await expect(panel).toHaveAttribute('data-museum-busy', 'false', { timeout: 60_000 });
   const yes = page.getByRole('button', { name: 'Yes, let’s go' });
-  const words = ['No', 'Wait…', 'Seriously?', 'Catch me!', 'Duck!', 'Please?', 'Oh, come on!', 'Not again!', 'I need you!', 'My hair!', 'Over here!', 'One date?', 'I give up…'];
+  return { errors, panel, yes };
+}
+
+test('at the doors the whole ticket is in view on every screen', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'runs once');
+  test.setTimeout(120_000);
+  const { errors, yes } = await atTheDoors(page);
   // The whole ticket on every screen, a phone held either way too: nothing to scroll for the answers.
   for (const [name, width, height] of [['desktop', 1280, 720], ['sideways', 844, 390], ['upright', 390, 844], ['small', 360, 640]] as const) {
     await page.setViewportSize({ width, height });
@@ -423,6 +428,15 @@ test('at the doors «No» runs away, whoever asks pleads, and «Yes» tears the 
     for (const button of [yes, page.getByRole('button', { name: 'Maybe later' })]) await expect(button, name).toBeInViewport({ ratio: 1 });
     await noOverflow(page);
   }
+  expect(errors).toEqual([]);
+});
+
+test('at the doors «No» runs away, whoever asks pleads, and «Yes» tears the ticket', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'runs once');
+  // Twelve flights, then into the museum in 3D: about two minutes on CI's slowest machines.
+  test.setTimeout(180_000);
+  const { errors, panel, yes } = await atTheDoors(page);
+  const words = ['No', 'Wait…', 'Seriously?', 'Catch me!', 'Duck!', 'Please?', 'Oh, come on!', 'Not again!', 'I need you!', 'My hair!', 'Over here!', 'One date?', 'I give up…'];
   await page.setViewportSize({ width: 844, height: 390 });
   let last = '';
   for (let i = 0; i < 12; i++) {
