@@ -1554,7 +1554,20 @@
       "langBdn": "التغيير هنا ينطبق على البادينية وحدها. القطع التي لم تُحرَّك هنا تتبع السورانية ثم العربية ثم الإنجليزية.",
       "help": "إظهار الشرح أو إخفاؤه",
       "copyPiece": "نسخ القطعة",
-      "deleteCopy": "حذف النسخة"
+      "deleteCopy": "حذف النسخة",
+      "pieces": "القطع",
+      "findPiece": "ابحث عن قطعة",
+      "noPieces": "لا توجد قطعة بهذا الاسم",
+      "whichPiece": "{n} قطع هنا",
+      "pieceQr": "رمز QR",
+      "piecePhotoQr": "رمز QR لصور الضيوف",
+      "pieceSignature": "التوقيع",
+      "pieceLine": "خط {n}",
+      "pieceDecoration": "زخرفة {n}",
+      "piecePicture": "صورة {n}",
+      "pieceCopy": "نسخة",
+      "sideFront": "الوجه الأمامي",
+      "sideBack": "الوجه الخلفي"
     },
     "cards": {
       "heading": "البطاقات",

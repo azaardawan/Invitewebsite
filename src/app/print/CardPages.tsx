@@ -17,8 +17,13 @@ import type { PrintShapeProps } from '@/theme-sdk/print';
 
 type CardData = Awaited<ReturnType<typeof cardData>>;
 
-/** A card's QR code always has its caption under it, whatever the design's stylesheet says (owner, 2026-12-11). */
-const QR_CAPTION = '[data-asset-surface] figure:has(>img[src^="data:image"])>figcaption{display:block!important;visibility:visible!important}';
+/**
+ * A card's QR code always has its caption under it, whatever the design's stylesheet says (owner, 2026-12-11). Not where
+ * the owner sent the QR code to the other side or hid it: its caption goes with it (owner, 2026-12-28: it stayed behind).
+ */
+const QR_CAPTION =
+  '[data-asset-surface] figure:has(>img[src^="data:image"])>figcaption{display:block!important}' +
+  '[data-asset-surface] figure:not([data-asset-sent]):not([data-asset-hidden]):has(>img[src^="data:image"])>figcaption{visibility:visible!important}';
 const BASE = `html,body{margin:0;padding:0;background:#fff}${QR_CAPTION}`;
 
 /**

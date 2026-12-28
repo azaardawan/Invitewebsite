@@ -1554,7 +1554,20 @@
       "langBdn": "A change here applies to Badini only. Pieces not moved here follow Sorani, then Arabic, then English.",
       "help": "Show or hide the help text",
       "copyPiece": "Copy piece",
-      "deleteCopy": "Delete copy"
+      "deleteCopy": "Delete copy",
+      "pieces": "Pieces",
+      "findPiece": "Find a piece",
+      "noPieces": "No piece by that name",
+      "whichPiece": "{n} pieces here",
+      "pieceQr": "QR code",
+      "piecePhotoQr": "Guests' photo QR",
+      "pieceSignature": "Signature",
+      "pieceLine": "Line {n}",
+      "pieceDecoration": "Decoration {n}",
+      "piecePicture": "Picture {n}",
+      "pieceCopy": "copy",
+      "sideFront": "Front",
+      "sideBack": "Back"
     },
     "cards": {
       "heading": "Cards",
