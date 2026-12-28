@@ -21,7 +21,7 @@ const look = Object.fromEntries(rest.filter((a) => /^\w+=/.test(a)).map((a) => a
 const photo = rest.find((a) => !/^\w+=/.test(a));
 // SIZE=480x270 for a quick look first.
 // MUSEUM=christmas-museum/v1 films another edition of the museum.
-const museum = process.env.MUSEUM ?? 'museum-for-two/v2';
+const museum = process.env.MUSEUM ?? 'museum-for-two/v3';
 const [width, height] = (process.env.SIZE ?? '1920x1080').split('x').map(Number);
 
 (async () => {
