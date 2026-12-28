@@ -65,6 +65,11 @@ product spec's §74 business rules override assumptions.
   WhatsApp/phone and Instagram from Settings at the bottom.
 - **#35 Museum for Two: v1 is activated, so frozen** (2026-12-27): work in `v2` (v1 + the Kurdish wardrobe) until the owner activates
   that too, then copy to `v3`. Ask before changing it: a changed manifest of an activated version stops the whole site's deploy.
+- **#36 Christmas Museum for Two** (`christmas-museum`, owner's «Christmas edition», 2026-12-28): a design of its own, a copy of #35's `v2`, so the
+  museum itself stays as it is. Different in it: the doors dressed for Christmas (`assets/entrance`, both trees in view on narrow phones) and
+  room 11, two trees and a present with each name (`engine/christmas.ts`; `Stage.lantern`: «Light the trees» or a tap, the lanterns as they
+  walk, then the trees and last their stars). An improvement to the museum's rooms goes in both. Its film: `MUSEUM=christmas-museum/v1 node scripts/museum/film.cjs …`;
+  the museum's e2e: `MUSEUM=christmas-museum`.
 - Guided designs (owner, 2026-12-24, #35 Museum for Two): a template design with manifest `guide: true` is filled in its own
   form (`Guide.tsx`, one step a room, approved by the owner as a mock-up) through `GuidedEditor`; checkout follows at `?step=checkout`.
   Lines may be long (`multiline`) or start `empty` (`missingWording` guards checkout). Its voice note (`voice_note`,

@@ -12,7 +12,8 @@ import { storeImage } from '../../src/server/media/assets';
 import { createDraft } from '../../src/server/orders/drafts';
 import { randomToken } from '../../src/lib/crypto';
 
-const KEY = 'museum-for-two';
+/** Another edition of it: MUSEUM=christmas-museum. */
+const KEY = process.env.MUSEUM ?? 'museum-for-two';
 
 try {
   const actor = { adminId: null, ipHash: null };

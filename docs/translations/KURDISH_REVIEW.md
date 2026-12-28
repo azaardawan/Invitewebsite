@@ -3580,3 +3580,15 @@ rest live in the design (`themes/museum-for-two/v1`): tell us the correction.
 | Customer view: «{name}» as your customers will see it, even before it is on sale. Only you see this; paying makes a test order. | بینینی کڕیار: «{name}» وەک ئەوەی کڕیارەکانت دەیبینن، تەنانەت پێش ئەوەی بخرێتە فرۆشتن. تەنها تۆ ئەمە دەبینیت؛ پارەدان داواکارییەکی تاقیکاری دروست دەکات. | دیتنا کڕیاری: «{name}» وەکی کڕیارێن تە دێ بینن، هەتا بەری بکەڤیتە فرۆتنێ. بتنێ تو ڤێ دبینی؛ پارەدان داخوازەکا تاقیکرنێ چێدکەت. |
 | Back to Admin | گەڕانەوە بۆ بەڕێوەبردن | زڤڕین بۆ ڕێڤەبرنێ |
 | Leave customer view | دەرچوون لە بینینی کڕیار | دەرکەفتن ژ دیتنا کڕیاری |
+
+## Batch 112 — Christmas Museum for Two — ✅ AUTO-APPROVED (2026-12-28, owner checks in Admin → Translations)
+
+| English | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| Christmas Museum for Two | مۆزەخانەی کریسمس بۆ دوو کەس | مۆزەخانەیا کریسمسێ بۆ دوو کەسان |
+| The Christmas garden | باخچەی کریسمس | باغچەیێ کریسمسێ |
+| Light the trees | دارەکان ڕووناک بکەنەوە | داران ڕوون بکەن |
+| Two trees are waiting for you, still dark. | دوو دار چاوەڕێتانن، هێشتا تاریکن. | دوو دار ل هیڤیا هەوە نە، هێشتا تاری نە. |
+| Christmas for two | کریسمسێک بۆ دوو کەس | کریسمسەک بۆ دوو کەسان |
+| You find your own constellation, then light the Christmas trees and hug between them. | کۆمەڵە ئەستێرەی خۆتان دەدۆزنەوە، پاشان دارەکانی کریسمس ڕووناک دەکەنەوە و لەنێوانیاندا یەکتر لە باوەش دەگرن. | هوین کۆما ستێرێن خوە دبینن، پاشی دارێن کریسمسێ ڕوون دکەن و د ناڤبەرا وان دا ئێکدوو هەمبێز دکەن. |
+| They’ll read this once the Christmas trees are lit, just before the hug. | دوای ڕووناکبوونەوەی دارەکانی کریسمس، پێش باوەشەکە، ئەمە دەخوێنرێتەوە. | پشتی دارێن کریسمسێ ڕوون دبن، بەری هەمبێزێ، ئەڤە دێ هێتە خواندن. |
