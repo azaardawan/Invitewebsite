@@ -71,7 +71,7 @@ product spec's §74 business rules override assumptions.
   walk, then the trees and last their stars). An improvement to the museum's rooms goes in both. Its film: `MUSEUM=christmas-museum/v1 node scripts/museum/film.cjs …`;
   the museum's e2e: `MUSEUM=christmas-museum`.
 - The museums' sample on the website (`/t/`) shows the sweater and the evening dress (owner, 2026-12-28; `src/catalog/sample-wording.ts`); a customer's
-  own form still starts with the Kurdish clothes.
+  own form starts with them too, the Kurdish clothes are a choice.
 - Guided designs (owner, 2026-12-24, #35 Museum for Two): a template design with manifest `guide: true` is filled in its own
   form (`Guide.tsx`, one step a room, approved by the owner as a mock-up) through `GuidedEditor`; checkout follows at `?step=checkout`.
   Lines may be long (`multiline`) or start `empty` (`missingWording` guards checkout). Its voice note (`voice_note`,

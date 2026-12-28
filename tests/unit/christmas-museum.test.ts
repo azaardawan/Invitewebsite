@@ -9,6 +9,7 @@ import { arrange, Roam, WALKS } from '../../themes/christmas-museum/v1/engine/ro
 import { inflate, unpack } from '../../themes/christmas-museum/v1/engine/unpack';
 import { GUIDE_COPY } from '../../themes/christmas-museum/v1/guide-copy';
 import manifest from '../../themes/christmas-museum/v1/manifest';
+import { museumOf } from '../../themes/christmas-museum/v1/museum';
 
 const written: string[] = [];
 /** A canvas that only remembers what is written on it. */
@@ -27,6 +28,10 @@ async function garden() {
 describe('the Christmas edition of the museum', () => {
   beforeAll(() => void vi.stubGlobal('document', { createElement: canvas }));
   afterAll(() => void vi.unstubAllGlobals());
+
+  it('starts in the sweater and the evening dress, not the Kurdish clothes (owner, 2026-12-28)', () => {
+    expect(museumOf(() => '', { you: 'Aram', guest: 'Noor' }, '', 'ltr').outfits).toEqual({ man: 'classic', woman: 'classic' });
+  });
 
   it('is a design of its own, written in full in the four languages', () => {
     expect(manifestSchema.safeParse(manifest).success).toBe(true);
