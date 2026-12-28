@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { sampleWording } from '@/catalog/sample-wording';
+import christmas from '../../themes/christmas-museum/v1/manifest';
+import first from '../../themes/museum-for-two/v1/manifest';
+import manifest from '../../themes/museum-for-two/v2/manifest';
 import { TONES } from '../../themes/museum-for-two/v2/engine/data';
 import { museumOf } from '../../themes/museum-for-two/v2/museum';
 import { CHOICES } from '../../themes/museum-for-two/v2/texts';
@@ -30,5 +34,15 @@ describe('what the couple wears in the museum', () => {
   it('asks for the clothes and the hair colour of both', () => {
     const keys = CHOICES.map((c) => c.key);
     for (const key of ['wearA', 'wearB', 'toneA', 'toneB']) expect(keys).toContain(key);
+  });
+
+  it('the website’s sample wears the sweater and the evening dress; a version without that choice is left as it is', () => {
+    const classic = { wearA: 'classic', wearB: 'classic' };
+    for (const m of [manifest, christmas]) {
+      expect(sampleWording(m.key, m.wording!)).toEqual(classic);
+      expect(museum(sampleWording(m.key, m.wording!)).outfits).toEqual({ man: 'classic', woman: 'classic' });
+    }
+    expect(sampleWording(first.key, first.wording!)).toEqual({});
+    expect(sampleWording('rose-garden', manifest.wording!)).toEqual({});
   });
 });
