@@ -44,6 +44,9 @@ export type AlbumOccasion = { key: string; name: string; count: number; photo: s
 export type AlbumAddons = { card: { priceIqd: number } | null; qr: { priceIqd: number } | null };
 
 const FAVOURITES = FAVOURITES_KEY;
+/** The picture behind a design's pages further down: the owner's own background when there is one (owner, 2026-12-28:
+ * «it only applies to the first page»), else its set's desk. */
+const deskOf = (d: Pick<AlbumDesign, 'scene' | 'sceneUrl'>) => d.sceneUrl ?? `/album/desk-${d.scene}.webp`;
 const PATHS: Record<string, string> = {
   gallery: 'M5 5h15v15H5zM28 5h15v15H28zM5 28h15v15H5zM28 28h15v15H28z',
   book: 'M24 13Q13 5 4 9v30q9-4 20 3 11-7 20-3V9q-9-4-20 4Zm0 0v29M10 15l8 2m12 0 8-2',
@@ -422,6 +425,9 @@ export function AlbumHome({
                 style={{ ['--shade' as string]: d.shade }}
                 aria-label={d.name}
                 tabIndex={i === 0 ? 0 : -1}
+                // Every design is here (owner, 2026-12-28): those far from the middle wait hidden (their covers not
+                // downloaded) until the strip brings them near (showcase.ts).
+                hidden={Math.min(i, hero.length - i) > 2 || undefined}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- moved by hand */}
                 <img alt="" draggable={false} src={d.coverUrl} style={{ objectPosition: d.focus }} fetchPriority={i === 0 ? 'high' : 'auto'} loading={Math.min(i, hero.length - i) > 2 ? 'lazy' : undefined} />
@@ -622,10 +628,10 @@ export function AlbumHome({
                     if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.3) leafBy(dir === 'rtl' ? Math.sign(dx) : -Math.sign(dx));
                   }}
                 >
-                  <div className="page-art shape-arch" style={{ ['--desk' as string]: `url(/album/desk-${current.scene}.webp)` }}>
+                  <div className="page-art shape-arch" style={{ ['--desk' as string]: `url(${deskOf(current)})` }}>
                     <button type="button" className="art-preview" aria-haspopup="dialog" aria-label={`${t('preview')}: ${current.name}`} onClick={() => setPreview(current)}>
                       {/* eslint-disable-next-line @next/next/no-img-element -- the designer's desk photograph */}
-                      <img className="flatlay" src={later(`/album/desk-${current.scene}.webp`)} alt="" loading="lazy" />
+                      <img className="flatlay" src={later(deskOf(current))} alt="" loading="lazy" />
                       <span className="mini-invitation real-cover" aria-hidden="true">
                         {/* eslint-disable-next-line @next/next/no-img-element -- the design's own cover */}
                         <img src={current.coverUrl} alt="" style={{ objectPosition: current.focus }} />
@@ -682,7 +688,7 @@ export function AlbumHome({
                     {heartButton(d)}
                     <button type="button" className="art-preview" aria-haspopup="dialog" aria-label={`${t('preview')}: ${d.name}`} onClick={() => setPreview(d)}>
                       {/* eslint-disable-next-line @next/next/no-img-element -- the designer's desk photograph */}
-                      <img className="flatlay" src={`/album/desk-${d.scene}.webp`} loading="lazy" alt="" />
+                      <img className="flatlay" src={deskOf(d)} loading="lazy" alt="" />
                       <span className="portrait-print" aria-hidden="true">
                         {/* eslint-disable-next-line @next/next/no-img-element -- the design's own cover */}
                         <img src={d.coverUrl} loading="lazy" alt="" style={{ objectPosition: d.focus }} />
@@ -745,7 +751,7 @@ export function AlbumHome({
             <div className="studio">
               <div className="atelier-stage" id="studio-stage" ref={studioRef}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- the designer's desk photograph */}
-                <img key={studioDesign.scene} className="stage-image" src={later(`/album/desk-${studioDesign.scene}.webp`)} loading="lazy" alt="" />
+                <img key={deskOf(studioDesign)} className="stage-image" src={later(deskOf(studioDesign))} loading="lazy" alt="" />
                 <div className="live-phone">
                   {studioLive ? <iframe key={studioDesign.key} src={`/t/${lang}/${studioDesign.key}`} title={`${t('livePreview')}: ${studioDesign.name}`} loading="lazy" /> : null}
                 </div>

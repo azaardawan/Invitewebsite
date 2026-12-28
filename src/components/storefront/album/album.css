@@ -1040,9 +1040,9 @@ to{transform:scale(1.065) translate3d(.8%,.4%,0)}
   background-blend-mode:screen;mix-blend-mode:multiply;pointer-events:none;
   mask-image:linear-gradient(transparent,#000 15%);
 }
-/* The engraving is drawn (and downloaded) when the page's end comes near. */
-.bh-album .site-footer{content-visibility:auto;contain-intrinsic-size:auto clamp(290px,37.3vw,860px)}
-@media(max-width:800px){.bh-album .lake{background-image:url('/album/lake-engraving-phone.webp')}.bh-album .site-footer{contain-intrinsic-size:auto calc(186px + 29vw)}}
+/* The engraving is downloaded once the opening is in (`data-opening`, campaign.css). Not `content-visibility: auto`
+   (owner, 2026-12-28): iPhones left the page's end white while scrolling. */
+@media(max-width:800px){.bh-album .lake{background-image:url('/album/lake-engraving-phone.webp')}}
 .bh-album .footer-base{
   position:relative;display:flex;align-items:center;justify-content:space-between;
   background:var(--deep);color:#fffaf0;gap:20px;padding:24px var(--gutter);font-size:15px;

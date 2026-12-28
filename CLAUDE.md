@@ -148,7 +148,7 @@ product spec's §74 business rules override assumptions.
   nothing in the room; the guest is told first that the customer will see it, and every answer given (Yes, No, Later; again on another walk) is listed on the customer's receipt
   (owner, 2026-12-25; manifest `asks`, `useGuestAnswer`, `guest_answers`, `src/server/guests/answers.ts`; deleted with the guest replies). The portrait looks into the camera; each «Take another» changes to the look at each other and back. «Keep» gives the last stamp, once only, and keeps the
   photograph on the device (the two characters, `Visit.shelfMark`), so the keepsakes open again after a refresh.
-  **Clothes, hair, beards** (owner's «Kurdish wardrobe», 2026-12-26): each wears the Kurdish suit or gown (from the start) or the sweater / evening dress
+  **Clothes, hair, beards** (owner's «Kurdish wardrobe», 2026-12-26): each wears the sweater / evening dress (from the start; owner 2026-12-28: not Kurdish by default) or the Kurdish suit or gown
   (`wearA|B`), in any of the eight colours: `engine/wardrobe.ts`, cut from code on the two skeletons; the hanging sleeves fall by their weight and the skirt has a shape for her lap
   (`settle`, after every pose). Hair colours (`toneA|B`, `TONES`, brows too), low bun and long beard in `engine/hair.ts`; glasses are worn too. The hijab is laid on whatever she
   wears (`over()`). In the form's second step they are dressed live in 3D (`Fitting.tsx`, `engine/mirror.ts`; without 3D the cut-out pictures `suit|coat|gown|dress0-7`).
@@ -356,7 +356,8 @@ product spec's §74 business rules override assumptions.
   use a token, not a fixed hex, so looks can change it.
 - Website background (owner, 2026-12-26): Admin → the design → «Website background» picks the picture behind its cover in the
   home page's opening: one of the designer's eight sets (`themes.scene_set`, null = by its colours, `sceneSetFor`) or the owner's
-  own picture (`themes.scene_asset_id`, `src/server/catalog/scene.ts`, audited); the set still gives the desk further down.
+  own picture (`themes.scene_asset_id`, `src/server/catalog/scene.ts`, audited), which also replaces its desk further down
+  (`deskOf` in `AlbumHome`: album, cards, studio). Every design on sale is in the opening, and every occasion in the stamps (2026-12-28).
 - The site's look (owner, 2026-12-23, the designer's «Bahja · New Year 2027»): header, phone menu and footer on every
   storefront page (`SiteHeader`/`HeaderShell`/`MobileMenu`/`SiteFooter`, `site-chrome.css`; over the home page's opening,
   compact elsewhere), the home page's emblems, ribbon, seal, flowers, bow and add-on prints (`album/campaign.css`,
