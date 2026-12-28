@@ -433,7 +433,8 @@ test('at the doors the whole ticket is in view on every screen', async ({ page }
 
 test('at the doors «No» runs away, whoever asks pleads, and «Yes» tears the ticket', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'runs once');
-  test.setTimeout(120_000);
+  // Twelve flights, then into the museum in 3D: about two minutes on CI's slowest machines.
+  test.setTimeout(180_000);
   const { errors, panel, yes } = await atTheDoors(page);
   const words = ['No', 'Wait…', 'Seriously?', 'Catch me!', 'Duck!', 'Please?', 'Oh, come on!', 'Not again!', 'I need you!', 'My hair!', 'Over here!', 'One date?', 'I give up…'];
   await page.setViewportSize({ width: 844, height: 390 });
