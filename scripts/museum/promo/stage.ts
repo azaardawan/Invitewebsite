@@ -60,7 +60,7 @@ export const ORDER: Record<string, string> = {
   plinth: 'أحمد ونور',
   pose: 'foreheads', word: 'أحمد ونور',
   lights: 'sunset', dance: 'govend', gift: 'bear',
-  letter: 'كل عام وإنتِ أجمل شي صار بحياتي',
+  letter: 'كل عام وإنتِ\nأجمل شي صار بحياتي',
 };
 
 export type Set = Awaited<ReturnType<typeof open>>;
