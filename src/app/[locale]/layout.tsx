@@ -10,7 +10,9 @@ import { localeMeta } from '@/i18n/config';
 import { routing } from '@/i18n/routing';
 import { SiteHeader } from '@/components/storefront/SiteHeader';
 import { SiteFooter } from '@/components/storefront/SiteFooter';
-import { newbornTermsPublished, publicContact } from '@/server/settings/public';
+import { newbornTermsPublished, publicContact, publicSettings } from '@/server/settings/public';
+import { AdPixels } from '@/components/ads/AdPixels';
+import { customerView } from '@/server/storefront/customer-view';
 import { LetteringPreload } from '@/components/storefront/LetteringPreload';
 import { PageViewBeacon } from '@/components/analytics/Beacon';
 import { SiteLook } from '@/components/storefront/SiteLook';
@@ -43,7 +45,9 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: 'common' });
   const meta = localeMeta[locale];
-  const [contact, newbornTerms, look] = await Promise.all([publicContact(), newbornTermsPublished(), lookForRequest()]);
+  const [contact, newbornTerms, look, { ads }, viewing] = await Promise.all([publicContact(), newbornTermsPublished(), lookForRequest(), publicSettings(), customerView()]);
+  // The ad pixels (Admin → Settings → Ads), never while the owner goes through a design as a customer.
+  const adPixels = Boolean(ads.metaPixelId || ads.tiktokPixelId) && !viewing;
 
   return (
     <html lang={meta.htmlLang} dir={meta.dir}>
@@ -64,6 +68,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
           </main>
           <SiteFooter contact={contact} newbornTerms={newbornTerms} />
           <PageViewBeacon locale={locale} />
+          {adPixels ? <AdPixels /> : null}
         </NextIntlClientProvider>
       </body>
     </html>

@@ -5,7 +5,7 @@ import { ZodError } from 'zod';
 import { db } from '@/server/db/client';
 import { requireAdmin } from '@/server/auth/guard';
 import { requestContext } from '@/server/auth/request-context';
-import { updateContactSettings, updateCurrencySettings, updateGuestPhotoSettings, updatePaymentSettings, updateSignatureBoardSettings } from '@/server/settings/service';
+import { updateAdsSettings, updateContactSettings, updateCurrencySettings, updateGuestPhotoSettings, updatePaymentSettings, updateSignatureBoardSettings } from '@/server/settings/service';
 import { optionalI18nContent } from '@/server/catalog/common';
 import { normalizePhone } from '@/lib/phone';
 import { catalogFailure, readI18n } from './form-helpers';
@@ -125,5 +125,20 @@ export async function signatureBoardSettingsAction(_: ActionState, form: FormDat
     return catalogFailure(e);
   }
   revalidatePath('/admin/settings');
+  return { ok: true, message: 'catalog.common.saved', nonce: Date.now() };
+}
+
+/** The ad pixels' ids (Meta, TikTok); an empty box switches that pixel off. */
+export async function adsSettingsAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const { user } = await requireAdmin({ permission: 'settings.manage' });
+  const id = (k: string) => String(form.get(k) ?? '').replace(/\s/g, '') || null;
+  try {
+    await updateAdsSettings(db(), { metaPixelId: id('metaPixelId'), tiktokPixelId: id('tiktokPixelId')?.toUpperCase() ?? null }, { adminId: user.id, ipHash: (await requestContext()).ipHash });
+  } catch (e) {
+    if (e instanceof ZodError) return { error: 'settings.invalidAds' };
+    return catalogFailure(e);
+  }
+  revalidatePath('/admin/settings');
+  revalidatePath('/', 'layout');
   return { ok: true, message: 'catalog.common.saved', nonce: Date.now() };
 }

@@ -21,7 +21,8 @@ import { paymentWindowOpen, refreshOrderPayment } from '@/server/payments/servic
 import { onlinePaymentsEnabled } from '@/server/payments/wayl';
 import { getSettings } from '@/server/settings/service';
 import { receiptFor } from './data';
-import { attendanceAction, cardBackAction, guestbookAction, payAction } from './actions';
+import { AdPurchase } from '@/components/ads/AdPurchase';
+import { adPurchaseAction, attendanceAction, cardBackAction, guestbookAction, payAction } from './actions';
 import { CARD_BACK_LIMITS } from '@/server/orders/extras';
 import { attendanceCounts } from '@/server/guests/attendance';
 import { listGuestAnswers } from '@/server/guests/answers';
@@ -187,6 +188,8 @@ export default async function ReceiptPage({ params, searchParams }: PageProps<'/
 
   return (
     <main className="mx-auto max-w-xl px-4 pt-6 pb-16">
+      {/* The ad pixels are told of the payment once (never for a test order; the action decides). */}
+      {paid ? <AdPurchase claim={adPurchaseAction.bind(null, token)} /> : null}
       <p className="text-2xl font-semibold text-accent">{brand}</p>
 
       {/* The header: the design's own picture, what was ordered and where things stand. */}

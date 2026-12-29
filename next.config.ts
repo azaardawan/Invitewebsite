@@ -33,6 +33,14 @@ const tourCsp = csp
   .replace("connect-src 'self'", "connect-src 'self' blob:")
   .replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'");
 
+/**
+ * The ad pixels' own page (`/ads/frame`, owner 2026-12-29): the only page allowed Meta's and TikTok's scripts and
+ * servers. The website's pages open it in a hidden frame and never load the pixels themselves.
+ */
+const AD_SCRIPTS = 'https://connect.facebook.net https://analytics.tiktok.com';
+const AD_SERVERS = 'https://www.facebook.com https://connect.facebook.net https://analytics.tiktok.com https://analytics-ipv6.tiktokw.us';
+const adsCsp = csp.replace("script-src 'self'", `script-src 'self' ${AD_SCRIPTS}`).replace("connect-src 'self'", `connect-src 'self' ${AD_SERVERS}`);
+
 /** The order form and the receipt may record the customer's voice note (guided designs); nothing else gets the microphone. */
 const withMicrophone = { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=(), payment=()' };
 
@@ -94,6 +102,8 @@ const nextConfig: NextConfig = {
       },
       // The tours' editor draws the café's model (as the tour page: its pictures come as blobs, its decoder is WebAssembly).
       ...(isProd ? [{ source: '/admin/tour-editor/:path*', headers: [{ key: 'Content-Security-Policy', value: tourCsp }] }] : []),
+      // The ad pixels' page (the later header wins): their hosts, nothing indexed, framed only by this site's pages.
+      { source: '/ads/:path*', headers: [noIndex, ...(isProd ? [{ key: 'Content-Security-Policy', value: adsCsp }] : [])] },
       // A customer's order screens carry their private preview token in the URL.
       { source: '/order/:path*', headers: [noIndex, withMicrophone, { key: 'Cache-Control', value: 'no-store' }, { key: 'Referrer-Policy', value: 'no-referrer' }] },
       { source: '/:locale(en|ckb|bdn)/order/:path*', headers: [noIndex, withMicrophone, { key: 'Cache-Control', value: 'no-store' }, { key: 'Referrer-Policy', value: 'no-referrer' }] },

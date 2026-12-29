@@ -12,6 +12,7 @@ import { OrderForm } from '@/components/storefront/order/OrderForm';
 import { Price } from '@/components/storefront/currency';
 import { OrderSteps } from '@/components/storefront/order/OrderSteps';
 import { startOrderAction } from '../../../_actions/order';
+import { AdEvent } from '@/components/ads/AdPixels';
 
 export const dynamicParams = true;
 
@@ -41,6 +42,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/[l
 
   return (
     <div className="mx-auto max-w-[640px] px-6 pt-10 lg:pt-16">
+      <AdEvent event="InitiateCheckout" design={th.key} />
       <OrderSteps current={0} />
       <h1 className="mt-8 font-display text-[36px] leading-[1.3] font-bold text-heading lg:text-[48px]">{t('orderTitle')}</h1>
       <p className="mt-2 text-[15px] leading-relaxed text-muted">{template ? t('template.orderSubtitle') : t('orderSubtitle')}</p>

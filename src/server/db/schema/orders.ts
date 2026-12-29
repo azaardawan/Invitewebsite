@@ -304,6 +304,8 @@ export const orders = pgTable(
      * (revenue, analytics, customers, invoice numbers) and never sent to anyone.
      */
     testLevel: text('test_level'),
+    /** When the receipt told the ad pixels (Meta, TikTok) of the payment (owner, 2026-12-29): set once, so a purchase is reported once. */
+    adReportedAt: timestamp('ad_reported_at', { withTimezone: true }),
     ...timestamps,
   },
   (t) => [

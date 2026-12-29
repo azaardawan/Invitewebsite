@@ -670,3 +670,71 @@ export async function updatePoliciesForUploads(db: DbOrTx) {
     await publishDraft(db, type, actor);
   }
 }
+
+/**
+ * The privacy policy's advertising lines (owner, 2026-12-29: Meta and TikTok pixels, `src/components/ads/*`): the
+ * «no advertising cookies» sentence is replaced and a section «Advertising» added before «Why we use it».
+ */
+const ADS_CHANGES: Record<keyof LegalContent, { replace: [string, string]; before: string; text: string }> = {
+  ar: {
+    replace: ['لا نستخدم كوكيز إعلانية.', 'وعلى صفحات الموقع العامة فقط نستخدم أيضاً كوكيز إعلانية من ميتا (فيسبوك وإنستغرام) وتيك توك، كما هو موضح أدناه.'],
+    before: '## لماذا نستخدمها',
+    text: `## الإعلانات
+- لقياس إعلاناتنا، تُبلغ صفحات الموقع العامة (الرئيسية والتصاميم ونموذج الطلب) شركتي ميتا (فيسبوك وإنستغرام) وتيك توك بزيارة الصفحة والتصميم الذي تمت مشاهدته وبدء الطلب، وتُبلغهما صفحة إيصالك مرة واحدة بأن الطلب قد دُفع مع مبلغه بالدينار العراقي.
+- لا تصلهما أي أسماء أو أرقام هواتف أو عناوين بريد إلكتروني أو تفاصيل دعوات أو روابط خاصة، ولا يُرسل شيء من الدعوات التي يفتحها الضيوف.
+- قد تستخدم ميتا وتيك توك كوكيز خاصة بهما ومعلومات الجهاز التي تصلهما لقياس الإعلانات وعرضها، وفق سياسات الخصوصية الخاصة بهما. يمكنك حظر هذه الكوكيز من متصفحك أو من إعدادات الإعلانات في فيسبوك وإنستغرام وتيك توك، ويعمل الموقع بالشكل نفسه من دونها.`,
+  },
+  en: {
+    replace: ['We use no advertising cookies.', "On the website's public pages only, we also use advertising cookies from Meta (Facebook and Instagram) and TikTok, as explained below."],
+    before: '## Why we use it',
+    text: `## Advertising
+- To measure our ads, the website's public pages (home, designs, the order form) tell Meta (Facebook and Instagram) and TikTok when a page is visited, which design is viewed and when an order is started, and your receipt tells them once that an order was paid, with its amount in Iraqi dinars.
+- They receive no names, phone numbers, email addresses, invitation details or private links, and nothing is sent from the invitations guests open.
+- Meta and TikTok may use their own cookies and the device information they receive to measure and show ads, under their own privacy policies. You can block these cookies in your browser or in your Facebook, Instagram and TikTok ad settings; the website works the same without them.`,
+  },
+  ckb: {
+    replace: ['کووکیزی ڕیکلام بەکارناهێنین.', 'تەنها لە پەڕە گشتییەکانی ماڵپەرەکەدا، کووکیزی ڕیکلامی مێتا (فەیسبووک و ئینستاگرام) و تیکتۆکیش بەکاردەهێنین، وەک لە خوارەوە ڕوونکراوەتەوە.'],
+    before: '## بۆچی بەکاری دەهێنین',
+    text: `## ڕیکلام
+- بۆ پێوانەکردنی ڕیکلامەکانمان، پەڕە گشتییەکانی ماڵپەرەکە (سەرەکی، دیزاینەکان، فۆرمی داواکاری) بە مێتا (فەیسبووک و ئینستاگرام) و تیکتۆک ڕادەگەیەنن کە پەڕەیەک سەردان کراوە، کام دیزاین بینراوە و کەی داواکارییەک دەستی پێکردووە، و پەڕەی پسوولەکەت یەک جار پێیان ڕادەگەیەنێت کە پارەی داواکارییەکە دراوە، لەگەڵ بڕەکەی بە دیناری عێراقی.
+- هیچ ناو، ژمارەی تەلەفۆن، ئیمەیڵ، وردەکاری بانگهێشتنامە یان بەستەری تایبەتییان پێناگات، و هیچ شتێک لەو بانگهێشتنامانەوە نانێردرێت کە میوانەکان دەیانکەنەوە.
+- لەوانەیە مێتا و تیکتۆک کووکیزی خۆیان و ئەو زانیارییانەی ئامێرەکە کە پێیان دەگات بۆ پێوانەکردن و پیشاندانی ڕیکلام بەکاربهێنن، بەپێی سیاسەتی تایبەتمەندی خۆیان. دەتوانیت ئەم کووکیزانە لە وێبگەڕەکەتدا یان لە ڕێکخستنەکانی ڕیکلامی فەیسبووک و ئینستاگرام و تیکتۆکدا ڕابگریت؛ ماڵپەرەکە بەبێ ئەوانیش هەر بە هەمان شێوە کار دەکات.`,
+  },
+  bdn: {
+    replace: ['ئەم کووکیزێن ڕیکلامێ بکار نائینین.', 'بتنێ ل سەر لاپەرێن گشتی یێن مالپەری، ئەم کووکیزێن ڕیکلامێ یێن مێتا (فەیسبووک و ئینستاگرام) و تیکتۆکێ ژی بکار دئینین، وەکی ل خوارێ هاتییە ڕوونکرن.'],
+    before: '## بۆچی بکار دئینین',
+    text: `## ڕیکلام
+- بۆ پیڤانا ڕیکلامێن مە، لاپەرێن گشتی یێن مالپەری (سەرەکی، دیزاین، فۆرما داخوازیێ) ب مێتا (فەیسبووک و ئینستاگرام) و تیکتۆکێ ددەنە زانین کو لاپەرەک هاتییە سەرەدانکرن، کیژ دیزاین هاتییە دیتن و کەنگی داخوازیەک دەست پێکرییە، و لاپەرێ پسوولا تە جارەکێ ب وان ددەتە زانین کو پارەیێ داخوازیێ هاتییە دان، دگەل بڕێ وێ ب دینارێ عێراقی.
+- چ ناڤ، ژمارێن تەلەفۆنێ، ئیمەیل، هوورگلیێن داخوازنامێ یان لینکێن تایبەت ناگەهنە وان، و چ تشت ژ وان داخوازنامان ناهێتە هنارتن یێن مێڤان ڤەدکەن.
+- بەلکی مێتا و تیکتۆک کووکیزێن خۆ و وان زانیاریێن ئامیری یێن دگەهنە وان بۆ پیڤان و نیشاندانا ڕیکلامان بکار بینن، ل دویڤ سیاسەتێن تایبەتمەندیێ یێن خۆ. تو دشێی ڤان کووکیزان د وێبگەڕێ خۆ دا یان د ڕێکخستنێن ڕیکلامێ یێن فەیسبووک و ئینستاگرام و تیکتۆکێ دا ڕابگری؛ مالپەر بێی وان ژی هەر ب هەمان شێوە کار دکەت.`,
+  },
+};
+
+/** The privacy text with the advertising lines in every language that has text and doesn't have them yet; null when nothing changes. */
+export function withAdsLines(content: LegalContent): LegalContent | null {
+  let changed = false;
+  const next = { ...content };
+  for (const lang of ['ar', 'en', 'ckb', 'bdn'] as const) {
+    const add = ADS_CHANGES[lang];
+    let text = next[lang];
+    // Its heading marks it done, so the owner's own rewording of the section is never added to again.
+    if (!text || text.includes(add.text.split('\n')[0]!)) continue;
+    text = text.replace(add.replace[0], add.replace[1]);
+    text = text.includes(add.before) ? text.replace(add.before, `${add.text}\n\n${add.before}`) : `${text.trimEnd()}\n\n${add.text}`;
+    next[lang] = text;
+    changed = true;
+  }
+  return changed ? next : null;
+}
+
+/**
+ * Puts the advertising lines into the privacy policy's DRAFT (a new draft from the published text when there is none).
+ * Never publishes: the owner reviews and publishes it in Admin → Legal policies. Changes nothing once the lines are there.
+ */
+export async function updatePrivacyDraftForAds(db: DbOrTx) {
+  const actor = { adminId: null, ipHash: null };
+  const { draft } = await policyAdminView(db, 'PRIVACY');
+  const base = draft?.content ?? (await currentPolicy(db, 'PRIVACY'))?.content;
+  const next = base && withAdsLines(base);
+  if (next) await saveDraft(db, 'PRIVACY', next, actor);
+}

@@ -40,8 +40,11 @@ test('the museum opens in 3D, and the guide walks to a photo', async ({ page }, 
     // Nothing but the museum on the screen: a welcome card with the names, gone once the guest moves.
     await expect(page.getByText('Ammar').first()).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath(`hall-${width}.png`) });
-    await page.keyboard.press('ArrowUp');
-    await expect(page.locator('[data-museum-3d] [class*="welcomeGone"]')).toHaveCount(1);
+    // On a slow machine the first key can come before the museum listens (CI, 2026-12-27): press until it moves.
+    await expect(async () => {
+      await page.keyboard.press('ArrowUp');
+      await expect(page.locator('[data-museum-3d] [class*="welcomeGone"]')).toHaveCount(1, { timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
     await expect(page.getByRole('button', { name: 'Next photo' })).toHaveCount(0);
     // For screen readers, a list of every sample photo (six rooms of eight) walks straight to one.
     await expect(page.getByRole('list', { name: 'Photos in the museum' }).getByRole('listitem')).toHaveCount(48);
