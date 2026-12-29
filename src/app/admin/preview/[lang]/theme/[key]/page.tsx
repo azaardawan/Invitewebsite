@@ -3,6 +3,7 @@ import { AssetArranger } from '@/components/admin/AssetArranger';
 import { saveAssetEditsAction } from '@/app/admin/_actions/asset-edits';
 import { arrangerLabels, langStates, ownLangs, screenStates } from '@/app/admin/preview/arranger-labels';
 import { PhoneStage, framedSrc } from '@/components/admin/PhoneStage';
+import { oneLayout } from '@/lib/asset-edits';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { eq } from 'drizzle-orm';
@@ -93,6 +94,7 @@ export default async function ThemeSamplePreview({ params, searchParams }: PageP
           labels={labels}
           lang={lang}
           screen={phone ? 'phone' : 'computer'}
+          one={oneLayout(manifestByCodeRef(sample.version.codeRef)?.sections)}
           states={[langs!.states, screenStates(await searchParams, phone, labels)]}
           note={langs!.note}
         />

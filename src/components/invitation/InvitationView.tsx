@@ -10,6 +10,8 @@ import { textsToShrink } from '@/catalog/text-limits';
 import { FitLongTexts } from './FitLongTexts';
 import { ReferralNote } from './ReferralNote';
 import { AssetEdits } from './AssetEdits';
+import { oneLayout } from '@/lib/asset-edits';
+import { manifestByCodeRef } from '@/theme-registry';
 import type { AssetEdits as Edits } from '@/lib/asset-edits';
 
 /** The customer's texts by the keys their limits use (fields, `wording.<key>`). */
@@ -76,7 +78,7 @@ export function InvitationView({
           {props.features.includes('photos') ? <LiveThemeHost codeRef={codeRef} props={props} /> : <ThemeHost codeRef={codeRef} {...props} />}
         </ThemeErrorBoundary>
       </div>
-      {assetEdits ? <AssetEdits edits={assetEdits} lang={props.lang} /> : null}
+      {assetEdits ? <AssetEdits edits={assetEdits} lang={props.lang} one={oneLayout(manifestByCodeRef(codeRef)?.sections)} /> : null}
       {referral && props.mode === 'live' ? <ReferralNote {...referral} dir={props.dir} lang={props.lang} /> : null}
       {/* Texts longer than the design holds at its size are written smaller (src/catalog/text-limits.ts). */}
       <FitLongTexts texts={textsToShrink(codeRef.split('@')[0], customerTexts(props))} root="[data-bahja-theme]" />
