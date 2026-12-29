@@ -1,5 +1,8 @@
 import type { MetadataRoute } from 'next';
 
+// Read on each request: the image is built without APP_ENV, so a robots.txt made at build time blocked the live site.
+export const dynamic = 'force-dynamic';
+
 export default function robots(): MetadataRoute.Robots {
   const base = process.env.APP_URL ?? 'http://localhost:3000';
   const isProduction = process.env.APP_ENV === 'production';
