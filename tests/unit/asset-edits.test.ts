@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { copyOf, nextCopyKey, storedEdits, type AssetEdit } from '@/lib/asset-edits';
+import { copyOf, nextCopyKey, storedEdits, foldPhone, oneLayout, INVITATION_REF, PHONE_FRAME, type AssetEdit } from '@/lib/asset-edits';
 
 /** The pieces a view moves (a piece in place shows as the design draws it). */
 const moved = (e: Record<string, AssetEdit> | undefined) => Object.fromEntries(Object.entries(e ?? {}).filter(([, v]) => !isNeutral(v)));
@@ -220,6 +220,34 @@ describe('the invitation arranged for phones (owner, 2026-12-08)', () => {
     expect(out['invitation~phone']).toEqual({ 'deco-a#0': move, 'deco-b#0': move });
     expect(out.invitation).toEqual({ 'deco-a#0': move });
     expect(ownChanges(design, 'invitation~phone', { 'deco-a#0': move })).toEqual({});
+  });
+});
+
+describe('one arrangement of the invitation for every screen (owner, 2026-12-29)', () => {
+  const move = { x: 0.1, y: 0, s: 1, r: 0 };
+  // The phone arrangements were made in a 390 px frame: their shares become shares of `INVITATION_REF`.
+  const k = PHONE_FRAME / INVITATION_REF;
+  it('only for wedding, engagement, Nishani, newborn and graduation designs', () => {
+    expect(oneLayout(['wedding'])).toBe(true);
+    expect(oneLayout(['wedding', 'engagement'])).toBe(true);
+    expect(oneLayout(['newborn'])).toBe(true);
+    expect(oneLayout(['graduation'])).toBe(true);
+    expect(oneLayout(['couples'])).toBe(false);
+    expect(oneLayout(['birthday', 'friends'])).toBe(false);
+    expect(oneLayout(undefined)).toBe(false);
+  });
+
+  it('draws the old phone arrangement into the one arrangement, the same size on the page', () => {
+    const given = parseAssetEdits(storedEdits({ invitation: { 'deco-a#0': move, 'deco-c#0': move }, 'invitation~phone': { 'deco-a#0': { ...move, y: 0.2, b: [0.5, 0.1] } }, 'invitation@en~phone': { 'deco-c#0': move } }));
+    const one = foldPhone(given);
+    expect(Object.keys(one).sort()).toEqual(['invitation', 'invitation@en']);
+    expect(one.invitation!['deco-a#0']!.x).toBeCloseTo(0.1 * k, 4);
+    expect(one.invitation!['deco-a#0']!.y).toBeCloseTo(0.2 * k, 4);
+    expect(one.invitation!['deco-a#0']!.b![0]).toBeCloseTo(0.5 * k, 4);
+    expect(one.invitation!['deco-c#0']).toEqual(move);
+    expect(one['invitation@en']!['deco-c#0']!.x).toBeCloseTo(0.1 * k, 4);
+    // The arrangement given is left as it is (other designs read it with their phone arrangement).
+    expect(given['invitation~phone']!['deco-a#0']!.y).toBe(0.2);
   });
 });
 

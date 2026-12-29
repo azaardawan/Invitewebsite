@@ -1,14 +1,43 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Browser } from '@playwright/test';
 import postgres from 'postgres';
 import { E2E_DATABASE_URL } from './helpers';
 
-// Phones show the computer arrangement of an invitation until the owner arranges it for phones (owner, 2026-12-29): its
-// moves, frames and text areas are shares of a computer window's width, so as shares of a phone's they shrank every text
-// to a fifth (#11 Royal Olive Crest, Burgundy Lace). The owner's real arrangement of #11 v6 (saved on a computer): on a
-// phone, texts keep their letters' size; the crest's initials are still fitted into the owner's frame.
-test('a phone shows the computer arrangement without shrinking the texts', async ({ browser }, info) => {
+// One arrangement of the invitation for every screen (owner, 2026-12-29: «they all should follow phones, no difference in
+// spacing or text size at all»). The owner's real arrangement of #11 Royal Olive Crest v6: every computer width shows each
+// text at the same size and place, and a phone the same page drawn smaller with the design. (Before, moves were shares of
+// the window: texts shrank to a fifth on phones, and the crests' initials slid about from 1024 to 1440 to 1920.)
+type Row = { t: string; cx: number; fs: number };
+
+async function measure(browser: Browser, path: string, width: number) {
+  const ctx = await browser.newContext(width < 768 ? { viewport: { width, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width, height: 900 } });
+  const page = await ctx.newPage();
+  await page.goto(path, { waitUntil: 'load' });
+  await expect(page.locator('[data-asset-moved]').first()).toBeAttached({ timeout: 20_000 });
+  await page.waitForTimeout(1500);
+  const out = await page.evaluate(() => {
+    type Z = HTMLElement & { currentCSSZoom?: number };
+    const rows: { t: string; cx: number; fs: number }[] = [];
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>('[data-asset-surface="invitation"] *'))) {
+      const t = Array.from(el.childNodes).filter((n) => n.nodeType === 3).map((n) => n.textContent!.trim()).join(' ').trim();
+      const r = el.getBoundingClientRect();
+      if (t && r.width) rows.push({ t: t.slice(0, 30), cx: r.left + r.width / 2 - innerWidth / 2, fs: parseFloat(getComputedStyle(el).fontSize) * ((el as Z).currentCSSZoom ?? 1) });
+    }
+    // The crests' initials (their letters, not their boxes): their middle against the page's, where the shields are.
+    const initials = Array.from(document.querySelectorAll<HTMLElement>('[data-asset-surface="invitation"] [class*="Initials"]')).map((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const r = range.getBoundingClientRect();
+      return r.left + r.width / 2 - innerWidth / 2;
+    });
+    return { rows, initials };
+  });
+  await ctx.close();
+  return out;
+}
+
+test('every screen shows the same arrangement of the invitation', async ({ browser }, info) => {
   test.skip(info.project.name !== 'desktop');
   test.setTimeout(300_000);
   const sql = postgres(E2E_DATABASE_URL, { max: 1 });
@@ -24,33 +53,29 @@ test('a phone shows the computer arrangement without shrinking the texts', async
   const edits = JSON.parse(readFileSync('e2e/fixtures/royal-olive-crest-v6-edits.json', 'utf8'));
   await sql`update theme_versions set asset_edits = ${sql.json(edits)} where id = ${row!.id}`;
   try {
-    const sizes = async (width: number) => {
-      const page = await (await browser.newContext({ viewport: { width, height: 900 } })).newPage();
-      await page.goto(path, { waitUntil: 'load' });
-      await expect(page.locator('[data-asset-moved]').first()).toBeAttached({ timeout: 20_000 });
-      await page.waitForTimeout(1500);
-      const out = await page.evaluate(() => {
-        type Z = HTMLElement & { currentCSSZoom?: number };
-        const rows: Record<string, number> = {};
-        for (const el of Array.from(document.querySelectorAll<HTMLElement>('[data-asset-surface="invitation"] *'))) {
-          const t = Array.from(el.childNodes).filter((n) => n.nodeType === 3).map((n) => n.textContent!.trim()).join(' ').trim();
-          if (t.length > 1 && el.offsetWidth) rows[t.slice(0, 30)] = (el as Z).currentCSSZoom ?? 1;
-        }
-        const initials = document.querySelector<HTMLElement>('[data-asset-surface="invitation"] [class*="heroInitials"]');
-        return { rows, initials: initials ? ((initials as Z).currentCSSZoom ?? 1) : null };
+    const [phone, w1024, w1440, w1920] = [await measure(browser, path, 390), await measure(browser, path, 1024), await measure(browser, path, 1440), await measure(browser, path, 1920)];
+    expect(w1024.rows.length).toBeGreaterThan(15);
+    // Computers: the same size and place, whatever the window.
+    for (const other of [w1440, w1920]) {
+      expect(other.rows.length).toBe(w1024.rows.length);
+      w1024.rows.forEach((r: Row, i) => {
+        expect(other.rows[i]!.fs, r.t).toBeCloseTo(r.fs, 0);
+        expect(Math.abs(other.rows[i]!.cx - r.cx), r.t).toBeLessThan(2);
       });
-      await page.context().close();
-      return out;
-    };
-    const phone = await sizes(390);
-    const computer = await sizes(1280);
-    const small = Object.entries(phone.rows).filter(([, z]) => z < 0.6);
-    expect(small, 'texts shrunk on a phone').toEqual([]);
-    expect(Object.keys(phone.rows).length).toBeGreaterThan(15);
-    // The crest's initials: fitted into the owner's frame on both, at about the same size.
-    expect(computer.initials).toBeLessThan(0.95);
-    expect(phone.initials).toBeLessThan(0.95);
-    expect(Math.abs(phone.initials! - computer.initials!)).toBeLessThan(0.15);
+    }
+    // The crests' initials: in the same place on every computer (the owner set them in the shields' middle).
+    expect(w1440.initials.length).toBe(4);
+    w1024.initials.forEach((at, i) => expect(Math.abs(at - w1440.initials[i]!)).toBeLessThan(1));
+    w1920.initials.forEach((at, i) => expect(Math.abs(at - w1440.initials[i]!)).toBeLessThan(1));
+    // A phone: the same page, smaller with the design; no text shrunk on its own.
+    // Paired by place on the page (the same words come more than once).
+    expect(phone.rows.length).toBe(w1024.rows.length);
+    const ratios = phone.rows.map((r, i) => r.fs / w1024.rows[i]!.fs);
+    const k = [...ratios].sort((x, y) => x - y)[Math.floor(ratios.length / 2)]!;
+    expect(k).toBeGreaterThan(0.6);
+    phone.initials.forEach((at, i) => expect(Math.abs(at - w1440.initials[i]! * k)).toBeLessThan(4));
+    const shrunk = phone.rows.flatMap((r, i) => (ratios[i]! < k * 0.85 ? [`${r.t} ${ratios[i]!.toFixed(2)}`] : []));
+    expect(shrunk, 'texts smaller on a phone than the design').toEqual([]);
   } finally {
     await sql`update theme_versions set asset_edits = ${sql.json(row!.edits as postgres.JSONValue)} where id = ${row!.id}`;
     await sql.end();
