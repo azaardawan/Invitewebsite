@@ -67,6 +67,7 @@ test('the ad pixels count page views, designs viewed, orders started and paid or
     // A page view, once the page is in; arriving from an ad keeps its click ids for the pixels.
     await page.goto('/en?fbclid=AbC.123&ttclid=E_x-9');
     await expect(page.locator('[data-ad-frame]')).toHaveCount(1, { timeout: 10_000 });
+    await expect(page.locator('[data-ad-frame]')).toHaveAttribute('sandbox', 'allow-scripts');
     await expect.poll(() => events(calls, 'meta')).toContainEqual(['track', 'PageView']);
     await expect.poll(() => events(calls, 'tiktok')).toContainEqual(['page']);
     const meta = events(calls, 'meta');

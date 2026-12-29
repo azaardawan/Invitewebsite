@@ -2,8 +2,10 @@ import { publicSettings } from '@/server/settings/public';
 
 /**
  * The ad pixels' own page (owner, 2026-12-29: Meta and TikTok pixels). The website's pages never load the pixels
- * themselves: they open this page in a hidden frame (`AdPixels`, `AdPurchase`), so the pixels see only this address and
- * never a page's form, a customer's name or phone, or a private link. Only this address allows the pixels' hosts
+ * themselves: they open this page in a hidden, sealed frame (`sandbox="allow-scripts"`: `AdPixels`, `AdPurchase`), so the
+ * pixels see only this address and can never reach the page around it (TikTok's script reads the top page's address,
+ * title and referrer whenever it can): never a page's form, a customer's name or phone, or a private link. A sealed frame
+ * may keep no cookies or storage, so it gets stand-ins kept in memory while it is open. Only this address allows the pixels' hosts
  * (`next.config.ts`). Events come by `postMessage` from this site's pages, or once in the address for a purchase:
  * `PageView`, `ViewContent` / `InitiateCheckout` (a design's key), `Purchase` (amount in IQD, its event id).
  */
@@ -18,6 +20,24 @@ export async function GET() {
   const tiktok = ads.tiktokPixelId && TIKTOK.test(ads.tiktokPixelId) ? ads.tiktokPixelId : null;
   const script = `
 (function () {
+  // A sealed frame may not use cookies or storage (reading them throws): the pixels get stand-ins kept in memory.
+  function memory() {
+    var d = {};
+    return { getItem: function (k) { return Object.prototype.hasOwnProperty.call(d, k) ? d[k] : null; }, setItem: function (k, v) { d[k] = String(v); },
+      removeItem: function (k) { delete d[k]; }, clear: function () { d = {}; }, key: function (i) { return Object.keys(d)[i] || null; },
+      get length() { return Object.keys(d).length; } };
+  }
+  ['localStorage', 'sessionStorage'].forEach(function (name) {
+    try { window[name].getItem('x'); } catch (e) { try { Object.defineProperty(window, name, { value: memory(), configurable: true }); } catch (e2) {} }
+  });
+  try { void document.cookie; } catch (e) {
+    var jar = {};
+    try {
+      Object.defineProperty(document, 'cookie', { configurable: true,
+        get: function () { return Object.keys(jar).map(function (k) { return k + '=' + jar[k]; }).join('; '); },
+        set: function (v) { var kv = String(v).split(';')[0], i = kv.indexOf('='); if (i > 0) jar[kv.slice(0, i).trim()] = kv.slice(i + 1).trim(); } });
+    } catch (e2) {}
+  }
   var META = ${JSON.stringify(meta)}, TIKTOK = ${JSON.stringify(tiktok)};
   if (META) {
     !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
@@ -57,12 +77,14 @@ export async function GET() {
     send('Purchase', q.get('design'), Number(q.get('value')), q.get('id'));
     return;
   }
+  // Only from the page that opened this frame (only this site's pages may: frame-ancestors 'self').
   addEventListener('message', function (e) {
-    if (e.source !== parent || e.origin !== location.origin) return;
+    if (e.source !== parent) return;
     var m = e.data;
     if (m && m.bahjaAd === 1) send(m.event, m.design);
   });
-  parent.postMessage({ bahjaAdReady: 1 }, location.origin);
+  // Sealed, this frame has no origin of its own to name: the message says only that it is ready.
+  parent.postMessage({ bahjaAdReady: 1 }, '*');
 })();`;
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>.</title></head><body><script>${script}</script></body></html>`;
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });

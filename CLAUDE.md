@@ -354,7 +354,7 @@ product spec's §74 business rules override assumptions.
   `extraCardData`; a new card render must go through them.
 - Ad pixels (owner, 2026-12-29): Meta and TikTok, ids in Admin → Settings → Ads (`settings.ads`, null = off). The website's
   pages never load them: `AdPixels` (storefront layout, not in customer view, closed on `/order/<token>`) opens a hidden
-  `/ads/frame` (no referrer; the only address whose CSP allows their hosts, `next.config.ts`) after 2.5 s and posts
+  `/ads/frame`, sealed (`sandbox="allow-scripts"`: TikTok's script reads the top page's address, title and referrer when it can; storage is kept in memory there), no referrer; the only address whose CSP allows their hosts, `next.config.ts`) after 2.5 s and posts
   `PageView`, `ViewContent` (design page) and `InitiateCheckout` (order forms) with a design's key only (`trackAd`/`AdEvent`).
   The receipt reports `Purchase` (IQD) once: `adPurchaseAction` claims `orders.ad_reported_at` (customers' paid orders of the
   last week, never test orders), then a sandboxed frame sends it. Never send names, phones, invitation details or links.

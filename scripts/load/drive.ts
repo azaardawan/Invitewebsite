@@ -27,7 +27,7 @@ if (wave.length < WAVE) throw new Error(`only ${wave.length} customers left; run
 // Phone photos as the browser sends them: 2400 × 1800 JPEG at 90 %, with detail (≈1 MB), six different ones.
 const photos = await Promise.all(
   Array.from({ length: 6 }, async (_, i) => {
-    const noise = await sharp({ create: { width: 600, height: 450, channels: 3, noise: { type: 'gaussian', mean: 120 + i * 10, sigma: 60 } } }).png().toBuffer();
+    const noise = await sharp({ create: { width: 600, height: 450, channels: 3, background: '#808080', noise: { type: 'gaussian', mean: 120 + i * 10, sigma: 60 } } }).png().toBuffer();
     return sharp(noise).resize(2400, 1800).blur(1.2).jpeg({ quality: 90 }).toBuffer();
   }),
 );
