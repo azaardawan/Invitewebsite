@@ -1,5 +1,6 @@
 /** The promo's shots: what happens when, and where the camera is. Seconds from the clip's first picture (a second of handle at each end). */
 import { facade } from './facade';
+import { keepsakes } from './keepsakes';
 import { ease, mix, soft, way, type Cam, type Set, type V3 } from './stage';
 
 export type Clip = {
@@ -7,6 +8,8 @@ export type Clip = {
   room: number;
   /** The customer's photo is on the wall. */
   photo?: boolean;
+  /** What this clip's order has otherwise. */
+  order?: Record<string, string>;
   /** Before the first picture. */
   ready?: (set: Set) => Promise<void> | void;
   /** At a moment. */
@@ -21,6 +24,9 @@ const doors = (z: number, x: number, y: number, fov: number, shift: number): Cam
 
 /** Where the camera that comes after them is. */
 let behind: { x: number; z: number } | null = null;
+/** The gift is in her hands. */
+let held = false;
+let show: ((s: number) => void) | null = null;
 const before = async (set: Set) => {
   set.stage.scene.add(await facade());
   set.shade(0.95);
@@ -193,6 +199,98 @@ export const CLIPS: Record<string, Clip> = {
         [3.45, { from: [0, 2.06, 1.62], to: [0, 1.42, 0.454], fov: 53 }],
         [7.5, { from: [0, 1.89, 1.36], to: [0, 1.42, 0.454], fov: 53 }],
       ])(t),
+  },
+  // In at the gate as the lanterns come on, the trees one after the other, then the hug: the museum's own order, closer together.
+  '10_Christmas_Garden': {
+    seconds: 8.5,
+    room: 11,
+    ready: ({ stage }) => stage.roam.stand(0, 3.7, Math.PI),
+    at: [
+      [0, (set) => {
+        const { garden } = set.stage.special;
+        set.stage.roam.walkTo(0, 0, [0, -9]);
+        set.over(0.7, (u) => (garden.spark = ease(u)));
+        set.over(2.6, (u) => (garden.run = mix(-3.8, 14.6, ease(u))));
+      }],
+      [1.1, (set) => set.over(2.6, (u) => set.stage.special.garden.trees.light(u))],
+      [3.75, ({ stage }) => void stage.glide('detail', 0)],
+    ],
+    cam: (t) =>
+      way([
+        [0, { from: [0, 1.25, 6.35], to: [0, 1.2, 0.6], fov: 60 }],
+        [3.1, { from: [0.05, 1.3, 5.15], to: [0, 1.42, -0.6], fov: 60 }],
+        [5.2, { from: [0.55, 1.42, 3.4], to: [-0.1, 1.42, 0], fov: 57 }],
+        [8.5, { from: [1.36, 1.5, 2.85], to: [-0.12, 1.42, 0], fov: 57 }],
+      ])(t),
+  },
+  '11_Kurdish_Dance': {
+    seconds: 8,
+    room: 12,
+    order: { wearA: 'kurdish', wearB: 'kurdish' },
+    ready: async (set) => {
+      void set.stage.glide('performance', 0);
+      await set.run(null, 30, () => set.stage.couple.dance?.at.t > 0.005);
+    },
+    cam: (t) => {
+      const a = mix(-1.42, 1.42, mix(t / 8, soft(t / 8), 0.7));
+      const r = 4.2 - 0.05 * Math.cos(a);
+      return { from: [r * Math.sin(a), 1.42, r * Math.cos(a)], to: [0, 1.28, 0], fov: 55 };
+    },
+  },
+  '12_Souvenir': {
+    seconds: 7,
+    room: 13,
+    ready: async (set) => {
+      const { stage, museum } = set;
+      await stage.displayGift('bear', museum.guest);
+      await set.run(stage.glide('performance', 0), 30);
+      void stage.glide('detail', 0);
+      const giver = museum.guestIs === 'man' ? 'woman' : 'man';
+      await set.run(null, 10, () => stage.couple.serve?.hands[giver].outer > 0.25);
+    },
+    cam: (t, set) => {
+      const { stage } = set;
+      const s = stage.special.shop.side;
+      const { serve } = stage.couple;
+      // It stays in both her hands: they look at each other (her free hand's way down would go through the skirt).
+      if (!held && serve.carried > 0.97) {
+        held = true;
+        stage.acting = () => {};
+        const { gaze } = stage.couple;
+        const w = gaze.w;
+        set.over(0.9, (u) => Object.assign(gaze, { w: w * (1 - soft(u)), other: 0.9 * soft(u) }));
+      }
+      return way([
+        [0, { from: [s * 0.42, 1.36, 1.42], to: [s * 0.37, 1.1, 0.43], fov: 48 }],
+        [1.5, { from: [s * 0.34, 1.38, 1.55], to: [s * 0.25, 1.17, 0.4], fov: 49 }],
+        [4, { from: [s * 0.02, 1.45, 2.35], to: [0, 1.26, 0.15], fov: 52 }],
+        [7, { from: [-s * 0.1, 1.45, 2.5], to: [0, 1.31, 0], fov: 50 }],
+      ])(t);
+    },
+  },
+  '13_Finale': {
+    seconds: 7.5,
+    room: 14,
+    ready: async (set) => {
+      const { stage, museum } = set;
+      await stage.displayGift('bear', museum.guest);
+      stage.carry();
+      await set.run(stage.glide('performance', 0), 40);
+      // The photograph the passport is made with, then their look at each other again.
+      await set.run(stage.frame(false), 20);
+      show = await keepsakes(set);
+      await set.run(stage.frame(true), 20);
+    },
+    at: [[0.9, ({ stage }) => void stage.frame(false)]],
+    cam: (t) => {
+      show!(t - 3.4);
+      return way([
+        [0, { from: [-0.35, 1.5, 2.55], to: [0.2, 1.36, 0], fov: 52 }],
+        [2.8, { from: [0.2, 1.5, 2.6], to: [0.2, 1.34, 0], fov: 52 }],
+        [5.2, { from: [0.18, 1.5, 3.0], to: [0.12, 0.95, 0], fov: 56 }],
+        [7.5, { from: [0.18, 1.5, 3.0], to: [0.12, 0.95, 0], fov: 56 }],
+      ])(t);
+    },
   },
 };
 export const lean = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];

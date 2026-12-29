@@ -5,7 +5,7 @@ import { ticket } from './ticket';
 
 (window as Any).start = async (o: { clip: string; from: number; to: number; every: number; width: number; height: number; order?: Record<string, string> }) => {
   const clip = CLIPS[o.clip]!;
-  const set = await open(o);
+  const set = await open({ ...o, order: { ...clip.order, ...o.order } });
   await set.place(clip.room, clip.photo ? await set.painting() : null);
   set.draw = false;
   await clip.ready?.(set);
