@@ -76,6 +76,8 @@ export const PHOTOS_VARIANT = 'photos';
  */
 export const PHONE_VARIANT = 'phone';
 export const PHONE_MAX = 768;
+/** The computer window the invitation's computer arrangement is drawn for on phones (see `applyAll`). */
+export const COMPUTER_REF = 1280;
 export type Screen = 'phone' | 'computer';
 
 /** Which arrangement of the invitation a page shows: by its window's width. */
@@ -1182,7 +1184,15 @@ export function applyAll(edits: AssetEdits, ctx: PlaceContext, root: ParentNode 
     const variant = name === 'invitation' ? ((ctx.screen ?? screenOf(surface)) === 'phone' ? PHONE_VARIANT : null) : ctx.variant;
     const lang = areaLang(ctx.lang ?? surface.closest('[lang]')?.getAttribute('lang'));
     const mine = editsFor(edits, name, variant, lang) ?? {};
+    // On a phone, a piece the owner hasn't arranged for phones comes from the computer arrangement, whose moves, text
+    // areas and frames are shares of a computer window's width (the invitation is as wide as the window). As shares of a
+    // phone's width they shrank every text to a fifth (owner, 2026-12-29). The designs' pages are about as wide on a
+    // phone as on a computer (390–460 px), so such a piece is placed and framed as on a computer `COMPUTER_REF` wide, and
+    // the measured areas (fitted to the computer's line breaks) don't shrink its letters.
+    const phoneOwn = variant === PHONE_VARIANT ? variantOnly(edits, name, PHONE_VARIANT, lang) : null;
     const width = surface.getBoundingClientRect().width || surface.offsetWidth;
+    const computerFrame = (key: string) => phoneOwn !== null && !(key in phoneOwn) && width < COMPUTER_REF;
+    const sw = surface.offsetWidth || width;
     const pieces = findPieces(surface, ctx.qr);
     const touched = new Set<HTMLElement>();
     for (const [key, edit] of Object.entries(mine)) {
@@ -1195,13 +1205,17 @@ export function applyAll(edits: AssetEdits, ctx: PlaceContext, root: ParentNode 
         continue;
       }
       touched.add(el);
-      applyEdit(el, edit, width);
+      const fromComputer = computerFrame(key);
+      // On a phone, the computer's shares as a computer's pixels (see `computerFrame`).
+      const at = fromComputer ? COMPUTER_REF : width;
+      applyEdit(el, edit, at);
       // A text stays inside its area (its letters smaller when it would outgrow it).
       const kind = pieces.find((p) => p.el === el)?.kind;
       // The owner's own frame (and side) for a text: it replaces the measured area.
       const boxed = !edit.to && (kind === 'text' || kind === 'block') && Boolean(edit.b || edit.ah);
-      if (boxed) applyBox(el, surface, edit, width, ctx.fit !== false);
-      const area = ctx.fit === false || edit.to || edit.b ? undefined : areaFor(edit, lang);
+      const framed = fromComputer && edit.b ? { ...edit, b: [Math.min(1, (edit.b[0] * COMPUTER_REF) / sw), (edit.b[1] * COMPUTER_REF) / sw] as [number, number] } : edit;
+      if (boxed) applyBox(el, surface, framed, at, ctx.fit !== false);
+      const area = ctx.fit === false || edit.to || edit.b || fromComputer ? undefined : areaFor(edit, lang);
       if (area && kind === 'text') fitInto(el, surface, edit, area, width);
       // A card's QR code: where «Longest texts» first drew it, whatever the texts' length and the language (every view).
       const held = edit.to || !pinned(name, kind) ? undefined : heldArea(edit);

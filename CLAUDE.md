@@ -330,7 +330,9 @@ product spec's §74 business rules override assumptions.
 - The online invitation is arranged for computers and, separately, for phones (owner, 2026-12-08): the editor's
   Computer / Phone switch (`?screen=phone`) shows the invitation in a 390px phone frame (`PhoneStage`, the editor runs in
   it with `framed=1` and draws its toolbar on the page around it). Kept as `invitation~phone` (design and one invitation),
-  starting as a copy of the computer one; `applyAll` uses it on windows narrower than `PHONE_MAX` (768px).
+  starting as a copy of the computer one; `applyAll` uses it on windows narrower than `PHONE_MAX` (768px). A piece not arranged
+  for phones is drawn there as on a computer `COMPUTER_REF` (1280px) wide, its measured area never shrinking its letters (owner,
+  2026-12-29: shares of a phone's width shrank #11's and Burgundy Lace's texts to a fifth; `e2e/phone-arrangement.spec.ts`).
 - Arrangements by language, a hierarchy piece by piece (owner, 2026-12-19; replaces 2026-12-08's): English → Arabic →
   Sorani → Badini (`LANG_ORDER`, `langLevels`). A piece moved in English moves in every language; in Arabic, in Arabic,
   Sorani and Badini; in Sorani, in Sorani and Badini; in Badini, only there; unless a lower language moved that piece
