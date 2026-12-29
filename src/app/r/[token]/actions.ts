@@ -12,6 +12,8 @@ import { setPublicAttendance } from '@/server/guests/attendance';
 import { saveCustomerCardBack } from '@/server/documents/card-back';
 import { customerEditInvitation } from '@/server/invitation/customer-edit';
 import { fieldValuesFromForm } from '@/catalog/fields';
+import { claimAdPurchase, type AdPurchase } from '@/server/ads/purchase';
+import { publicSettings } from '@/server/settings/public';
 
 /** "Pay now" on the private receipt: sends the customer to WAYL (reusing an open link). */
 export async function payAction(form: FormData) {
@@ -83,4 +85,16 @@ export async function customerEditAction(token: string, _prev: EditState, form: 
   if (result.error === 'invalidFields') return { error: 'errors.invalidFields', fieldErrors: result.fieldErrors, values: { ...values, eventKind: String(form.get('eventKind') ?? ''), eventName: String(form.get('eventName') ?? ''), dateLanguage: String(form.get('dateLanguage') ?? '') } };
   const code = { notFound: 'errors.notFound', notAllowed: 'errors.editNotAllowed', limitReached: 'errors.editLimitReached', rateLimited: 'errors.rateLimited' }[result.error];
   return { error: code, values };
+}
+
+/**
+ * The receipt tells the ad pixels of the payment once (owner, 2026-12-29): what to report, or null (pixels off, unpaid,
+ * a test order, paid over a week ago, or already reported).
+ */
+export async function adPurchaseAction(token: string): Promise<AdPurchase | null> {
+  const { ads } = await publicSettings();
+  if (!ads.metaPixelId && !ads.tiktokPixelId) return null;
+  const r = await getReceipt(db(), token);
+  if (!r || r.status !== 'PAID') return null;
+  return claimAdPurchase(db(), r.orderId, r.snapshot.theme.key);
 }

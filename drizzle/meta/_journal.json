@@ -610,6 +610,13 @@
       "when": 1798304089996,
       "tag": "0086_sturdy_doctor_doom",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1798527306169,
+      "tag": "0087_bumpy_bushwacker",
+      "breakpoints": true
     }
   ]
 }

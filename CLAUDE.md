@@ -352,6 +352,13 @@ product spec's §74 business rules override assumptions.
   card, shapes, separate card, the receipt's pictures) encodes `previewQrUrl` (a link of the same length that opens
   nothing); the real invitation and guest-photo links only once the order is paid (`isPaid`). Done in `printData` and
   `extraCardData`; a new card render must go through them.
+- Ad pixels (owner, 2026-12-29): Meta and TikTok, ids in Admin → Settings → Ads (`settings.ads`, null = off). The website's
+  pages never load them: `AdPixels` (storefront layout, not in customer view, closed on `/order/<token>`) opens a hidden
+  `/ads/frame` (no referrer; the only address whose CSP allows their hosts, `next.config.ts`) after 2.5 s and posts
+  `PageView`, `ViewContent` (design page) and `InitiateCheckout` (order forms) with a design's key only (`trackAd`/`AdEvent`).
+  The receipt reports `Purchase` (IQD) once: `adPurchaseAction` claims `orders.ad_reported_at` (customers' paid orders of the
+  last week, never test orders), then a sandboxed frame sends it. Never send names, phones, invitation details or links.
+  The privacy policy's lines are put in its DRAFT by the seed (`updatePrivacyDraftForAds`); the owner publishes.
 - Website looks (owner, 2026-12-12): seasonal looks for the customer pages only (storefront under `[locale]`, the receipt:
   colours, fonts and background there), never Admin, invitations or print. Admin → Website looks (`settings.manage`,
   `site_looks`, `src/server/looks/*`, pure logic in `src/lib/site-looks.ts`): colours (the `--color-*` tokens; only changed
