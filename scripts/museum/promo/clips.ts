@@ -26,7 +26,7 @@ const doors = (z: number, x: number, y: number, fov: number, shift: number): Cam
 let behind: { x: number; z: number } | null = null;
 /** The gift is in her hands. */
 let held = false;
-let show: ((s: number) => void) | null = null;
+let show: ((s: number, fov: number) => void) | null = null;
 const before = async (set: Set) => {
   set.stage.scene.add(await facade());
   set.shade(0.95);
@@ -283,13 +283,14 @@ export const CLIPS: Record<string, Clip> = {
     },
     at: [[0.9, ({ stage }) => void stage.frame(false)]],
     cam: (t) => {
-      show!(t - 3.4);
-      return way([
+      const at = way([
         [0, { from: [-0.35, 1.5, 2.55], to: [0.2, 1.36, 0], fov: 52 }],
         [2.8, { from: [0.2, 1.5, 2.6], to: [0.2, 1.34, 0], fov: 52 }],
         [5.2, { from: [0.18, 1.5, 3.0], to: [0.12, 0.95, 0], fov: 56 }],
         [7.5, { from: [0.18, 1.5, 3.0], to: [0.12, 0.95, 0], fov: 56 }],
       ])(t);
+      show!(t - 3.4, at.fov);
+      return at;
     },
   },
 };

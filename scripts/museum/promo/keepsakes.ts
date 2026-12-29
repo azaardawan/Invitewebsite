@@ -9,8 +9,8 @@ import { copy, ease, type Set } from './stage';
 /** Each picture: where its middle is (shares of the frame's height from its middle), how high, its lean, how long after the first. */
 const PLACES = {
   passport: { at: [0, -0.158], high: 0.325, lean: 0.018, after: 0 },
-  gift: { at: [0.195, -0.345], high: 0.125, lean: -0.09, after: 0.28 },
-  couple: { at: [-0.19, -0.345], high: 0.12, lean: 0.09, after: 0.42 },
+  gift: { at: [0.198, -0.378], high: 0.118, lean: -0.09, after: 0.28 },
+  couple: { at: [-0.185, -0.375], high: 0.115, lean: 0.09, after: 0.42 },
 } as const;
 
 /** Takes their photograph as the visitor does, and draws what is made of it. */
@@ -43,10 +43,10 @@ export async function keepsakes(set: Set) {
     stage.camera.add(o);
     return { o, p };
   });
-  /** `s` seconds after they begin to come up. */
-  return (s: number) => {
+  /** `s` seconds after they begin to come up, seen with this lens. */
+  return (s: number, fov: number) => {
     // One unit away: the frame is this high there.
-    const tall = 2 * Math.tan((stage.camera.fov * Math.PI) / 360);
+    const tall = 2 * Math.tan((fov * Math.PI) / 360);
     for (const { o, p } of all) {
       const u = ease((s - p.after) / 1.15);
       o.visible = u > 0;
