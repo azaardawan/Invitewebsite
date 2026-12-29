@@ -112,6 +112,8 @@ export async function open(o: { width: number; height: number; order?: Record<st
       }
       if (!room) return void sharpen(stage.scene, stage.renderer);
       for (const m of [stage.roam.mark, stage.roam.arrow]) Object.defineProperty(m, 'visible', { get: () => false, set: () => {} });
+      // Their shadows lie on the floor, never in it, and blend where they meet.
+      for (const o of [stage.shadow, stage.second]) if (o) Object.assign(o.material, { depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -200 });
       sharpen(stage.scene, stage.renderer);
     },
     /** The answer on the ticket: whoever asks replies with their next pose. */

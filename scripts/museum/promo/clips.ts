@@ -260,12 +260,13 @@ export const CLIPS: Record<string, Clip> = {
         const w = gaze.w;
         set.over(0.9, (u) => Object.assign(gaze, { w: w * (1 - soft(u)), other: 0.9 * soft(u) }));
       }
-      return way([
+      // (A nearer lens plane leaves the shadow and the floor at one depth.)
+      return { near: 0.4, ...way([
         [0, { from: [s * 0.42, 1.36, 1.42], to: [s * 0.37, 1.1, 0.43], fov: 48 }],
         [1.5, { from: [s * 0.34, 1.38, 1.55], to: [s * 0.25, 1.17, 0.4], fov: 49 }],
         [4, { from: [s * 0.02, 1.45, 2.35], to: [0, 1.26, 0.15], fov: 52 }],
-        [7, { from: [-s * 0.1, 1.45, 2.5], to: [0, 1.31, 0], fov: 50 }],
-      ])(t);
+        [7, { from: [-s * 0.16, 1.45, 2.6], to: [-s * 0.1, 1.29, 0], fov: 51 }],
+      ])(t) };
     },
   },
   '13_Finale': {
