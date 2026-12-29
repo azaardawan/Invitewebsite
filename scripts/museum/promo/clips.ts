@@ -118,6 +118,82 @@ export const CLIPS: Record<string, Clip> = {
       return { from: [r * Math.sin(turn), 1.75, -0.255 + r * Math.cos(turn)], to: [0, 1.74, -0.255], fov: 60 };
     },
   },
+  '06_Dinosaur': {
+    seconds: 5,
+    room: 4,
+    ready: async (set) => {
+      const { stage } = set;
+      stage.roam.stand(3.21, 2.5, Math.atan2(0.84, -2.4));
+      void stage.glide('performance', 0);
+      let n = 0;
+      await set.run(null, 5, () => ++n > 60);
+      stage.acting = () => {};
+      stage.couple.gaze.w = 0.001;
+    },
+    at: [[0.35, (set) => set.over(1.7, (u) => (set.stage.couple.gaze.w = mix(0.001, 1, soft(u))))]],
+    cam: (t) =>
+      way([
+        [0, { from: [4.75, 0.55, 1.45], to: [3.2, 1.42, 2.45], fov: 58 }],
+        [0.45, { from: [5.75, 0.45, 2.95], to: [3.35, 1.72, 1.95], fov: 67 }],
+        [1, { from: [4.0, 0.4, 4.55], to: [3.5, 2.12, 1.3], fov: 75 }],
+      ])(soft((t - 0.5) / 4)),
+  },
+  '07_Plasma': {
+    seconds: 5,
+    room: 6,
+    // The arms rise in the first second; the glass is touched at its end.
+    ready: async (set) => {
+      void set.stage.glide('performance', 0);
+      await set.run(null, 40, () => set.stage.couple.tips?.w > 0.01);
+    },
+    cam: (t) =>
+      way([
+        [0, { from: [-0.98, 1.6, 1.0], to: [-0.52, 1.47, 0.1], fov: 44 }],
+        [0.4, { from: [-1.02, 1.62, 1.75], to: [-0.25, 1.48, 0], fov: 49 }],
+        [1, { from: [0, 1.5, 4.45], to: [0, 1.42, 0], fov: 59 }],
+      ])(soft((t - 0.9) / 3.6)),
+  },
+  // The museum's lights, heart and word in its own order; only faster than a guest sees them.
+  '08_Light_Installation': {
+    seconds: 6,
+    room: 7,
+    ready: async (set) => {
+      const { stage } = set;
+      stage.roam.stand(0, 1.33, Math.PI);
+      void stage.glide('performance', 0);
+      await set.run(null, 30, () => stage.special.woven.reach > 0);
+      stage.acting = () => {};
+      stage.special.woven.reach = 0;
+      // Up at the heart; at nothing yet (a gaze of 0 is let go of).
+      stage.couple.gaze = { other: 0, at: stage.camera.position.clone().set(0, 2.72, -1.28), w: 0.001 };
+    },
+    at: [
+      [1, (set) => set.over(3, (u) => (set.stage.special.woven.reach = 0.972 * mix(u, soft(u), 0.6)))],
+      [1.7, (set) => set.over(1.2, (u) => (set.stage.couple.gaze.w = mix(0.001, 1, soft(u))))],
+      [4, (set) => set.over(0.5, (u) => (set.stage.special.woven.reach = mix(0.972, 1, ease(u))))],
+      [4.3, (set) => set.over(0.9, (u) => (set.stage.special.woven.open = ease(u)))],
+    ],
+    cam: (t) =>
+      way([
+        [0, { from: [0, 0.85, 3.55], to: [0, 0.86, 1], fov: 52 }],
+        [1, { from: [0, 1.4, 6.1], to: [0, 1.72, -0.5], fov: 57 }],
+      ])(soft((t - 0.7) / 4.4)),
+  },
+  '09_Love_Letter': {
+    seconds: 7.5,
+    room: 8,
+    ready: async (set) => {
+      await set.run(set.stage.glide('performance', 0), 30);
+    },
+    at: [[0.75, ({ stage }) => void stage.glide('detail', 0)]],
+    cam: (t) =>
+      way([
+        [0, { from: [0, 2.0, 1.12], to: [0, 1.3, 0.44], fov: 50 }],
+        [2.3, { from: [0, 1.86, 1.04], to: [0, 1.32, 0.45], fov: 48 }],
+        [4.0, { from: [0, 2.06, 1.62], to: [0, 1.42, 0.454], fov: 53 }],
+        [7.5, { from: [0, 1.87, 1.33], to: [0, 1.42, 0.454], fov: 53 }],
+      ])(t),
+  },
 };
 export const lean = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 export { way };

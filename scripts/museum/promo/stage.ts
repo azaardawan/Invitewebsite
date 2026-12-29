@@ -6,6 +6,7 @@ import { COPY, dateWords } from '../../../themes/christmas-museum/v1/copy';
 import { oil, loadPicture } from '../../../themes/christmas-museum/v1/engine/pixels';
 import { Stage } from '../../../themes/christmas-museum/v1/engine/stage';
 import { museumOf } from '../../../themes/christmas-museum/v1/museum';
+import fonts from '../../../themes/christmas-museum/v1/fonts.module.css';
 import { WORDING } from '../../../themes/christmas-museum/v1/texts';
 
 export type Any = ReturnType<typeof JSON.parse>;
@@ -57,7 +58,7 @@ export const ORDER: Record<string, string> = {
   line: 'نستقبل رأس السنة سوا بالمتحف؟',
   portrait: 'أحمد ونور، رأس السنة',
   plinth: 'أحمد ونور',
-  pose: 'foreheads',
+  pose: 'foreheads', word: 'أحمد ونور',
   lights: 'sunset', dance: 'govend', gift: 'bear',
   letter: 'كل عام وإنتِ أجمل شي صار بحياتي',
 };
@@ -68,6 +69,9 @@ export async function open(o: { width: number; height: number; order?: Record<st
   const word = (key: string) => order[key] ?? (WORDING as readonly Any[]).find((l) => l.key === key)?.ar ?? '';
   const date = dateWords(order.date, 'ar', String);
   const museum = museumOf(word, { you: 'أحمد', guest: 'نور' }, date, 'rtl');
+  document.body.classList.add(fonts.root!);
+  // What is written in the rooms is painted once: its letters first.
+  await Promise.all(['400 40px "MFT Arabic"', '700 40px "MFT Arabic"', '400 40px "MFT Serif"', 'italic 400 40px "MFT Serif"', '400 40px "MFT Sans"', '400 40px "MFT Engraved"'].map((f) => document.fonts.load(f, 'أحمد ونور Bahja 2027')));
   const canvas = document.querySelector('canvas')!;
   const stage = new Stage(canvas, 'rtl') as Any;
   stage.resize = () => {};
