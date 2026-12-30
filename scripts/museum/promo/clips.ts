@@ -32,6 +32,23 @@ const before = async (set: Set) => {
   set.shade(0.95);
 };
 
+/** A dance in its own hall, the camera round the two of them. */
+/** `wide`: how far to each side (radians); `far`: from how far. */
+const dance = (order: Record<string, string>, wide = 1.42, far = 4.2): Clip => ({
+  seconds: 8,
+  room: 12,
+  order,
+  ready: async (set) => {
+    void set.stage.glide('performance', 0);
+    await set.run(null, 30, () => set.stage.couple.dance?.at.t > 0.005);
+  },
+  cam: (t) => {
+    const a = mix(-wide, wide, mix(t / 8, soft(t / 8), 0.7));
+    const r = far - 0.05 * Math.cos(a);
+    return { from: [r * Math.sin(a), 1.42, r * Math.cos(a)], to: [0, 1.28, 0], fov: 55 };
+  },
+});
+
 export const CLIPS: Record<string, Clip> = {
   '01_Museum_Entrance': {
     seconds: 6,
@@ -223,20 +240,9 @@ export const CLIPS: Record<string, Clip> = {
         [8.5, { from: [1.36, 1.5, 2.85], to: [-0.12, 1.42, 0], fov: 57 }],
       ])(t),
   },
-  '11_Kurdish_Dance': {
-    seconds: 8,
-    room: 12,
-    order: { wearA: 'kurdish', wearB: 'kurdish' },
-    ready: async (set) => {
-      void set.stage.glide('performance', 0);
-      await set.run(null, 30, () => set.stage.couple.dance?.at.t > 0.005);
-    },
-    cam: (t) => {
-      const a = mix(-1.42, 1.42, mix(t / 8, soft(t / 8), 0.7));
-      const r = 4.2 - 0.05 * Math.cos(a);
-      return { from: [r * Math.sin(a), 1.42, r * Math.cos(a)], to: [0, 1.28, 0], fov: 55 };
-    },
-  },
+  '11_Kurdish_Dance': dance({ dance: 'govend', wearA: 'kurdish', wearB: 'kurdish' }),
+  '11b_Chobi': dance({ dance: 'chobi' }),
+  '11c_Waltz': dance({ dance: 'waltz' }, 0.85, 3.7),
   '12_Souvenir': {
     seconds: 7,
     room: 13,
