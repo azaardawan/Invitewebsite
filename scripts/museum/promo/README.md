@@ -17,6 +17,7 @@ node scripts/museum/promo/promo.cjs 04_Painting out.mp4 --photo /some/folder/cou
 
 | File | What it is |
 | --- | --- |
+| `story.cjs`, `story.ts` | everything a couple can save, on one Instagram story picture (`node scripts/museum/promo/story.cjs out.png`) |
 | `clips.ts` | the shots: which room, what happens when, where the camera is |
 | `stage.ts` | the museum's stage on our clock, the camera, and `ORDER`: names, date, looks, words |
 | `facade.ts`, `layers.py` | the entrance in depth: on the website the doors are a picture; here its own pixels are laid on the shapes they show |
