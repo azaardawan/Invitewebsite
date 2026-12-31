@@ -11,21 +11,21 @@ const script = <T>(name: string, env: Record<string, string> = {}): T =>
       .at(-1)!,
   ) as T;
 
-/** Owner, 2026-12-31: any room straight away in Admin; the visitor's own language at the doors; a song in the museum. */
-test('the owner goes straight to any room; the guest chooses the language at the doors and hears the song', async ({ page }, info) => {
+const order = () => (script('make-museum-for-two-order'), script<{ invitationId: string }>('make-paid-museum-order').invitationId);
+
+/** Owner, 2026-12-31: any room straight away in Admin. */
+test('the owner goes straight to any room', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'stateful flow runs once');
-  test.setTimeout(300_000);
+  test.setTimeout(420_000);
+  // Without a graphics card every pixel is drawn by the processor: a smaller window, the whole of each room's way in.
+  await page.setViewportSize({ width: 896, height: 504 });
   await signInAsNewOwner(page);
-  script('make-museum-for-two-order');
-  const { invitationId } = script<{ invitationId: string }>('make-paid-museum-order');
-  script('make-museum-song', { INVITATION: invitationId });
-  await page.goto(`/admin/invitations/${invitationId}`);
-  const live = (await page.locator('[data-statue]').locator('xpath=ancestor::main').locator('iframe').getAttribute('src'))!;
+  await page.goto(`/admin/invitations/${order()}`);
   const link = (await page.locator('[data-rooms-open]').getAttribute('href'))!;
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
 
-  // Admin: rooms in any order, forwards and back, each really there.
+  // Rooms in any order, forwards and back, each really there.
   await page.goto(link);
   const strip = page.locator('[data-museum-rooms] button');
   const panel = page.locator('[data-museum-room]');
@@ -38,10 +38,25 @@ test('the owner goes straight to any room; the guest chooses the language at the
     await page.waitForTimeout(400);
     await page.screenshot({ path: info.outputPath(`room-${String(n).padStart(2, '0')}.png`) });
   }
+  expect(errors).toEqual([]);
+});
 
-  // The guest: no strip; the language is chosen at the doors and kept.
+/** Owner, 2026-12-31: the visitor's own language at the doors; a song in the museum. */
+test('the guest chooses the language at the doors and hears the song', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'stateful flow runs once');
+  test.setTimeout(300_000);
+  await signInAsNewOwner(page);
+  const invitationId = order();
+  script('make-museum-song', { INVITATION: invitationId });
+  await page.goto(`/admin/invitations/${invitationId}`);
+  const live = (await page.locator('[data-statue]').locator('xpath=ancestor::main').locator('iframe').getAttribute('src'))!;
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const panel = page.locator('[data-museum-room]');
+
+  // No strip of rooms; the language is chosen at the doors and kept.
   await page.goto(live);
-  await expect(strip).toHaveCount(0);
+  await expect(page.locator('[data-museum-rooms] button')).toHaveCount(0);
   const ticket = page.locator('[data-museum-ticket]');
   const root = page.locator('[data-bahja-theme] > [lang]').first();
   const names = await page.locator('[data-museum-language]').locator('option').allInnerTexts();

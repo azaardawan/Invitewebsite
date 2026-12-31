@@ -64,14 +64,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: designs-1, part: designs, shard: 1/8 }
-          - { name: designs-2, part: designs, shard: 2/8 }
-          - { name: designs-3, part: designs, shard: 3/8 }
-          - { name: designs-4, part: designs, shard: 4/8 }
-          - { name: designs-5, part: designs, shard: 5/8 }
-          - { name: designs-6, part: designs, shard: 6/8 }
-          - { name: designs-7, part: designs, shard: 7/8 }
-          - { name: designs-8, part: designs, shard: 8/8 }
+          - { name: designs-1, part: designs, shard: 1/10 }
+          - { name: designs-2, part: designs, shard: 2/10 }
+          - { name: designs-3, part: designs, shard: 3/10 }
+          - { name: designs-4, part: designs, shard: 4/10 }
+          - { name: designs-5, part: designs, shard: 5/10 }
+          - { name: designs-6, part: designs, shard: 6/10 }
+          - { name: designs-7, part: designs, shard: 7/10 }
+          - { name: designs-8, part: designs, shard: 8/10 }
+          - { name: designs-9, part: designs, shard: 9/10 }
+          - { name: designs-10, part: designs, shard: 10/10 }
           - { name: museum, part: museum, shard: 1/1 }
           - { name: previews, part: previews, shard: 1/1 }
           - { name: rest, part: rest, shard: 1/1 }
