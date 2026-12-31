@@ -8,7 +8,12 @@ const E2E_DATABASE_URL = process.env.E2E_DATABASE_URL ?? 'postgres://bahja:bahja
  * CI runs the tests on several machines at once, each with its own database (`E2E_PART`, .github/workflows/ci.yml).
  * `rest` is whatever the named parts leave, so a new test file always runs. Unset: everything.
  */
-const PARTS: Record<string, RegExp> = { designs: /[\\/]themes\.spec\.ts$/, museum: /[\\/]museum-for-two\.spec\.ts$/ };
+const PARTS: Record<string, RegExp> = {
+  designs: /[\\/]themes\.spec\.ts$/,
+  museum: /[\\/]museum-for-two\.spec\.ts$/,
+  // Only look at designs' previews: they need nothing another test leaves behind.
+  previews: /[\\/](theme-clashes|qr-captions|all-editable)\.spec\.ts$/,
+};
 const part = process.env.E2E_PART;
 if (part && part !== 'rest' && !PARTS[part]) throw new Error(`Unknown E2E_PART: ${part}`);
 
