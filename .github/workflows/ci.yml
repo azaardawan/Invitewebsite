@@ -15,8 +15,10 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# The browser tests run on several machines at once, each with its own database: together they are every test there is
+# (`E2E_PART` in playwright.config.ts, `THEME_SHARD` in e2e/themes.spec.ts).
 jobs:
-  check:
+  code:
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -55,6 +57,59 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm i18n:check
       - run: pnpm test
+
+  browser:
+    name: browser (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: designs-1, part: designs, shard: 1/8 }
+          - { name: designs-2, part: designs, shard: 2/8 }
+          - { name: designs-3, part: designs, shard: 3/8 }
+          - { name: designs-4, part: designs, shard: 4/8 }
+          - { name: designs-5, part: designs, shard: 5/8 }
+          - { name: designs-6, part: designs, shard: 6/8 }
+          - { name: designs-7, part: designs, shard: 7/8 }
+          - { name: designs-8, part: designs, shard: 8/8 }
+          - { name: museum, part: museum, shard: 1/1 }
+          - { name: rest, part: rest, shard: 1/1 }
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bahja
+          POSTGRES_PASSWORD: bahja
+          POSTGRES_DB: bahja_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U bahja" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      APP_ENV: development
+      APP_URL: http://localhost:3000
+      DATABASE_URL: postgres://bahja:bahja@localhost:5432/bahja_test
+      TEST_DATABASE_URL: postgres://bahja:bahja@localhost:5432/bahja_test
+      E2E_DATABASE_URL: postgres://bahja:bahja@localhost:5432/bahja_e2e_test
+      # CI-only throwaway values (not secrets).
+      TOTP_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      IP_HASH_SALT: ci-only-salt-not-secret
+      TOKEN_SECRET: BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=
+      E2E_PART: ${{ matrix.part }}
+      THEME_SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The pull request's merge commit and its base, to see which designs it changes.
+          fetch-depth: 2
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Customers' songs are converted with ffmpeg (as in the Docker image).
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: pnpm build
       - name: Create e2e database
         run: PGPASSWORD=bahja psql -h localhost -U bahja -d bahja_test -c "CREATE DATABASE bahja_e2e_test"
@@ -77,7 +132,15 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: theme-screenshots
+          name: theme-screenshots-${{ matrix.name }}
           path: test-results/**/theme-screenshots/**
           if-no-files-found: ignore
           retention-days: 14
+
+  # Green only when every part above is.
+  check:
+    if: always()
+    needs: [code, browser]
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.code.result }}" = success && test "${{ needs.browser.result }}" = success

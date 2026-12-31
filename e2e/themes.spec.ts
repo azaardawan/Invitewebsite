@@ -27,7 +27,10 @@ const WIDTHS = [360, 390, 430, 1280] as const;
  * the pull request touches no design and nothing they use). Unset: every design (main, the nightly run, local runs).
  */
 const onlyKeys = process.env.THEME_KEYS === undefined ? null : process.env.THEME_KEYS.split(',').filter(Boolean);
-const manifests = generatedManifests.filter((m) => !onlyKeys || onlyKeys.includes(m.key));
+/** CI shares the designs out between machines: `THEME_SHARD=3/8` is every eighth version, from the third. Unset: all of them. */
+const [shard, shards] = (process.env.THEME_SHARD || '1/1').split('/').map(Number) as [number, number];
+if (!(shard >= 1 && shard <= shards)) throw new Error(`THEME_SHARD must be like 3/8, not ${process.env.THEME_SHARD}`);
+const manifests = generatedManifests.filter((m) => !onlyKeys || onlyKeys.includes(m.key)).filter((_, i) => i % shards === shard - 1);
 
 /** The design's "Open" button: its own words (manifest `pageTexts.open`, e.g. a museum) or "Open invitation". */
 function openName(m: (typeof generatedManifests)[number]): string {
