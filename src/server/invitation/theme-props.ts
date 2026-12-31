@@ -173,6 +173,7 @@ export function buildThemeProps(input: {
         ),
     voice: features.includes('voice_note') ? (input.voice ?? null) : null,
     statue: input.statue ? { src: input.statue.src, size: input.statue.size, turn: input.statue.turn } : null,
+    inspect: false,
     film: input.mode === 'live' && input.film ? input.film : null,
   };
 }

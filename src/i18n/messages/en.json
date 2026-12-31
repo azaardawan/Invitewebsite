@@ -1116,6 +1116,7 @@
       "moveExtraCard": "Separate card",
       "extraCardChosen": "Separate card (add-on), QR codes: {qr}. Its paragraph:",
       "extraCardPhotoQr": "guest photos QR",
+      "checkRooms": "Check the rooms (go to any room)",
       "statue": {
         "title": "Their own statue (museum, room 3)",
         "help": "Put a statue made for this customer in place of the usual one, on this invitation only. Any .glb, .obj or .stl up to {mb} MB: it is made light, turned to marble and set to the usual statue’s height by itself. Any pose fits: a wide one is made smaller so it stays in the circle.",

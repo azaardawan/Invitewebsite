@@ -127,6 +127,7 @@ export default async function ThemeDetailPage({ params }: PageProps<'/admin/them
   const archived = d.packages.filter((p) => p.status === 'ARCHIVED');
   const transitions = Object.entries(THEME_TRANSITIONS[d.theme.status]).filter(([, perm]) => can(authz, perm!)) as [ThemeStatus, string][];
 
+  const roomed = d.versions.filter((v) => v.inBuild && (v.manifest as ThemeManifest).rooms).sort((a, b) => b.version - a.version)[0];
   return (
     <div className="max-w-4xl space-y-6">
       <Link href="/admin/themes" className="text-sm text-muted underline">
@@ -151,6 +152,12 @@ export default async function ThemeDetailPage({ params }: PageProps<'/admin/them
             </button>
             <span className="max-w-xl text-xs text-muted">{t('customerView.hint')}</span>
           </form>
+        ) : null}
+        {/* A design walked room by room: straight to any room (owner, 2026-12-31). */}
+        {roomed ? (
+          <a href={`/admin/preview/${locale}/theme/${d.theme.key}?v=${roomed.version}&rooms=1`} target="_blank" rel="noopener" className="inline-block pt-1 text-sm text-accent underline" data-rooms-open="">
+            {t('invitations.checkRooms')} ↗
+          </a>
         ) : null}
       </header>
 

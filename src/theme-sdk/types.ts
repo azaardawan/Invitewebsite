@@ -182,6 +182,8 @@ export type ThemeProps = {
    * own statue; `turn`: degrees round itself. When it can't be loaded, show the design's own.
    */
   statue: ThemeStatue | null;
+  /** Only in Admin, for a design with manifest `rooms`: offer every room at once, so the owner can check them. */
+  inspect: boolean;
   /**
    * The couple's own opening film (designs with manifest `film`): an MP4 made for them after payment, or null (samples
    * and previews, or not ready yet: it takes about ten minutes, and again after the names or date change). A design

@@ -76,6 +76,11 @@ export default async function CustomerEditPage({ params, searchParams }: PagePro
         <main className="mx-auto max-w-[1200px] px-4 py-10">
           <p className="mb-6">{back}</p>
           <GuidedEditor base={receipt} guide={template.guide} photos={photos.photos} locale={locale} previewUrl={live} continueHref={`${receipt}#edit`} published errors={templateLabels(ts, true).errors} />
+          {song ? (
+            <div className="mx-auto mt-8 max-w-3xl">
+              <SongUpload base={`${receipt}/music`} initial={song.song} hasDesignSong={song.hasDesignSong} labels={songLabels(ts, true)} />
+            </div>
+          ) : null}
         </main>
       );
     }

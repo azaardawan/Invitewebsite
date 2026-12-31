@@ -1,6 +1,6 @@
 # The museum's promo clips
 
-Vertical clips (1080 x 1920, 60 a second, no sound) filmed inside the real museum (`themes/christmas-museum/v2`) for ads.
+Vertical clips (1080 x 1920, 60 a second, no sound) filmed inside the real museum (`themes/christmas-museum/v3`) for ads.
 Everything runs on this computer, picture by picture on its own clock: nothing here is part of the website or changes it.
 
 ```bash

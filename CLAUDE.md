@@ -64,12 +64,19 @@ product spec's §74 business rules override assumptions.
   place 100/101, never listed with the page's photos); drawn by the design's `print/CouplePoster.tsx`, with Bahja's website,
   WhatsApp/phone and Instagram from Settings at the bottom.
 - **#35 Museum for Two: v1 and v2 are frozen** (v2 = v1 + the Kurdish wardrobe; most likely on sale, 2026-12-28): `v3` is v2 without the
-  wait before the garden's card, `v4` adds the customer's own statue: work in `v4` until it is on sale or an order has its own statue (either freezes it), then copy to `v5`. Ask before changing it: a changed manifest of an activated version stops the whole site's deploy.
+  wait before the garden's card, `v4` adds the customer's own statue: `v5` (#36: `v3`) adds the
+  next line's three: work in it until it is on sale or an order uses it (either freezes it), then copy. Ask before changing it: a changed manifest of an activated version stops the whole site's deploy.
 - **A customer's own statue** (owner, 2026-12-31): Admin → the invitation → «Their own statue»: the owner uploads a .glb / .obj / .stl made for that
   customer, for that order only; it replaces room 3's marble couple, as high as the usual one by itself (a pose too wide for the circle is made smaller, `REACH`), with a size (60–120%, never past the silk) and a turn.
   `src/server/statue/*` (`prepare.ts` keeps the shapes only, ≤ 100k triangles, one tall, parts `skin|hair|cloth|deep`), `invitations.statue_asset_id|statue_look`,
   manifest `statue: true` (#35 from `v4`, #36 from `v2`: `Stage.replace`), `props.statue`. An order made with an older version moves to the newest one
   that has it (then frozen). The two beside it stay characters; without 3D the usual picture is shown. Personal data: deleted with the photos.
+- **The museums: language, songs, any room** (owner, 2026-12-31; #35 `v5`, #36 `v3`): the visitor picks one of the four languages at the doors
+  (`language.ts`, kept on the device; our own ready lines follow it, what the customer wrote stays as written). Songs: manifest `music`; the design's
+  song or the customer's own (`custom_music`) begins with «Yes», a button beside the passport stops it, a voice note quiets it. A song the owner picks
+  for one paid order in Admin plays even when its package has no music (`changeInvitationMusic`). «Check the rooms» (Admin → the invitation, or the
+  design; manifest `rooms`, `props.inspect`) shows a strip 1–14 straight into any room; nothing is sent or kept. An order moved to a newer version:
+  `src/server/invitation/version.ts`.
 - **#36 Christmas Museum for Two** (`christmas-museum`, owner's «Christmas edition», 2026-12-28): a design of its own, a copy of #35's `v2`, so the
   museum itself stays as it is. Different in it: the doors dressed for Christmas (`assets/entrance`, both trees in view on narrow phones) and
   room 11, two trees and a present with each name (`engine/christmas.ts`; `Stage.lantern`: «Light the trees» or a tap, the lanterns as they

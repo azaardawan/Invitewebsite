@@ -1,7 +1,7 @@
 /** Everything a couple can save and post, drawn by the museum itself, laid out for an Instagram story (story.cjs). */
-import { skyLines } from '../../../themes/christmas-museum/v2/engine/data';
-import { expand, loadArt, namedGift, outlined, passport } from '../../../themes/christmas-museum/v2/engine/pixels';
-import { skyPicture } from '../../../themes/christmas-museum/v2/engine/sky';
+import { skyLines } from '../../../themes/christmas-museum/v3/engine/data';
+import { expand, loadArt, namedGift, outlined, passport } from '../../../themes/christmas-museum/v3/engine/pixels';
+import { skyPicture } from '../../../themes/christmas-museum/v3/engine/sky';
 import { copy, open, type Any } from './stage';
 
 /** Middle x, middle y, width (of 1080 x 1920), lean in degrees; the later ones lie on the earlier. */

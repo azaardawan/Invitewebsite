@@ -6,20 +6,22 @@ import { assets, auditLogs, invitations, themes, themeVersions } from '@/server/
 import { storage } from '@/server/storage';
 import { syncThemesFromRegistry, transitionTheme, updateThemeSettings } from '@/server/catalog/themes';
 import { createPackage } from '@/server/catalog/packages';
-import { storeImage } from '@/server/media/assets';
+import { createMusicTrack } from '@/server/catalog/music';
+import { changeInvitationMusic } from '@/server/invitation/admin';
+import { storeAudio, storeImage } from '@/server/media/assets';
 import { createDraft } from '@/server/orders/drafts';
 import { makeTestOrder } from '@/server/orders/test-orders';
 import { invitationRenderData } from '@/server/invitation/load';
 import { runHousekeeping } from '@/server/housekeeping';
 import { ownStatue, removeStatue, setStatue, setStatueLook, statuePossible } from '@/server/statue/statue';
 import { randomToken } from '@/lib/crypto';
-import museum from '../../themes/museum-for-two/v4/manifest';
+import museum from '../../themes/museum-for-two/v5/manifest';
 import { activeTheme } from '../fixtures';
-import { ctx, uniqueKey } from '../helpers';
+import { ctx, makeMp3, uniqueKey } from '../helpers';
 
 /** A statue made for one customer, put in their museum by the owner (2026-12-31). */
 const key = uniqueKey('statue');
-const sold = { ...museum, key, version: 1, statue: undefined };
+const sold = { ...museum, key, version: 1, statue: undefined, features: ['photos' as const, 'voice_note' as const], validStates: museum.validStates.filter((v) => !(v.features as readonly string[]).includes('music')) };
 const able = { ...museum, key, version: 2 };
 const BOX = Buffer.from('v 0 0 0\nv 2 0 0\nv 0 6 0\nv 0 0 2\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n');
 let shop: { themeId: string; packageId: string; actor: { adminId: string; ipHash: null } };
@@ -86,6 +88,17 @@ describe('a customer’s own statue', () => {
     const d = await createDraft(db(), { themeKey: key, packageId: shop.packageId, locale: 'en', values: {} }, { ...ctx, ipHash: randomToken(8) });
     await expect(setStatue(db(), d.invitationId, BOX, 'a.obj', shop.actor)).rejects.toMatchObject({ code: 'notPaid' });
     expect((await fresh(d.invitationId)).statueAssetId).toBeNull();
+  }, 60_000);
+
+  it('a song the owner chooses plays though the order’s package has none', async () => {
+    const inv = await paid();
+    const song = await storeAudio(db(), makeMp3(3), { uploadedBy: null });
+    const track = await createMusicTrack(db(), { title: uniqueKey('museum-song'), assetId: song.id }, shop.actor);
+    await changeInvitationMusic(db(), inv.id, { musicTrackId: track.id, reason: 'asked for a song' }, shop.actor);
+    expect(await codeOf(inv.id)).toBe(`${key}@2`);
+    expect((await invitationRenderData(db(), await fresh(inv.id), 'live')).props.music?.src).toBeTruthy();
+    await changeInvitationMusic(db(), inv.id, { musicTrackId: null, reason: 'no song after all' }, shop.actor);
+    expect((await invitationRenderData(db(), await fresh(inv.id), 'live')).props.music).toBeNull();
   }, 60_000);
 
   it('is deleted with the customer’s photos', async () => {

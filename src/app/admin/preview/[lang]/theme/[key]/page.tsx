@@ -35,6 +35,8 @@ const query = z.object({
   arrange: z.literal('1').optional(),
   /** While arranging: the invitation's phone arrangement (in a phone-sized frame, `PhoneStage`). */
   screen: z.literal('phone').optional(),
+  /** `1`: a design walked room by room, with a strip of its rooms (`props.inspect`). */
+  rooms: z.literal('1').optional(),
   /** The page inside that frame. */
   framed: z.literal('1').optional(),
 });
@@ -83,8 +85,8 @@ export default async function ThemeSamplePreview({ params, searchParams }: PageP
         codeRef={sample.version.codeRef}
         // While arranging, the editor places the pieces itself (with the changes not saved yet).
         assetEdits={arrange ? undefined : edits}
-        props={sample.props}
-        ribbon={arrange ? null : msgs.sampleRibbon}
+        props={q.data?.rooms ? { ...sample.props, inspect: true } : sample.props}
+        ribbon={arrange || q.data?.rooms ? null : msgs.sampleRibbon}
         errorText={{ message: msgs.renderError, retry: msgs.retry }}
       />
       {labels ? (
