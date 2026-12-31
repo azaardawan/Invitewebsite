@@ -2,16 +2,16 @@ import { readFileSync } from 'node:fs';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { across, arrival, barred, DOOR, JOINS, onward, passage, past, through, unseen } from '../../themes/museum-for-two/v5/engine/join';
-import { arrange, Roam, WALKS } from '../../themes/museum-for-two/v5/engine/roam';
-import { inflate, unpack } from '../../themes/museum-for-two/v5/engine/unpack';
+import { across, arrival, barred, DOOR, JOINS, onward, passage, past, through, unseen } from '../../themes/museum-for-two/v6/engine/join';
+import { arrange, Roam, WALKS } from '../../themes/museum-for-two/v6/engine/roam';
+import { inflate, unpack } from '../../themes/museum-for-two/v6/engine/unpack';
 
 const canvas = { width: 1, height: 1 } as HTMLCanvasElement;
 const DT = 1 / 30;
 const ROOMS = Array.from({ length: 13 }, (_, i) => i + 1);
 
 async function roomOf(id: number) {
-  const file = await inflate(new Uint8Array(readFileSync(`themes/museum-for-two/v5/assets/models/rooms/${id === 12 ? '12-govend' : String(id).padStart(2, '0')}.glb`)));
+  const file = await inflate(new Uint8Array(readFileSync(`themes/museum-for-two/v6/assets/models/rooms/${id === 12 ? '12-govend' : String(id).padStart(2, '0')}.glb`)));
   const { scene } = await new GLTFLoader().parseAsync(unpack(file), '');
   arrange(scene, WALKS[id]!);
   return scene;

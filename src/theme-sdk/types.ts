@@ -183,6 +183,8 @@ export type ThemeProps = {
    * design's marble (a material's colour, vertex colours, and its picture: a JPEG in the buffer view `extras.picture`). When it can't be loaded, show the design's own.
    */
   statue: ThemeStatue | null;
+  /** What the owner put in place of the dinosaur (designs with manifest `beast`), on this invitation only; read and made the same way. */
+  beast: ThemeStatue | null;
   /** Only in Admin, for a design with manifest `rooms`: offer every room at once, so the owner can check them. */
   inspect: boolean;
   /**

@@ -159,6 +159,8 @@ export type ThemeManifest = {
   asks?: string;
   /** The design has a statue the owner can replace, for one order, with a model made for that customer (`props.statue`). */
   statue?: true;
+  /** So can its dinosaur (the museums' room 4), with any model (`props.beast`). */
+  beast?: true;
   /** The design is walked room by room, this many: in Admin the owner goes straight to any of them (`props.inspect`). */
   rooms?: number;
   /**
@@ -392,6 +394,7 @@ export const manifestSchema = z
     guide: z.literal(true).optional(),
     asks: z.string().optional(),
     statue: z.literal(true).optional(),
+    beast: z.literal(true).optional(),
     rooms: z.number().int().min(2).max(40).optional(),
     posters: z
       .object({

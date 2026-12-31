@@ -279,7 +279,8 @@ async function pictures(from: Read, used: Map<number, Float32Array[]>) {
 /** `colours`: the file has colours of its own (a picture, or tinted). */
 export type Prepared = { glb: Buffer; triangles: number; from: number; colours: boolean };
 
-export async function prepareStatue(file: Buffer, name: string): Promise<Prepared> {
+/** `reach`: how far from its middle it may be, for its height. */
+export async function prepareStatue(file: Buffer, name: string, reach = REACH): Promise<Prepared> {
   const source = await read(file, name);
   const { root, looks } = source;
   root.updateMatrixWorld(true);
@@ -314,7 +315,7 @@ export async function prepareStatue(file: Buffer, name: string): Promise<Prepare
   const mid = box.getCenter(new T.Vector3());
   let wide = 0;
   for (const s of every) for (let i = 0; i < s.position.length; i += 3) wide = Math.max(wide, Math.hypot(s.position[i]! - mid.x, s.position[i + 2]! - mid.z));
-  const unit = Math.max(tall, wide / REACH);
+  const unit = Math.max(tall, wide / reach);
 
   await MeshoptSimplifier.ready;
   const keep = Math.min(1, STATUE_TRIANGLES / from);

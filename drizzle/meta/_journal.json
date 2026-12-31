@@ -624,6 +624,13 @@
       "when": 1798721016058,
       "tag": "0088_quick_paladin",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1798739406501,
+      "tag": "0089_oval_ultron",
+      "breakpoints": true
     }
   ]
 }

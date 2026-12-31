@@ -109,7 +109,7 @@ export default async function InvitationDetailPage({ params }: PageProps<'/admin
   // The customer's own song (packages with `custom_music`): it plays instead of the design's; taken off on a complaint.
   const song = await customSong(db(), inv);
   // A design with a statue (the museums): the owner may put one made for this customer in its place.
-  const [statue, statueable, rooms] = await Promise.all([ownStatue(db(), inv), statuePossible(db(), inv), ownVersionWith(db(), inv, (m) => Boolean(m.rooms))]);
+  const [statue, statueable, beast, beastable, rooms] = await Promise.all([ownStatue(db(), inv), statuePossible(db(), inv), ownStatue(db(), inv, 'beast'), statuePossible(db(), inv, 'beast'), ownVersionWith(db(), inv, (m) => Boolean(m.rooms))]);
   const [fields, tracks, guests, counts] = await Promise.all([
     orderFields(inv.themeId, inv.sectionId, inv.fieldKeys),
     activeMusicTracks(db()),
@@ -749,6 +749,16 @@ export default async function InvitationDetailPage({ params }: PageProps<'/admin
               </h2>
               <p className="text-sm text-muted">{t('statue.help', { mb: STATUE_UPLOAD_MB })}</p>
               <StatueEditor key={statue?.src ?? 'usual'} invitationId={inv.id} statue={statue} invitationUrl={path} />
+            </Card>
+          ) : null}
+
+          {canEdit && beastable ? (
+            <Card className="space-y-3">
+              <h2 className="font-semibold" id="beast">
+                {t('beast.title')}
+              </h2>
+              <p className="text-sm text-muted">{t('beast.help', { mb: STATUE_UPLOAD_MB })}</p>
+              <StatueEditor key={beast?.src ?? 'dinosaur'} slot="beast" invitationId={inv.id} statue={beast} invitationUrl={path} />
             </Card>
           ) : null}
 

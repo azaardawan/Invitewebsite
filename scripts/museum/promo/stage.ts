@@ -2,12 +2,12 @@
  * The promo recorder's set (promo.cjs): the museum's real stage on its own clock, a camera of our own. Nothing here is part of the website.
  */
 import * as T from 'three';
-import { COPY, dateWords } from '../../../themes/christmas-museum/v3/copy';
-import { oil, loadPicture } from '../../../themes/christmas-museum/v3/engine/pixels';
-import { Stage } from '../../../themes/christmas-museum/v3/engine/stage';
-import { museumOf } from '../../../themes/christmas-museum/v3/museum';
-import fonts from '../../../themes/christmas-museum/v3/fonts.module.css';
-import { WORDING } from '../../../themes/christmas-museum/v3/texts';
+import { COPY, dateWords } from '../../../themes/christmas-museum/v4/copy';
+import { oil, loadPicture } from '../../../themes/christmas-museum/v4/engine/pixels';
+import { Stage } from '../../../themes/christmas-museum/v4/engine/stage';
+import { museumOf } from '../../../themes/christmas-museum/v4/museum';
+import fonts from '../../../themes/christmas-museum/v4/fonts.module.css';
+import { WORDING } from '../../../themes/christmas-museum/v4/texts';
 
 export type Any = ReturnType<typeof JSON.parse>;
 export type V3 = readonly [number, number, number];

@@ -12,5 +12,7 @@ export const STATUE_SIZE = { min: 0.6, max: 1.2, step: 0.01 } as const;
  */
 export type StatueLook = { size: number; turn: number; colours?: boolean };
 export const statueLook = z.object({ size: z.number().min(STATUE_SIZE.min).max(STATUE_SIZE.max), turn: z.number().min(-180).max(180), colours: z.boolean().optional() });
+/** Which model of the museum the owner replaces on one invitation: room 3's marble couple, or room 4's dinosaur. */
+export type StatueSlot = 'statue' | 'beast';
 /** The most an uploaded statue may weigh; what is kept is made small (a few MB). */
 export const STATUE_UPLOAD_MB = 100;
