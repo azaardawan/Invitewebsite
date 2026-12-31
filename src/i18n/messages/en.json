@@ -883,7 +883,12 @@
       "guestPhotosAloneDays": "Open for this many days from payment",
       "guestPhotosAlonePrice": "Price on its own (IQD)",
       "guestPhotosWithCardPrice": "Price when added to a separate card bought on its own (IQD)",
-      "guestPhotosBaseCap": "Photos in the basic price (the least a customer buys, in steps of {step})"
+      "guestPhotosBaseCap": "Photos in the basic price (the least a customer buys, in steps of {step})",
+      "adsHeading": "Ads (Meta and TikTok pixels)",
+      "adsIntro": "Paste each pixel's id from its Events Manager to measure your ads. They count page views, a design viewed, an order started and each paid order with its amount in IQD (once per order, never test orders). They never get names, phone numbers, invitation details or private links, and they are never on guests' invitations or Admin. Leave a box empty to switch that pixel off. Publish the privacy policy's new draft (Admin → Legal policies) before you switch them on.",
+      "metaPixelId": "Meta pixel id (numbers only)",
+      "tiktokPixelId": "TikTok pixel id",
+      "invalidAds": "Check the ids: Meta is a number of 8 to 20 digits, TikTok capital letters and numbers."
     },
     "orders": {
       "heading": "Orders & invoices",

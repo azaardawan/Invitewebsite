@@ -13,6 +13,7 @@ import { TextOverrides } from '@/components/invitation/TextOverrides';
 import { AssetArranger } from '@/components/admin/AssetArranger';
 import { ownArrangerLabels, screenStates } from '@/app/admin/preview/arranger-labels';
 import { PhoneStage, framedSrc } from '@/components/admin/PhoneStage';
+import { oneLayout } from '@/lib/asset-edits';
 import { saveInvitationAssetEditsAction } from '@/app/admin/_actions/invitation-asset-edits';
 
 /**
@@ -40,7 +41,7 @@ export default async function InvitationArrangePage({ params, searchParams }: Pa
       {/* The editor places the pieces itself (with the changes not saved yet). */}
       <InvitationView codeRef={codeRef} props={props} ribbon={null} errorText={{ message: msgs.renderError, retry: msgs.retry }} />
       <TextOverrides overrides={inv.textOverrides} />
-      <AssetArranger initial={await invitationAssetEdits(codeRef, inv.assetEdits)} save={saveInvitationAssetEditsAction.bind(null, inv.id)} labels={labels} lang={lang} screen={phone ? 'phone' : 'computer'} states={[screenStates(search, phone, labels)]} />
+      <AssetArranger initial={await invitationAssetEdits(codeRef, inv.assetEdits)} save={saveInvitationAssetEditsAction.bind(null, inv.id)} labels={labels} lang={lang} screen={phone ? 'phone' : 'computer'} one={oneLayout(manifestByCodeRef(codeRef)?.sections)} states={[screenStates(search, phone, labels)]} />
     </>
   );
 }

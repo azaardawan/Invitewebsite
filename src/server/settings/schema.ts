@@ -117,6 +117,15 @@ export const lookSettings = z.object({ choice: z.union([z.enum(['auto', 'default
 /** The home page's seasonal edition (`src/lib/seasons.ts`): `auto` = by its dates. */
 export const seasonSettings = z.object({ choice: z.enum(['auto', 'classic', 'new-year']) });
 
+/**
+ * Ad pixels (owner, 2026-12-29; `src/components/ads/*`): the Meta (Facebook / Instagram) pixel's number and the TikTok
+ * pixel's code, from each one's Events Manager. Null = that pixel is off. Public ids, not secrets.
+ */
+export const adsSettings = z.object({
+  metaPixelId: z.string().regex(/^\d{8,20}$/).nullable(),
+  tiktokPixelId: z.string().regex(/^[A-Z0-9]{8,32}$/).nullable(),
+});
+
 export const settingsData = z.object({
   currency: currencySettings.default({ usdRateIqd: null }),
   payment: paymentSettings.default({ whatsapp: null, manualInstructions: null }),
@@ -128,10 +137,12 @@ export const settingsData = z.object({
   referrals: referralSettings.default({ enabled: true, guestPercent: 20, rewardPercent: 20, maxPercent: 100 }),
   looks: lookSettings.default({ choice: 'auto' }),
   season: seasonSettings.default({ choice: 'auto' }),
+  ads: adsSettings.default({ metaPixelId: null, tiktokPixelId: null }),
 });
 
 export type SettingsData = z.infer<typeof settingsData>;
 export type CurrencySettings = z.infer<typeof currencySettings>;
+export type AdsSettings = z.infer<typeof adsSettings>;
 export type PaymentSettings = z.infer<typeof paymentSettings>;
 export type ContactSettings = z.infer<typeof contactSettings>;
 export type FeaturedSettings = z.infer<typeof featuredSettings>;

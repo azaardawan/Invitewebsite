@@ -6,7 +6,7 @@
 import { closeDb, db } from '../src/server/db/client';
 import { seedRbac } from '../src/server/rbac/seed';
 import { seedCatalog } from '../src/server/catalog/seed';
-import { seedLegalDrafts, updatePoliciesForUploads, updateTermsLifetimeLine } from '../src/server/legal/seed';
+import { seedLegalDrafts, updatePoliciesForUploads, updatePrivacyDraftForAds, updateTermsLifetimeLine } from '../src/server/legal/seed';
 import { backfillAccessCodes } from '../src/server/orders/access';
 import { syncThemesFromRegistry } from '../src/server/catalog/themes';
 import { themeManifests } from '../src/theme-registry';
@@ -25,6 +25,7 @@ try {
   await seedLegalDrafts(db());
   // Customers' own songs and photos: who answers for them, and how long they are kept.
   await updatePoliciesForUploads(db());
+  await updatePrivacyDraftForAds(db());
   await backfillAccessCodes(db());
   const report = await syncThemesFromRegistry(db(), themeManifests(), { adminId: null, ipHash: null });
   console.log('Seeded permissions, roles, field library and starter sections.');

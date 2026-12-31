@@ -12,7 +12,10 @@ import { useRouter } from "next/navigation";
 import {
   copyOf,
   nextCopyKey,
+  shareUnit,
+  foldPhone,
   PHONE_VARIANT,
+  pieceUnit,
   PHOTOS_VARIANT,
   attachable,
   followShift,
@@ -275,6 +278,7 @@ export function AssetArranger({
   lang = null,
   live = [],
   screen = null,
+  one = false,
   note = null,
 }: {
   initial: AssetEdits;
@@ -299,6 +303,12 @@ export function AssetArranger({
    * toolbar on the page around it.
    */
   screen?: Screen | null;
+  /**
+   * One arrangement of the invitation for every screen (wedding, engagement, Nishani, newborn and graduation designs,
+   * owner 2026-12-29, `ONE_LAYOUT_SECTIONS`): the Computer and Phone views show and change the same one, and an older
+   * phone arrangement is drawn into it (`foldPhone`) and let go when it is saved.
+   */
+  one?: boolean;
   /** A line about this view (which language's arrangement this is). */
   note?: string | null;
 }) {
@@ -307,11 +317,11 @@ export function AssetArranger({
   const stateOf = useCallback(
     (surface: string) =>
       surface === "invitation"
-        ? screen === "phone"
+        ? !one && screen === "phone"
           ? PHONE_VARIANT
           : null
         : variant,
-    [variant, screen],
+    [variant, screen, one],
   );
   // Where a surface's changes are kept: its own arrangement for this language and state (owner, 2026-12-08).
   const slot = useCallback(
@@ -345,7 +355,13 @@ export function AssetArranger({
       screen === "phone" && window.parent !== window ? window.parent : window,
     () => null,
   );
-  const [edits, setEdits] = useState<AssetEdits>(initial);
+  const [edits, setEdits] = useState<AssetEdits>(() =>
+    one ? foldPhone(initial) : initial,
+  );
+  // The older phone arrangements drawn into the one arrangement: emptied when the invitation is saved.
+  const phoneSlots = one
+    ? Object.keys(initial).filter((k) => /^invitation(@[a-z]+)?~phone$/.test(k))
+    : [];
   const [frames, setFrames] = useState<Frame[]>([]);
   const [links, setLinks] = useState<Link[]>([]);
   // «Attach under…» pressed: the next piece clicked is the one the picked piece goes under.
@@ -457,6 +473,7 @@ export function AssetArranger({
       lang: areaKey,
       fit: true,
       screen: screen === "phone" ? "phone" : "computer",
+      one,
     });
     const next: Box[] = [];
     const nextFrames: Frame[] = [];
@@ -548,7 +565,9 @@ export function AssetArranger({
                 p.key,
                 el,
                 e,
-                e.to ? (surfaceEl(e.to)?.getBoundingClientRect() ?? sr) : sr,
+                e.to
+                  ? shareUnit(surfaceEl(e.to) ?? surface)
+                  : pieceUnit(surface, el as HTMLElement),
               ),
             );
         }
@@ -560,7 +579,8 @@ export function AssetArranger({
         }
         // Texts' areas (the room each has).
         else if (p.kind === "text" && !e?.to) {
-          const area = areaFor(e, areaKey);
+          // The invitation's measured areas are no longer used (`INVITATION_REF`): its texts show the room they take.
+          const area = name === "invitation" ? undefined : areaFor(e, areaKey);
           if (area) {
             const lim = areaLimit(area, e);
             const s = e?.s ?? 1;
@@ -587,7 +607,7 @@ export function AssetArranger({
                 surface: name,
                 key: p.key,
                 s,
-                sw: sr.width,
+                sw: pieceUnit(surface, p.el),
                 cx: r.left + r.width / 2,
                 cy: r.top + r.height / 2,
                 width: r.width,
@@ -626,7 +646,9 @@ export function AssetArranger({
               key,
               el,
               e,
-              e.to ? (surfaceEl(e.to)?.getBoundingClientRect() ?? sr) : sr,
+              e.to
+                  ? shareUnit(surfaceEl(e.to) ?? surface)
+                  : pieceUnit(surface, el as HTMLElement),
             ),
           );
       }
@@ -650,7 +672,7 @@ export function AssetArranger({
               key,
               el,
               e,
-              surfaceEl(e.to)?.getBoundingClientRect() ?? sr,
+              shareUnit(surfaceEl(e.to) ?? surface),
             ),
           );
       }
@@ -691,7 +713,7 @@ export function AssetArranger({
             surface: name,
             key: sel.key,
             s: sc,
-            sw: sr.width,
+            sw: pieceUnit(surface, lay),
             cx: r.left + r.width / 2,
             cy: r.top + r.height / 2,
             width:
@@ -747,7 +769,7 @@ export function AssetArranger({
       setDirty((d) => new Set([...d, ...at]));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `live` is read through `liveKey`
-  }, [qrKey, slot, view, holder, variant, areaKey, screen, liveKey]);
+  }, [qrKey, slot, view, holder, variant, areaKey, screen, one, liveKey]);
 
   useEffect(() => {
     editsRef.current = edits;
@@ -960,7 +982,7 @@ export function AssetArranger({
       // Back home: at the spot where it was dropped (as a shift from where the design puts it), or where the design puts it.
       el.style.visibility = "";
       const natural = el.getBoundingClientRect();
-      const w = home.getBoundingClientRect().width;
+      const w = shareUnit(home);
       change(surface, key, (x) =>
         at
           ? {
@@ -1155,7 +1177,12 @@ export function AssetArranger({
     };
     // Shifts are shares of the width of the side the piece is on now.
     const on = start.edit.to ?? box.surface;
-    const w = surfaceEl(on)?.getBoundingClientRect().width || 1;
+    const onEl = surfaceEl(on);
+    const w = onEl
+      ? start.edit.to
+        ? shareUnit(onEl)
+        : pieceUnit(onEl, resolvePiece(onEl, box.key, findPieces(onEl, qr)))
+      : 1;
     const target = e.currentTarget;
     target.setPointerCapture(e.pointerId);
     let moved = false;
@@ -1398,6 +1425,10 @@ export function AssetArranger({
     let ok = true;
     for (const at of dirty)
       ok = (await save(at, edits[at] ?? {}).catch(() => false)) && ok;
+    // The older phone arrangement is in the one arrangement now (`one`): let go of it.
+    if (ok && [...dirty].some((at) => at.startsWith("invitation")))
+      for (const at of phoneSlots)
+        ok = (await save(at, {}).catch(() => false)) && ok;
     setStatus(ok ? "saved" : "failed");
     if (ok) setDirty(new Set());
   };
@@ -2633,7 +2664,7 @@ function ownFrame(
   key: string,
   el: Element,
   e: AssetEdit,
-  sr: DOMRect,
+  unit: number,
 ): Frame {
   const r = el.getBoundingClientRect();
   return {
@@ -2641,11 +2672,11 @@ function ownFrame(
     surface,
     key,
     s: e.s,
-    sw: sr.width,
+    sw: unit,
     cx: r.left + r.width / 2,
     cy: r.top + r.height / 2,
-    width: e.b![0] * e.s * sr.width,
-    height: e.b![1] * e.s * sr.width,
+    width: e.b![0] * e.s * unit,
+    height: e.b![1] * e.s * unit,
     r: e.r,
   };
 }

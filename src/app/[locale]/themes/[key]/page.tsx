@@ -7,6 +7,7 @@ import type { Locale } from "@/i18n/config";
 import { isFeatureKey } from "@/catalog/features";
 import { storefrontTheme } from "@/server/storefront/catalog";
 import { ThemeShowcase } from "@/components/storefront/theme/ThemeShowcase";
+import { AdEvent } from "@/components/ads/AdPixels";
 import { publicContact } from "@/server/settings/public";
 import { whatsappHref } from "@/lib/contact-links";
 import { env } from "@/server/env";
@@ -78,6 +79,7 @@ export default async function ThemePage({
 
   return (
     <div className="relative isolate">
+      <AdEvent event="ViewContent" design={th.key} />
       {/* The design's background on the website (owner, 2026-12-28: everywhere, not only the home page), softened
           under the title and fading into the page. The largest thing in view, so asked for first (`e2e/perf.spec.ts`). */}
       <div

@@ -76,7 +76,76 @@ export const PHOTOS_VARIANT = 'photos';
  */
 export const PHONE_VARIANT = 'phone';
 export const PHONE_MAX = 768;
+/** The computer window the invitation's computer arrangement is drawn for on phones (see `applyAll`). */
+export const COMPUTER_REF = 1280;
 export type Screen = 'phone' | 'computer';
+
+/**
+ * Wedding, engagement, Nishani, newborn and graduation designs (manifest `sections`) have ONE arrangement of the
+ * invitation for every screen (owner, 2026-12-29: «they all should follow phones, no difference in spacing or text size
+ * at all»; only these occasions). Its moves and frames are shares of `INVITATION_REF` px whatever the window's width (the
+ * designs' pages are 390–460 px wide on every screen), shrunk with the design on a phone (`designScale`), so a piece is in
+ * the same place and the same size on a phone, a laptop and a large screen. (Before, they were shares of the window: texts
+ * shrank to a fifth on phones and moved from laptop to laptop; 1512 px is the owner's laptop, where they were arranged.)
+ * Their phone arrangements (`invitation~phone`, made in the editor's 390 px frame, `PHONE_FRAME`) are drawn into the one
+ * arrangement (`foldPhone`); the editor's Computer / Phone views show and change the same arrangement. Other designs keep
+ * the two arrangements (window shares, `invitation~phone` on phones).
+ */
+export const ONE_LAYOUT_SECTIONS: readonly string[] = ['wedding', 'engagement', 'nishan', 'newborn', 'graduation'];
+export const oneLayout = (sections: readonly string[] | null | undefined) => !!sections?.some((s) => ONE_LAYOUT_SECTIONS.includes(s));
+export const INVITATION_REF = 1512;
+export const PHONE_FRAME = 390;
+
+/** Layout px a share of a surface is: `INVITATION_REF` on a one-arrangement invitation, the surface's own width elsewhere. */
+export function shareBase(surface: HTMLElement): number {
+  return surface.dataset.assetOne ? INVITATION_REF : surface.offsetWidth || surface.getBoundingClientRect().width || 1;
+}
+
+/**
+ * How much smaller the design is drawn here than on a computer, for each piece (owner, 2026-12-29: phones the same as
+ * computers): the designs' pages shrink on a phone (their sheet `min(100% - 20px, 460px)`, letters in `cqw`), so the
+ * owner's moves and frames shrink with them and every piece stays in the same place on the design. Measured against the
+ * page laid out `INVITATION_REF` wide for a moment (nothing is painted in between). 1 on screens that wide or wider.
+ */
+function designScale(surface: HTMLElement, els: HTMLElement[]): (el: HTMLElement) => number {
+  const sw = surface.offsetWidth;
+  if (!sw || sw >= INVITATION_REF || !els.length) return () => 1;
+  const holder = new Map<HTMLElement, HTMLElement | null>();
+  for (const el of els) {
+    let c: HTMLElement | null = null;
+    for (let p = el.parentElement; p && p !== surface.parentElement; p = p.parentElement)
+      if (getComputedStyle(p).containerType !== 'normal') {
+        c = p;
+        break;
+      }
+    holder.set(el, c);
+  }
+  const boxes = Array.from(new Set(Array.from(holder.values()).filter((c): c is HTMLElement => !!c)));
+  if (!boxes.length) return () => 1;
+  const now = boxes.map((c) => c.getBoundingClientRect().width);
+  const keep = { width: surface.style.width, minWidth: surface.style.minWidth, maxWidth: surface.style.maxWidth };
+  Object.assign(surface.style, { width: `${INVITATION_REF}px`, minWidth: `${INVITATION_REF}px`, maxWidth: 'none' });
+  const wide = boxes.map((c) => c.getBoundingClientRect().width);
+  Object.assign(surface.style, keep);
+  const k = new Map(boxes.map((c, i) => [c, wide[i]! > 0 ? Math.min(1, now[i]! / wide[i]!) : 1]));
+  return (el) => {
+    const c = holder.get(el);
+    return (c && k.get(c)) ?? 1;
+  };
+}
+
+/** Screen px a share is for one piece: `shareUnit`, smaller with the design on a phone (`designScale`). */
+export function pieceUnit(surface: HTMLElement, el: HTMLElement | null | undefined): number {
+  const u = shareUnit(surface);
+  return el && surface.dataset.assetOne ? u * designScale(surface, [el])(el) : u;
+}
+
+/** Screen px a share of a surface is (its layout px times the scale it is shown at). */
+export function shareUnit(surface: HTMLElement): number {
+  const r = surface.getBoundingClientRect().width;
+  const o = surface.offsetWidth;
+  return shareBase(surface) * (r && o ? r / o : 1);
+}
 
 /** Which arrangement of the invitation a page shows: by its window's width. */
 export function screenOf(el: Element): Screen {
@@ -236,6 +305,29 @@ export function parseAssetEdits(raw: unknown, { keepNeutral = false }: { keepNeu
   }
   if (chain && !keepNeutral) dropUnneeded(out);
   return chain || keepNeutral || !Object.keys(out).length ? out : fromLegacy(out);
+}
+
+/**
+ * A one-arrangement design's phone arrangements (`invitation[@lang]~phone`, owner 2026-12-08, made in the editor's 390 px
+ * phone frame) drawn into its one arrangement (owner, 2026-12-29, see `ONE_LAYOUT_SECTIONS`): each piece the owner
+ * arranged for phones takes that place on every screen, its shares turned from the phone frame's width into
+ * `INVITATION_REF`'s. Returns a new arrangement.
+ */
+export function foldPhone(given: AssetEdits): AssetEdits {
+  const edits: AssetEdits = Object.fromEntries(Object.entries(given).map(([k, v]) => [k, { ...v }]));
+  const k = PHONE_FRAME / INVITATION_REF;
+  const r = (n: number) => Math.round(n * k * 10000) / 10000;
+  for (const slot of Object.keys(edits)) {
+    const m = /^(invitation(?:@[a-z]+)?)~phone$/.exec(slot);
+    if (!m) continue;
+    const base = (edits[m[1]!] ??= {});
+    for (const [key, e] of Object.entries(edits[slot]!)) {
+      const a = e.a ? Object.fromEntries(Object.entries(e.a).map(([l, v]) => [l, [v[0], v[1], r(v[2]), r(v[3]), v[4]] as Area])) : undefined;
+      base[key] = { ...e, x: r(e.x), y: r(e.y), ...(e.g !== undefined ? { g: r(e.g) } : {}), ...(e.b ? { b: [r(e.b[0]), r(e.b[1])] as [number, number] } : {}), ...(a ? { a } : {}) };
+    }
+    delete edits[slot];
+  }
+  return edits;
 }
 
 /** A piece in place in a language's own arrangement where the language above has it in place too says nothing: dropped. */
@@ -1117,8 +1209,9 @@ export function applyBox(el: HTMLElement, surface: HTMLElement, edit: AssetEdit,
   const padTop = px('padding-top');
   const before = el.getBoundingClientRect();
   const nat = { w: el.offsetWidth, h: el.offsetHeight };
-  const sw = surface.offsetWidth || 1;
-  const screen = (surface.getBoundingClientRect().width || sw) / sw;
+  const sw = shareBase(surface);
+  const ow = surface.offsetWidth || 1;
+  const screen = (surface.getBoundingClientRect().width || ow) / ow;
   const f0 = edit.f ?? 1;
   let f = f0;
   // Sizes in the element's own pixels at its letters' size (the surface's pixels divided by its zoom).
@@ -1143,7 +1236,7 @@ export function applyBox(el: HTMLElement, surface: HTMLElement, edit: AssetEdit,
   let over = size();
   for (let i = 0; fit && over && i < 10 && f > 0.2; i++) {
     const H = edit.b[1] * sw;
-    const hc = layoutSize(el, surface).h * sw;
+    const hc = layoutSize(el, surface).h * ow;
     f = Math.max(0.2, f * Math.min(0.97, Math.sqrt(H / Math.max(hc, 1))));
     el.style.zoom = String(f);
     el.dataset.assetFitted = '1';
@@ -1164,7 +1257,15 @@ export function applyBox(el: HTMLElement, surface: HTMLElement, edit: AssetEdit,
  * areas), and `fit: false` where texts may outgrow their areas (the editor's «Longest texts» view, which measures them).
  */
 /** `screen`: which arrangement of the invitation (by the window's width when not given). */
-export type PlaceContext = { qr?: readonly (string | null)[]; variant?: string | null; lang?: string | null; fit?: boolean; screen?: Screen | null };
+export type PlaceContext = {
+  qr?: readonly (string | null)[];
+  variant?: string | null;
+  lang?: string | null;
+  fit?: boolean;
+  screen?: Screen | null;
+  /** One arrangement of the invitation for every screen (`oneLayout`, see `ONE_LAYOUT_SECTIONS`). */
+  one?: boolean;
+};
 
 /**
  * Applies every surface's changes on the page: pieces moved in place, and pieces sent to the other side drawn there
@@ -1177,14 +1278,32 @@ export function applyAll(edits: AssetEdits, ctx: PlaceContext, root: ParentNode 
   // The visible side first (an off-page copy of the other side, kept for its pieces, comes later in the page).
   for (const s of surfaces) if (!byName.has(s.dataset.assetSurface!) || !s.closest('[data-asset-offpage]')) byName.set(s.dataset.assetSurface!, s);
   const copies: HTMLElement[] = [];
+  const folded = ctx.one ? foldPhone(edits) : edits;
   for (const surface of surfaces) {
     const name = surface.dataset.assetSurface!;
-    const variant = name === 'invitation' ? ((ctx.screen ?? screenOf(surface)) === 'phone' ? PHONE_VARIANT : null) : ctx.variant;
+    // A wedding, newborn… design's invitation: one arrangement for every screen (`ONE_LAYOUT_SECTIONS`).
+    const one = name === 'invitation' && !!ctx.one;
+    if (one) surface.dataset.assetOne = '1';
+    else delete surface.dataset.assetOne;
+    const variant = one ? null : name === 'invitation' ? ((ctx.screen ?? screenOf(surface)) === 'phone' ? PHONE_VARIANT : null) : ctx.variant;
     const lang = areaLang(ctx.lang ?? surface.closest('[lang]')?.getAttribute('lang'));
-    const mine = editsFor(edits, name, variant, lang) ?? {};
-    const width = surface.getBoundingClientRect().width || surface.offsetWidth;
+    const mine = editsFor(one ? folded : edits, name, variant, lang) ?? {};
+    const width = shareUnit(surface);
+    // Other designs on a phone: a piece the owner hasn't arranged for phones comes from the computer arrangement, whose
+    // moves, text areas and frames are shares of a computer window's width. As shares of a phone's width they shrank
+    // every text to a fifth (owner, 2026-12-29), so such a piece is placed and framed as on a computer `COMPUTER_REF`
+    // wide, and the measured areas (fitted to the computer's line breaks) don't shrink its letters.
+    const phoneOwn = variant === PHONE_VARIANT ? variantOnly(edits, name, PHONE_VARIANT, lang) : null;
+    const computerFrame = (key: string) => phoneOwn !== null && !(key in phoneOwn) && width < COMPUTER_REF;
+    const sw = surface.offsetWidth || width;
     const pieces = findPieces(surface, ctx.qr);
     const touched = new Set<HTMLElement>();
+    const scaleOf = one
+      ? designScale(surface, Object.keys(mine).flatMap((key) => {
+          const el = !copyOf(key) && resolvePiece(surface, key, pieces);
+          return el ? [el] : [];
+        }))
+      : () => 1;
     for (const [key, edit] of Object.entries(mine)) {
       const el = resolvePiece(surface, key, pieces);
       if (!el) continue;
@@ -1195,13 +1314,25 @@ export function applyAll(edits: AssetEdits, ctx: PlaceContext, root: ParentNode 
         continue;
       }
       touched.add(el);
-      applyEdit(el, edit, width);
+      const k = scaleOf(el);
+      const fromComputer = computerFrame(key);
+      const at = fromComputer ? COMPUTER_REF : width * k;
+      applyEdit(el, edit, at);
       // A text stays inside its area (its letters smaller when it would outgrow it).
       const kind = pieces.find((p) => p.el === el)?.kind;
       // The owner's own frame (and side) for a text: it replaces the measured area.
       const boxed = !edit.to && (kind === 'text' || kind === 'block') && Boolean(edit.b || edit.ah);
-      if (boxed) applyBox(el, surface, edit, width, ctx.fit !== false);
-      const area = ctx.fit === false || edit.to || edit.b ? undefined : areaFor(edit, lang);
+      const framed = !edit.b
+        ? edit
+        : fromComputer
+          ? { ...edit, b: [Math.min(1, (edit.b[0] * COMPUTER_REF) / sw), (edit.b[1] * COMPUTER_REF) / sw] as [number, number] }
+          : k === 1
+            ? edit
+            : { ...edit, b: [edit.b[0] * k, edit.b[1] * k] as [number, number] };
+      if (boxed) applyBox(el, surface, framed, at, ctx.fit !== false);
+      // A one-arrangement invitation's measured areas were shares of the owner's window, fitted to its line breaks: there
+      // the owner's frames alone keep a text's letters in check (see `ONE_LAYOUT_SECTIONS`).
+      const area = ctx.fit === false || edit.to || edit.b || one || fromComputer ? undefined : areaFor(edit, lang);
       if (area && kind === 'text') fitInto(el, surface, edit, area, width);
       // A card's QR code: where «Longest texts» first drew it, whatever the texts' length and the language (every view).
       const held = edit.to || !pinned(name, kind) ? undefined : heldArea(edit);
@@ -1215,7 +1346,7 @@ export function applyAll(edits: AssetEdits, ctx: PlaceContext, root: ParentNode 
     // Pieces no longer changed go back to where the design put them.
     for (const el of Array.from(surface.querySelectorAll<HTMLElement>('[data-asset-moved], [data-asset-sent], [data-asset-fitted], [data-asset-followed], [data-asset-hidden]'))) if (!touched.has(el)) applyEdit(el, undefined, width);
     // Then the attached pieces go under theirs, now that every piece is where it will be drawn.
-    follow(surface, mine, pieces);
+    follow(surface, mine, pieces, scaleOf);
   }
   return copies;
 }
@@ -1249,7 +1380,7 @@ export function inkBox(el: Element): { top: number; bottom: number } | null {
 export function gapBetween(surface: HTMLElement, above: Element, below: Element): number | null {
   const a = inkBox(above);
   const b = inkBox(below);
-  const w = surface.getBoundingClientRect().width;
+  const w = shareUnit(surface);
   return a && b && w ? Math.round(((b.top - a.bottom) / w) * 10000) / 10000 : null;
 }
 
@@ -1267,13 +1398,14 @@ function chainOf(mine: Record<string, AssetEdit>, key: string): string[] {
  * out), it goes under the piece that one is attached to. A piece sent to the other side, or attached under one that
  * is, stays where the owner put it.
  */
-export function follow(surface: HTMLElement, mine: Record<string, AssetEdit>, pieces: Piece[]) {
+export function follow(surface: HTMLElement, mine: Record<string, AssetEdit>, pieces: Piece[], scaleOf: (el: HTMLElement) => number = () => 1) {
   const links = Object.entries(mine).filter(([key, e]) => e.k && !e.to && attachable(key));
   if (!links.length) return;
   links.sort(([a], [b]) => chainOf(mine, a).length - chainOf(mine, b).length);
   const sr = surface.getBoundingClientRect();
   const sw = surface.offsetWidth || sr.width;
   if (!sr.width || !sw) return;
+  const unit = shareUnit(surface);
   for (const [key, e] of links) {
     // A loop (only stored data can make one; the editor doesn't) is left alone.
     const chain = chainOf(mine, key);
@@ -1291,12 +1423,12 @@ export function follow(surface: HTMLElement, mine: Record<string, AssetEdit>, pi
       if (a) break;
     }
     if (!a) continue;
-    const dy = a.bottom + (e.g ?? 0) * sr.width - b.top;
+    const dy = a.bottom + (e.g ?? 0) * unit * scaleOf(el) - b.top;
     if (Math.abs(dy) < 0.3) continue;
     // Screen px → the element's own px (the page's scale on screen, the letters' zoom).
     const k = (sr.width / sw) * (((el as Zoomed).currentCSSZoom ?? 1) / ((surface as Zoomed).currentCSSZoom ?? 1));
     const [tx = '0', ty = '0'] = (el.style.translate || '0px 0px').split(/\s+/);
     el.style.translate = `${parseFloat(tx) || 0}px ${((parseFloat(ty) || 0) + dy / k).toFixed(2)}px`;
-    el.dataset.assetFollowed = String(Math.round(((followShift(el) * sr.width + dy) / sr.width) * 10000) / 10000);
+    el.dataset.assetFollowed = String(Math.round(((followShift(el) * unit + dy) / unit) * 10000) / 10000);
   }
 }
