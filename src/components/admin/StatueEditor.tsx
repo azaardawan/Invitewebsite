@@ -6,9 +6,9 @@ import { useTranslations } from 'next-intl';
 import { STATUE_SIZE, STATUE_UPLOAD_MB } from '@/lib/statue';
 import type { StatueView } from './statue-view';
 
-type Own = { src: string; size: number; turn: number; name: string | null; bytes: number | null };
+type Own = { src: string; size: number; turn: number; colours?: boolean; name: string | null; bytes: number | null };
 
-/** One invitation's own statue (the museum's room 3): upload it, see it on its base, set its size and which way it faces. */
+/** One invitation's own statue (the museum's room 3): upload it, see it on its base, set its size, which way it faces and whether it is marble or in its own colours. */
 export function StatueEditor({ invitationId, statue, invitationUrl }: { invitationId: string; statue: Own | null; invitationUrl: string }) {
   const t = useTranslations('admin.invitations.statue');
   const router = useRouter();
@@ -16,16 +16,20 @@ export function StatueEditor({ invitationId, statue, invitationUrl }: { invitati
   const view = useRef<StatueView | null>(null);
   const [size, setSize] = useState(statue?.size ?? 1);
   const [turn, setTurn] = useState(statue?.turn ?? 0);
+  const [colours, setColours] = useState(statue?.colours ?? false);
+  /** Whether the file has colours; null until it is read. */
+  const [coloured, setColoured] = useState<boolean | null>(null);
   const [busy, setBusy] = useState<number | 'working' | null>(null);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const api = `/admin/api/invitations/${invitationId}/statue`;
   const src = statue?.src;
-  const look = useRef({ size, turn });
+  const look = useRef({ size, turn, colours });
 
   useEffect(() => {
-    look.current = { size, turn };
+    look.current = { size, turn, colours };
     view.current?.set(size, turn);
-  }, [size, turn]);
+    view.current?.dress(colours);
+  }, [size, turn, colours]);
   useEffect(() => {
     if (!src || !canvas.current) return;
     const el = canvas.current;
@@ -36,7 +40,10 @@ export function StatueEditor({ invitationId, statue, invitationUrl }: { invitati
         if (gone) return;
         made = view.current = new StatueView(el);
         made.set(look.current.size, look.current.turn);
-        await made.load(src);
+        const found = await made.load(src);
+        if (gone) return;
+        setColoured(found);
+        made.dress(look.current.colours);
       })
       // No 3D in this browser: the sliders still work.
       .catch(() => {});
@@ -80,7 +87,7 @@ export function StatueEditor({ invitationId, statue, invitationUrl }: { invitati
     setBusy('working');
     setNote(null);
     try {
-      const res = await fetch(api, { method, ...(method === 'PUT' ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ size, turn }) } : {}) });
+      const res = await fetch(api, { method, ...(method === 'PUT' ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ size, turn, colours }) } : {}) });
       if (!res.ok) return fail(((await res.json().catch(() => ({}))) as { error?: string }).error);
       if (method === 'PUT') setNote({ ok: true, text: t('saved') });
       router.refresh();
@@ -91,7 +98,7 @@ export function StatueEditor({ invitationId, statue, invitationUrl }: { invitati
     }
   }
 
-  const changed = statue && (statue.size !== size || statue.turn !== turn);
+  const changed = statue && (statue.size !== size || statue.turn !== turn || (statue.colours ?? false) !== colours);
   const button = 'rounded-md border border-line bg-surface px-3 py-2 text-sm hover:border-accent disabled:opacity-60';
   return (
     <div className="space-y-3" data-statue={statue ? 'own' : 'usual'}>
@@ -116,6 +123,18 @@ export function StatueEditor({ invitationId, statue, invitationUrl }: { invitati
               <span className="mb-1 flex justify-between"><span>{t('turn')}</span><span dir="ltr">{turn}°</span></span>
               <input type="range" name="turn" dir="ltr" min={-180} max={180} step={1} value={turn} onChange={(e) => setTurn(Number(e.target.value))} className="w-full" />
             </label>
+            <fieldset className="text-sm" data-statue-look>
+              <legend className="mb-1">{t('look')}</legend>
+              <div className="flex flex-wrap gap-4">
+                {[false, true].map((own) => (
+                  <label key={String(own)} className={`flex items-center gap-2 ${own && coloured === false && !colours ? 'opacity-60' : ''}`}>
+                    <input type="radio" name="colours" value={own ? 'own' : 'marble'} checked={colours === own} disabled={own && coloured === false && !colours} onChange={() => setColours(own)} />
+                    {t(own ? 'lookOwn' : 'lookMarble')}
+                  </label>
+                ))}
+              </div>
+              {coloured === false ? <p className="mt-1 text-xs text-muted">{t('noColours')}</p> : null}
+            </fieldset>
             <div className="flex flex-wrap gap-2">
               <button type="button" disabled={!changed || busy !== null} onClick={() => send('PUT')} className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink disabled:opacity-60">
                 {t('save')}

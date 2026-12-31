@@ -14,6 +14,7 @@ export class StatueView {
   private camera = new T.PerspectiveCamera(32, 3 / 4, 0.1, 40);
   private controls: OrbitControls;
   private statue = new T.Group();
+  private looks: { mesh: T.Mesh; marble: T.Material; own: T.MeshStandardMaterial }[] = [];
 
   constructor(private canvas: HTMLCanvasElement) {
     this.renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -46,13 +47,40 @@ export class StatueView {
   }
   private draw = () => this.renderer.render(this.scene, this.camera);
 
+  /** Resolves to whether the file has colours of its own. */
   async load(src: string) {
-    const { scene } = await new GLTFLoader().loadAsync(src);
-    scene.traverse((o) => {
-      const m = o as T.Mesh;
-      if (m.isMesh) m.material = new T.MeshStandardMaterial({ color: (m.material as T.Material).name === 'deep' ? '#8f938d' : '#f1eee6', roughness: 0.55, side: T.DoubleSide });
-    });
+    const { scene, parser } = await new GLTFLoader().loadAsync(src);
+    let colours = false;
+    const meshes: T.Mesh[] = [];
+    scene.traverse((o) => (o as T.Mesh).isMesh && meshes.push(o as T.Mesh));
+    for (const mesh of meshes) {
+      const was = mesh.material as T.MeshStandardMaterial;
+      const own = new T.MeshStandardMaterial({ color: was.color, vertexColors: was.vertexColors, roughness: 0.7, side: T.DoubleSide });
+      const at = was.userData.picture as number | undefined;
+      if (at !== undefined) {
+        // A plain JPEG in the file (src/server/statue/prepare.ts).
+        const bytes = (await parser.getDependency('bufferView', at)) as ArrayBuffer;
+        const picture = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' })).catch(() => null);
+        if (picture) {
+          own.map = new T.Texture(picture);
+          own.map.flipY = false;
+          own.map.colorSpace = T.SRGBColorSpace;
+          own.map.wrapS = own.map.wrapT = T.RepeatWrapping;
+          own.map.needsUpdate = true;
+        }
+      }
+      colours ||= Boolean(own.map || was.vertexColors || Math.min(was.color.r, was.color.g, was.color.b) < 0.98);
+      const marble = new T.MeshStandardMaterial({ color: was.name === 'deep' ? '#8f938d' : '#f1eee6', roughness: 0.55, side: T.DoubleSide });
+      this.looks.push({ mesh, marble, own });
+      mesh.material = marble;
+    }
     this.statue.add(scene);
+    this.draw();
+    return colours;
+  }
+  /** In white marble, or in the file's own colours. */
+  dress(colours: boolean) {
+    for (const { mesh, marble, own } of this.looks) mesh.material = colours ? own : marble;
     this.draw();
   }
   set(size: number, turn: number) {
@@ -67,6 +95,11 @@ export class StatueView {
       m.geometry?.dispose();
       for (const q of [m.material].flat()) (q as T.Material | undefined)?.dispose();
     });
+    for (const { marble, own } of this.looks) {
+      own.map?.dispose();
+      own.dispose();
+      marble.dispose();
+    }
     this.renderer.dispose();
   }
 }

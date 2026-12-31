@@ -1,9 +1,9 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
-import { and, desc, eq, inArray, isNotNull, like, lt, notInArray } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, like, lt, notInArray } from 'drizzle-orm';
 import type { DbOrTx } from '@/server/db/client';
-import { assets, invitations, themeVersions } from '@/server/db/schema';
-import type { ThemeManifest } from '@/theme-sdk/manifest';
+import { assets, invitations } from '@/server/db/schema';
+import { freezeVersion, newestVersionWith, ownVersionWith } from '@/server/invitation/version';
 import { recordAudit } from '@/server/audit/audit';
 import { auditActor, type Actor } from '@/server/catalog/common';
 import { storage } from '@/server/storage';
@@ -25,17 +25,11 @@ export class StatueSetError extends Error {
   }
 }
 
-const holds = (m: unknown) => Boolean((m as ThemeManifest).statue);
-
-/** The version of the invitation's design that can show an own statue: its own, or the newest one in the website; null: none. */
-async function statueVersion(db: DbOrTx, inv: Pick<InvitationRow, 'themeId' | 'themeVersionId'>) {
-  const rows = await db.select().from(themeVersions).where(and(eq(themeVersions.themeId, inv.themeId), eq(themeVersions.inBuild, true))).orderBy(desc(themeVersions.version));
-  const able = rows.filter((v) => holds(v.manifest));
-  return able.find((v) => v.id === inv.themeVersionId) ?? able[0] ?? null;
-}
+/** The version that shows it: a paid order gets the newest; one not paid yet keeps its own if it can (`setStatue`). */
+const statueVersion = (db: DbOrTx, inv: Pick<InvitationRow, 'themeId' | 'themeVersionId' | 'publishedAt'>) => (inv.publishedAt ? newestVersionWith : ownVersionWith)(db, inv, (m) => Boolean(m.statue));
 
 /** Whether the owner may give this invitation its own statue. */
-export async function statuePossible(db: DbOrTx, inv: Pick<InvitationRow, 'themeId' | 'themeVersionId'>) {
+export async function statuePossible(db: DbOrTx, inv: Pick<InvitationRow, 'themeId' | 'themeVersionId' | 'publishedAt'>) {
   return Boolean(await statueVersion(db, inv));
 }
 
@@ -74,7 +68,7 @@ export async function setStatue(db: DbOrTx, id: string, file: Buffer, name: stri
       if (!version) throw new StatueSetError('notSupported');
       // Not paid yet, an order must stay on the version on sale (checkout asks for exactly that one).
       if (version.id !== inv.themeVersionId && !inv.publishedAt) throw new StatueSetError('notPaid');
-      if (!version.frozenAt) await tx.update(themeVersions).set({ frozenAt: new Date() }).where(eq(themeVersions.id, version.id));
+      await freezeVersion(tx, version);
       const [asset] = await tx
         .insert(assets)
         .values({ kind: 'MODEL', storageKey: key, mime: 'model/gltf-binary', bytes: made.glb.byteLength, sha256: sha256Buffer(made.glb), originalFilename: name.slice(0, 200), uploadedBy: actor.adminId })

@@ -24,7 +24,7 @@ import { markOrderPaid } from '@/server/orders/payment';
 import { ANSWER_RATE_LIMITS, listGuestAnswers, submitGuestAnswer } from '@/server/guests/answers';
 import { runHousekeeping } from '@/server/housekeeping';
 import { randomToken } from '@/lib/crypto';
-import museum from '../../themes/museum-for-two/v4/manifest';
+import museum from '../../themes/museum-for-two/v5/manifest';
 import { activeTheme } from '../fixtures';
 import { ctx, uniqueKey } from '../helpers';
 

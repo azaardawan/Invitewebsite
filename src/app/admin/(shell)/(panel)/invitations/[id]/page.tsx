@@ -2,6 +2,7 @@ import { MAIN_CARD } from '@/catalog/features';
 import { invitationCards } from '@/server/documents/data';
 import { listPhotos } from '@/server/photos/photos';
 import { customSong } from '@/server/music/custom';
+import { ownVersionWith } from '@/server/invitation/version';
 import { ownStatue, statuePossible } from '@/server/statue/statue';
 import { STATUE_UPLOAD_MB } from '@/lib/statue';
 import { StatueEditor } from '@/components/admin/StatueEditor';
@@ -108,7 +109,7 @@ export default async function InvitationDetailPage({ params }: PageProps<'/admin
   // The customer's own song (packages with `custom_music`): it plays instead of the design's; taken off on a complaint.
   const song = await customSong(db(), inv);
   // A design with a statue (the museums): the owner may put one made for this customer in its place.
-  const [statue, statueable] = await Promise.all([ownStatue(db(), inv), statuePossible(db(), inv)]);
+  const [statue, statueable, rooms] = await Promise.all([ownStatue(db(), inv), statuePossible(db(), inv), ownVersionWith(db(), inv, (m) => Boolean(m.rooms))]);
   const [fields, tracks, guests, counts] = await Promise.all([
     orderFields(inv.themeId, inv.sectionId, inv.fieldKeys),
     activeMusicTracks(db()),
@@ -702,6 +703,11 @@ export default async function InvitationDetailPage({ params }: PageProps<'/admin
                 {online ? (
                   <a href={`/admin/preview/${inv.locale}/invitation/${inv.id}`} target="_blank" rel="noopener" className={moveLink} data-move-open="invitation">
                     {t('moveInvitation')} ↗
+                  </a>
+                ) : null}
+                {rooms ? (
+                  <a href={`/admin/preview/${inv.locale}/invitation/${inv.id}/rooms`} target="_blank" rel="noopener" className={moveLink} data-rooms-open="">
+                    {t('checkRooms')} ↗
                   </a>
                 ) : null}
                 {hasCard && !inv.cardCustomKey

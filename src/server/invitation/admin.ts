@@ -1,4 +1,5 @@
 import 'server-only';
+import { freezeVersion, ownVersionWith } from './version';
 import { OWN_PREFIX, extraCardEdits, getExtraCard } from '@/server/extra-cards/cards';
 import { invitationNames } from '@/catalog/fields';
 import { and, desc, eq, gt, ilike, lte, or, sql, type SQL } from 'drizzle-orm';
@@ -194,8 +195,12 @@ export async function changeInvitationMusic(db: DbOrTx, id: string, input: { mus
       const [track] = await tx.select().from(musicTracks).where(eq(musicTracks.id, input.musicTrackId));
       if (!track || track.status !== 'ACTIVE') throw new InvitationAdminError('music');
     }
-    await tx.update(invitations).set({ musicTrackId: input.musicTrackId, version: inv.version + 1 }).where(eq(invitations.id, id));
-    await recordAudit(tx, { ...auditActor(actor), action: 'invitation.music_changed', objectType: 'invitation', objectId: id, before: { musicTrackId: inv.musicTrackId }, after: { musicTrackId: input.musicTrackId }, reason });
+    // A package without music, or an older version of the design (the museums' first ones): the song the owner chooses plays all the same.
+    const version = input.musicTrackId && inv.publishedAt ? await ownVersionWith(tx, inv, (m) => m.features.includes('music')) : null;
+    if (version) await freezeVersion(tx, version);
+    const plays = version ? { themeVersionId: version.id, featureKeys: [...new Set([...inv.featureKeys, 'music'])] } : {};
+    await tx.update(invitations).set({ ...plays, musicTrackId: input.musicTrackId, version: inv.version + 1 }).where(eq(invitations.id, id));
+    await recordAudit(tx, { ...auditActor(actor), action: 'invitation.music_changed', objectType: 'invitation', objectId: id, before: { musicTrackId: inv.musicTrackId, themeVersionId: inv.themeVersionId }, after: { musicTrackId: input.musicTrackId, themeVersionId: version?.id ?? inv.themeVersionId }, reason });
   });
 }
 

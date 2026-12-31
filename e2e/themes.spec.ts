@@ -27,10 +27,26 @@ const WIDTHS = [360, 390, 430, 1280] as const;
  * the pull request touches no design and nothing they use). Unset: every design (main, the nightly run, local runs).
  */
 const onlyKeys = process.env.THEME_KEYS === undefined ? null : process.env.THEME_KEYS.split(',').filter(Boolean);
-/** CI shares the designs out between machines: `THEME_SHARD=3/8` is every eighth version, from the third. Unset: all of them. */
+/** What checking a version's designed states costs, in ordinary states: every room of a 3D house is drawn by the processor. */
+const HEAVY: Record<string, number> = { 'pink-dreamhouse': 4, 'memory-museum': 4 };
+const cost = (m: (typeof generatedManifests)[number]) => m.validStates.length * (HEAVY[m.key] ?? 1);
+/**
+ * CI shares the designs out between machines (`THEME_SHARD=3/10`): the costliest first, each to the machine with the least so
+ * far, so all of them have about the same to do. Every version is on exactly one of them. Unset: all of them.
+ */
 const [shard, shards] = (process.env.THEME_SHARD || '1/1').split('/').map(Number) as [number, number];
-if (!(shard >= 1 && shard <= shards)) throw new Error(`THEME_SHARD must be like 3/8, not ${process.env.THEME_SHARD}`);
-const manifests = generatedManifests.filter((m) => !onlyKeys || onlyKeys.includes(m.key)).filter((_, i) => i % shards === shard - 1);
+if (!(shard >= 1 && shard <= shards)) throw new Error(`THEME_SHARD must be like 3/10, not ${process.env.THEME_SHARD}`);
+const load = Array.from({ length: shards }, () => 0);
+const manifests = generatedManifests
+  .filter((m) => !onlyKeys || onlyKeys.includes(m.key))
+  .map((m) => ({ m, cost: cost(m) }))
+  .sort((a, b) => b.cost - a.cost)
+  .filter(({ cost }) => {
+    const to = load.indexOf(Math.min(...load));
+    load[to]! += cost;
+    return to === shard - 1;
+  })
+  .map(({ m }) => m);
 
 /** The design's "Open" button: its own words (manifest `pageTexts.open`, e.g. a museum) or "Open invitation". */
 function openName(m: (typeof generatedManifests)[number]): string {
@@ -61,7 +77,7 @@ async function renderAndCheck(page: Page, url: string, width: number, shot: stri
 test('every theme renders every designed state correctly', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'runs once; widths are set explicitly');
   // About twelve seconds per designed state (every language and width, the opening, the checks), so the budget grows with the catalogue.
-  test.setTimeout(Math.max(10 * 60_000, manifests.reduce((n, m) => n + m.validStates.length, 0) * 12_000));
+  test.setTimeout(Math.max(10 * 60_000, manifests.reduce((n, m) => n + cost(m), 0) * 12_000));
   await signInAsNewOwner(page);
 
   for (const m of manifests) {

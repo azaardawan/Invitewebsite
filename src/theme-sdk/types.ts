@@ -179,9 +179,12 @@ export type ThemeProps = {
   /**
    * The customer's own statue (designs with manifest `statue`), made for them and uploaded in Admin; null for everyone else. A
    * plain .glb, one tall, on the ground, its materials named `skin`, `hair`, `cloth`, `deep`. `size`: 1 = as high as the design's
-   * own statue; `turn`: degrees round itself. When it can't be loaded, show the design's own.
+   * own statue; `turn`: degrees round itself; `colours`: show the file's own colours instead of the
+   * design's marble (a material's colour, vertex colours, and its picture: a JPEG in the buffer view `extras.picture`). When it can't be loaded, show the design's own.
    */
   statue: ThemeStatue | null;
+  /** Only in Admin, for a design with manifest `rooms`: offer every room at once, so the owner can check them. */
+  inspect: boolean;
   /**
    * The couple's own opening film (designs with manifest `film`): an MP4 made for them after payment, or null (samples
    * and previews, or not ready yet: it takes about ten minutes, and again after the names or date change). A design
@@ -193,7 +196,7 @@ export type ThemeProps = {
 };
 
 /** The customer's own statue. */
-export type ThemeStatue = { src: string; size: number; turn: number };
+export type ThemeStatue = { src: string; size: number; turn: number; colours: boolean };
 
 /** The customer's voice note. */
 export type ThemeVoice = { src: string; durationSeconds: number };

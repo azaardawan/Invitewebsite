@@ -10,7 +10,7 @@ const E2E_DATABASE_URL = process.env.E2E_DATABASE_URL ?? 'postgres://bahja:bahja
  */
 const PARTS: Record<string, RegExp> = {
   designs: /[\\/]themes\.spec\.ts$/,
-  museum: /[\\/]museum-for-two\.spec\.ts$/,
+  museum: /[\\/]museum-(for-two|rooms)\.spec\.ts$/,
   // Only look at designs' previews: they need nothing another test leaves behind.
   previews: /[\\/](theme-clashes|qr-captions|all-editable)\.spec\.ts$/,
 };

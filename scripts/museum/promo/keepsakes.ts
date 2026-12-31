@@ -3,7 +3,7 @@
  * stamps, and the pixel stickers. All drawn by the museum's own code (engine/pixels.ts); here they come up before the camera.
  */
 import * as T from 'three';
-import { expand, loadArt, namedGift, outlined, passport } from '../../../themes/christmas-museum/v2/engine/pixels';
+import { expand, loadArt, namedGift, outlined, passport } from '../../../themes/christmas-museum/v3/engine/pixels';
 import { copy, ease, type Set } from './stage';
 
 /** Each picture: where its middle is (shares of the frame's height from its middle), how high, its lean, how long after the first. */

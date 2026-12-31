@@ -2,12 +2,12 @@
  * The promo recorder's set (promo.cjs): the museum's real stage on its own clock, a camera of our own. Nothing here is part of the website.
  */
 import * as T from 'three';
-import { COPY, dateWords } from '../../../themes/christmas-museum/v2/copy';
-import { oil, loadPicture } from '../../../themes/christmas-museum/v2/engine/pixels';
-import { Stage } from '../../../themes/christmas-museum/v2/engine/stage';
-import { museumOf } from '../../../themes/christmas-museum/v2/museum';
-import fonts from '../../../themes/christmas-museum/v2/fonts.module.css';
-import { WORDING } from '../../../themes/christmas-museum/v2/texts';
+import { COPY, dateWords } from '../../../themes/christmas-museum/v3/copy';
+import { oil, loadPicture } from '../../../themes/christmas-museum/v3/engine/pixels';
+import { Stage } from '../../../themes/christmas-museum/v3/engine/stage';
+import { museumOf } from '../../../themes/christmas-museum/v3/museum';
+import fonts from '../../../themes/christmas-museum/v3/fonts.module.css';
+import { WORDING } from '../../../themes/christmas-museum/v3/texts';
 
 export type Any = ReturnType<typeof JSON.parse>;
 export type V3 = readonly [number, number, number];
@@ -58,13 +58,14 @@ export const ORDER: Record<string, string> = {
   line: 'نستقبل رأس السنة سوا بالمتحف؟',
   portrait: 'أحمد ونور، رأس السنة',
   plinth: 'أحمد ونور',
+  plinthNames: '',
   pose: 'foreheads', word: 'أحمد ونور',
   lights: 'sunset', dance: 'govend', gift: 'bear',
   letter: 'كل عام وإنتِ\nأجمل شي صار بحياتي',
 };
 
 export type Set = Awaited<ReturnType<typeof open>>;
-export async function open(o: { width: number; height: number; order?: Record<string, string>; own?: { src: string; size: number; turn: number } | null }) {
+export async function open(o: { width: number; height: number; order?: Record<string, string>; own?: { src: string; size: number; turn: number; colours?: boolean } | null }) {
   const order = { ...ORDER, ...o.order };
   const word = (key: string) => order[key] ?? (WORDING as readonly Any[]).find((l) => l.key === key)?.ar ?? '';
   const date = dateWords(order.date, 'ar', String);

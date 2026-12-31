@@ -2,9 +2,9 @@
 import { createRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import { Entrance } from '../../../themes/christmas-museum/v2/Entrance';
-import type { Museum } from '../../../themes/christmas-museum/v2/engine/data';
-import fonts from '../../../themes/christmas-museum/v2/fonts.module.css';
+import { Entrance } from '../../../themes/christmas-museum/v3/Entrance';
+import type { Museum } from '../../../themes/christmas-museum/v3/engine/data';
+import fonts from '../../../themes/christmas-museum/v3/fonts.module.css';
 import { copy, FPS } from './stage';
 
 /** Where the ticket is on the 360 x 640 screen, and the part of it where «No» flies about. */

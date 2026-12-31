@@ -15,9 +15,9 @@ const flag = (name, or) => (rest.includes(name) ? (rest[rest.indexOf(name) + 1] 
 const stills = Number(flag('--stills', 0));
 const draft = rest.includes('--draft') || (stills && !rest.includes('--full'));
 const photo = flag('--photo');
-/** A customer's own statue (a prepared .glb), its size and turn: --statue s.glb --size 1.1 --turn 90 */
+/** A customer's own statue (a prepared .glb), its size and turn, in its own colours: --statue s.glb --size 1.1 --turn 90 --colours */
 const statue = flag('--statue');
-const own = statue ? { src: '/statue', size: Number(flag('--size', 1)), turn: Number(flag('--turn', 0)) } : null;
+const own = statue ? { src: '/statue', size: Number(flag('--size', 1)), turn: Number(flag('--turn', 0)), colours: rest.includes('--colours') } : null;
 /** Drawn larger than shown, for smooth edges. */
 const over = draft ? 0.5 : Number(flag('--over', 2));
 const [width, height] = [1080 * over, 1920 * over];

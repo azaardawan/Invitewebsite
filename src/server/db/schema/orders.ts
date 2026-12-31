@@ -150,7 +150,7 @@ export const invitations = pgTable(
     voiceAssetId: uuid('voice_asset_id').references(() => assets.id, { onDelete: 'set null' }),
     /** The customer's own statue in the museum, made for them and uploaded by the owner, and its size and turn (src/server/statue/statue.ts). Personal data: deleted with the photos. */
     statueAssetId: uuid('statue_asset_id').references(() => assets.id, { onDelete: 'set null' }),
-    statueLook: jsonb('statue_look').$type<{ size: number; turn: number }>(),
+    statueLook: jsonb('statue_look').$type<{ size: number; turn: number; colours?: boolean }>(),
     /**
      * The customer's own video (packages with `video`): their upload converted to a phone-friendly MP4 of at most a
      * minute, and a still from it shown until it plays (src/server/video/video.ts). Personal data: deleted with the photos.

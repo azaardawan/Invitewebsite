@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '../../..');
 const pnpm = path.join(ROOT, 'node_modules/.pnpm');
 const esbuild = require(path.join(pnpm, fs.readdirSync(pnpm).find((f) => /^esbuild@/.test(f)), 'node_modules/esbuild'));
-const MUSEUM = path.join(ROOT, 'themes/christmas-museum/v2');
+const MUSEUM = path.join(ROOT, 'themes/christmas-museum/v3');
 
 exports.bench = async ({ entry, width, height, photo, statue, scale = 1 }) => {
   const files = new Map();

@@ -3603,3 +3603,19 @@ rest live in the design (`themes/museum-for-two/v1`): tell us the correction.
 | To measure our ads, the website's public pages (home, designs, the order form) tell Meta (Facebook and Instagram) and TikTok when a page is visited, which design is viewed and when an order is started, and your receipt tells them once that an order was paid, with its amount in Iraqi dinars. | بۆ پێوانەکردنی ڕیکلامەکانمان، پەڕە گشتییەکانی ماڵپەرەکە (سەرەکی، دیزاینەکان، فۆرمی داواکاری) بە مێتا (فەیسبووک و ئینستاگرام) و تیکتۆک ڕادەگەیەنن کە پەڕەیەک سەردان کراوە، کام دیزاین بینراوە و کەی داواکارییەک دەستی پێکردووە، و پەڕەی پسوولەکەت یەک جار پێیان ڕادەگەیەنێت کە پارەی داواکارییەکە دراوە، لەگەڵ بڕەکەی بە دیناری عێراقی. | بۆ پیڤانا ڕیکلامێن مە، لاپەرێن گشتی یێن مالپەری (سەرەکی، دیزاین، فۆرما داخوازیێ) ب مێتا (فەیسبووک و ئینستاگرام) و تیکتۆکێ ددەنە زانین کو لاپەرەک هاتییە سەرەدانکرن، کیژ دیزاین هاتییە دیتن و کەنگی داخوازیەک دەست پێکرییە، و لاپەرێ پسوولا تە جارەکێ ب وان ددەتە زانین کو پارەیێ داخوازیێ هاتییە دان، دگەل بڕێ وێ ب دینارێ عێراقی. |
 | They receive no names, phone numbers, email addresses, invitation details or private links, and nothing is sent from the invitations guests open. | هیچ ناو، ژمارەی تەلەفۆن، ئیمەیڵ، وردەکاری بانگهێشتنامە یان بەستەری تایبەتییان پێناگات، و هیچ شتێک لەو بانگهێشتنامانەوە نانێردرێت کە میوانەکان دەیانکەنەوە. | چ ناڤ، ژمارێن تەلەفۆنێ، ئیمەیل، هوورگلیێن داخوازنامێ یان لینکێن تایبەت ناگەهنە وان، و چ تشت ژ وان داخوازنامان ناهێتە هنارتن یێن مێڤان ڤەدکەن. |
 | Meta and TikTok may use their own cookies and the device information they receive to measure and show ads, under their own privacy policies. You can block these cookies in your browser or in your Facebook, Instagram and TikTok ad settings; the website works the same without them. | لەوانەیە مێتا و تیکتۆک کووکیزی خۆیان و ئەو زانیارییانەی ئامێرەکە کە پێیان دەگات بۆ پێوانەکردن و پیشاندانی ڕیکلام بەکاربهێنن، بەپێی سیاسەتی تایبەتمەندی خۆیان. دەتوانیت ئەم کووکیزانە لە وێبگەڕەکەتدا یان لە ڕێکخستنەکانی ڕیکلامی فەیسبووک و ئینستاگرام و تیکتۆکدا ڕابگریت؛ ماڵپەرەکە بەبێ ئەوانیش هەر بە هەمان شێوە کار دەکات. | بەلکی مێتا و تیکتۆک کووکیزێن خۆ و وان زانیاریێن ئامیری یێن دگەهنە وان بۆ پیڤان و نیشاندانا ڕیکلامان بکار بینن، ل دویڤ سیاسەتێن تایبەتمەندیێ یێن خۆ. تو دشێی ڤان کووکیزان د وێبگەڕێ خۆ دا یان د ڕێکخستنێن ڕیکلامێ یێن فەیسبووک و ئینستاگرام و تیکتۆکێ دا ڕابگری؛ مالپەر بێی وان ژی هەر ب هەمان شێوە کار دکەت. |
+
+## Batch 114 — The museums: language and music — ✅ AUTO-APPROVED (2026-12-31, owner checks in Admin → Translations)
+
+| English | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| Language | زمان | زمان |
+| Play the music | مۆسیقاکە لێبدە | مۆسیقایێ لێبدە |
+| Stop the music | مۆسیقاکە بوەستێنە | مۆسیقایێ ڕاوەستینە |
+
+## Batch 115 — The museums: the names under the statue — ✅ AUTO-APPROVED (2026-12-31, owner checks in Admin → Translations)
+
+| English | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| Names on the stand | ناوەکان لەسەر بنکەکە | ناڤ ل سەر بنی |
+| A line of their own above your words. Leave it empty to show only the words. | دێڕێکی تایبەت لەسەرووی نووسینەکەت. بەتاڵی بهێڵەرەوە بۆ ئەوەی تەنها نووسینەکە دەربکەوێت. | ڕێزەکا تایبەت ل سەر نڤیسینا تە. ڤالا بهێلە دا بتنێ نڤیسین دیار ببیت. |
+| Aram & Noor (example) | ئارام و نوور | ئارام و نوور |

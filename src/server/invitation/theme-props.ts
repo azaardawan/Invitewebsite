@@ -113,7 +113,7 @@ export function buildThemeProps(input: {
   /** The customer's voice note (packages with `voice_note`), or null. */
   voice?: { src: string; durationSeconds: number } | null;
   /** The customer's own statue (designs with manifest `statue`), or null. */
-  statue?: { src: string; size: number; turn: number } | null;
+  statue?: { src: string; size: number; turn: number; colours?: boolean } | null;
   /** The couple's own opening film (designs with manifest `film`), once made; live invitations only. */
   film?: { src: string; poster: string | null } | null;
   /** The design's own words for the "Open" button (manifest `pageTexts.open`), for a design that is not an invitation. */
@@ -172,7 +172,8 @@ export function buildThemeProps(input: {
           input.mode === 'sample' ? null : ((i === 0 ? (input.video ?? input.videos?.[0]) : input.videos?.[i]) ?? null),
         ),
     voice: features.includes('voice_note') ? (input.voice ?? null) : null,
-    statue: input.statue ? { src: input.statue.src, size: input.statue.size, turn: input.statue.turn } : null,
+    statue: input.statue ? { src: input.statue.src, size: input.statue.size, turn: input.statue.turn, colours: input.statue.colours ?? false } : null,
+    inspect: false,
     film: input.mode === 'live' && input.film ? input.film : null,
   };
 }
