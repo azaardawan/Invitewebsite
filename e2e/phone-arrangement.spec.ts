@@ -41,6 +41,7 @@ test('every screen shows the same arrangement of the invitation', async ({ brows
   test.skip(info.project.name !== 'desktop');
   test.setTimeout(300_000);
   const sql = postgres(E2E_DATABASE_URL, { max: 1 });
+  const sold = await sql`select 1 from packages where status = 'ACTIVE' and theme_id = (select id from themes where key = 'royal-olive-crest')`;
   const made = execFileSync('pnpm', ['-s', 'exec', 'tsx', '--conditions=react-server', '--env-file-if-exists=.env', 'e2e/scripts/make-test-orders.ts'], {
     env: { ...process.env, DATABASE_URL: E2E_DATABASE_URL, THEMES: 'royal-olive-crest', VERSION: '6', LEVELS: 'small', LANGS: 'en' },
   })
@@ -78,6 +79,8 @@ test('every screen shows the same arrangement of the invitation', async ({ brows
     expect(shrunk, 'texts smaller on a phone than the design').toEqual([]);
   } finally {
     await sql`update theme_versions set asset_edits = ${sql.json(row!.edits as postgres.JSONValue)} where id = ${row!.id}`;
+    // The package made for this order goes too: the design's own tests put their packages on sale (royal-olive-crest.spec.ts).
+    if (!sold.length) await sql`update packages set status = 'ARCHIVED' where theme_id = (select id from themes where key = 'royal-olive-crest')`;
     await sql.end();
   }
 });
