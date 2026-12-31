@@ -27,6 +27,8 @@ test('the owner replaces the statue of one museum, sets its size, and can go bac
   await expect(box).toHaveAttribute('data-statue', 'usual');
   const file = box.locator('input[type=file]');
 
+  // An iPhone greys out every model when the types are named.
+  await expect(file).not.toHaveAttribute('accept');
   await file.setInputFiles({ name: 'wrong.glb', mimeType: 'model/gltf-binary', buffer: Buffer.from('not a model at all, sorry') });
   await expect(box.getByRole('alert')).toContainText('لا نستطيع قراءة هذا الملف');
 
