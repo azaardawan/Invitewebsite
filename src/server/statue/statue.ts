@@ -1,5 +1,7 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { and, eq, inArray, isNotNull, like, lt, notInArray, or } from 'drizzle-orm';
 import type { DbOrTx } from '@/server/db/client';
 import { assets, invitations } from '@/server/db/schema';
@@ -8,7 +10,7 @@ import { recordAudit } from '@/server/audit/audit';
 import { auditActor, type Actor } from '@/server/catalog/common';
 import { storage } from '@/server/storage';
 import { sha256Buffer } from '@/lib/crypto';
-import { statueLook, type StatueLook, type StatueSlot } from '@/lib/statue';
+import { READY_BEASTS, statueLook, type ReadyBeast, type StatueLook, type StatueSlot } from '@/lib/statue';
 import { prepareStatue, StatueError } from './prepare';
 
 /**
@@ -62,7 +64,7 @@ async function locked(tx: DbOrTx, id: string) {
  * Puts the uploaded model in the museum of this invitation, as high as the usual statue. An order made with a version of the
  * museum that can't show it moves to the newest one that can (the same rooms and texts); that version is then frozen.
  */
-export async function setStatue(db: DbOrTx, id: string, file: Buffer, name: string, actor: Actor, slot: StatueSlot = 'statue') {
+export async function setStatue(db: DbOrTx, id: string, file: Buffer, name: string, actor: Actor, slot: StatueSlot = 'statue', size = 1) {
   const made = await prepareStatue(file, name, slot === 'beast' ? BEAST_REACH : undefined);
   const key = `${STATUE_PREFIX}${randomUUID()}.glb`;
   await storage().put(key, made.glb, 'model/gltf-binary');
@@ -79,7 +81,7 @@ export async function setStatue(db: DbOrTx, id: string, file: Buffer, name: stri
         .values({ kind: 'MODEL', storageKey: key, mime: 'model/gltf-binary', bytes: made.glb.byteLength, sha256: sha256Buffer(made.glb), originalFilename: name.slice(0, 200), uploadedBy: actor.adminId })
         .returning();
       // The dinosaur's stand-in is never marble.
-      const look: StatueLook = { size: 1, turn: 0, ...(slot === 'beast' ? { colours: true } : {}) };
+      const look: StatueLook = { size, turn: 0, ...(slot === 'beast' ? { colours: true } : {}) };
       await tx.update(invitations).set({ ...stored(slot, asset!.id, look), themeVersionId: version.id, version: inv.version + 1 }).where(eq(invitations.id, id));
       await recordAudit(tx, {
         ...auditActor(actor), action: `invitation.${slot}_set`, objectType: 'invitation', objectId: id,
@@ -93,6 +95,12 @@ export async function setStatue(db: DbOrTx, id: string, file: Buffer, name: stri
     throw e;
   }
   return { triangles: made.triangles, from: made.from };
+}
+
+/** One of our own models in place of the dinosaur (`READY_BEASTS`), at its size. */
+export async function setReadyBeast(db: DbOrTx, id: string, key: ReadyBeast, actor: Actor) {
+  const { file, size } = READY_BEASTS[key];
+  return setStatue(db, id, await readFile(path.join(process.cwd(), 'public/museum', file)), file, actor, 'beast', size);
 }
 
 /** Its size and which way it faces. */

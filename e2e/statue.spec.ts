@@ -65,6 +65,16 @@ test('the owner replaces the statue of one museum, sets its size, and can go bac
   page.once('dialog', (d) => void d.accept());
   await beast.getByRole('button', { name: 'العودة إلى الديناصور' }).click();
   await expect(beast).toHaveAttribute('data-statue', 'usual');
+  // The huge duck and back, one press each, nothing uploaded.
+  await expect(beast.getByRole('radio', { name: 'الديناصور' })).toBeChecked();
+  await beast.getByRole('radio', { name: 'البطة الضخمة' }).click();
+  await expect(beast).toHaveAttribute('data-statue', 'own', { timeout: 60_000 });
+  await expect(beast.getByRole('radio', { name: 'البطة الضخمة' })).toBeChecked();
+  await expect(beast.locator('input[name=size]')).toHaveValue('1.2');
+  await page.waitForTimeout(1500);
+  if (process.env.STATUE_SHOT) await beast.locator('..').screenshot({ path: process.env.STATUE_SHOT.replace('.png', '-duck.png') });
+  await beast.getByRole('radio', { name: 'الديناصور' }).click();
+  await expect(beast).toHaveAttribute('data-statue', 'usual');
 
   page.once('dialog', (d) => void d.accept());
   await box.getByRole('button', { name: 'العودة إلى التمثال المعتاد' }).click();

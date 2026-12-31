@@ -14,5 +14,8 @@ export type StatueLook = { size: number; turn: number; colours?: boolean };
 export const statueLook = z.object({ size: z.number().min(STATUE_SIZE.min).max(STATUE_SIZE.max), turn: z.number().min(-180).max(180), colours: z.boolean().optional() });
 /** Which model of the museum the owner replaces on one invitation: room 3's marble couple, or room 4's dinosaur. */
 export type StatueSlot = 'statue' | 'beast';
+/** Models of ours for the dinosaur's place, chosen in Admin without uploading (owner, 2026-12-31): `public/museum/<key>.glb`, at the size the owner picked. */
+export const READY_BEASTS = { duck: { file: 'duck.glb', size: 1.2 } } as const;
+export type ReadyBeast = keyof typeof READY_BEASTS;
 /** The most an uploaded statue may weigh; what is kept is made small (a few MB). */
 export const STATUE_UPLOAD_MB = 100;

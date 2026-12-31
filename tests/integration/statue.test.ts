@@ -13,7 +13,7 @@ import { createDraft } from '@/server/orders/drafts';
 import { makeTestOrder } from '@/server/orders/test-orders';
 import { invitationRenderData } from '@/server/invitation/load';
 import { runHousekeeping } from '@/server/housekeeping';
-import { deleteOrphanStatueFiles, ownStatue, removeStatue, setStatue, setStatueLook, statuePossible } from '@/server/statue/statue';
+import { deleteOrphanStatueFiles, ownStatue, removeStatue, setReadyBeast, setStatue, setStatueLook, statuePossible } from '@/server/statue/statue';
 import { randomToken } from '@/lib/crypto';
 import museum from '../../themes/museum-for-two/v6/manifest';
 import { activeTheme } from '../fixtures';
@@ -97,6 +97,9 @@ describe('a customer’s own statue', () => {
     // Nobody's leftovers: both files are in use.
     await deleteOrphanStatueFiles(db(), new Date(Date.now() + 7_200_000));
     expect((await fresh(inv.id)).beastAssetId).toBe(now.beastAssetId);
+    // Our own duck, chosen without uploading, at the owner's size.
+    await setReadyBeast(db(), inv.id, 'duck', shop.actor);
+    expect(await ownStatue(db(), await fresh(inv.id), 'beast')).toMatchObject({ name: 'duck.glb', size: 1.2, turn: 0, colours: true });
     await removeStatue(db(), inv.id, shop.actor, 'beast');
     now = await fresh(inv.id);
     expect([now.beastAssetId, Boolean(now.statueAssetId)]).toEqual([null, true]);

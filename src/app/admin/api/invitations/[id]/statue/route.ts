@@ -6,8 +6,8 @@ import { nextAuthStep } from '@/server/auth/session';
 import { isSameOrigin } from '@/server/auth/same-origin';
 import { clientIpFrom, hashIp } from '@/server/auth/request-context';
 import { can } from '@/server/rbac/authz';
-import { removeStatue, setStatue, setStatueLook, StatueError, StatueSetError } from '@/server/statue/statue';
-import { STATUE_UPLOAD_MB } from '@/lib/statue';
+import { removeStatue, setReadyBeast, setStatue, setStatueLook, StatueError, StatueSetError } from '@/server/statue/statue';
+import { READY_BEASTS, STATUE_UPLOAD_MB, type ReadyBeast } from '@/lib/statue';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -41,6 +41,12 @@ class TooLarge extends Error {}
 
 export const POST = (req: NextRequest, ctx: Ctx) =>
   handle(req, ctx, async (id, actor) => {
+    // `?ready=duck`: one of ours, nothing uploaded.
+    const ready = req.nextUrl.searchParams.get('ready');
+    if (ready !== null) {
+      if (!Object.hasOwn(READY_BEASTS, ready)) throw new StatueSetError('invalid');
+      return setReadyBeast(db(), id, ready as ReadyBeast, actor);
+    }
     if (Number(req.headers.get('content-length') ?? 0) > MAX) throw new TooLarge();
     const parts: Uint8Array[] = [];
     let bytes = 0;

@@ -1153,16 +1153,19 @@
       },
       "beast": {
         "title": "Something else instead of the dinosaur (museum, room 4)",
-        "help": "Put any model in place of the dinosaur, on this invitation only: a huge duck, for example. Any .glb, .obj or .stl up to {mb} MB: it is made light, keeps its own colours and is set to the dinosaur’s height by itself.",
+        "help": "The dinosaur or the huge duck, on this invitation only; or upload any other model. Any .glb, .obj or .stl up to {mb} MB: it is made light, keeps its own colours and is set to the dinosaur’s height by itself.",
         "usual": "The dinosaur is shown now.",
-        "upload": "Upload a model",
+        "upload": "Upload another model",
         "working": "Preparing the model… this can take a minute",
         "ready": "This stands in the museum now.",
         "usualHeight": "100% = as high as the dinosaur, or as large as the room allows when the model is wide.",
         "remove": "Back to the dinosaur",
         "removeConfirm": "Delete this model and show the dinosaur again?",
         "preview": "The model in the hall. Drag to see it from every side.",
-        "front": "The gold arrow points to the visitors; the small figure is as tall as they are."
+        "front": "The gold arrow points to the visitors; the small figure is as tall as they are.",
+        "choose": "What stands in room 4",
+        "ready_dinosaur": "The dinosaur",
+        "ready_duck": "The huge duck"
       }
     },
     "legal": {
