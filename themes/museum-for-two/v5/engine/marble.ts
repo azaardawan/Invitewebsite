@@ -16,6 +16,7 @@ function partOf(name: string): Part {
 
 export class Marble {
   private made = new Map<Part, T.Material>();
+  private coloured: T.Material[] = [];
 
   /** `hair`: one of the sculpted styles (its material has no name). */
   of(before: T.Material, hair: boolean): T.Material {
@@ -27,6 +28,12 @@ export class Marble {
     const old = this.made.get(part);
     if (old) return old;
     const [colour, veins] = STONE[part];
+    const m = this.stone(colour, veins);
+    this.made.set(part, m);
+    return m;
+  }
+
+  private stone(colour: T.ColorRepresentation, veins: number, own = false) {
     const m = new T.MeshStandardMaterial({ color: colour, side: T.DoubleSide, toneMapped: false });
     m.onBeforeCompile = (s) => {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
@@ -50,17 +57,25 @@ float sky = N.y * 0.5 + 0.5;
 float sun = max(dot(N, normalize(vec3(-0.62, 0.5, 0.6))), 0.0);
 float cloud = grain(vRest * 5.0) + 0.5 * grain(vRest * 11.0) + 0.25 * grain(vRest * 23.0);
 float vein = smoothstep(0.075, 0.0, abs(cloud - 0.86)) * ${veins.toFixed(2)};
-vec3 stone = diffuseColor.rgb * (0.95 + 0.06 * cloud) * (1.0 - 0.17 * vein);
-outgoingLight = stone * (mix(vec3(0.19, 0.215, 0.19), vec3(0.61, 0.62, 0.575), sky * sky) + vec3(0.52, 0.48, 0.40) * sun);
+vec3 stone = diffuseColor.rgb${own ? '' : ' * (0.95 + 0.06 * cloud) * (1.0 - 0.17 * vein)'};
+outgoingLight = stone * (${own ? 'mix(vec3(0.52, 0.52, 0.50), vec3(0.88, 0.88, 0.85), sky) + vec3(0.42, 0.39, 0.34)' : 'mix(vec3(0.19, 0.215, 0.19), vec3(0.61, 0.62, 0.575), sky * sky) + vec3(0.52, 0.48, 0.40)'} * sun);
 #include <opaque_fragment>`,
         );
     };
-    m.customProgramCacheKey = () => `marble ${veins}`;
-    this.made.set(part, m);
+    m.customProgramCacheKey = () => `marble ${own ? 'own' : veins}`;
+    return m;
+  }
+
+  /** A statue made for them in its own colours, in the same daylight: no veins of ours. */
+  own(before: T.MeshStandardMaterial, picture: T.Texture | null): T.Material {
+    const m = this.stone(before.color, 0, true);
+    m.map = picture;
+    m.vertexColors = before.vertexColors;
+    this.coloured.push(m);
     return m;
   }
 
   dispose() {
-    for (const m of this.made.values()) m.dispose();
+    for (const m of [...this.made.values(), ...this.coloured]) m.dispose();
   }
 }

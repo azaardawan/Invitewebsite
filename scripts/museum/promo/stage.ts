@@ -64,7 +64,7 @@ export const ORDER: Record<string, string> = {
 };
 
 export type Set = Awaited<ReturnType<typeof open>>;
-export async function open(o: { width: number; height: number; order?: Record<string, string>; own?: { src: string; size: number; turn: number } | null }) {
+export async function open(o: { width: number; height: number; order?: Record<string, string>; own?: { src: string; size: number; turn: number; colours?: boolean } | null }) {
   const order = { ...ORDER, ...o.order };
   const word = (key: string) => order[key] ?? (WORDING as readonly Any[]).find((l) => l.key === key)?.ar ?? '';
   const date = dateWords(order.date, 'ar', String);

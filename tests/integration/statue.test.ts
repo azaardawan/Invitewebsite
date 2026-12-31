@@ -56,10 +56,10 @@ describe('a customer’s own statue', () => {
     expect([await codeOf(inv.id), await codeOf(other.id)]).toEqual([`${key}@2`, `${key}@1`]);
     const [v] = await db().select().from(themeVersions).where(and(eq(themeVersions.themeId, shop.themeId), eq(themeVersions.version, 2)));
     expect(v!.frozenAt).not.toBeNull();
-    await setStatueLook(db(), inv.id, { size: 1.1, turn: -90 }, shop.actor);
+    await setStatueLook(db(), inv.id, { size: 1.1, turn: -90, colours: true }, shop.actor);
     await expect(setStatueLook(db(), inv.id, { size: 9, turn: 0 }, shop.actor)).rejects.toMatchObject({ code: 'invalid' });
     const { props } = await invitationRenderData(db(), await fresh(inv.id), 'live');
-    expect(props.statue).toEqual({ src: expect.stringMatching(/^\/media\/statues\/.+\.glb$/), size: 1.1, turn: -90 });
+    expect(props.statue).toEqual({ src: expect.stringMatching(/^\/media\/statues\/.+\.glb$/), size: 1.1, turn: -90, colours: true });
     expect(props.wording).toEqual((await invitationRenderData(db(), inv, 'live')).props.wording);
     expect((await invitationRenderData(db(), await fresh(other.id), 'live')).props.statue).toBeNull();
     const log = await db().select().from(auditLogs).where(eq(auditLogs.objectId, inv.id));

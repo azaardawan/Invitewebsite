@@ -38,7 +38,11 @@ test('the owner replaces the statue of one museum, sets its size, and can go bac
   await expect(box.locator('input[name=size]')).toHaveValue('1');
   await box.locator('input[name=size]').fill('1.1');
   await box.locator('input[name=turn]').fill('20');
-  await box.getByRole('button', { name: 'احفظ الحجم والدوران' }).click();
+  // Marble to start with; the file's own colours only when it has them (the plain test model has none).
+  await expect(box.locator('input[value=marble]')).toBeChecked();
+  if (own) await box.locator('input[value=own]').check();
+  else await expect(box.locator('input[value=own]')).toBeDisabled();
+  await box.getByRole('button', { name: 'احفظ', exact: true }).click();
   await expect(box.getByText('حُفظ')).toBeVisible();
   await page.waitForTimeout(1500);
   if (process.env.STATUE_SHOT) await box.locator('..').screenshot({ path: process.env.STATUE_SHOT });

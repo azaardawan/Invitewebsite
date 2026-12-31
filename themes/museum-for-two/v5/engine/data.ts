@@ -94,8 +94,8 @@ export type Museum = {
   plinth: string;
   /** How the statue stands. */
   pose: PoseKey;
-  /** A statue made for them, in place of the usual one: its file, its size (1 = the usual height) and turn (degrees). */
-  statue?: { src: string; size: number; turn: number } | null;
+  /** A statue made for them, in place of the usual one: its file, its size (1 = the usual height), turn (degrees) and whether in its own colours. */
+  statue?: { src: string; size: number; turn: number; colours?: boolean } | null;
   city: string;
   joke: string;
   lights: readonly [string, string];

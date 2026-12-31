@@ -67,8 +67,8 @@ product spec's §74 business rules override assumptions.
   wait before the garden's card, `v4` adds the customer's own statue: `v5` (#36: `v3`) adds the
   next line's three: work in it until it is on sale or an order uses it (either freezes it), then copy. Ask before changing it: a changed manifest of an activated version stops the whole site's deploy.
 - **A customer's own statue** (owner, 2026-12-31): Admin → the invitation → «Their own statue»: the owner uploads a .glb / .obj / .stl made for that
-  customer, for that order only; it replaces room 3's marble couple, as high as the usual one by itself (a pose too wide for the circle is made smaller, `REACH`), with a size (60–120%, never past the silk) and a turn.
-  `src/server/statue/*` (`prepare.ts` keeps the shapes only, ≤ 100k triangles, one tall, parts `skin|hair|cloth|deep`), `invitations.statue_asset_id|statue_look`,
+  customer, for that order only; it replaces room 3's marble couple, as high as the usual one by itself (a pose too wide for the circle is made smaller, `REACH`), with a size (60–120%, never past the silk), a turn, and white marble or the file's own colours (`colours`; #35 from `v5`, #36 from `v3`).
+  `src/server/statue/*` (`prepare.ts` keeps the shapes and colours, ≤ 100k triangles, one tall, parts `skin|hair|cloth|deep`), `invitations.statue_asset_id|statue_look`,
   manifest `statue: true` (#35 from `v4`, #36 from `v2`: `Stage.replace`), `props.statue`. An order made with an older version moves to the newest one
   that has it (then frozen). The two beside it stay characters; without 3D the usual picture is shown. Personal data: deleted with the photos.
 - **The museums: language, songs, any room** (owner, 2026-12-31; #35 `v5`, #36 `v3`): the visitor picks one of the four languages at the doors

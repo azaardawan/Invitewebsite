@@ -6,8 +6,11 @@ import { z } from 'zod';
  * the usual statue's own height, and even the largest size stays inside the silk and under its rail.
  */
 export const STATUE_SIZE = { min: 0.6, max: 1.2, step: 0.01 } as const;
-/** `size`: 1 = as high as the usual statue; `turn`: degrees round itself, so its front faces the visitors. */
-export type StatueLook = { size: number; turn: number };
-export const statueLook = z.object({ size: z.number().min(STATUE_SIZE.min).max(STATUE_SIZE.max), turn: z.number().min(-180).max(180) });
+/**
+ * `size`: 1 = as high as the usual statue; `turn`: degrees round itself, so its front faces the visitors; `colours`: the file's own
+ * colours instead of white marble (owner, 2026-12-31).
+ */
+export type StatueLook = { size: number; turn: number; colours?: boolean };
+export const statueLook = z.object({ size: z.number().min(STATUE_SIZE.min).max(STATUE_SIZE.max), turn: z.number().min(-180).max(180), colours: z.boolean().optional() });
 /** The most an uploaded statue may weigh; what is kept is made small (a few MB). */
 export const STATUE_UPLOAD_MB = 100;

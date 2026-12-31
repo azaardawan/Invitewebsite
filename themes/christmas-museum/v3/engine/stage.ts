@@ -662,7 +662,7 @@ export class Stage implements Scene {
     const tint = id === 6 || id === 7 ? { left: asLight(left), right: asLight(right), charge: { value: id === 7 ? 0.45 : 1 }, polish: id === 7 ? 0.5 : 0.22 } : undefined;
     const live = pictures ? await paint(room, pictures, tint) : null;
     // A statue made for them; when it doesn't come, the usual one stands there.
-    const own = id === 3 && m.statue ? await this.model(m.statue.src).then((g) => g.scene, () => null) : null;
+    const own = id === 3 && m.statue ? await this.model(m.statue.src).then((g) => this.dyed(g, m.statue!.colours), () => null) : null;
     return { room, live, tint, own, silk: id === 3 ? await loadPicture(SILK) : null };
   }
   /** That room with the customer's words and pictures, ready to be walked in. */
@@ -1862,6 +1862,39 @@ export class Stage implements Scene {
     });
   }
 
+  /** A statue made for them, with the pictures of its own colours when they are shown (plain JPEGs in its file). */
+  private async dyed({ scene, parser }: Awaited<ReturnType<Stage['model']>>, colours = false) {
+    const shown = new Map<number, Promise<T.Texture | null>>();
+    const found: Promise<unknown>[] = [];
+    if (colours)
+      scene.traverse((o) => {
+        if (!isMesh(o)) return;
+        const material = o.material as T.Material;
+        const at = material.userData.picture as number | undefined;
+        if (at === undefined) return;
+        if (!shown.has(at))
+          shown.set(
+            at,
+            (parser.getDependency('bufferView', at) as Promise<ArrayBuffer>)
+              .then((bytes) => createImageBitmap(new Blob([bytes], { type: 'image/jpeg' })))
+              .then((picture) => {
+                const t = new T.Texture(picture);
+                t.flipY = false;
+                t.colorSpace = T.SRGBColorSpace;
+                t.wrapS = t.wrapT = T.RepeatWrapping;
+                t.anisotropy = 8;
+                t.needsUpdate = true;
+                return t;
+              })
+              // Without its picture, its plain colour.
+              .catch(() => null),
+          );
+        found.push(shown.get(at)!.then((t) => (material.userData.shown = t)));
+      });
+    await Promise.all(found);
+    return scene;
+  }
+
   /** The statue made for them, where the usual one stood and as high (times the size the owner chose). */
   private replace(usual: T.Object3D, own: T.Object3D, m: Museum, marble: Marble) {
     usual.updateWorldMatrix(true, false);
@@ -1875,7 +1908,8 @@ export class Stage implements Scene {
       if (!isMesh(o)) return;
       // In metres, as the marble's veins are.
       o.geometry.scale(tall / STATUE.size, tall / STATUE.size, tall / STATUE.size);
-      o.material = marble.part((o.material as T.Material).name);
+      const own = o.material as T.MeshStandardMaterial;
+      o.material = m.statue!.colours ? marble.own(own, (own.userData.shown as T.Texture | undefined) ?? null) : marble.part(own.name);
       o.frustumCulled = false;
     });
     own.position.copy(usual.position);
