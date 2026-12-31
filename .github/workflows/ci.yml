@@ -73,6 +73,7 @@ jobs:
           - { name: designs-7, part: designs, shard: 7/8 }
           - { name: designs-8, part: designs, shard: 8/8 }
           - { name: museum, part: museum, shard: 1/1 }
+          - { name: previews, part: previews, shard: 1/1 }
           - { name: rest, part: rest, shard: 1/1 }
     runs-on: ubuntu-latest
     services:
