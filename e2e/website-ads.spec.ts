@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import postgres from 'postgres';
 import { E2E_DATABASE_URL, openOrderForm, signInAsNewOwner } from './helpers';
 
+// Runs after catalog.spec.ts (files run by name), which needs the demo designs still untouched; this one puts them on sale.
 // Ad pixels (owner, 2026-12-29): Meta and TikTok are told of page views, a design viewed, an order started and each paid
 // order (IQD, once, never a test order), from a hidden frame of `/ads/frame` that never sees a page's address, form or
 // private link; never on invitations, receipts' details or Admin. Their scripts are stood in for here: each call they

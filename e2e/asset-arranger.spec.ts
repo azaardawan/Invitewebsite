@@ -314,12 +314,13 @@ test('a card’s two QR codes stay where the owner placed them, whatever the tex
 
 // Owner, 2026-12-08: the online invitation has a phone arrangement, made in a phone-sized frame; guests on a phone see
 // it, guests on a computer keep the computer one.
+// Since 2026-12-29 only designs outside weddings, newborns… (`ONE_LAYOUT_SECTIONS`): a birthday design here.
 test('the owner arranges the invitation for phones separately', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop');
   test.setTimeout(150_000);
   await signInAsNewOwner(page);
   await page.context().addCookies([{ name: 'bahja_admin_locale', value: 'en', domain: 'localhost', path: '/admin' }]);
-  const base = '/admin/preview/en/theme/swan-garden';
+  const base = '/admin/preview/en/theme/cherry-confetti-party';
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${base}?arrange=1&screen=phone`, { waitUntil: 'networkidle' });
   // The switch, with Phone chosen; the invitation in the phone frame, at a phone's width.
