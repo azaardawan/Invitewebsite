@@ -183,7 +183,8 @@ export function StatueEditor({ invitationId, statue, invitationUrl, slot = 'stat
       )}
       <label className={`inline-block cursor-pointer ${button} ${busy !== null ? 'pointer-events-none opacity-60' : ''}`}>
         {beast || !statue ? own('upload') : t('replace')}
-        <input type="file" accept=".glb,.obj,.stl" className="sr-only" disabled={busy !== null} onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ''; }} />
+        {/* No `accept`: iPhones don't know these types and would grey every model out. The server checks the file. */}
+        <input type="file" className="sr-only" disabled={busy !== null} onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ''; }} />
       </label>
       {busy !== null ? <p role="status" className="text-sm text-muted">{busy === 'working' ? own('working') : t('sending', { n: busy })}</p> : null}
       {note ? <p role={note.ok ? 'status' : 'alert'} className={`text-sm ${note.ok ? 'text-muted' : 'text-danger'}`}>{note.text}</p> : null}
