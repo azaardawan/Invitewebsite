@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { STATUE_SIZE, STATUE_UPLOAD_MB, type StatueSlot } from '@/lib/statue';
+import { READY_BEASTS, STATUE_SIZE, STATUE_UPLOAD_MB, type StatueSlot } from '@/lib/statue';
 import type { StatueView } from './statue-view';
 
 type Own = { src: string; size: number; turn: number; colours?: boolean; name: string | null; bytes: number | null };
@@ -85,6 +85,25 @@ export function StatueEditor({ invitationId, statue, invitationUrl, slot = 'stat
     xhr.send(file);
   }
 
+  /** The dinosaur, or one of our own models in its place, without uploading. */
+  const shown = !statue ? 'dinosaur' : (Object.entries(READY_BEASTS).find(([, r]) => r.file === statue.name)?.[0] ?? null);
+  async function choose(key: string) {
+    // An uploaded model would be lost.
+    if (key === shown || (statue && !shown && !window.confirm(own('removeConfirm')))) return;
+    if (key === 'dinosaur') return send('DELETE');
+    setBusy('working');
+    setNote(null);
+    try {
+      const res = await fetch(`${api}&ready=${key}`, { method: 'POST' });
+      if (!res.ok) return fail(((await res.json().catch(() => ({}))) as { error?: string }).error);
+      router.refresh();
+    } catch {
+      fail();
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function send(method: 'PUT' | 'DELETE') {
     setBusy('working');
     setNote(null);
@@ -104,6 +123,17 @@ export function StatueEditor({ invitationId, statue, invitationUrl, slot = 'stat
   const button = 'rounded-md border border-line bg-surface px-3 py-2 text-sm hover:border-accent disabled:opacity-60';
   return (
     <div className="space-y-3" data-slot={slot} data-statue={statue ? 'own' : 'usual'}>
+      {beast ? (
+        <fieldset className="flex flex-wrap gap-2 text-sm" disabled={busy !== null}>
+          <legend className="mb-1">{own('choose')}</legend>
+          {['dinosaur', ...Object.keys(READY_BEASTS)].map((key) => (
+            <label key={key} className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 ${shown === key ? 'border-accent' : 'border-line'}`}>
+              <input type="radio" name="beast" value={key} checked={shown === key} onChange={() => void choose(key)} />
+              {own(`ready_${key}` as never)}
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
       {statue ? (
         <div className="grid gap-4 md:grid-cols-[18rem_1fr]">
           <figure className="space-y-1">
@@ -152,7 +182,7 @@ export function StatueEditor({ invitationId, statue, invitationUrl, slot = 'stat
         <p className="text-sm">{own('usual')}</p>
       )}
       <label className={`inline-block cursor-pointer ${button} ${busy !== null ? 'pointer-events-none opacity-60' : ''}`}>
-        {statue ? t('replace') : own('upload')}
+        {beast || !statue ? own('upload') : t('replace')}
         <input type="file" accept=".glb,.obj,.stl" className="sr-only" disabled={busy !== null} onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ''; }} />
       </label>
       {busy !== null ? <p role="status" className="text-sm text-muted">{busy === 'working' ? own('working') : t('sending', { n: busy })}</p> : null}
