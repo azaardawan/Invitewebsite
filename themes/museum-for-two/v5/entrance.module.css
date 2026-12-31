@@ -425,9 +425,11 @@
   align-items: center;
   gap: 6px;
   min-height: 44px;
-  padding: 0 8px;
+  margin-top: 4px;
+  padding: 0 10px;
   color: #fff5dd;
-  filter: drop-shadow(0 1px 3px #000);
+  background: #0b1512b8;
+  border-radius: 22px;
 }
 .language select {
   min-height: 44px;
