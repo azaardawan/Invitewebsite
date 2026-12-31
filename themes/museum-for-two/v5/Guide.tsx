@@ -112,7 +112,7 @@ export default function MuseumGuide(props: GuideProps) {
       you || guest ? `${shown.you} & ${shown.guest}` : c.addNames,
       `${c.you}: ${wear('A')} · ${c.guest}: ${wear('B')}`,
       photo ? m.portrait : c.addPhoto,
-      m.plinth,
+      [m.plinthNames, m.plinth].filter(Boolean).join(' · '),
       m.joke,
       `${lightWord(shown)} · ${m.glow}`,
       m.letter || c.writeLetter,
@@ -343,6 +343,7 @@ export default function MuseumGuide(props: GuideProps) {
       form: () => (
         <>
           {chips(copy.pose, options(POSES, copy.poses), w('pose') as (typeof POSES)[number], (v) => set('wording:pose', v))}
+          {text('wording:plinthNames', copy.plinthNames, { help: copy.plinthNamesHelp, optional: true, example: example(TEXTS.find((t) => t.key === 'plinthNames')!.text) })}
           {text('wording:plinth', copy.plinth, { help: copy.poseNote })}
         </>
       ),

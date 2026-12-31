@@ -3611,3 +3611,11 @@ rest live in the design (`themes/museum-for-two/v1`): tell us the correction.
 | Language | زمان | زمان |
 | Play the music | مۆسیقاکە لێبدە | مۆسیقایێ لێبدە |
 | Stop the music | مۆسیقاکە بوەستێنە | مۆسیقایێ ڕاوەستینە |
+
+## Batch 115 — The museums: the names under the statue — ✅ AUTO-APPROVED (2026-12-31, owner checks in Admin → Translations)
+
+| English | Sorani (ckb) | Badini (bdn) |
+| --- | --- | --- |
+| Names on the stand | ناوەکان لەسەر بنکەکە | ناڤ ل سەر بنی |
+| A line of their own above your words. Leave it empty to show only the words. | دێڕێکی تایبەت لەسەرووی نووسینەکەت. بەتاڵی بهێڵەرەوە بۆ ئەوەی تەنها نووسینەکە دەربکەوێت. | ڕێزەکا تایبەت ل سەر نڤیسینا تە. ڤالا بهێلە دا بتنێ نڤیسین دیار ببیت. |
+| Aram & Noor (example) | ئارام و نوور | ئارام و نوور |

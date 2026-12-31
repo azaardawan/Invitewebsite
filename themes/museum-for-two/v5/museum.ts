@@ -41,6 +41,7 @@ export function museumOf(word: (key: string) => string, names: { you: string; gu
     guestIs: swapped ? 'man' : 'woman',
     portrait: w('portrait'),
     plinth: w('plinth'),
+    plinthNames: w('plinthNames'),
     pose: oneOf<PoseKey>(POSES, w('pose')),
     city: w('city'),
     joke: w('joke'),
@@ -66,7 +67,7 @@ export function roomPicture(room: number, m: Museum, gift: GiftKey): { key: Pict
     case 2:
       return { key: 'portrait', text: m.portrait };
     case 3:
-      return { key: `statue-${m.pose}`, text: m.plinth };
+      return { key: `statue-${m.pose}`, text: m.plinthNames ? `\n${m.plinthNames}\n${m.plinth}` : m.plinth };
     case 4:
       return { key: 'dino', text: dinosaurPlate(m) };
     case 5:

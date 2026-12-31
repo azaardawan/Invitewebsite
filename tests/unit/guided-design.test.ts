@@ -4,7 +4,7 @@ import { manifestSchema, missingWording, wordingStart, type WordingLine } from '
 import museum from '../../themes/museum-for-two/v5/manifest';
 import { COPY, dateWords } from '../../themes/museum-for-two/v5/copy';
 import { GUIDE_COPY } from '../../themes/museum-for-two/v5/guide-copy';
-import { SCARVES, SKINS } from '../../themes/museum-for-two/v5/engine/data';
+import { SCARVES, SKINS, plinthRows } from '../../themes/museum-for-two/v5/engine/data';
 import { museumOf } from '../../themes/museum-for-two/v5/museum';
 
 const line = (key: string): WordingLine => museum.wording!.find((w) => w.key === key)!;
@@ -30,6 +30,14 @@ describe('guided designs (manifest `guide`)', () => {
 
   it('a letter keeps its lines', () => {
     expect(cleanLongText('  My love,\r\n\r\n\r\n\r\nThank you\u0000.  \nYours\t ')).toBe('My love,\n\nThank you.\nYours');
+  });
+
+  it('the names have a line of their own above the statue’s words, and an order without them looks as before', () => {
+    expect(plinthRows({ plinthNames: '', plinth: 'The two of us' })).toEqual(['The two of us']);
+    expect(plinthRows({ plinthNames: '', plinth: 'Statue of my soul’s princess' })).toEqual(['Statue of my', 'soul’s princess']);
+    expect(plinthRows({ plinthNames: 'آرام ونور', plinth: 'Statue of my soul’s princess' })).toEqual(['آرام ونور', 'Statue of my soul’s princess']);
+    expect(plinthRows({ plinthNames: 'Aram & Noor', plinth: 'The princess of my soul and of all my days' })).toHaveLength(3);
+    expect(museumOf((k) => wordingStart(line(k), 'en'), { you: 'A', guest: 'B' }, '', 'ltr').plinthNames).toBe('');
   });
 
   it('a date that is not a date is left out', () => {

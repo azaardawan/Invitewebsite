@@ -116,7 +116,8 @@ product spec's §74 business rules override assumptions.
   walks in alone and takes the hand held out. Room 2: they sit on the bench before the painting (the owner's `oil.js`, 4 to 3).
   Room 3: the guest's free hand pulls the tassel (`Couple.grip`), the silk opens on its round rail (`engine/silk.ts`), and the
   statue is the two of them as they are dressed, in marble (`engine/marble.ts`), in the pose the customer chose (`Museum.pose`,
-  `posed.json` from `scripts/museum/posed.py`); then they stand beside it in the same pose until they walk on.
+  `posed.json` from `scripts/museum/posed.py`); then they stand beside it in the same pose until they walk on. The plate under it has a line of its own for
+  the names above the words (`plinthNames`, may be empty; #35 from `v5`, #36 from `v3`).
   Room 4 (`Stage.wonder`): the footprints light one after another as they walk (`FOSSIL`, `lit` in `baked.ts`), the camera runs along the
   skeleton, they glance at each other and look up into its jaws (`Couple.gaze`), then their plaque (`plaque()` in `pixels.ts`);
   the footprint gate slides open on the tunnel.

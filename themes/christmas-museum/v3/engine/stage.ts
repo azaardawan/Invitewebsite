@@ -6,7 +6,7 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { dinosaurPlate, initials, letterOf, lightWord, pairOf, skyLines, type DanceKey, type GiftKey, type Museum, type PoseKey } from './data';
+import { dinosaurPlate, initials, letterOf, lightWord, pairOf, plinthRows, skyLines, type DanceKey, type GiftKey, type Museum, type PoseKey } from './data';
 import { Heads } from './hair';
 import { Wardrobe } from './wardrobe';
 import { halo, paint, type Living, type Tint } from './baked';
@@ -68,14 +68,6 @@ const arcShot = (u: number): Shot => {
 const round = (z: number, y: number, turn: number, far: number, mm: number, lift: number, width: number): Shot => ({
   from: [far * Math.sin(turn), y + lift, z + far * Math.cos(turn)], to: [0, y, z], fov: lens(mm), width, tall: [0, 0],
 });
-/** Words too long for one line of the plate, in two as even as can be. */
-const halves = (text: string): string[] => {
-  if (text.length < 24) return [text];
-  const cuts = [...text.matchAll(/\s+/g)].map((x) => x.index);
-  if (!cuts.length) return [text];
-  const at = cuts.reduce((a, b) => (Math.abs(b - text.length / 2) < Math.abs(a - text.length / 2) ? b : a));
-  return [text.slice(0, at), text.slice(at).trim()];
-};
 
 /** Along the statue: from the hands up to the faces, then a quarter round it. */
 const marbleShot = (u: number, pose: PoseKey): Shot => {
@@ -1754,11 +1746,12 @@ export class Stage implements Scene {
       const under = panel(room, this.soft, 1.5, 1.05, 0, STATUE.y + 0.012, STATUE.z);
       under.rotation.x = -PI / 2;
       (under.material as T.Material).opacity = 0.55;
-      const rows = halves(m.plinth);
+      const rows = plinthRows(m);
       const middle = m.date ? 0.455 : 0.41;
-      if (rows.length === 1) this.words(room, m.plinth, 0.98, 0, middle, 0.872, '#efe7d2', null, 0.19);
-      // Long words in two lines, never smaller than the date.
-      else rows.forEach((row, i) => this.words(room, row, 0.98, 0, middle + 0.022 + (i ? -0.052 : 0.052), 0.872, '#efe7d2', null, 0.112));
+      if (rows.length === 1) this.words(room, rows[0]!, 0.98, 0, middle, 0.872, '#efe7d2', null, 0.19);
+      // Long words in two lines, never smaller than the date; with the names above them, three.
+      else if (rows.length === 2) rows.forEach((row, i) => this.words(room, row, 0.98, 0, middle + 0.022 + (i ? -0.052 : 0.052), 0.872, '#efe7d2', null, 0.112));
+      else rows.forEach((row, i) => this.words(room, row, 0.98, 0, middle + 0.01 + (1 - i) * (m.date ? 0.069 : 0.085), 0.872, '#efe7d2', null, m.date ? 0.095 : 0.112));
       if (m.date) this.words(room, m.date, 0.8, 0, 0.318, 0.872, '#efe7d2', null, 0.11);
     }
     if (id === 4) {

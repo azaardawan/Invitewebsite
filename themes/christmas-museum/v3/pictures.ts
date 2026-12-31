@@ -86,6 +86,12 @@ export const PANES: readonly Place[] = [
   [70.89, 29.84, 25.02, 35.36],
 ];
 
+/** Under the statue: the words alone, or the names above them. */
+const STAND: Plate[] = [
+  { at: [40.2, 85.4, 19.6, 5.5], ink: '#efe7d2' },
+  { at: [40.2, 84.1, 19.6, 4.4], ink: '#efe7d2' },
+  { at: [40.2, 87.6, 19.6, 4.4], ink: '#efe7d2' },
+];
 export const PLATES: Partial<Record<PictureKey, readonly Plate[]>> = {
   'crest': [
     { at: [32.5, 47.3, 17, 26], ink: '#f7f0df' },
@@ -115,9 +121,9 @@ export const PLATES: Partial<Record<PictureKey, readonly Plate[]>> = {
     { at: [22.49, 55.34, 54.6, 10.56], ink: '#ffdc9a' },
     { at: [16, 64.2, 68, 7.4], ink: '#e8f1ff' },
   ],
-  'statue-foreheads': [{ at: [40.2, 85.4, 19.6, 5.5], ink: '#efe7d2' }],
-  'statue-hands': [{ at: [40.2, 85.4, 19.6, 5.5], ink: '#efe7d2' }],
-  'statue-hug': [{ at: [40.2, 85.4, 19.6, 5.5], ink: '#efe7d2' }],
+  'statue-foreheads': STAND,
+  'statue-hands': STAND,
+  'statue-hug': STAND,
   // The ticket before the doors: its title, the names, the date, who it admits.
   'doors': [{ at: [20, 53, 46, 11.5], ink: '#602526' }, { at: [20, 64, 46, 8], ink: '#7d3a30' }, { at: [20, 72, 46, 6], ink: '#84312a' }, { at: [70, 60, 11.5, 9], ink: '#a6402c' }],
   'ticket': [{ at: [47.2, 30.63, 17.73, 4.25], ink: '#ffe6b0' }],

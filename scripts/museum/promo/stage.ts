@@ -58,6 +58,7 @@ export const ORDER: Record<string, string> = {
   line: 'نستقبل رأس السنة سوا بالمتحف؟',
   portrait: 'أحمد ونور، رأس السنة',
   plinth: 'أحمد ونور',
+  plinthNames: '',
   pose: 'foreheads', word: 'أحمد ونور',
   lights: 'sunset', dance: 'govend', gift: 'bear',
   letter: 'كل عام وإنتِ\nأجمل شي صار بحياتي',

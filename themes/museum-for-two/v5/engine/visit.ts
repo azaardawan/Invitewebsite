@@ -414,7 +414,7 @@ export class Visit {
   private unveiled(): void {
     const { museum: m } = this.o;
     const scene = this.scene!;
-    this.here(m.plinth, [m.you, m.guest, m.date].filter(Boolean).join('  ·  '), [
+    this.here([m.plinthNames, m.plinth].filter(Boolean).join('  ·  '), [m.you, m.guest, m.date].filter(Boolean).join('  ·  '), [
       this.collect(),
       ...this.again(async () => {
         this.set({ actions: [], card: false });

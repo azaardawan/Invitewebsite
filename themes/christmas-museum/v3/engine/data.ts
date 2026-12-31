@@ -92,6 +92,8 @@ export type Museum = {
   guestIs: 'man' | 'woman';
   portrait: string;
   plinth: string;
+  /** A line of its own above those words, e.g. the two names; may be empty. */
+  plinthNames: string;
   /** How the statue stands. */
   pose: PoseKey;
   /** A statue made for them, in place of the usual one: its file, its size (1 = the usual height), turn (degrees) and whether in its own colours. */
@@ -128,6 +130,17 @@ export const pairOf = (m: Pick<Museum, 'you' | 'guest' | 'guestIs'>) => (m.guest
 export const initials = (m: Pick<Museum, 'you' | 'guest'>) => [first(m.you), first(m.guest)].filter(Boolean).join(' + ');
 /** The word written in lights: the customer's, or the initials. */
 export const lightWord = (m: Museum) => m.word || initials(m);
+/** Long words in two lines, parted near their middle. */
+const halves = (text: string): string[] => {
+  if (text.length < 24) return [text];
+  const cuts = [...text.matchAll(/\s+/g)].map((x) => x.index);
+  if (!cuts.length) return [text];
+  const at = cuts.reduce((a, b) => (Math.abs(b - text.length / 2) < Math.abs(a - text.length / 2) ? b : a));
+  return [text.slice(0, at), text.slice(at).trim()];
+};
+/** The lines on the plate under the statue, above the date: the names on their own, then the words, whole while they fit. */
+export const plinthRows = (m: Pick<Museum, 'plinth' | 'plinthNames'>): string[] =>
+  m.plinthNames ? [m.plinthNames, ...(m.plinth.length <= 32 ? [m.plinth] : halves(m.plinth))] : halves(m.plinth);
 /** What the stars say under the swans: the date, or the initials; then the customer's words. */
 export const skyLines = (m: Pick<Museum, 'you' | 'guest' | 'date' | 'sky'>): [string, string] => [m.date || initials(m), m.sky];
 /** The two names on the dinosaur's plaque. */
