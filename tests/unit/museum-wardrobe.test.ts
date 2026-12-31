@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { sampleWording } from '@/catalog/sample-wording';
-import christmas from '../../themes/christmas-museum/v1/manifest';
+import christmas from '../../themes/christmas-museum/v2/manifest';
 import first from '../../themes/museum-for-two/v1/manifest';
-import manifest from '../../themes/museum-for-two/v3/manifest';
-import { TONES } from '../../themes/museum-for-two/v3/engine/data';
-import { museumOf } from '../../themes/museum-for-two/v3/museum';
-import { CHOICES } from '../../themes/museum-for-two/v3/texts';
+import manifest from '../../themes/museum-for-two/v4/manifest';
+import { TONES } from '../../themes/museum-for-two/v4/engine/data';
+import { museumOf } from '../../themes/museum-for-two/v4/museum';
+import { CHOICES } from '../../themes/museum-for-two/v4/texts';
 
 const museum = (words: Record<string, string>) => museumOf((k) => words[k] ?? '', { you: 'Aram', guest: 'Noor' }, '', 'ltr');
 

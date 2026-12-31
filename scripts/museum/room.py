@@ -5,7 +5,7 @@
 
 The designer's light, materials and look (Cycles, AgX) are baked: small faces keep their colour at each corner, the floor is
 one picture taken from above, big plain walls one atlas. What nobody walking in the room can see is left out. Writes
-NN.npz and pictures; pack.py makes the .glb and .webp files of `themes/museum-for-two/v3/assets/models/rooms`.
+NN.npz and pictures; pack.py makes the .glb and .webp files of `themes/museum-for-two/v4/assets/models/rooms`.
 Scripts inside the .blend are never run.
 """
 import json, os, random, sys, time

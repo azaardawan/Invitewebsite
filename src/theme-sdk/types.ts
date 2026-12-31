@@ -177,6 +177,12 @@ export type ThemeProps = {
   /** The customer's voice note (packages with `voice_note`): an MP3 of at most a minute, or null. Play it only on a tap. */
   voice: ThemeVoice | null;
   /**
+   * The customer's own statue (designs with manifest `statue`), made for them and uploaded in Admin; null for everyone else. A
+   * plain .glb, one tall, on the ground, its materials named `skin`, `hair`, `cloth`, `deep`. `size`: 1 = as high as the design's
+   * own statue; `turn`: degrees round itself. When it can't be loaded, show the design's own.
+   */
+  statue: ThemeStatue | null;
+  /**
    * The couple's own opening film (designs with manifest `film`): an MP4 made for them after payment, or null (samples
    * and previews, or not ready yet: it takes about ten minutes, and again after the names or date change). A design
    * with a sample film shows that in samples and previews, and opens straight onto its pages while this is null.
@@ -185,6 +191,9 @@ export type ThemeProps = {
    */
   film: { src: string; poster: string | null } | null;
 };
+
+/** The customer's own statue. */
+export type ThemeStatue = { src: string; size: number; turn: number };
 
 /** The customer's voice note. */
 export type ThemeVoice = { src: string; durationSeconds: number };

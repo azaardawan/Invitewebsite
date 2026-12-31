@@ -2,6 +2,9 @@ import { MAIN_CARD } from '@/catalog/features';
 import { invitationCards } from '@/server/documents/data';
 import { listPhotos } from '@/server/photos/photos';
 import { customSong } from '@/server/music/custom';
+import { ownStatue, statuePossible } from '@/server/statue/statue';
+import { STATUE_UPLOAD_MB } from '@/lib/statue';
+import { StatueEditor } from '@/components/admin/StatueEditor';
 import { isForever } from '@/catalog/lifetime';
 import { themeNumber } from '@/theme-registry';
 import { INITIALS_MAX, invitationNames, splitInitials } from '@/catalog/fields';
@@ -104,6 +107,8 @@ export default async function InvitationDetailPage({ params }: PageProps<'/admin
   const to = await getTranslations('admin.orders');
   // The customer's own song (packages with `custom_music`): it plays instead of the design's; taken off on a complaint.
   const song = await customSong(db(), inv);
+  // A design with a statue (the museums): the owner may put one made for this customer in its place.
+  const [statue, statueable] = await Promise.all([ownStatue(db(), inv), statuePossible(db(), inv)]);
   const [fields, tracks, guests, counts] = await Promise.all([
     orderFields(inv.themeId, inv.sectionId, inv.fieldKeys),
     activeMusicTracks(db()),
@@ -728,6 +733,16 @@ export default async function InvitationDetailPage({ params }: PageProps<'/admin
                   </form>
                 ) : null}
               </div>
+            </Card>
+          ) : null}
+
+          {canEdit && statueable ? (
+            <Card className="space-y-3">
+              <h2 className="font-semibold" id="statue">
+                {t('statue.title')}
+              </h2>
+              <p className="text-sm text-muted">{t('statue.help', { mb: STATUE_UPLOAD_MB })}</p>
+              <StatueEditor key={statue?.src ?? 'usual'} invitationId={inv.id} statue={statue} invitationUrl={path} />
             </Card>
           ) : null}
 

@@ -1,0 +1,13 @@
+import { z } from 'zod';
+
+/**
+ * A customer's own statue in the museum (room 3), put in place of the usual one by the owner in Admin (2026-12-31). The stored
+ * file stands on the ground and is one tall, less for a pose too wide for the circle (src/server/statue/prepare.ts); `size` 1 is then
+ * the usual statue's own height, and even the largest size stays inside the silk and under its rail.
+ */
+export const STATUE_SIZE = { min: 0.6, max: 1.2, step: 0.01 } as const;
+/** `size`: 1 = as high as the usual statue; `turn`: degrees round itself, so its front faces the visitors. */
+export type StatueLook = { size: number; turn: number };
+export const statueLook = z.object({ size: z.number().min(STATUE_SIZE.min).max(STATUE_SIZE.max), turn: z.number().min(-180).max(180) });
+/** The most an uploaded statue may weigh; what is kept is made small (a few MB). */
+export const STATUE_UPLOAD_MB = 100;

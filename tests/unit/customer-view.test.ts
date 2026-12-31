@@ -21,7 +21,9 @@ describe('customer view cookie (owner, 2026-12-26)', () => {
     const [, a, e, sig] = customerViewValue(theme, admin, now + 3600_000).split('.');
     expect(parseCustomerView(`33333333-3333-4333-8333-333333333333.${a}.${e}.${sig}`, now)).toBeNull();
     expect(parseCustomerView(`${theme}.33333333-3333-4333-8333-333333333333.${e}.${sig}`, now)).toBeNull();
-    expect(parseCustomerView(`${theme}.${a}.${e}.x${sig!.slice(1)}`, now)).toBeNull();
+    // Always another letter: one signature in 64 begins with «x» itself.
+    const other = sig![0] === 'x' ? 'y' : 'x';
+    expect(parseCustomerView(`${theme}.${a}.${e}.${other}${sig!.slice(1)}`, now)).toBeNull();
     expect(parseCustomerView('', now)).toBeNull();
     expect(parseCustomerView(undefined, now)).toBeNull();
   });

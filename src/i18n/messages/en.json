@@ -1115,7 +1115,37 @@
       "guestPhotosWindowNever": "not set yet (the invitation isn't paid)",
       "moveExtraCard": "Separate card",
       "extraCardChosen": "Separate card (add-on), QR codes: {qr}. Its paragraph:",
-      "extraCardPhotoQr": "guest photos QR"
+      "extraCardPhotoQr": "guest photos QR",
+      "statue": {
+        "title": "Their own statue (museum, room 3)",
+        "help": "Put a statue made for this customer in place of the usual one, on this invitation only. Any .glb, .obj or .stl up to {mb} MB: it is made light, turned to marble and set to the usual statue’s height by itself. Any pose fits: a wide one is made smaller so it stays in the circle.",
+        "usual": "The usual statue is shown now.",
+        "upload": "Upload a statue",
+        "replace": "Upload another",
+        "working": "Preparing the statue… this can take a minute",
+        "sending": "Uploading… {n}%",
+        "size": "Size",
+        "turn": "Turn",
+        "usualHeight": "100% = the usual statue’s height, or the largest that fits the circle for a wide pose. No size leaves the circle.",
+        "save": "Save size and turn",
+        "saved": "Saved",
+        "ready": "The statue is in the museum.",
+        "open": "Open the invitation",
+        "remove": "Back to the usual statue",
+        "removeConfirm": "Remove this statue and show the usual one?",
+        "preview": "The statue on its base. Drag to look round it.",
+        "front": "The gold arrow points to the visitors.",
+        "errors": {
+          "notModel": "This file is not a 3D model we can read. Send a .glb, .obj or .stl with everything in one file.",
+          "compressed": "This .glb is compressed (Draco). Export it again without compression.",
+          "noShape": "There is no shape in this file.",
+          "tooDetailed": "This model is too detailed. Export it with fewer triangles (under 4 million).",
+          "tooLarge": "The file is larger than {mb} MB.",
+          "notPaid": "This order is not paid yet. Add the statue after payment.",
+          "notSupported": "This design has no statue to replace.",
+          "failed": "It didn’t work. Please try again."
+        }
+      }
     },
     "legal": {
       "heading": "Legal policies",

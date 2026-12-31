@@ -10,6 +10,7 @@ import { attendanceCounts } from '@/server/guests/attendance';
 import { listPhotos } from '@/server/photos/photos';
 import { customSong } from '@/server/music/custom';
 import { customerVideos, videoPlaces } from '@/server/video/video';
+import { ownStatue } from '@/server/statue/statue';
 import { customerVoice } from '@/server/voice/voice';
 import { filmMedia } from '@/server/film/film';
 import { pageText, type ThemeManifest } from '@/theme-sdk/manifest';
@@ -70,6 +71,7 @@ export async function invitationRenderData(db: DbOrTx, inv: InvitationRow, mode:
       videoPlaces: places,
       openLabel: pageText(version!.manifest as ThemeManifest, 'open', inv.locale),
       voice: await customerVoice(db, inv),
+      statue: (version!.manifest as ThemeManifest).statue ? await ownStatue(db, inv) : null,
       film: mode === 'live' ? await filmMedia(db, inv) : null,
     }),
   };
