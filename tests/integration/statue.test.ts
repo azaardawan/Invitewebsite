@@ -13,15 +13,15 @@ import { createDraft } from '@/server/orders/drafts';
 import { makeTestOrder } from '@/server/orders/test-orders';
 import { invitationRenderData } from '@/server/invitation/load';
 import { runHousekeeping } from '@/server/housekeeping';
-import { ownStatue, removeStatue, setStatue, setStatueLook, statuePossible } from '@/server/statue/statue';
+import { deleteOrphanStatueFiles, ownStatue, removeStatue, setStatue, setStatueLook, statuePossible } from '@/server/statue/statue';
 import { randomToken } from '@/lib/crypto';
-import museum from '../../themes/museum-for-two/v5/manifest';
+import museum from '../../themes/museum-for-two/v6/manifest';
 import { activeTheme } from '../fixtures';
 import { ctx, makeMp3, uniqueKey } from '../helpers';
 
 /** A statue made for one customer, put in their museum by the owner (2026-12-31). */
 const key = uniqueKey('statue');
-const sold = { ...museum, key, version: 1, statue: undefined, features: ['photos' as const, 'voice_note' as const], validStates: museum.validStates.filter((v) => !(v.features as readonly string[]).includes('music')) };
+const sold = { ...museum, key, version: 1, statue: undefined, beast: undefined, features: ['photos' as const, 'voice_note' as const], validStates: museum.validStates.filter((v) => !(v.features as readonly string[]).includes('music')) };
 const able = { ...museum, key, version: 2 };
 const BOX = Buffer.from('v 0 0 0\nv 2 0 0\nv 0 6 0\nv 0 0 2\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n');
 let shop: { themeId: string; packageId: string; actor: { adminId: string; ipHash: null } };
@@ -84,6 +84,24 @@ describe('a customer’s own statue', () => {
     expect(await ownStatue(db(), await fresh(inv.id))).toBeNull();
   }, 60_000);
 
+  it('something else may stand in place of the dinosaur, beside the statue and without it', async () => {
+    const inv = await paid();
+    await setStatue(db(), inv.id, BOX, 'duck.obj', shop.actor, 'beast');
+    let now = await fresh(inv.id);
+    expect([now.statueAssetId, await codeOf(inv.id)]).toEqual([null, `${key}@2`]);
+    expect((await invitationRenderData(db(), now, 'live')).props).toMatchObject({ statue: null, beast: { src: expect.stringMatching(/^\/media\/statues\/.+\.glb$/), size: 1, turn: 0, colours: true } });
+    await setStatue(db(), inv.id, BOX, 'a.obj', shop.actor);
+    await setStatueLook(db(), inv.id, { size: 1.2, turn: 30, colours: true }, shop.actor, 'beast');
+    now = await fresh(inv.id);
+    expect((await invitationRenderData(db(), now, 'live')).props).toMatchObject({ statue: { size: 1, turn: 0 }, beast: { size: 1.2, turn: 30 } });
+    // Nobody's leftovers: both files are in use.
+    await deleteOrphanStatueFiles(db(), new Date(Date.now() + 7_200_000));
+    expect((await fresh(inv.id)).beastAssetId).toBe(now.beastAssetId);
+    await removeStatue(db(), inv.id, shop.actor, 'beast');
+    now = await fresh(inv.id);
+    expect([now.beastAssetId, Boolean(now.statueAssetId)]).toEqual([null, true]);
+  }, 60_000);
+
   it('an order not paid yet stays on the version on sale', async () => {
     const d = await createDraft(db(), { themeKey: key, packageId: shop.packageId, locale: 'en', values: {} }, { ...ctx, ipHash: randomToken(8) });
     await expect(setStatue(db(), d.invitationId, BOX, 'a.obj', shop.actor)).rejects.toMatchObject({ code: 'notPaid' });
@@ -104,8 +122,9 @@ describe('a customer’s own statue', () => {
   it('is deleted with the customer’s photos', async () => {
     const inv = await paid();
     await setStatue(db(), inv.id, BOX, 'a.obj', shop.actor);
+    await setStatue(db(), inv.id, BOX, 'duck.obj', shop.actor, 'beast');
     await db().update(invitations).set({ expiresAt: new Date(Date.now() - 400 * 86_400_000) }).where(eq(invitations.id, inv.id));
     await runHousekeeping(db(), new Date(), { prepareKeepsakes: false });
-    expect((await fresh(inv.id)).statueAssetId).toBeNull();
+    expect(await fresh(inv.id)).toMatchObject({ statueAssetId: null, beastAssetId: null });
   }, 60_000);
 });

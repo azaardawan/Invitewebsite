@@ -114,6 +114,8 @@ export function buildThemeProps(input: {
   voice?: { src: string; durationSeconds: number } | null;
   /** The customer's own statue (designs with manifest `statue`), or null. */
   statue?: { src: string; size: number; turn: number; colours?: boolean } | null;
+  /** What stands in place of the dinosaur (manifest `beast`), or null. */
+  beast?: { src: string; size: number; turn: number; colours?: boolean } | null;
   /** The couple's own opening film (designs with manifest `film`), once made; live invitations only. */
   film?: { src: string; poster: string | null } | null;
   /** The design's own words for the "Open" button (manifest `pageTexts.open`), for a design that is not an invitation. */
@@ -173,6 +175,7 @@ export function buildThemeProps(input: {
         ),
     voice: features.includes('voice_note') ? (input.voice ?? null) : null,
     statue: input.statue ? { src: input.statue.src, size: input.statue.size, turn: input.statue.turn, colours: input.statue.colours ?? false } : null,
+    beast: input.beast ? { src: input.beast.src, size: input.beast.size, turn: input.beast.turn, colours: input.beast.colours ?? false } : null,
     inspect: false,
     film: input.mode === 'live' && input.film ? input.film : null,
   };

@@ -1,8 +1,8 @@
 /** The film of a room (film.cjs): the real stage, one picture at a time on its own clock, without the ring and the arrow. */
-import { Stage } from '../../themes/museum-for-two/v5/engine/stage';
-import { loadPicture, oil } from '../../themes/museum-for-two/v5/engine/pixels';
-import { museumOf } from '../../themes/museum-for-two/v5/museum';
-import { WORDING } from '../../themes/museum-for-two/v5/texts';
+import { Stage } from '../../themes/museum-for-two/v6/engine/stage';
+import { loadPicture, oil } from '../../themes/museum-for-two/v6/engine/pixels';
+import { museumOf } from '../../themes/museum-for-two/v6/museum';
+import { WORDING } from '../../themes/museum-for-two/v6/texts';
 
 const FPS = 30;
 type Loose = Record<string, unknown>;

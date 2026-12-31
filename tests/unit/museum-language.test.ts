@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { inTongue, TONGUES } from '../../themes/museum-for-two/v5/language';
-import { JOKES, LETTER, TEXTS } from '../../themes/museum-for-two/v5/texts';
+import { inTongue, TONGUES } from '../../themes/museum-for-two/v6/language';
+import { JOKES, LETTER, TEXTS } from '../../themes/museum-for-two/v6/texts';
 import { localeMeta, locales } from '@/i18n/config';
 
 describe('the museum in the visitor’s language (owner, 2026-12-31)', () => {

@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Ahead } from '../../themes/museum-for-two/v5/engine/ahead';
-import { filesOf } from '../../themes/museum-for-two/v5/engine/models';
-import { inflate, unpack } from '../../themes/museum-for-two/v5/engine/unpack';
+import { Ahead } from '../../themes/museum-for-two/v6/engine/ahead';
+import { filesOf } from '../../themes/museum-for-two/v6/engine/models';
+import { inflate, unpack } from '../../themes/museum-for-two/v6/engine/unpack';
 
 const settle = () => new Promise((r) => setTimeout(r, 20));
 const file = gzipSync(Buffer.from('a room'));
@@ -71,7 +71,7 @@ describe('Museum for Two: the next rooms come ahead', () => {
   });
 
   it('a squeezed model opens to a glTF file, with or without the browser’s own unzipping', async () => {
-    const packed = new Uint8Array(readFileSync('themes/museum-for-two/v5/assets/models/rooms/02.glb'));
+    const packed = new Uint8Array(readFileSync('themes/museum-for-two/v6/assets/models/rooms/02.glb'));
     const quick = unpack(await inflate(packed));
     vi.stubGlobal('DecompressionStream', undefined);
     const slow = unpack(await inflate(packed));

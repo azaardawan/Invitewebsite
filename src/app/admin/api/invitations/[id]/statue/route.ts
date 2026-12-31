@@ -14,6 +14,8 @@ export const maxDuration = 300;
 
 const MAX = STATUE_UPLOAD_MB * 1024 * 1024;
 type Ctx = RouteContext<'/admin/api/invitations/[id]/statue'>;
+/** `?for=beast`: what stands in room 4 in place of the dinosaur. */
+const slotOf = (req: NextRequest) => (req.nextUrl.searchParams.get('for') === 'beast' ? 'beast' : 'statue');
 const refuse = (error: string, status: number) => NextResponse.json({ error }, { status });
 
 /** One invitation's own statue: POST the model itself as the body, PUT its size and turn, DELETE for the usual one. Audited. */
@@ -48,8 +50,8 @@ export const POST = (req: NextRequest, ctx: Ctx) =>
       if (bytes > MAX) throw new TooLarge();
       parts.push(r.value);
     }
-    return setStatue(db(), id, Buffer.concat(parts), decodeURIComponent(req.headers.get('x-file-name') ?? 'statue.glb'), actor);
+    return setStatue(db(), id, Buffer.concat(parts), decodeURIComponent(req.headers.get('x-file-name') ?? 'statue.glb'), actor, slotOf(req));
   });
 
-export const PUT = (req: NextRequest, ctx: Ctx) => handle(req, ctx, async (id, actor) => setStatueLook(db(), id, await req.json().catch(() => null), actor));
-export const DELETE = (req: NextRequest, ctx: Ctx) => handle(req, ctx, (id, actor) => removeStatue(db(), id, actor));
+export const PUT = (req: NextRequest, ctx: Ctx) => handle(req, ctx, async (id, actor) => setStatueLook(db(), id, await req.json().catch(() => null), actor, slotOf(req)));
+export const DELETE = (req: NextRequest, ctx: Ctx) => handle(req, ctx, (id, actor) => removeStatue(db(), id, actor, slotOf(req)));

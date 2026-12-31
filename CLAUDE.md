@@ -65,12 +65,16 @@ product spec's §74 business rules override assumptions.
   WhatsApp/phone and Instagram from Settings at the bottom.
 - **#35 Museum for Two: v1 and v2 are frozen** (v2 = v1 + the Kurdish wardrobe; most likely on sale, 2026-12-28): `v3` is v2 without the
   wait before the garden's card, `v4` adds the customer's own statue: `v5` (#36: `v3`) adds the
-  next line's three: work in it until it is on sale or an order uses it (either freezes it), then copy. Ask before changing it: a changed manifest of an activated version stops the whole site's deploy.
+  next line's three (frozen: live since 2026-12-31), `v6` (#36: `v4`) films a customer's own statue only from in front
+  (`ownShot`, owner 2026-12-31): work in it until it is on sale or an order uses it (either freezes it), then copy. Ask before changing it: a changed manifest of an activated version stops the whole site's deploy.
 - **A customer's own statue** (owner, 2026-12-31): Admin → the invitation → «Their own statue»: the owner uploads a .glb / .obj / .stl made for that
   customer, for that order only; it replaces room 3's marble couple, as high as the usual one by itself (a pose too wide for the circle is made smaller, `REACH`), with a size (60–120%, never past the silk), a turn, and white marble or the file's own colours (`colours`; #35 from `v5`, #36 from `v3`).
   `src/server/statue/*` (`prepare.ts` keeps the shapes and colours, ≤ 100k triangles, one tall, parts `skin|hair|cloth|deep`), `invitations.statue_asset_id|statue_look`,
   manifest `statue: true` (#35 from `v4`, #36 from `v2`: `Stage.replace`), `props.statue`. An order made with an older version moves to the newest one
   that has it (then frozen). The two beside it stay characters; without 3D the usual picture is shown. Personal data: deleted with the photos.
+- **Something else instead of the dinosaur** (owner, 2026-12-31: a huge duck): Admin → the invitation, the same upload as the statue (`setStatue(…, 'beast')`,
+  `?for=beast`, `invitations.beast_asset_id|beast_look`, manifest `beast: true`: #35 from `v6`, #36 from `v4`, `props.beast`), always in its own colours, 5 m high; `Stage.stand`
+  takes the skeleton out of the baked room and the camera rises before it (`beastShot`); the plaque's «Tyrannosaurus Rex» goes. That invitation only; deleted with the statue.
 - **The museums: language, songs, any room** (owner, 2026-12-31; #35 `v5`, #36 `v3`): the visitor picks one of the four languages at the doors
   (`language.ts`, kept on the device; our own ready lines follow it, what the customer wrote stays as written). Songs: manifest `music`; the design's
   song or the customer's own (`custom_music`) begins with «Yes», a button beside the passport stops it, a voice note quiets it. A song the owner picks

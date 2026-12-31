@@ -72,6 +72,7 @@ export async function invitationRenderData(db: DbOrTx, inv: InvitationRow, mode:
       openLabel: pageText(version!.manifest as ThemeManifest, 'open', inv.locale),
       voice: await customerVoice(db, inv),
       statue: (version!.manifest as ThemeManifest).statue ? await ownStatue(db, inv) : null,
+      beast: (version!.manifest as ThemeManifest).beast ? await ownStatue(db, inv, 'beast') : null,
       film: mode === 'live' ? await filmMedia(db, inv) : null,
     }),
   };

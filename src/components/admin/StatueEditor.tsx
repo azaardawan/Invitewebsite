@@ -3,14 +3,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { STATUE_SIZE, STATUE_UPLOAD_MB } from '@/lib/statue';
+import { STATUE_SIZE, STATUE_UPLOAD_MB, type StatueSlot } from '@/lib/statue';
 import type { StatueView } from './statue-view';
 
 type Own = { src: string; size: number; turn: number; colours?: boolean; name: string | null; bytes: number | null };
 
-/** One invitation's own statue (the museum's room 3): upload it, see it on its base, set its size, which way it faces and whether it is marble or in its own colours. */
-export function StatueEditor({ invitationId, statue, invitationUrl }: { invitationId: string; statue: Own | null; invitationUrl: string }) {
+/** One invitation's own statue (the museum's room 3), or what stands in place of the dinosaur (`slot` beast, room 4): upload it, see it on its base, set its size, which way it faces and whether it is marble or in its own colours. */
+export function StatueEditor({ invitationId, statue, invitationUrl, slot = 'statue' }: { invitationId: string; statue: Own | null; invitationUrl: string; slot?: StatueSlot }) {
   const t = useTranslations('admin.invitations.statue');
+  const beast = slot === 'beast';
+  const own = useTranslations(`admin.invitations.${slot}`);
   const router = useRouter();
   const canvas = useRef<HTMLCanvasElement>(null);
   const view = useRef<StatueView | null>(null);
@@ -21,7 +23,7 @@ export function StatueEditor({ invitationId, statue, invitationUrl }: { invitati
   const [coloured, setColoured] = useState<boolean | null>(null);
   const [busy, setBusy] = useState<number | 'working' | null>(null);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
-  const api = `/admin/api/invitations/${invitationId}/statue`;
+  const api = `/admin/api/invitations/${invitationId}/statue${beast ? '?for=beast' : ''}`;
   const src = statue?.src;
   const look = useRef({ size, turn, colours });
 
@@ -38,7 +40,7 @@ export function StatueEditor({ invitationId, statue, invitationUrl }: { invitati
     void import('./statue-view')
       .then(async ({ StatueView }) => {
         if (gone) return;
-        made = view.current = new StatueView(el);
+        made = view.current = new StatueView(el, slot);
         made.set(look.current.size, look.current.turn);
         const found = await made.load(src);
         if (gone) return;
@@ -52,7 +54,7 @@ export function StatueEditor({ invitationId, statue, invitationUrl }: { invitati
       made?.dispose();
       view.current = null;
     };
-  }, [src]);
+  }, [src, slot]);
 
   const fail = (code?: string) => setNote({ ok: false, text: t(code && t.has(`errors.${code}` as never) ? (`errors.${code}` as never) : 'errors.failed', { mb: STATUE_UPLOAD_MB }) });
 
@@ -101,59 +103,59 @@ export function StatueEditor({ invitationId, statue, invitationUrl }: { invitati
   const changed = statue && (statue.size !== size || statue.turn !== turn || (statue.colours ?? false) !== colours);
   const button = 'rounded-md border border-line bg-surface px-3 py-2 text-sm hover:border-accent disabled:opacity-60';
   return (
-    <div className="space-y-3" data-statue={statue ? 'own' : 'usual'}>
+    <div className="space-y-3" data-slot={slot} data-statue={statue ? 'own' : 'usual'}>
       {statue ? (
         <div className="grid gap-4 md:grid-cols-[18rem_1fr]">
           <figure className="space-y-1">
-            <canvas ref={canvas} className="block aspect-[3/4] w-full cursor-grab touch-none rounded-lg border border-line bg-[#24483f]" aria-label={t('preview')} />
+            <canvas ref={canvas} className="block aspect-[3/4] w-full cursor-grab touch-none rounded-lg border border-line bg-[#24483f]" aria-label={own('preview')} />
             <figcaption className="text-xs text-muted">
-              {t('preview')} {t('front')}
+              {own('preview')} {own('front')}
             </figcaption>
           </figure>
           <div className="space-y-4">
             <p className="text-sm" role="status">
-              {t('ready')} <span className="text-muted" dir="ltr">{statue.name}{statue.bytes ? ` · ${(statue.bytes / 1024 / 1024).toFixed(1)} MB` : ''}</span>
+              {own('ready')} <span className="text-muted" dir="ltr">{statue.name}{statue.bytes ? ` · ${(statue.bytes / 1024 / 1024).toFixed(1)} MB` : ''}</span>
             </p>
             <label className="block text-sm">
               <span className="mb-1 flex justify-between"><span>{t('size')}</span><span dir="ltr">{Math.round(size * 100)}%</span></span>
               <input type="range" name="size" dir="ltr" min={STATUE_SIZE.min} max={STATUE_SIZE.max} step={STATUE_SIZE.step} value={size} onChange={(e) => setSize(Number(e.target.value))} className="w-full" />
-              <span className="text-xs text-muted">{t('usualHeight')}</span>
+              <span className="text-xs text-muted">{own('usualHeight')}</span>
             </label>
             <label className="block text-sm">
               <span className="mb-1 flex justify-between"><span>{t('turn')}</span><span dir="ltr">{turn}°</span></span>
               <input type="range" name="turn" dir="ltr" min={-180} max={180} step={1} value={turn} onChange={(e) => setTurn(Number(e.target.value))} className="w-full" />
             </label>
-            <fieldset className="text-sm" data-statue-look>
+            {beast ? null : <fieldset className="text-sm" data-statue-look>
               <legend className="mb-1">{t('look')}</legend>
               <div className="flex flex-wrap gap-4">
-                {[false, true].map((own) => (
-                  <label key={String(own)} className={`flex items-center gap-2 ${own && coloured === false && !colours ? 'opacity-60' : ''}`}>
-                    <input type="radio" name="colours" value={own ? 'own' : 'marble'} checked={colours === own} disabled={own && coloured === false && !colours} onChange={() => setColours(own)} />
-                    {t(own ? 'lookOwn' : 'lookMarble')}
+                {[false, true].map((theirs) => (
+                  <label key={String(theirs)} className={`flex items-center gap-2 ${theirs && coloured === false && !colours ? 'opacity-60' : ''}`}>
+                    <input type="radio" name="colours" value={theirs ? 'own' : 'marble'} checked={colours === theirs} disabled={theirs && coloured === false && !colours} onChange={() => setColours(theirs)} />
+                    {t(theirs ? 'lookOwn' : 'lookMarble')}
                   </label>
                 ))}
               </div>
               {coloured === false ? <p className="mt-1 text-xs text-muted">{t('noColours')}</p> : null}
-            </fieldset>
+            </fieldset>}
             <div className="flex flex-wrap gap-2">
               <button type="button" disabled={!changed || busy !== null} onClick={() => send('PUT')} className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink disabled:opacity-60">
                 {t('save')}
               </button>
               <a href={invitationUrl} target="_blank" rel="noopener" className={button}>{t('open')} ↗</a>
-              <button type="button" disabled={busy !== null} onClick={() => window.confirm(t('removeConfirm')) && send('DELETE')} className={button}>
-                {t('remove')}
+              <button type="button" disabled={busy !== null} onClick={() => window.confirm(own('removeConfirm')) && send('DELETE')} className={button}>
+                {own('remove')}
               </button>
             </div>
           </div>
         </div>
       ) : (
-        <p className="text-sm">{t('usual')}</p>
+        <p className="text-sm">{own('usual')}</p>
       )}
       <label className={`inline-block cursor-pointer ${button} ${busy !== null ? 'pointer-events-none opacity-60' : ''}`}>
-        {statue ? t('replace') : t('upload')}
+        {statue ? t('replace') : own('upload')}
         <input type="file" accept=".glb,.obj,.stl" className="sr-only" disabled={busy !== null} onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ''; }} />
       </label>
-      {busy !== null ? <p role="status" className="text-sm text-muted">{busy === 'working' ? t('working') : t('sending', { n: busy })}</p> : null}
+      {busy !== null ? <p role="status" className="text-sm text-muted">{busy === 'working' ? own('working') : t('sending', { n: busy })}</p> : null}
       {note ? <p role={note.ok ? 'status' : 'alert'} className={`text-sm ${note.ok ? 'text-muted' : 'text-danger'}`}>{note.text}</p> : null}
     </div>
   );

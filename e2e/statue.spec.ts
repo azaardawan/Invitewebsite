@@ -23,7 +23,7 @@ test('the owner replaces the statue of one museum, sets its size, and can go bac
   // #418 was on every published invitation's Admin page before this card (seen on demo-minimal, which has no statue).
   page.on('pageerror', (e) => !e.message.includes('#418') && errors.push(e.message));
   await page.goto(`/admin/invitations/${invitationId}`);
-  const box = page.locator('[data-statue]');
+  const box = page.locator('[data-slot=statue]');
   await expect(box).toHaveAttribute('data-statue', 'usual');
   const file = box.locator('input[type=file]');
 
@@ -54,6 +54,17 @@ test('the owner replaces the statue of one museum, sets its size, and can go bac
   expect(src).toBeTruthy();
   const model = await page.request.get(src!);
   expect([model.status(), model.headers()['content-type']]).toEqual([200, 'model/gltf-binary']);
+
+  // Something else in place of the dinosaur (room 4), the same way; the statue stays.
+  const beast = page.locator('[data-slot=beast]');
+  await beast.locator('input[type=file]').setInputFiles({ name: 'duck.obj', mimeType: 'application/octet-stream', buffer });
+  await expect(beast).toHaveAttribute('data-statue', 'own', { timeout: 60_000 });
+  await page.waitForTimeout(1500);
+  if (process.env.STATUE_SHOT) await beast.locator('..').screenshot({ path: process.env.STATUE_SHOT.replace('.png', '-beast.png') });
+  expect(new Set((await (await page.request.get(link)).text()).match(/\/media\/statues\/[0-9a-f-]+\.glb/g)).size).toBe(2);
+  page.once('dialog', (d) => void d.accept());
+  await beast.getByRole('button', { name: 'العودة إلى الديناصور' }).click();
+  await expect(beast).toHaveAttribute('data-statue', 'usual');
 
   page.once('dialog', (d) => void d.accept());
   await box.getByRole('button', { name: 'العودة إلى التمثال المعتاد' }).click();
