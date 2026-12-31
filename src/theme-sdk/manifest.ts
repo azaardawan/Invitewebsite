@@ -157,6 +157,8 @@ export type ThemeManifest = {
    * the customer on their receipt; the design must tell the guest so before they answer.
    */
   asks?: string;
+  /** The design has a statue the owner can replace, for one order, with a model made for that customer (`props.statue`). */
+  statue?: true;
   /**
    * Couple posters (features `couple_poster_landscape` / `couple_poster_portrait`): what the customer can change on each
    * poster at the poster step. `frames`: the big picture's frame (width ÷ height) on each poster, for framing their own
@@ -387,6 +389,7 @@ export const manifestSchema = z
     editor: z.literal('template').optional(),
     guide: z.literal(true).optional(),
     asks: z.string().optional(),
+    statue: z.literal(true).optional(),
     posters: z
       .object({
         frames: z.object({ landscape: z.number().min(0.3).max(4), portrait: z.number().min(0.3).max(4) }),

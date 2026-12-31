@@ -7,9 +7,9 @@ const { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '../../..');
 const pnpm = path.join(ROOT, 'node_modules/.pnpm');
 const esbuild = require(path.join(pnpm, fs.readdirSync(pnpm).find((f) => /^esbuild@/.test(f)), 'node_modules/esbuild'));
-const MUSEUM = path.join(ROOT, 'themes/christmas-museum/v1');
+const MUSEUM = path.join(ROOT, 'themes/christmas-museum/v2');
 
-exports.bench = async ({ entry, width, height, photo, scale = 1 }) => {
+exports.bench = async ({ entry, width, height, photo, statue, scale = 1 }) => {
   const files = new Map();
   const { outputFiles } = await esbuild.build({
     entryPoints: [path.join(__dirname, entry)],
@@ -37,6 +37,7 @@ exports.bench = async ({ entry, width, height, photo, scale = 1 }) => {
   const js = [...made.keys()].find((k) => k.endsWith('.js'));
   const css = [...made.keys()].find((k) => k.endsWith('.css'));
   if (photo) files.set('/photo', photo);
+  if (statue) files.set('/statue', statue);
   const extra = path.join(MUSEUM, 'assets/entrance');
   const server = http.createServer((q, r) => {
     const url = decodeURI(q.url);

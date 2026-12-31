@@ -63,8 +63,13 @@ product spec's §74 business rules override assumptions.
   (manifest `posters.texts`) and its pictures, including a picture uploaded for that poster only (an `invitation_photos` row at
   place 100/101, never listed with the page's photos); drawn by the design's `print/CouplePoster.tsx`, with Bahja's website,
   WhatsApp/phone and Instagram from Settings at the bottom.
-- **#35 Museum for Two: v1 and v2 are frozen** (v2 = v1 + the Kurdish wardrobe; most likely on sale, 2026-12-28): work in `v3` (v2 without the
-  wait before the garden's card) until the owner activates that too, then copy to `v4`. Ask before changing it: a changed manifest of an activated version stops the whole site's deploy.
+- **#35 Museum for Two: v1 and v2 are frozen** (v2 = v1 + the Kurdish wardrobe; most likely on sale, 2026-12-28): `v3` is v2 without the
+  wait before the garden's card, `v4` adds the customer's own statue: work in `v4` until it is on sale or an order has its own statue (either freezes it), then copy to `v5`. Ask before changing it: a changed manifest of an activated version stops the whole site's deploy.
+- **A customer's own statue** (owner, 2026-12-31): Admin → the invitation → «Their own statue»: the owner uploads a .glb / .obj / .stl made for that
+  customer, for that order only; it replaces room 3's marble couple, as high as the usual one by itself (a pose too wide for the circle is made smaller, `REACH`), with a size (60–120%, never past the silk) and a turn.
+  `src/server/statue/*` (`prepare.ts` keeps the shapes only, ≤ 100k triangles, one tall, parts `skin|hair|cloth|deep`), `invitations.statue_asset_id|statue_look`,
+  manifest `statue: true` (#35 from `v4`, #36 from `v2`: `Stage.replace`), `props.statue`. An order made with an older version moves to the newest one
+  that has it (then frozen). The two beside it stay characters; without 3D the usual picture is shown. Personal data: deleted with the photos.
 - **#36 Christmas Museum for Two** (`christmas-museum`, owner's «Christmas edition», 2026-12-28): a design of its own, a copy of #35's `v2`, so the
   museum itself stays as it is. Different in it: the doors dressed for Christmas (`assets/entrance`, both trees in view on narrow phones) and
   room 11, two trees and a present with each name (`engine/christmas.ts`; `Stage.lantern`: «Light the trees» or a tap, the lanterns as they

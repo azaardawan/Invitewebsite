@@ -2,12 +2,12 @@
  * The promo recorder's set (promo.cjs): the museum's real stage on its own clock, a camera of our own. Nothing here is part of the website.
  */
 import * as T from 'three';
-import { COPY, dateWords } from '../../../themes/christmas-museum/v1/copy';
-import { oil, loadPicture } from '../../../themes/christmas-museum/v1/engine/pixels';
-import { Stage } from '../../../themes/christmas-museum/v1/engine/stage';
-import { museumOf } from '../../../themes/christmas-museum/v1/museum';
-import fonts from '../../../themes/christmas-museum/v1/fonts.module.css';
-import { WORDING } from '../../../themes/christmas-museum/v1/texts';
+import { COPY, dateWords } from '../../../themes/christmas-museum/v2/copy';
+import { oil, loadPicture } from '../../../themes/christmas-museum/v2/engine/pixels';
+import { Stage } from '../../../themes/christmas-museum/v2/engine/stage';
+import { museumOf } from '../../../themes/christmas-museum/v2/museum';
+import fonts from '../../../themes/christmas-museum/v2/fonts.module.css';
+import { WORDING } from '../../../themes/christmas-museum/v2/texts';
 
 export type Any = ReturnType<typeof JSON.parse>;
 export type V3 = readonly [number, number, number];
@@ -64,11 +64,12 @@ export const ORDER: Record<string, string> = {
 };
 
 export type Set = Awaited<ReturnType<typeof open>>;
-export async function open(o: { width: number; height: number; order?: Record<string, string> }) {
+export async function open(o: { width: number; height: number; order?: Record<string, string>; own?: { src: string; size: number; turn: number } | null }) {
   const order = { ...ORDER, ...o.order };
   const word = (key: string) => order[key] ?? (WORDING as readonly Any[]).find((l) => l.key === key)?.ar ?? '';
   const date = dateWords(order.date, 'ar', String);
   const museum = museumOf(word, { you: 'أحمد', guest: 'نور' }, date, 'rtl');
+  museum.statue = o.own ?? null;
   document.body.classList.add(fonts.root!);
   // What is written in the rooms is painted once: its letters first.
   await Promise.all(['400 40px "MFT Arabic"', '700 40px "MFT Arabic"', '400 40px "MFT Serif"', 'italic 400 40px "MFT Serif"', '400 40px "MFT Sans"', '400 40px "MFT Engraved"'].map((f) => document.fonts.load(f, 'أحمد ونور Bahja 2027')));

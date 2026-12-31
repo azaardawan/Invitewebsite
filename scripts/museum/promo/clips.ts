@@ -14,7 +14,7 @@ export type Clip = {
   ready?: (set: Set) => Promise<void> | void;
   /** At a moment. */
   at?: readonly (readonly [number, (set: Set) => void])[];
-  cam: (t: number, set: Set) => Cam;
+  cam: (t: number, set: Set) => Cam | null;
   /** The ticket over the picture (ticket.tsx): what is tapped when. */
   ticket?: readonly (readonly [number, 'no' | 'yes'])[];
 };
@@ -140,6 +140,14 @@ export const CLIPS: Record<string, Clip> = {
       const r = mix(4.25, 3.75, soft((t - 0.6) / 5.4));
       return { from: [r * Math.sin(turn), 1.75, -0.255 + r * Math.cos(turn)], to: [0, 1.74, -0.255], fov: 60 };
     },
+  },
+  /** Room 3 as the visitor sees it, the museum's own camera: to look at a customer's own statue (`--statue`). */
+  'look-statue': {
+    seconds: 17,
+    room: 3,
+    ready: () => {},
+    at: [[0.2, ({ stage, museum }) => void stage.unveil(museum, false)]],
+    cam: () => null,
   },
   '06_Dinosaur': {
     seconds: 5,

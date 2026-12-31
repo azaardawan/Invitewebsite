@@ -3,7 +3,7 @@ import { CLIPS } from './clips';
 import { FPS, open, type Any } from './stage';
 import { ticket } from './ticket';
 
-(window as Any).start = async (o: { clip: string; from: number; to: number; every: number; width: number; height: number; order?: Record<string, string> }) => {
+(window as Any).start = async (o: { clip: string; from: number; to: number; every: number; width: number; height: number; order?: Record<string, string>; own?: { src: string; size: number; turn: number } | null }) => {
   const clip = CLIPS[o.clip]!;
   const set = await open({ ...o, order: { ...clip.order, ...o.order } });
   await set.place(clip.room, clip.photo ? await set.painting() : null);

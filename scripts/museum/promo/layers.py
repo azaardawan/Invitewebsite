@@ -8,7 +8,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-ART = Path(__file__).resolve().parents[3] / 'themes/christmas-museum/v1/assets/entrance/facade.webp'
+ART = Path(__file__).resolve().parents[3] / 'themes/christmas-museum/v2/assets/entrance/facade.webp'
 out = Path(sys.argv[1])
 out.mkdir(parents=True, exist_ok=True)
 img = cv2.imread(str(ART))

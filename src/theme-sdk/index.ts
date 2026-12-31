@@ -16,6 +16,7 @@ export type {
   GuestbookMessage,
   ThemePhoto,
   ThemeVideo,
+  ThemeStatue,
   ThemeVoice,
 } from './types';
 export { hasFeature, formatNumber } from './types';

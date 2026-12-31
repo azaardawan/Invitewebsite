@@ -15,6 +15,9 @@ const flag = (name, or) => (rest.includes(name) ? (rest[rest.indexOf(name) + 1] 
 const stills = Number(flag('--stills', 0));
 const draft = rest.includes('--draft') || (stills && !rest.includes('--full'));
 const photo = flag('--photo');
+/** A customer's own statue (a prepared .glb), its size and turn: --statue s.glb --size 1.1 --turn 90 */
+const statue = flag('--statue');
+const own = statue ? { src: '/statue', size: Number(flag('--size', 1)), turn: Number(flag('--turn', 0)) } : null;
 /** Drawn larger than shown, for smooth edges. */
 const over = draft ? 0.5 : Number(flag('--over', 2));
 const [width, height] = [1080 * over, 1920 * over];
@@ -23,14 +26,14 @@ const [width, height] = [1080 * over, 1920 * over];
   const dir = stills ? out : fs.mkdtempSync(path.join(process.env.TMP_FRAMES ?? os.tmpdir(), 'promo-'));
   fs.mkdirSync(dir, { recursive: true });
   const shoot = async (from, to, every) => {
-    const { page, close } = await bench({ entry: 'record.ts', width: 360, height: 640, scale: 3, photo });
+    const { page, close } = await bench({ entry: 'record.ts', width: 360, height: 640, scale: 3, photo, statue });
     await page.exposeFunction('frame', (i, b) => fs.writeFileSync(path.join(dir, `${String(i).padStart(5, '0')}.jpg`), Buffer.from(b, 'base64')));
     // The ticket alone, on nothing.
     await page.exposeFunction('screen', (i) => page.screenshot({ path: path.join(dir, `${String(i).padStart(5, '0')}.png`), omitBackground: true }).then(() => {}));
     await page.waitForFunction(() => window.start);
     const { all, ticket } = await page.evaluate((c) => window.about(c), clip);
     if (ticket) await page.addStyleTag({ content: 'html, body { background: transparent !important } canvas { visibility: hidden }' });
-    await page.evaluate((o) => window.start(o), { clip, width, height, from, to: Math.min(to ?? all, all), every: every ?? Math.max(1, Math.floor(all / stills)) });
+    await page.evaluate((o) => window.start(o), { clip, width, height, own, from, to: Math.min(to ?? all, all), every: every ?? Math.max(1, Math.floor(all / stills)) });
     await close();
   };
   if (stills) return shoot(0, undefined, undefined);

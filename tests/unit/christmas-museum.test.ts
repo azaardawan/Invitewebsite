@@ -3,13 +3,13 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { manifestSchema } from '@/theme-sdk/manifest';
-import { COPY } from '../../themes/christmas-museum/v1/copy';
-import { Christmas, PRESENTS, TREES } from '../../themes/christmas-museum/v1/engine/christmas';
-import { arrange, Roam, WALKS } from '../../themes/christmas-museum/v1/engine/roam';
-import { inflate, unpack } from '../../themes/christmas-museum/v1/engine/unpack';
-import { GUIDE_COPY } from '../../themes/christmas-museum/v1/guide-copy';
-import manifest from '../../themes/christmas-museum/v1/manifest';
-import { museumOf } from '../../themes/christmas-museum/v1/museum';
+import { COPY } from '../../themes/christmas-museum/v2/copy';
+import { Christmas, PRESENTS, TREES } from '../../themes/christmas-museum/v2/engine/christmas';
+import { arrange, Roam, WALKS } from '../../themes/christmas-museum/v2/engine/roam';
+import { inflate, unpack } from '../../themes/christmas-museum/v2/engine/unpack';
+import { GUIDE_COPY } from '../../themes/christmas-museum/v2/guide-copy';
+import manifest from '../../themes/christmas-museum/v2/manifest';
+import { museumOf } from '../../themes/christmas-museum/v2/museum';
 
 const written: string[] = [];
 /** A canvas that only remembers what is written on it. */
@@ -17,7 +17,7 @@ const canvas = () => ({ width: 1, height: 1, getContext: () => new Proxy({}, { g
 
 /** The garden with its trees and presents, as the stage builds it. */
 async function garden() {
-  const file = await inflate(new Uint8Array(readFileSync('themes/christmas-museum/v1/assets/models/rooms/11.glb')));
+  const file = await inflate(new Uint8Array(readFileSync('themes/christmas-museum/v2/assets/models/rooms/11.glb')));
   const { scene } = await new GLTFLoader().parseAsync(unpack(file), '');
   arrange(scene, WALKS[11]!);
   const trees = new Christmas(['Aram', 'نور']);
@@ -35,7 +35,7 @@ describe('the Christmas edition of the museum', () => {
 
   it('is a design of its own, written in full in the four languages', () => {
     expect(manifestSchema.safeParse(manifest).success).toBe(true);
-    expect([manifest.key, manifest.version]).toEqual(['christmas-museum', 1]);
+    expect([manifest.key, manifest.version]).toEqual(['christmas-museum', 2]);
     const shape = (v: unknown): unknown => (Array.isArray(v) ? v.map(shape) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shape(x)])) : typeof v);
     for (const all of [COPY, GUIDE_COPY] as Record<string, unknown>[]) for (const l of ['ar', 'ckb', 'bdn']) expect(shape(all[l]), l).toEqual(shape(all.en));
   });
