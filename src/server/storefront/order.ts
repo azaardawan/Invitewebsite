@@ -1,7 +1,7 @@
 import 'server-only';
 import { cardSidesMm } from '@/catalog/card-styles';
 import { DEFAULT_PER_GUEST, addonPhotoPricing, baseCapOf, guestPhotoPrice } from '@/catalog/guest-photos';
-import { ADDONS_KEY, addonKindOf } from '@/catalog/addons';
+import { ADDONS_KEY, addonKindOf, addonOffered } from '@/catalog/addons';
 import { boardSection } from '@/catalog/signature-board';
 import { boardOffered } from '@/server/board/data';
 import { getSettings } from '@/server/settings/service';
@@ -359,9 +359,10 @@ export async function orderFormExtras(
   // From Add ons (src/catalog/addons.ts): the card is the order, or the photo QR is; the QR at its flat price.
   const addon = designKey === ADDONS_KEY ? addonKindOf(fieldKeys) : null;
   if (addon) extras.addon = addon;
-  const { guestPhotos: settings } = await getSettings(db());
+  const { guestPhotos: settings, addonSections } = await getSettings(db());
   const pricing = addon ? addonPhotoPricing(settings, addon === 'card') : settings;
-  if (pricing.enabled || current.guestPhotos) {
+  // Only in the sections the owner offers it in (Admin → Settings → Add ons by section); one already chosen stays.
+  if ((pricing.enabled && (addon || addonOffered(addonSections.photoQrOff, occasions))) || current.guestPhotos) {
     extras.guestPhotos = {
       pricing: { basePriceIqd: pricing.basePriceIqd, stepPriceIqd: pricing.stepPriceIqd, maxCap: pricing.maxCap, baseCap: baseCapOf(pricing) },
       current: current.guestPhotos ?? null,
@@ -373,7 +374,8 @@ export async function orderFormExtras(
     extras.signatureBoard = { priceIqd: board.priceIqd, perBoard: board.perBoard, current: current.signatureBoard ?? false };
   }
   // A separate printable card (owner, 2026-12-06): every design, while the owner sells cards and has one on sale.
-  const extraCards = addon === 'qr' ? null : await extraCardOffer(current.extraCard ?? null, current.online !== false && !addon, current.event?.occasion ?? (occasions.length === 1 ? occasions[0]! : null));
+  const cardHere = Boolean(addon) || Boolean(current.extraCard) || addonOffered(addonSections.cardOff, occasions);
+  const extraCards = addon === 'qr' || !cardHere ? null : await extraCardOffer(current.extraCard ?? null, current.online !== false && !addon, current.event?.occasion ?? (occasions.length === 1 ? occasions[0]! : null));
   // Their signatures go on the card's back in place of the names (owner, 2026-12-22): drawn in the card's own section
   // when the package has no signature pads of its own.
   if (extraCards) extras.extraCard = featureKeys.includes('signature') ? { ...extraCards, signs: 'above' } : { ...extraCards, signs: 'here', signatures: current.signatureSrcs ?? [] };

@@ -6,6 +6,7 @@ import { formatIqd, formatUsd } from "@/lib/currency";
 import { ActionForm, Field, SubmitButton } from "@/components/admin/forms";
 import { Card } from "@/components/admin/bits";
 import {
+  addonSectionsSettingsAction,
   adsSettingsAction,
   contactSettingsAction,
   currencySettingsAction,
@@ -15,13 +16,28 @@ import {
 } from "@/app/admin/_actions/settings";
 import { STEP } from "@/catalog/guest-photos";
 import { I18nInputs } from "@/components/admin/I18nInputs";
+import { listSections } from "@/server/catalog/sections";
+import { localized } from "@/server/catalog/common";
+import { ADDONS_KEY } from "@/catalog/addons";
 
 export default async function SettingsPage() {
   await requireAdmin({ permission: "settings.manage" });
   const t = await getTranslations("admin.settings");
   const locale = (await getLocale()) === "ar" ? "ar-IQ" : "en-US";
-  const { currency, payment, contact, guestPhotos, signatureBoard, ads } =
-    await getSettings(db());
+  const {
+    currency,
+    payment,
+    contact,
+    guestPhotos,
+    signatureBoard,
+    ads,
+    addonSections,
+  } = await getSettings(db());
+  // The storefront's own Add ons section is not one a design is sold in.
+  const sectionRows = (await listSections(db())).filter(
+    (r) => r.section.key !== ADDONS_KEY,
+  );
+  const lang = locale === "ar-IQ" ? "ar" : "en";
   const example = 75000;
 
   return (
@@ -186,6 +202,68 @@ export default async function SettingsPage() {
           <SubmitButton>{t("save")}</SubmitButton>
         </ActionForm>
       </Card>
+      <div data-addon-sections>
+        <Card className="space-y-3">
+          <h2 className="text-lg font-semibold">{t("addonSectionsHeading")}</h2>
+          <p className="text-sm text-muted">{t("addonSectionsIntro")}</p>
+          <ActionForm
+            action={addonSectionsSettingsAction}
+            className="space-y-4"
+          >
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line text-start text-muted">
+                  <th className="py-2 text-start font-medium">
+                    {t("addonSectionsSection")}
+                  </th>
+                  <th className="w-32 py-2 text-center font-medium">
+                    {t("addonSectionsCard")}
+                  </th>
+                  <th className="w-32 py-2 text-center font-medium">
+                    {t("addonSectionsQr")}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {sectionRows.map(({ section }) => (
+                  <tr
+                    key={section.key}
+                    className="border-b border-line last:border-0"
+                  >
+                    <td className="py-2">
+                      <input type="hidden" name="section" value={section.key} />
+                      {localized(section.name, lang)}
+                    </td>
+                    <td className="py-2 text-center">
+                      <input
+                        type="checkbox"
+                        name={`card:${section.key}`}
+                        aria-label={`${t("addonSectionsCard")}: ${localized(section.name, lang)}`}
+                        defaultChecked={
+                          !addonSections.cardOff.includes(section.key)
+                        }
+                        className="size-4"
+                      />
+                    </td>
+                    <td className="py-2 text-center">
+                      <input
+                        type="checkbox"
+                        name={`qr:${section.key}`}
+                        aria-label={`${t("addonSectionsQr")}: ${localized(section.name, lang)}`}
+                        defaultChecked={
+                          !addonSections.photoQrOff.includes(section.key)
+                        }
+                        className="size-4"
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <SubmitButton>{t("save")}</SubmitButton>
+          </ActionForm>
+        </Card>
+      </div>
       <Card className="space-y-3">
         <h2 className="text-lg font-semibold">{t("paymentHeading")}</h2>
         <p className="text-sm text-muted">{t("paymentIntro")}</p>

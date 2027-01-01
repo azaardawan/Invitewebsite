@@ -1,7 +1,7 @@
 import 'server-only';
 import { boardOffered } from '@/server/board/data';
 import { addonPhotoPricing, validCap, validPerGuest } from '@/catalog/guest-photos';
-import { ADDONS_KEY, addonKindOf } from '@/catalog/addons';
+import { ADDONS_KEY, addonKindOf, addonOffered } from '@/catalog/addons';
 import { PARAGRAPH_MAX, cardLocale } from '@/catalog/extra-cards';
 import { PARAGRAPH_LIMIT } from '@/catalog/fields';
 import { cardOnSale, cardParagraphs } from '@/server/extra-cards/cards';
@@ -199,6 +199,15 @@ export async function extrasUpdate(
   // Guest photo sharing: only offered while the owner has it switched on; the price is worked out at checkout.
   // Add ons (src/catalog/addons.ts): the photo QR at its own price, for the basic total.
   const addons = design?.key === ADDONS_KEY;
+  // Add ons by section (owner, 2026-12-31): an add-on the owner doesn't offer in this order's section can't be added
+  // (one the order already holds stays).
+  const offeredHere = async (pick: 'cardOff' | 'photoQrOff') => {
+    if (addons) return true;
+    const off = (await getSettings(db)).addonSections[pick];
+    if (!off.length) return true;
+    const [section] = inv.sectionId ? await db.select({ key: sections.key }).from(sections).where(eq(sections.id, inv.sectionId)) : [];
+    return addonOffered(off, section?.key ?? null);
+  };
   if (extras.guestPhotos) {
     const { guestPhotos: settings } = await getSettings(db);
     const pricing = addons ? addonPhotoPricing(settings, addonKindOf(inv.fieldKeys ?? []) === 'card') : settings;
@@ -207,6 +216,7 @@ export async function extrasUpdate(
       set.guestPhotosCap = null;
       set.guestPhotosPerGuest = null;
     } else if (!validCap(g.cap, pricing) || !validPerGuest(g.perGuest)) errors.guestPhotos = 'invalid';
+    else if (inv.guestPhotosCap == null && !(await offeredHere('photoQrOff'))) errors.guestPhotos = 'invalid';
     else {
       set.guestPhotosCap = g.cap;
       set.guestPhotosPerGuest = g.perGuest;
@@ -232,7 +242,7 @@ export async function extrasUpdate(
     const { extraCards: cards } = await getSettings(db);
     const card = x.on && cards.enabled ? await cardOnSale(db, x.cardId) : null;
     if (!x.on) set.extraCard = null;
-    else if (!card) errors.extraCard = 'invalid';
+    else if (!card || (!inv.extraCard && !(await offeredHere('cardOff')))) errors.extraCard = 'invalid';
     else {
       const ready = /^ready:(\d+)$/.exec(x.choice);
       const own = x.text.replace(/\r\n/g, '\n').replace(/[ \t]+/g, ' ').trim();

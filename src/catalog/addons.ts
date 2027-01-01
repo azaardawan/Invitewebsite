@@ -24,6 +24,20 @@ export const ADDON_PACKAGES: Record<AddonKind, { fields: readonly string[]; name
   },
 };
 
+/**
+ * Which sections offer each add-on in a design's order form (owner, 2026-12-31: «I don't need card add ons in couples
+ * sections but maybe I'll need the photo QR code»): Admin → Settings → «Add ons by section» keeps the sections where an
+ * add-on is switched OFF (`settings.addonSections`), so every section, a new one too, offers it until the owner unticks
+ * it. An order already holding the add-on keeps it. The storefront's own Add ons orders are not a section's.
+ */
+export type AddonSectionsOff = { cardOff: readonly string[]; photoQrOff: readonly string[] };
+
+/** Whether the add-on is offered for an order in `section` (unknown: offered), or in any of a design's `sections`. */
+export function addonOffered(off: readonly string[], sections: string | null | readonly (string | null)[]): boolean {
+  const list = typeof sections === 'string' || sections === null ? [sections] : sections;
+  return !list.length || list.some((s) => s === null || !off.includes(s));
+}
+
 /** Which add-on a package of the Add ons design sells (by what it asks for). */
 export function addonKindOf(fieldKeys: readonly string[]): AddonKind {
   return fieldKeys.includes('event_date') ? 'card' : 'qr';

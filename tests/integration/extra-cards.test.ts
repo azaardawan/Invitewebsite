@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { and, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import { db } from '@/server/db/client';
 import { auditLogs, extraCards } from '@/server/db/schema';
@@ -195,5 +195,46 @@ describe('card styles (owner, 2026-12-16: the six references as separate cards)'
     // Once: the owner putting the back's picture on the front again is kept.
     await db().update(extraCards).set({ front: back }).where(eq(extraCards.id, card.id));
     expect(await applyOwnerCards(db())).toEqual([]);
+  });
+});
+
+// Add ons by section (owner, 2026-12-31): the owner unticks the sections where an add-on isn't offered.
+describe('add ons by section', () => {
+  it('leaves the card and the photo QR out of the order form and refuses them where the owner switched them off', async () => {
+    const { card, actor } = await cardForSale(8000);
+    const { updateAddonSectionSettings } = await import('@/server/settings/service');
+    const { orderFormExtras } = await import('@/server/storefront/order');
+    const visitor = { ...ctx, ipHash: randomToken(8) };
+    const base = { themeKey: shop.theme.key, packageId: shop.full.id, locale: 'en' as const, values: weddingValues() };
+    const event = { event: { occasion: 'wedding' } };
+    const xc = { on: true, cardId: card.id, choice: 'ready:1', text: '', qr: { invitation: true, photos: false } };
+    const gp = { on: true, cap: 750, perGuest: 10 };
+    const FEATURES = ['music', 'map', 'rsvp', 'print_card'] as const;
+    const FIELDS = Object.keys(weddingValues());
+    try {
+      // The card off in weddings only: the photo QR stays, and a couples-only list changes nothing here.
+      await updateAddonSectionSettings(db(), { cardOff: ['wedding'], photoQrOff: ['couples'] }, actor);
+      const off = await orderFormExtras('en', shop.theme.id, FEATURES, event, FIELDS);
+      expect(off.extraCard).toBeUndefined();
+      expect(off.guestPhotos).toBeDefined();
+      await expect(createDraft(db(), { ...base, extras: { extraCard: xc } }, visitor)).rejects.toMatchObject({ code: 'invalidFields' });
+      await createDraft(db(), { ...base, extras: { guestPhotos: gp } }, visitor);
+
+      // The photo QR off in weddings too; an order already holding the card keeps it.
+      await updateAddonSectionSettings(db(), { cardOff: [], photoQrOff: [] }, actor);
+      const d = await createDraft(db(), { ...base, extras: { extraCard: xc } }, visitor);
+      await updateAddonSectionSettings(db(), { cardOff: ['wedding'], photoQrOff: ['wedding'] }, actor);
+      expect((await orderFormExtras('en', shop.theme.id, FEATURES, event, FIELDS)).guestPhotos).toBeUndefined();
+      await expect(createDraft(db(), { ...base, extras: { guestPhotos: gp } }, visitor)).rejects.toMatchObject({ code: 'invalidFields' });
+      const [inv] = await db().select().from(invitations).where(eq(invitations.id, d.invitationId));
+      expect(inv!.extraCard).toMatchObject({ cardId: card.id });
+      const kept = await orderFormExtras('en', shop.theme.id, FEATURES, { ...event, extraCard: inv!.extraCard }, FIELDS);
+      expect(kept.extraCard).toBeDefined();
+
+      const [log] = await db().select().from(auditLogs).where(eq(auditLogs.action, 'settings.addon_sections_updated')).orderBy(desc(auditLogs.at)).limit(1);
+      expect(log!.after).toEqual({ cardOff: ['wedding'], photoQrOff: ['wedding'] });
+    } finally {
+      await updateAddonSectionSettings(db(), { cardOff: [], photoQrOff: [] }, actor);
+    }
   });
 });
