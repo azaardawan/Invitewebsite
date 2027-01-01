@@ -334,6 +334,10 @@ product spec's §74 business rules override assumptions.
   open from payment for Settings' days, and takes more photos at the usual rate like the design add-on. Guest-photo upload
   times: Settings, or one customer's exact start/end in Admin. The photos in the basic price (750 until changed) are
   Settings' `guestPhotos.baseCap` (`baseCapOf`); never use `BASE_CAP` for a price or a check.
+- Add ons by section (owner, 2026-12-31): Admin → Settings → «Add ons by section» ticks, per section, whether a design's order
+  form offers the separate card and the guests' photo QR (`settings.addonSections`: only the switched-off sections are kept, so a
+  new section offers both; `addonOffered` in `src/catalog/addons.ts`). Checked in `orderFormExtras` and on the server in
+  `extrasUpdate`; an order already holding the add-on keeps it; the storefront's own Add ons orders are not a section's.
 - Card styles (owner, 2026-12-16): the reference cards (six, then White roses) are separate cards with a `style` (`extra_cards.style`,
   `src/catalog/card-styles.ts`), drawn by `src/components/print/StyledCard.tsx` on the card's artwork in their own layout
   and typefaces (Latin in English; Reem Kufi + Amiri for Arabic and Kurdish): front without QR, back upright with the names

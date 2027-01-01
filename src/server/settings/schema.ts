@@ -126,6 +126,10 @@ export const adsSettings = z.object({
   tiktokPixelId: z.string().regex(/^[A-Z0-9]{8,32}$/).nullable(),
 });
 
+/** Add ons by section (`src/catalog/addons.ts`, owner 2026-12-31): the sections where each add-on is NOT offered. */
+const sectionKeys = z.array(z.string().regex(/^[a-z0-9_-]{1,40}$/)).max(200);
+export const addonSectionSettings = z.object({ cardOff: sectionKeys, photoQrOff: sectionKeys });
+
 export const settingsData = z.object({
   currency: currencySettings.default({ usdRateIqd: null }),
   payment: paymentSettings.default({ whatsapp: null, manualInstructions: null }),
@@ -138,11 +142,13 @@ export const settingsData = z.object({
   looks: lookSettings.default({ choice: 'auto' }),
   season: seasonSettings.default({ choice: 'auto' }),
   ads: adsSettings.default({ metaPixelId: null, tiktokPixelId: null }),
+  addonSections: addonSectionSettings.default({ cardOff: [], photoQrOff: [] }),
 });
 
 export type SettingsData = z.infer<typeof settingsData>;
 export type CurrencySettings = z.infer<typeof currencySettings>;
 export type AdsSettings = z.infer<typeof adsSettings>;
+export type AddonSectionSettings = z.infer<typeof addonSectionSettings>;
 export type PaymentSettings = z.infer<typeof paymentSettings>;
 export type ContactSettings = z.infer<typeof contactSettings>;
 export type FeaturedSettings = z.infer<typeof featuredSettings>;

@@ -10,6 +10,8 @@ import {
   contactSettings,
   adsSettings,
   type AdsSettings,
+  addonSectionSettings,
+  type AddonSectionSettings,
   featuredSettings,
   currencySettings,
   paymentSettings,
@@ -175,6 +177,21 @@ export async function updateExtraCardSettings(db: DbOrTx, input: z.input<typeof 
     const data: SettingsData = { ...before, extraCards: next };
     await tx.update(websiteSettings).set({ data, updatedAt: new Date(), updatedBy: actor.adminId }).where(eq(websiteSettings.id, 1));
     await recordAudit(tx, { ...auditActor(actor), action: 'settings.extra_cards_updated', objectType: 'website_settings', objectId: '1', before: before.extraCards, after: next });
+    return data;
+  });
+}
+
+/** Add ons by section: the sections where the separate card / the photo QR code is not offered. Audited. */
+export async function updateAddonSectionSettings(db: DbOrTx, input: AddonSectionSettings, actor: Actor) {
+  const parsed = addonSectionSettings.parse(input);
+  const next = { cardOff: [...new Set(parsed.cardOff)].sort(), photoQrOff: [...new Set(parsed.photoQrOff)].sort() };
+  return db.transaction(async (tx) => {
+    await tx.insert(websiteSettings).values({ id: 1 }).onConflictDoNothing();
+    const [row] = await tx.select().from(websiteSettings).where(eq(websiteSettings.id, 1)).for('update');
+    const before = settingsData.parse(row?.data ?? {});
+    const data: SettingsData = { ...before, addonSections: next };
+    await tx.update(websiteSettings).set({ data, updatedAt: new Date(), updatedBy: actor.adminId }).where(eq(websiteSettings.id, 1));
+    await recordAudit(tx, { ...auditActor(actor), action: 'settings.addon_sections_updated', objectType: 'website_settings', objectId: '1', before: before.addonSections, after: next });
     return data;
   });
 }
