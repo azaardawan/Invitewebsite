@@ -5,6 +5,10 @@ import { describe, expect, it } from 'vitest';
 import { Couple as Before } from '../../themes/museum-for-two/v6/engine/couple';
 import { Couple } from '../../themes/museum-for-two/v7/engine/couple';
 import { twoFriends } from '../../themes/museum-for-two/v7/engine/friends';
+import { COPY } from '../../themes/museum-for-two/v7/copy';
+import { FRIENDS_TEXTS, startOf, startsAnew, wordsFor } from '../../themes/museum-for-two/v7/friends-words';
+import { TEXTS } from '../../themes/museum-for-two/v7/texts';
+import { locales } from '@/i18n/config';
 import { inflate, unpack } from '../../themes/museum-for-two/v7/engine/unpack';
 import { museumOf } from '../../themes/museum-for-two/v7/museum';
 
@@ -64,5 +68,27 @@ describe('two friends in the museum', () => {
       }) as [number[], number[]];
       expect(Math.max(...p.map((v, i) => Math.abs(v - q[i]!)))).toBeLessThan(1e-6);
     }
+  });
+});
+
+describe('the words between friends', () => {
+  it('leave a couple’s as they are, in every language', () => {
+    for (const l of locales) expect(wordsFor(l, false)).toBe(COPY[l]);
+  });
+  it('have the owner’s six answers to «No», and a start of their own for the ticket', () => {
+    expect(wordsFor('ar', true).pleas).toEqual(['ليش عاد؟', 'حتى آني؟', 'فكّر بيها', 'تره أزعل', 'آخر فرصة', 'بعدك هنا؟']);
+    for (const l of locales) expect(wordsFor(l, true).pleas).toHaveLength(6);
+    expect(startOf('line', true)!.ar).toBe('ندخل لو نضل عالباب؟');
+  });
+  it('change with the customer’s choice only where nothing was written by them', () => {
+    for (const l of locales) {
+      const [couple, friends] = [startOf('line', false)![l], startOf('line', true)![l]];
+      expect(startsAnew(() => couple, true)).toEqual([['line', friends]]);
+      expect(startsAnew(() => friends, false)).toEqual([['line', couple]]);
+    }
+    expect(startsAnew(() => 'تعال وياي', true)).toEqual([]);
+  });
+  it('fit where they are written', () => {
+    for (const [key, text] of Object.entries(FRIENDS_TEXTS)) for (const l of locales) expect(text[l].length).toBeLessThanOrEqual(TEXTS.find((t) => t.key === key)!.max);
   });
 });

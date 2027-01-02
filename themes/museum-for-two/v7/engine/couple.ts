@@ -156,6 +156,8 @@ export class Couple {
       };
     };
     this.rigs = { man: rig('man'), woman: rig('woman') };
+    // Two friends walk in with a smile.
+    if (friends) for (const who of ['man', 'woman'] as const) (this.faces[who] = new Face(this.rigs[who].root)).cheer();
     this.open = { man: this.opened(this.rigs.man), woman: this.opened(this.rigs.woman) };
     for (const rig of Object.values(this.rigs)) {
       rig.root.traverse((o) => {
@@ -401,7 +403,7 @@ export class Couple {
   /** Only one of them is seen (at the doors); nobody: both again, their faces as they were made. */
   only(who: Who | null) {
     for (const k of ['man', 'woman'] as const) this.rigs[k].root.visible = !who || k === who;
-    if (!who) for (const face of Object.values(this.faces)) face.rest();
+    if (!who) for (const face of Object.values(this.faces)) if (this.friends) face.cheer(); else face.rest();
   }
   /** Where the fingers of that one's free hand are, in the world. */
   fingers(who: Who, out = v3()) {

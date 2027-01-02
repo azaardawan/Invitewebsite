@@ -581,7 +581,7 @@ export class Stage implements Scene {
   intro() {
     this.clearRoom();
     this.id = 0;
-    this.pleading = new Plead();
+    this.pleading = new Plead(Boolean(this.friends));
     this.shadow.visible = false;
     this.phase = 'intro';
     this.pair.position.set(0, 0, 0);

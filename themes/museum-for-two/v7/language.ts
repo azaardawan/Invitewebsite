@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { InvitationLocale } from '@/theme-sdk';
+import { FRIENDS_TEXTS } from './friends-words';
 import { JOKES, LETTER, TEXTS } from './texts';
 
 /** The museum's languages, each by its own name, its direction and its `lang`. */
@@ -11,7 +12,7 @@ export const TONGUES: Record<InvitationLocale, { name: string; dir: 'rtl' | 'ltr
 };
 
 /** Our own ready lines are said in the visitor's language; what the customer wrote themselves stays as they wrote it. */
-const READY = [...TEXTS.map((t) => t.text), ...JOKES, LETTER];
+const READY = [...TEXTS.map((t) => t.text), ...JOKES, LETTER, ...Object.values(FRIENDS_TEXTS)];
 export function inTongue(text: string, from: InvitationLocale, to: InvitationLocale): string {
   if (from === to || !text) return text;
   return READY.find((t) => t[from] === text.trim())?.[to] ?? text;

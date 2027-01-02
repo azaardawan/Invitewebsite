@@ -20,6 +20,10 @@ const POSES: readonly Pose[] = [
   [0.35, 0.04, 1.74, 0.47, 0.29, 0.12, 0, 0.63, 0],
   [0.98, -1.89, 1.07, -1.94, -0.14, 0.18, 0.1, 0, 0],
   [0.16, 0.1, 0.11, 0.12, 0.1, 0.8, 0.64, 0, 0],
+  // (13 is the joy.) Between friends: a finger to the temple, and hands on the hips.
+  [0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [2.3, 2.02, 0.16, 0.25, -0.1, 0.16, 0.05, 0, 0],
+  [0.92, -1.72, 0.92, -1.72, 0.1, 0.12, 0, 0, 0],
 ];
 const JOY: Pose = [2.16, 0.08, 2.16, 0.09, 0.03, 0.04, 0, 0, 0];
 
@@ -41,7 +45,16 @@ const { PI, sin, cos, min, max, abs, exp } = Math;
 const clamp = (v: number) => min(1, max(0, v));
 const smooth = (v: number) => clamp(v) ** 2 * (3 - 2 * clamp(v));
 
+/**
+ * Between friends (owner, 2027-01-02), one pose for each of their six «No»s: why not (both hands up), not even me (a hand to
+ * the chest), think about it (a hand to the head), offended (hands on the hips), last chance (hands up), still here (worn out).
+ */
+const BETWEEN_FRIENDS = [1, 3, 14, 15, 9, 12] as const;
+
 export class Plead {
+  constructor(private friends = false) {}
+  /** The pose of the `n`th «No». */
+  private pose = (n: number) => (this.friends ? BETWEEN_FRIENDS[(n - 1) % BETWEEN_FRIENDS.length]! : ((n - 1) % 12) + 1);
   private taps = 0;
   private yes = false;
   private since = 100;
@@ -57,7 +70,7 @@ export class Plead {
     this.yes = n === 'yes';
     this.taps = n === 'yes' ? 0 : n;
     this.prev = [...this.live] as unknown as Pose;
-    this.to = this.yes ? JOY : this.taps ? POSES[((this.taps - 1) % 12) + 1]! : POSES[0]!;
+    this.to = this.yes ? JOY : this.taps ? POSES[this.pose(this.taps)]! : POSES[0]!;
     this.fed.from = this.fed.now;
     this.fed.to = this.yes ? 0 : min(1, (this.taps / 12) ** 0.64);
     this.tilt.from = this.tilt.now;
@@ -71,7 +84,7 @@ export class Plead {
     this.time += dt;
     const t = reduced ? 10 : this.since;
     const time = reduced ? 0 : this.time;
-    const i = this.yes ? 13 : this.taps ? ((this.taps - 1) % 12) + 1 : 0;
+    const i = this.yes ? 13 : this.taps ? this.pose(this.taps) : 0;
     const a = smooth((t - 0.085) / 0.39) + sin(clamp((t - 0.32) / 0.34) * PI) * 0.105;
     const wind = sin(clamp(t / 0.21) * PI);
     this.live = this.prev.map((v, j) => v + (this.to[j]! - v) * a);
@@ -111,10 +124,13 @@ export class Plead {
       lean, bow, knees, jump,
       feet: { L: fl, R: fr },
       head: { pitch, yaw, roll: tilt + 0.012 * sin(time * 2) },
-      face: { fed: f, blink, happy: this.yes ? b : 0, start: kick },
+      // A friend is only ever joking: half as fed up, and it begins with a smile.
+      face: this.friends ? { fed: CHEER.fed + 0.6 * f, blink, happy: this.yes ? 1 : 1 - 0.8 * f, start: max(CHEER.start, kick) } : { fed: f, blink, happy: this.yes ? b : 0, start: kick },
     };
   }
 }
+
+export const CHEER: Plea['face'] = { fed: -0.3, blink: 0, happy: 1, start: 0.1 };
 
 /** Their brows, eyes and mouth, moved in the face itself (the designer's measures, metres). */
 export class Face {
@@ -158,6 +174,10 @@ export class Face {
       }
       at.needsUpdate = true;
     }
+  }
+  /** Between friends: a smile, the brows up (as they were made they look stern). */
+  cheer() {
+    this.show(CHEER);
   }
   /** As it was made. */
   rest() {

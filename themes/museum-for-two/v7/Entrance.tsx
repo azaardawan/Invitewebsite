@@ -143,7 +143,7 @@ export function Entrance({ museum, copy, number, calm, lobby, resume, onAnswer, 
   const serial = String([...names, ...museum.date].reduce((a, c) => (31 * a + c.codePointAt(0)!) % 1_000_000, 173)).padStart(6, '0');
   const digits = (t: string) => [...t].map((d) => number(Number(d))).join('');
   return (
-    <div className={s.column} data-museum-ticket={closed ? 'torn' : 'open'}>
+    <div className={`${s.column} ${museum.friends ? s.pals : ''}`} data-museum-ticket={closed ? 'torn' : 'open'}>
       <div className={s.piece}>
         <div ref={ticket} className={s.ticket}>
           <section className={`${s.main} ${s.paper}`}>
@@ -165,12 +165,16 @@ export function Entrance({ museum, copy, number, calm, lobby, resume, onAnswer, 
             </div>
           </section>
           <section ref={stub} className={`${s.stub} ${s.paper}`} aria-hidden="true">
-            <span className={s.two}>
-              {copy.admit[0]}
-              <b>{copy.admit[1]}</b>
-            </span>
+            {museum.friends ? (
+              <span className={s.bars} />
+            ) : (
+              <span className={s.two}>
+                {copy.admit[0]}
+                <b>{copy.admit[1]}</b>
+              </span>
+            )}
             <span className={s.serial} dir="ltr">
-              № {digits(serial.slice(0, 3))} {digits(serial.slice(3))}
+              {museum.friends ? 'F •' : '№'} {digits(serial.slice(0, 3))} {digits(serial.slice(3))}
             </span>
           </section>
         </div>

@@ -3,8 +3,9 @@
 import { useMemo } from 'react';
 import { Photo, ThemeBorder, formatNumber, hasFeature, useMusic, useReducedMotion, useTouchScreen, webglAvailable, type ThemeProps } from '@/theme-sdk';
 import { FAN_BORDER } from './border';
-import { COPY, dateWords } from './copy';
+import { dateWords } from './copy';
 import { DREAM_PLACES } from './dream-places';
+import { wordsFor } from './friends-words';
 import { inTongue, TONGUES, useTongue } from './language';
 import { museumOf } from './museum';
 import { MuseumVisit } from './Visit';
@@ -27,7 +28,6 @@ export default function MuseumForTwo(props: ThemeProps) {
   // The visitor may read the museum in another language than the customer made it in (chosen at the doors).
   const locale = useTongue(props.locale);
   const { dir, lang } = TONGUES[locale];
-  const copy = COPY[locale];
   const museum = useMemo(
     () => ({
       ...museumOf(
@@ -41,6 +41,7 @@ export default function MuseumForTwo(props: ThemeProps) {
     }),
     [props.wording, props.fields, props.locale, locale, dir, props.statue, props.beast],
   );
+  const copy = useMemo(() => wordsFor(locale, Boolean(museum.friends)), [locale, museum.friends]);
   const photo = hasFeature(props, 'photos') ? (props.photos.find((p) => p.index === 0) ?? null) : null;
   // A photo in place of a dream's little world.
   const scenes = DREAM_PLACES.map((place) => (hasFeature(props, 'photos') ? (props.photos.find((p) => p.index === place) ?? null) : null));

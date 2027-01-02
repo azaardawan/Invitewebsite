@@ -445,3 +445,62 @@
   color: #17342c;
   background: #fffaf0;
 }
+
+/* Between friends (owner, 2027-01-02, their own Friends Pass): teal ink on cream, brass lines, burgundy, and a bar code to tear off. */
+.dusk {
+  background: radial-gradient(ellipse at 50% 64%, #16454a, #07191b 78%);
+}
+.pals .ticket {
+  color: #173f40;
+}
+.pals .paper {
+  background: linear-gradient(105deg, #ffe7b0, #ffebbd 54%, #f3d193);
+}
+.pals .main::before {
+  border-color: #905b33;
+}
+.pals .main .mast {
+  color: #852c3d;
+}
+.pals .main .row {
+  color: #173f40;
+}
+.pals .stub {
+  border-inline-start-color: #905b33;
+}
+.pals .bars {
+  width: 13cqw;
+  height: 21cqw;
+  background:
+    repeating-linear-gradient(#133939 0 0.9cqw, transparent 0.9cqw 1.5cqw, #133939 1.5cqw 1.8cqw, transparent 1.8cqw 3.1cqw);
+}
+.pals .seal {
+  color: #852c3d;
+  border-color: #852c3d;
+}
+.pals .zone .yes {
+  color: #123737;
+  background: #ffda8e;
+}
+.pals .zone .no {
+  color: #ffe7be;
+  background: #103639;
+  border-color: #f4ce87;
+  box-shadow: 0 4px 0 #071f21, 0 7px 13px #08121355;
+}
+.pals .serial {
+  color: #163536;
+  font-size: 2.45cqw;
+  white-space: nowrap;
+}
+.dusk .lobby::before {
+  background-image: linear-gradient(#0b1017a8, transparent 12%, transparent 67%, #0d2226a8 88%, #113236), url('./assets/entrance/facade.webp');
+}
+@media (max-width: 620px) {
+  .dusk .lobby::before {
+    background-image: linear-gradient(#0b1017a8, transparent 12%, transparent 67%, #0d2226a8 88%, #113236), url('./assets/entrance/facade-phone.webp');
+  }
+}
+.dusk .veil {
+  background: radial-gradient(ellipse at 50% 64%, #16454a, #07191b 78%);
+}

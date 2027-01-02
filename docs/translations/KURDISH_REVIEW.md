@@ -3619,3 +3619,27 @@ rest live in the design (`themes/museum-for-two/v1`): tell us the correction.
 | Names on the stand | ناوەکان لەسەر بنکەکە | ناڤ ل سەر بنی |
 | A line of their own above your words. Leave it empty to show only the words. | دێڕێکی تایبەت لەسەرووی نووسینەکەت. بەتاڵی بهێڵەرەوە بۆ ئەوەی تەنها نووسینەکە دەربکەوێت. | ڕێزەکا تایبەت ل سەر نڤیسینا تە. ڤالا بهێلە دا بتنێ نڤیسین دیار ببیت. |
 | Aram & Noor (example) | ئارام و نوور | ئارام و نوور |
+
+## Batch 116 — Museum for Two between friends: the first question and the doors — ✅ AUTO-APPROVED (2027-01-02, draft v7)
+
+| # | Key | English | Sorani (ckb) | Badini (bdn) |
+|---|---|---|---|---|
+| 1 | `forWhom.title` | Who is this museum for? | ئەم مۆزەخانەیە بۆ کێیە؟ | ئەڤ مۆزەخانەیە بۆ کێ یە؟ |
+| 2 | `forWhom.sub` | Choose first. The rooms, the words and the ending change with it. | سەرەتا هەڵیبژێرە. ژوورەکان و وشەکان و کۆتاییەکە بەپێی هەڵبژاردنەکەت دەگۆڕێن. | ل دەستپێکێ هەلبژێرە. ژوور و پەیڤ و دووماهیک ل دویڤ هەلبژارتنا تە دهێنە گوهۆڕین. |
+| 3 | `forWhom.couples` | Couples | بۆ هاوسەران | بۆ هەڤژینان |
+| 4 | `forWhom.couplesSub` | For the one you love | بۆ ئەو کەسەی خۆشت دەوێت | بۆ وی کەسێ تو حەز ژێ دکەی |
+| 5 | `forWhom.friends` | Friends | بۆ هاوڕێیان | بۆ هەڤالان |
+| 6 | `forWhom.friendsSub` | For your best friend | بۆ نزیکترین هاوڕێت | بۆ نێزیکترین هەڤالێ تە |
+| 7 | `forWhom.change` | Change | گۆڕین | گوهۆڕین |
+| 8 | `mode (label)` | Who it is for | بۆ کێیە | بۆ کێ یە |
+| 9 | `occasion` | A day out for two | گەشتێک بۆ دوو کەس | گەشتەک بۆ دوو کەسان |
+| 10 | `admission` | Just for you two | تەنها بۆ ئێوە | بتنێ بۆ هەوە |
+| 11 | `name` | Friends Pass | بلیتی هاوڕێیان | بلیتا هەڤالان |
+| 12 | `yes` | Let’s go in | دەی با بچینە ژوورەوە | دا بچینە ژوور |
+| 13 | `pleas.1` | Why not? | بۆ نا؟ | بۆچی نە؟ |
+| 14 | `pleas.2` | Not even me? | تەنانەت منیش؟ | هەتا ئەز ژی؟ |
+| 15 | `pleas.3` | Think about it | بیری لێ بکەرەوە | هزرا خوە تێدا بکە |
+| 16 | `pleas.4` | I’ll be upset! | تووڕە دەبم ها! | دێ سل بم ها! |
+| 17 | `pleas.5` | Last chance | دوا دەرفەت | دووماهیک دەرفەت |
+| 18 | `pleas.6` | Still here? | هێشتا لێرەیت؟ | هێشتا تو ل ڤێرێی؟ |
+| 19 | `line (start)` | Are we going in, or staying at the door? | بچینە ژوورەوە یان لەبەر دەرگاکە بمێنینەوە؟ | دێ چینە ژوور یان دێ ل بەر دەرگەهی مینین؟ |

@@ -11,6 +11,7 @@ import { Head } from './Head';
 import { DREAM_SPANS, museumOf, roomPicture } from './museum';
 import { DREAM_PLACES } from './dream-places';
 import { PAINTING, PANES, PICTURES, PLATES, type PictureKey } from './pictures';
+import { FRIENDS_TEXTS, startOf, startsAnew, wordsFor } from './friends-words';
 import { BEARDS, DREAMS, JOKES, LETTER, MEN_HAIR, TEXTS, WEAR, WOMEN_HAIR } from './texts';
 import fonts from './fonts.module.css';
 import s from './guide.module.css';
@@ -103,6 +104,8 @@ export default function MuseumGuide(props: GuideProps) {
     const joke = JOKES.findIndex((j) => j[designLocale] === museum.joke);
     if (joke > 0) set('wording:joke', JOKES[joke]![next]);
     if (museum.letter && museum.letter === LETTER[designLocale].trim()) set('wording:letter', LETTER[next]);
+    // A friends' text still as the museum wrote it, too.
+    if (mode === 'friends') for (const [key, t] of Object.entries(FRIENDS_TEXTS)) if (w(key).trim() === t[designLocale]) set(`wording:${key}`, t[next]);
     props.setDesignLocale?.(next);
   };
 
@@ -157,7 +160,7 @@ export default function MuseumGuide(props: GuideProps) {
   /** A text of the design: typed here, shown on the picture at once. One that has a start gets it back when left empty. */
   const text = (key: string, label: string, opts: { help?: string; optional?: boolean; area?: boolean; big?: boolean; example?: string; view?: number } = {}) => {
     const id = `museum-${key.replace(/\W/g, '-')}`;
-    const start = TEXTS.find((t) => `wording:${t.key}` === key && !t.empty)?.text[designLocale];
+    const start = startOf(key.replace('wording:', ''), mode === 'friends')?.[designLocale];
     const common = {
       id,
       value: get(key),
@@ -219,7 +222,7 @@ export default function MuseumGuide(props: GuideProps) {
   const steps: { views?: string[]; picture: () => ReactNode; form: () => ReactNode }[] = [
     {
       picture: () => (
-        <Picture name="doors" text={[COPY[designLocale].name, [shown.you, shown.guest].filter(Boolean).join('  &  '), shown.date || COPY[designLocale].openDate, COPY[designLocale].admit.join(' ')].join('\n')} empty={!you && !guest}>
+        <Picture name="doors" text={[wordsFor(designLocale, mode === 'friends').name, [shown.you, shown.guest].filter(Boolean).join('  &  '), shown.date || COPY[designLocale].openDate, COPY[designLocale].admit.join(' ')].join('\n')} empty={!you && !guest}>
           {bubble(copy.line, museum.line)}
         </Picture>
       ),
@@ -554,6 +557,7 @@ export default function MuseumGuide(props: GuideProps) {
                 aria-pressed={k === mode}
                 data-choice={k}
                 onClick={() => {
+                  for (const [key, start] of startsAnew(w, k === 'friends')) set(`wording:${key}`, start);
                   set('wording:mode', k);
                   setAsking(false);
                   go(0);

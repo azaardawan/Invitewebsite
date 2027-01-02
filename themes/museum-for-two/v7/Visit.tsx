@@ -218,7 +218,7 @@ export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduce
   );
 
   return (
-    <main className={doors ? `${e.doors} ${calm ? e.still : ''}` : free ? `${s.visit} ${s.free}` : s.visit}>
+    <main className={doors ? `${e.doors} ${start.museum.friends ? e.dusk : ''} ${calm ? e.still : ''}` : free ? `${s.visit} ${s.free}` : s.visit}>
       {doors ? (
         <div className={e.top}>
           {book}
