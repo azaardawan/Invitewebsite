@@ -1,4 +1,4 @@
-import { COLOURS, DANCES, FRIENDS_POSES, GIANTS, GIFTS, LIGHTS, PAPERS, POSES, SHAPES, SCARVES, SKINS, TONES, dinosaurPlate, letterOf, lightWord, pairOf, skyLines, type ColourKey, type DanceKey, type Friend, type GiftKey, type Museum, type PoseKey, type ScarfKey, type ToneKey, type SkinKey } from './engine/data';
+import { COLOURS, DANCES, FRIENDS_DANCES, FRIENDS_POSES, GIANTS, GIFTS, LIGHTS, PAPERS, POSES, SHAPES, SCARVES, SKINS, TONES, dinosaurPlate, letterOf, lightWord, pairOf, skyLines, type ColourKey, type DanceKey, type Friend, type GiftKey, type Museum, type PoseKey, type ScarfKey, type ToneKey, type SkinKey } from './engine/data';
 import type { PictureKey } from './pictures';
 import { BEARDS, MEN_HAIR, WOMEN_HAIR } from './texts';
 
@@ -69,7 +69,7 @@ export function museumOf(word: (key: string) => string, names: { you: string; gu
     dreams: [w('dreamHome'), w('dreamJourney'), w('dreamCompanion')],
     sky: w('sky'),
     garden: w('garden'),
-    dance: oneOf<DanceKey>(DANCES, w('dance')),
+    dance: oneOf<DanceKey>(friends ? FRIENDS_DANCES : DANCES, w('dance')),
     gift: gift === 'guest' ? null : oneOf<GiftKey>(GIFTS, gift),
     closing: w('closing'),
     question: w('question'),

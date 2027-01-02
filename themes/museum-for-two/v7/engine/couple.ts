@@ -171,7 +171,10 @@ export class Couple {
       });
       if (rig.lap) rig.root.add(rig.lap);
     }
+    // (How a hand is held is known of friends too: for the dances.)
+    this.linking = true;
     this.pose(0, 1);
+    this.linking = false;
     for (const rig of Object.values(this.rigs)) {
       for (const [name, m] of rig.made) rig.body.heads.set(name, upright(v3().setFromMatrixPosition(m)));
       rig.root.updateWorldMatrix(true, true);
@@ -181,6 +184,7 @@ export class Couple {
     }
   }
 
+  private linking = false;
   /** Friends walk shoulder to shoulder, their arms free: a little farther from each other than a couple hand in hand. */
   private apartBy = (who: Who) => (this.friends ? (who === 'man' ? -FRIENDS_ASIDE : FRIENDS_ASIDE) : 0);
 
@@ -230,7 +234,7 @@ export class Couple {
       const steps = own ? own.gait : waits ? 0 : gait;
       // Two of the same are each other's mirror: half a step on, so that the hands between them never swing out together.
       const at = (own ? own.time : time) + (who === 'woman' && this.rigs.man.is === rig.is ? rig.poses[0].getClip().duration / 2 : 0);
-      const given = this.friends ? 0 : this.hand[who];
+      const given = this.friends && !this.linking ? 0 : this.hand[who];
       const free = given < 1 ? this.arm(rig, at, steps) : null;
       this.play(rig, at, steps);
       if (free) this.offer(rig, free, given);
@@ -257,7 +261,7 @@ export class Couple {
     if (this.hug > 0) for (const who of ['man', 'woman'] as const) this.embrace(this.rigs[who], this.hug);
     if (this.grip?.w) this.grasp(this.grip);
     for (const who of ['man', 'woman'] as const) {
-      const [free, { closed, open }] = [Boolean(this.friends) || this.plea?.who === who || (Boolean(this.two) && this.hand[who] < 0.5), this.open[who]];
+      const [free, { closed, open }] = [(Boolean(this.friends) && !(this.dance && this.dance.key !== 'freestyle' && this.dance.w > 0.6)) || this.plea?.who === who || (Boolean(this.two) && this.hand[who] < 0.5), this.open[who]];
       for (const o of closed) o.visible = !free;
       for (const o of open) {
         o.visible = free;
@@ -334,7 +338,11 @@ export class Couple {
     for (const who of ['man', 'woman'] as const) {
       const rig = this.rigs[who];
       const to = figure(key, rig.body, who === 'man' ? -1 : 1, at);
-      for (const { p } of [...Object.values(to.spots), to.feet.L, to.feet.R]) p.z -= up;
+      for (const { p } of [...Object.values(to.spots), to.feet.L, to.feet.R]) {
+        p.z -= up;
+        // (And from the middle of the two, wherever each of them walks.)
+        p.x -= this.apartBy(who);
+      }
       const pose = w < 1 ? between(from?.[who] ?? this.standing(rig), to, w) : to;
       now[who] = pose;
       this.settle(rig, pose, w);
@@ -357,12 +365,16 @@ export class Couple {
     const hung = (name: string, by: string) => heads.get(name)!.clone().sub(heads.get(by)!).applyQuaternion(spots[by]!.q).add(spots[by]!.p);
     const long = (a: string, b: string) => heads.get(a)!.distanceTo(heads.get(b)!);
     /** The two parts of a limb, turned with the body they hang from. */
-    const limb = (parts: [string, string], by: string, p: T.Vector3, q: T.Vector3, l: number, h: number, pole: T.Vector3) => {
+    const limb = (parts: [string, string], by: string, p: T.Vector3, q: T.Vector3, l: number, h: number, pole: T.Vector3, loose = false) => {
       const [mid, end] = bend(p, q, l, h, pole);
       const own = spots[by]!.q;
+      const upper = new T.Quaternion();
       const along = (a: T.Vector3, b: T.Vector3) => own.clone().multiply(new T.Quaternion().setFromUnitVectors(v3(0, 0, -1), b.clone().sub(a).normalize().applyQuaternion(own.clone().invert())));
-      set(parts[0], p, along(p, mid));
-      set(parts[1], mid, along(mid, end));
+      upper.copy(along(p, mid));
+      set(parts[0], p, upper);
+      // An arm over their heads: the forearm goes on from the upper arm, so that it never turns round itself.
+      const on = () => new T.Quaternion().setFromUnitVectors(mid.clone().sub(p).normalize(), end.clone().sub(mid).normalize()).multiply(upper);
+      set(parts[1], mid, loose ? on() : along(mid, end));
       return end;
     };
     for (const k of ['L', 'R'] as const) {
@@ -371,14 +383,33 @@ export class Couple {
       const own = spots[name]?.q ?? spots.Hips!.q;
       spots[name] = { p: hung(name, 'Hips'), q: own.clone().slerp(skirt(spots.Hips!.q, hung('Thigh' + k, 'Hips'), pose.feet[k].p), Math.min(1, w * 6)) };
     }
-    for (const name of ['Hips', 'Chest', 'Head', 'PleatL', 'PleatR', 'Hold', 'Hand' + rig.inner]) if (spots[name]) set(name, name === 'Chest' ? hung('Chest', 'Hips') : name === 'Head' ? hung('Head', 'Chest') : spots[name]!.p, spots[name]!.q);
+    for (const name of ['Hips', 'Chest', 'Head', 'PleatL', 'PleatR', ...(pose.loose ? [] : ['Hold', 'Hand' + rig.inner])]) if (spots[name]) set(name, name === 'Chest' ? hung('Chest', 'Hips') : name === 'Head' ? hung('Head', 'Chest') : spots[name]!.p, spots[name]!.q);
     for (const k of ['L', 'R'] as const) {
       const foot = limb(['Thigh' + k, 'Calf' + k], 'Hips', hung('Thigh' + k, 'Hips'), pose.feet[k].p, long('Thigh' + k, 'Calf' + k), long('Calf' + k, 'Foot' + k), pose.knees[k]);
       set('Foot' + k, foot, pose.feet[k].q);
       const hand = spots['Hand' + k]!;
-      const wrist = limb(['Sleeve' + k, 'Forearm' + k], 'Chest', hung('Sleeve' + k, 'Chest'), hand.p, long('Sleeve' + k, 'Forearm' + k), long('Forearm' + k, 'Hand' + k), pose.elbows[k]);
+      const wrist = limb(['Sleeve' + k, 'Forearm' + k], 'Chest', hung('Sleeve' + k, 'Chest'), hand.p, long('Sleeve' + k, 'Forearm' + k), long('Forearm' + k, 'Hand' + k), pose.elbows[k], Boolean(pose.loose));
+      if (pose.loose) {
+        this.follow(rig, k, pose.loose[k], world.get(rig.joints.get('Forearm' + k)!)!);
+        continue;
+      }
       if (k !== rig.inner) set('Hand' + k, wrist, hand.q);
     }
+  }
+
+  /** A free hand on its own forearm (which is at `forearm`, in the figure's own measures). */
+  private follow(rig: Rig, k: Side, turn: T.Quaternion, forearm: T.Matrix4) {
+    const hand = rig.joints.get('Hand' + k)!;
+    const own = rig.joints.get('Hand' + rig.outer)!;
+    const on = new T.Matrix4().compose(v3(0, own.position.y, 0), turn, v3(1, 1, 1));
+    if (k === rig.outer) return on.decompose(hand.position, hand.quaternion, hand.scale);
+    const hold = hand.parent!;
+    this.keep(hold, hand);
+    rig.root.updateWorldMatrix(true, false);
+    hold.parent!.updateWorldMatrix(true, false);
+    const at = on.premultiply(forearm).premultiply(rig.root.matrixWorld);
+    at.multiply(new T.Matrix4().compose(hand.position, hand.quaternion, hand.scale).invert()).premultiply(hold.parent!.matrixWorld.clone().invert());
+    at.decompose(hold.position, hold.quaternion, hold.scale);
   }
 
   /** Who asks, as `at` has it: feet on the floor, the arms by their own lengths, the free hand of the held pose the other's mirror. */

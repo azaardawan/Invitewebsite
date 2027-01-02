@@ -15,6 +15,8 @@ export type Figure = {
   feet: Record<Side, Spot>;
   knees: Record<Side, T.Vector3>;
   elbows: Record<Side, T.Vector3>;
+  /** Both hands free: how each is turned on its own forearm (each dances alone). */
+  loose?: Record<Side, T.Quaternion>;
 };
 /** What is known of a body: its joints as it was made; its held hand, and what that hangs from, as it walks. */
 export type Body = { heads: Map<string, T.Vector3>; inner: Side; held: Record<string, Spot> };
@@ -33,18 +35,96 @@ const SIDES = [['L', 1], ['R', -1]] as const;
  * The designer's measures: swings and steps in one phrase; how far they sway to the side and forwards; how much they sink; how far
  * apart they stand; the linked hands (before them, close enough that no arm is stretched; in the waltz on their far side); how high, wide and far a step goes.
  */
-const STYLES = {
+const STYLES: Record<Exclude<DanceKey, 'freestyle'>, { swings: number; steps: number; sway: number; sink: number; apart: number; ahead: number; up: number; beat: number; step: readonly [number, number, number] }> = {
   govend: { swings: 2, steps: 8, sway: 0.245, sink: 0.038, apart: 0.395, ahead: 0.35, up: 0.235, beat: 0.095, step: [0.102, 0.057, 0.076] },
   chobi: { swings: 3, steps: 12, sway: 0.104, sink: 0.078, apart: 0.395, ahead: 0.22, up: 0.12, beat: 0.052, step: [0.026, 0.155, 0.113] },
   waltz: { swings: 1, steps: 6, sway: 0.226, sink: 0.033, apart: 0.323, ahead: -0.3, up: 0.316, beat: 0.052, step: [0.026, 0.057, 0.047] },
-} as const;
+};
 /** The film's phrase is danced twice over; seconds of one. */
 export const ROUNDS = 2;
 export const PHRASE = 104 / 24;
 
 const forth = (key: DanceKey, a: number) => (key === 'chobi' ? 0.121 * sin(a) : key === 'govend' ? 0.053 * cos(a) : 0.155 * cos(2 * a));
 
-export function figure(key: DanceKey, body: Body, s: 1 | -1, { t, arms, look, rounds = ROUNDS }: Moment): Figure {
+/**
+ * Two friends, each on their own spot and no hand held: a step to every beat, the hips over the standing foot, and the arms first
+ * swinging, then pumping the roof up, then one hand for the stars, then all of it again, each other's mirror.
+ */
+const FREE = { steps: 9, apart: 0.58, sway: 0.075, drift: 0.13, sink: 0.05, lift: 0.085, turn: 0.2 };
+function freestyle(body: Body, s: 1 | -1, { t, arms, look, rounds = ROUNDS }: Moment): Figure {
+  const head = (name: string) => body.heads.get(name)!.clone();
+  const steps = FREE.steps * rounds;
+  const beat = t * steps;
+  const hips = head('Hips');
+  const turned = (v: number) => -s * (FREE.turn + 0.32 * look + 0.16 * sin(v * TAU * rounds));
+  /** Where the middle of that one is, `b` beats in (`v` of the whole): a little way out and back, twice over. */
+  const place = (v: number) => v3(s * (FREE.apart + FREE.drift * sin(PI * v * rounds) ** 2), 0.05 * sin(v * TAU * rounds), 0);
+  const quiet = ease((1 - t) * steps) * ease(beat);
+  const r = rz(turned(t));
+  const centre = place(t);
+  // Over the standing foot: an odd beat lifts the left one.
+  centre.add(v3(-FREE.sway * sin(PI * beat) * (floor(beat) % 2 ? -1 : 1) * (sin(PI * beat) < 0 ? -1 : 1) * quiet, 0, 0).applyQuaternion(r));
+  centre.z = hips.z + 0.012 - FREE.sink * (0.35 + 0.65 * cos(PI * beat) ** 2) * (0.3 + 0.7 * quiet);
+  const planted = (j: number, foot: string) => {
+    const v = min(1, max(0, j / steps));
+    return { p: head(foot).sub(hips).applyQuaternion(rz(turned(v))).add(place(v)), yaw: turned(v) };
+  };
+  const feet = {} as Figure['feet'];
+  for (const [k, side] of SIDES) {
+    const foot = `Foot${k}`;
+    const odd = side === 1 ? 1 : 0;
+    const j = 2 * floor((beat - odd) / 2) + odd;
+    const u = min(1, max(0, beat - j));
+    const phase = j < 0 ? 0 : sin(PI * u) ** 2 * (j >= steps ? 0 : 1);
+    const [was, next] = [planted(j - 0.5, foot), planted(j + 1.5, foot)];
+    const w = ease(u);
+    const p = was.p.lerp(next.p, w);
+    const yaw = was.yaw + (next.yaw - was.yaw) * w;
+    p.z = head(foot).z + 0.027 + phase * FREE.lift;
+    p.add(v3(side * 0.045, -0.05 * phase, 0).applyQuaternion(r));
+    feet[k] = { p, q: rz(yaw).multiply(rx(0.24 * phase)) };
+    const hip = head(`Thigh${k}`).sub(hips).applyQuaternion(r).add(centre);
+    const leg = 0.992 * head(`Thigh${k}`).distanceTo(head(foot));
+    const flat = min(leg * 0.9, Math.hypot(hip.x - p.x, hip.y - p.y));
+    centre.z -= max(0, hip.z - p.z - sqrt(leg * leg - flat * flat));
+  }
+  const from = (joint: T.Vector3, now: T.Vector3, q: T.Quaternion, name: string) => head(name).sub(joint).applyQuaternion(q).add(now);
+  const roll = sin(PI * beat) * quiet;
+  const chest = r.clone().multiply(rz(0.13 * roll)).multiply(ry(0.05 * roll)).multiply(rx(0.05));
+  const spots: Record<string, Spot> = { Hips: { p: centre, q: r.clone().multiply(ry(-0.045 * roll)) }, Chest: { p: from(hips, centre, chest, 'Chest'), q: chest } };
+  spots.Head = { p: from(hips, centre, chest, 'Head'), q: r.clone().multiply(rz(-s * (0.12 + 0.42 * look + 0.2 * sin(PI * t * rounds) ** 2))).multiply(rx(0.05 * cos(TAU * beat) * quiet - 0.03)) };
+  // Which of the movements the arms are in: four to a phrase's nine beats, going over into each other.
+  const at = (beat % FREE.steps) / FREE.steps;
+  const during = (a: number, b: number) => ease((at - a + 0.05) / 0.1) * (1 - ease((at - b + 0.05) / 0.1));
+  const roof = during(0.28, 0.58) * quiet;
+  const stars = during(0.58, 0.9) * quiet;
+  const swing = max(0, 1 - roof - stars);
+  const pump = 0.5 - 0.5 * cos(TAU * beat);
+  const knees = {} as Figure['knees'];
+  const elbows = {} as Figure['elbows'];
+  const loose = {} as Record<Side, T.Quaternion>;
+  for (const [k, side] of SIDES) {
+    knees[k] = v3(side * 0.25, -1, 0).applyQuaternion(r);
+    // Measured from the shoulder: to that side, towards the guest, up.
+    const hang = v3(side * 0.13, -0.06, -0.5);
+    const beside = v3(side * (0.16 - 0.05 * side * roll), -0.24 - 0.1 * side * roll, -0.2 + 0.1 * side * roll);
+    const raised = v3(side * 0.2, -0.17, 0.25 + 0.13 * pump);
+    const outer = k !== body.inner;
+    const point = outer ? v3(side * (0.34 + 0.06 * pump), -0.1, 0.26 + 0.1 * pump) : v3(side * 0.15, -0.1, -0.33);
+    const all = beside.multiplyScalar(swing).addScaledVector(raised, roof).addScaledVector(point, stars);
+    const reach = head(`Sleeve${k}`).distanceTo(head(`Forearm${k}`)) + head(`Forearm${k}`).distanceTo(head(`Hand${k}`));
+    all.multiplyScalar(reach / 0.56).lerp(hang.multiplyScalar(reach / 0.56), 1 - arms);
+    if (all.length() > reach * 0.97) all.setLength(reach * 0.97);
+    spots[`Hand${k}`] = { p: from(hips, centre, chest, `Sleeve${k}`).add(all.applyQuaternion(chest)), q: r.clone() };
+    elbows[k] = v3(side * (0.55 + 0.6 * (roof + stars)), 0.55 - 0.5 * (roof + stars), -0.8).applyQuaternion(chest);
+    loose[k] = rx(-0.18 * swing + 0.12 * (roof + stars));
+  }
+  return { spots, feet, knees, elbows, loose };
+}
+
+export function figure(key: DanceKey, body: Body, s: 1 | -1, moment: Moment): Figure {
+  if (key === 'freestyle') return freestyle(body, s, moment);
+  const { t, arms, look, rounds = ROUNDS } = moment;
   const d = STYLES[key];
   const waltz = key === 'waltz';
   const head = (name: string) => body.heads.get(name)!.clone();
@@ -147,6 +227,7 @@ export function between(a: Figure, b: Figure, w: number): Figure {
     }),
     knees: each((k) => a.knees[k].clone().lerp(b.knees[k], e)),
     elbows: each((k) => a.elbows[k].clone().normalize().lerp(b.elbows[k].clone().normalize(), e)),
+    loose: b.loose && each((k) => (a.loose ? a.loose[k].clone().slerp(b.loose![k], e) : b.loose![k])),
   };
 }
 

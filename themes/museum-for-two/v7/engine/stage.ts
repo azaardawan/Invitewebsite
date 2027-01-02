@@ -56,7 +56,7 @@ const GRIP_Y = 1.535;
 /** The designer's lens (millimetres on a 36 wide film) as an angle, in a 16 to 9 picture. */
 const lens = (mm: number) => (2 * Math.atan(10.125 / mm) * 180) / PI;
 /** What the long mirrors behind the hall are the colour of: its own dusk. */
-const GLASS: Record<DanceKey, string> = { govend: '#5a3a26', chobi: '#54382f', waltz: '#8a6a50' };
+const GLASS: Record<DanceKey, string> = { govend: '#5a3a26', chobi: '#54382f', waltz: '#8a6a50', freestyle: '#8a6a50' };
 /**
  * The dance (room 12), in milliseconds: the curtain drawn as they take their places; then the phrase, twice over: their feet, once
  * round them, and the look they share.

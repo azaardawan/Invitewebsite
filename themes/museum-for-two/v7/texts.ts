@@ -97,7 +97,7 @@ export const CHOICES: readonly { key: string; label: Four; keys: readonly string
   { key: 'paper', label: four('The letter’s paper', 'ورق الرسالة', 'کاغەزی نامەکە', 'کاغەزا نامەیێ'), keys: PAPERS },
   { key: 'pose', label: four('The statue’s pose', 'وقفة التمثال', 'شێوازی وەستانی پەیکەرەکە', 'ڕاوەستیانا پەیکەری'), keys: [...POSES, ...FRIENDS_POSES] },
   { key: 'lights', label: four('The two lights', 'الضوءان', 'دوو ڕووناکییەکە', 'هەردوو ڕوناهی'), keys: Object.keys(LIGHTS) },
-  { key: 'dance', label: four('The dance', 'الرقصة', 'سەماکە', 'سەما'), keys: DANCES },
+  { key: 'dance', label: four('The dance', 'الرقصة', 'سەماکە', 'سەما'), keys: [...DANCES, 'freestyle'] },
   { key: 'gift', label: four('The gift', 'الهدية', 'دیارییەکە', 'دیاری'), keys: ['guest', ...GIFTS] },
 ];
 

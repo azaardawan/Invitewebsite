@@ -3,7 +3,7 @@ import type { BEARDS, MEN_HAIR, WOMEN_HAIR } from '../texts';
 import type { Outfit } from './wardrobe';
 
 export type GiftKey = 'bear' | 'flowers' | 'globe' | 'charm' | 'car' | 'fob';
-export type DanceKey = 'govend' | 'chobi' | 'waltz';
+export type DanceKey = 'govend' | 'chobi' | 'waltz' | 'freestyle';
 /** Who the museum is for (owner, 2027-01-02): a couple, or two friends; `ask` until the customer has said (a couple then). */
 export const MODES = ['ask', 'couples', 'friends'] as const;
 export type Mode = (typeof MODES)[number];
@@ -11,6 +11,8 @@ export type ColourKey = 'ivory' | 'black' | 'beige' | 'brown' | 'navy' | 'sky' |
 
 export const GIFTS: readonly GiftKey[] = ['bear', 'flowers', 'globe', 'charm', 'car', 'fob'];
 export const DANCES: readonly DanceKey[] = ['govend', 'chobi', 'waltz'];
+/** Two friends never waltz: each dances their own way instead. */
+export const FRIENDS_DANCES: readonly DanceKey[] = ['govend', 'chobi', 'freestyle'];
 export const COLOURS: Readonly<Record<ColourKey, string>> = {
   ivory: '#f5e6d0',
   black: '#25212c',

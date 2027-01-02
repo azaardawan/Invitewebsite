@@ -86,6 +86,11 @@ export const HALLS: Record<DanceKey, { room: string; floor: string }> = {
     room: new URL('../assets/models/rooms/12-waltz.glb', import.meta.url).href,
     floor: new URL('../assets/models/rooms/12-waltz-floor.webp', import.meta.url).href,
   },
+  // The same hall as the waltz's.
+  freestyle: {
+    room: new URL('../assets/models/rooms/12-waltz.glb', import.meta.url).href,
+    floor: new URL('../assets/models/rooms/12-waltz-floor.webp', import.meta.url).href,
+  },
 };
 /** The light on the marble couple's silk (`silk.ts`). */
 export const SILK = new URL('../assets/models/rooms/03-silk.webp', import.meta.url).href;

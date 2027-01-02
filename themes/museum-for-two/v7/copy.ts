@@ -133,7 +133,7 @@ const en = {
   jade: 'Jade',
   night: 'Night',
   gifts: { bear: 'Teddy bear', flowers: 'Bouquet', globe: 'Snow globe', charm: 'Heart charm', car: 'Model car', fob: 'Leather key ring' } as Record<GiftKey, string>,
-  dances: { govend: 'Kurdish govend', chobi: 'Iraqi chobi', waltz: 'Slow waltz' } as Record<DanceKey, string>,
+  dances: { govend: 'Kurdish govend', chobi: 'Iraqi chobi', waltz: 'Slow waltz', freestyle: 'Freestyle' } as Record<DanceKey, string>,
   months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
   stops: [
     { title: 'The invitation', stamp: 'Ticket', action: 'Take my hand', cue: 'A ticket for two.', path: 'The lights come on over the doors.' },
@@ -283,7 +283,7 @@ const ar: Copy = {
   jade: 'أخضر',
   night: 'ليلي',
   gifts: { bear: 'دب صغير', flowers: 'باقة ورد', globe: 'كرة ثلجية', charm: 'قلب معلّق', car: 'سيارة مصغّرة', fob: 'ميدالية جلدية' },
-  dances: { govend: 'الدبكة الكردية', chobi: 'الجوبي العراقي', waltz: 'فالس هادئ' },
+  dances: { govend: 'الدبكة الكردية', chobi: 'الجوبي العراقي', waltz: 'فالس هادئ', freestyle: 'رقص على الكيف' },
   months: ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'],
   stops: [
     { title: 'الدعوة', stamp: 'التذكرة', action: 'أمسك يدي', cue: 'تذكرة لشخصين.', path: 'تضيء الأنوار فوق الأبواب.' },
@@ -432,7 +432,7 @@ const ckb: Copy = {
   jade: 'سەوز',
   night: 'شەو',
   gifts: { bear: 'ورچی بچووک', flowers: 'چەپکە گوڵ', globe: 'تۆپی بەفرین', charm: 'دڵی هەڵواسراو', car: 'ئۆتۆمبێلی بچووک', fob: 'میداڵیای چەرم' },
-  dances: { govend: 'هەڵپەڕکێی کوردی', chobi: 'چۆبی عێراقی', waltz: 'واڵسی هێمن' },
+  dances: { govend: 'هەڵپەڕکێی کوردی', chobi: 'چۆبی عێراقی', waltz: 'واڵسی هێمن', freestyle: 'سەمای ئازاد' },
   months: ['کانوونی دووەم', 'شوبات', 'ئازار', 'نیسان', 'ئایار', 'حوزەیران', 'تەممووز', 'ئاب', 'ئەیلوول', 'تشرینی یەکەم', 'تشرینی دووەم', 'کانوونی یەکەم'],
   stops: [
     { title: 'بانگهێشتەکە', stamp: 'بلیت', action: 'دەستم بگرە', cue: 'بلیتێک بۆ دوو کەس.', path: 'ڕووناکی سەر دەرگاکان دادەگیرسێت.' },
@@ -581,7 +581,7 @@ const bdn: Copy = {
   jade: 'کەسک',
   night: 'شەڤ',
   gifts: { bear: 'هرچێ بچووک', flowers: 'دەستەکا گولان', globe: 'تۆپا بەفرێ', charm: 'دلێ هەلاویستی', car: 'ترومبێلا بچووک', fob: 'میدالیا چەرمی' },
-  dances: { govend: 'گۆڤەندا کوردی', chobi: 'چۆبیا عیراقی', waltz: 'والسا هێدی' },
+  dances: { govend: 'گۆڤەندا کوردی', chobi: 'چۆبیا عیراقی', waltz: 'والسا هێدی', freestyle: 'سەمایا ئازاد' },
   months: ['کانوونا دووێ', 'شوبات', 'ئادار', 'نیسان', 'گولان', 'حزیران', 'تیرمەه', 'تەباخ', 'ئیلون', 'چریا ئێکێ', 'چریا دووێ', 'کانوونا ئێکێ'],
   stops: [
     { title: 'بانگهێشتن', stamp: 'بلیت', action: 'دەستێ من بگرە', cue: 'بلیتەک بۆ دوو کەسان.', path: 'ڕوناهی ل سەر دەرگەهان هەلدبن.' },
