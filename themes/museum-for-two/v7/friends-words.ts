@@ -17,6 +17,7 @@ const WORDS: Record<InvitationLocale, Partial<Omit<Copy, 'stops'>> & { stops: St
     // By room, 1 to 14.
     stops: {
       1: { action: 'Say hello' },
+      2: { action: 'Take a seat' },
     },
   },
   ar: {
@@ -28,6 +29,7 @@ const WORDS: Record<InvitationLocale, Partial<Omit<Copy, 'stops'>> & { stops: St
     // By room, 1 to 14.
     stops: {
       1: { action: 'يلا نسلّم' },
+      2: { action: 'يلا نگعد' },
     },
   },
   ckb: {

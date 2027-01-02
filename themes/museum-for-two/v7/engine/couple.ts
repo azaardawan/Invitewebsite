@@ -61,6 +61,8 @@ export class Couple {
   glance = 0;
   /** Both turn their heads: to each other (`other`, 0 to 1), then to a place in the world (`w`), hand in hand. */
   gaze: { other: number; at: T.Vector3; w: number } | null = null;
+  /** Two friends on the bench share a laugh: `t` seconds into it, and how much of it there is (0 to 1). */
+  laugh: { t: number; w: number } | null = null;
   /** 0 standing, 1 seated. */
   seat = 0;
   /** Seated, they lean back and look up (room 10's recliner). */
@@ -590,7 +592,8 @@ export class Couple {
           o.scale.copy(k);
         }
       // The pair faces the picture (half round), the owner's pose with them.
-      rig.root.position.set(-rig.sit.at.x, 0, -SEAT_BACK);
+      // Two friends sit beside each other, not against each other.
+      rig.root.position.set(this.friends ? (who === 'man' ? -FRIENDS_SEAT : FRIENDS_SEAT) : -rig.sit.at.x, 0, -SEAT_BACK);
       const to = middle();
       for (const [o, [p, q, k]] of was) {
         o.position.lerpVectors(p, o.position, s);
@@ -602,7 +605,31 @@ export class Couple {
       rig.joints.get('Head')!.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(v3(1, 0, 0), -lean * 0.5));
       // Their feet stay on the floor while they sit down.
       rig.joints.get('Hips')!.position.add(from.lerp(to, s).sub(middle()));
-      if (s < 1) this.reach(rig, rig.inner, rig.joints.get('Hand' + rig.inner)!.getWorldPosition(v3()));
+      if (this.friends) this.rested(rig, s);
+      else if (s < 1) this.reach(rig, rig.inner, rig.joints.get('Hand' + rig.inner)!.getWorldPosition(v3()));
+    }
+  }
+
+  /** A friend on the bench: each hand on their own lap, and their laugh, the whole back in it, the hands still there. */
+  private rested(rig: Rig, s: number) {
+    const who: Who = rig.inner === 'L' ? 'man' : 'woman';
+    const { t, w } = this.laugh ?? { t: 0, w: 0 };
+    if (w && this.gestures) {
+      const turns = turnsAt(this.gestures, 'Laugh', rig.is, this.friends![who].twin, t);
+      for (const name of ['Chest', 'Head']) rig.joints.get(name)!.quaternion.multiply(new T.Quaternion().slerp(turns.get(name)!, w * s));
+    }
+    this.faces[who]?.show({ fed: -0.3 - 0.45 * w, blink: 0.22 * w, happy: 1 + 1.6 * w, start: 0.1 + 0.5 * w });
+    rig.root.updateWorldMatrix(true, true);
+    const facing = rig.root.getWorldQuaternion(new T.Quaternion());
+    for (const k of ['L', 'R'] as const) {
+      const [hip, knee] = [`Thigh${k}`, `Calf${k}`].map((n) => rig.joints.get(n)!.getWorldPosition(v3())) as [T.Vector3, T.Vector3];
+      const along = knee.clone().sub(hip).normalize();
+      // Before the thigh as it is still upright, over it once it is level.
+      const up = v3(0, 1, 0.6).applyQuaternion(facing);
+      up.addScaledVector(along, -up.dot(along)).normalize();
+      const wrist = hip.lerp(knee, LAP.along).addScaledVector(up, LAP.over[rig.is]);
+      const inwards = v3(k === 'L' ? -LAP.in : LAP.in, 0, 0).applyQuaternion(facing);
+      this.lay(rig, k, wrist, along.clone().add(inwards).addScaledVector(up, -0.12).normalize(), up.clone().negate(), Math.max(0, (s - 0.3) / 0.7), v3(0, 0, 0));
     }
   }
 
@@ -932,6 +959,10 @@ export class Couple {
 
 /** How much farther from the middle each of two friends walks (metres). */
 const FRIENDS_ASIDE = 0.1;
+/** And each sits on the bench. */
+const FRIENDS_SEAT = 0.07;
+/** The wrist on a friend's own lap: how far along the thigh, how high over its middle (metres), the fingers a little inwards. */
+const LAP = { along: 0.5, over: { man: 0.115, woman: 0.115 }, in: 0.3 };
 /** The wrist from what the hand holds: to the outside, up, and back towards them. */
 const GRIP = { beside: 0.068, up: -0.01, reach: 0.092 };
 /** The tray from the guest's chest as they carry it (metres: aside, up, in front). */

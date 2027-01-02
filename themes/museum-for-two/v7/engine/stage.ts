@@ -651,6 +651,7 @@ export class Stage implements Scene {
     if (!this.couple) return;
     this.couple.apart = this.couple.carved = this.couple.grip = this.couple.press = this.couple.gaze = this.couple.two = this.couple.tips = this.couple.point = this.couple.dance = this.couple.close = this.couple.plea = null;
     this.couple.gesture = {};
+    this.couple.laugh = null;
     this.waved = 0;
     this.couple.only(null);
     this.couple.recline = false;
@@ -1153,6 +1154,20 @@ export class Stage implements Scene {
     const roam = this.roam!;
     await this.down();
     if (this.reduced) return;
+    if (this.friends) {
+      // Something only the two of them know: seen from before them.
+      const couple = this.couple!;
+      couple.gestures ??= await loadGestures();
+      await this.during(SIT.rest / 2);
+      roam.view('faces');
+      roam.cutTo();
+      await this.during(SIT.rest / 2);
+      await this.during(LASTS * 1000, (u) => (couple.laugh = { t: u * LASTS, w: ease(Math.min(u, 1 - u) / 0.12) }));
+      couple.laugh = null;
+      await this.during(SIT.rest / 2);
+      roam.view('exhibit');
+      roam.cutTo();
+    }
     await this.during(SIT.rest);
     roam.view('paint');
     await this.during(SIT.paint);
