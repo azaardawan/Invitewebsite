@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { formatNumber, Joystick, useGuestAnswer, useMusic, useTouchScreen, webglAvailable, type InvitationLocale, type ThemePhoto, type ThemeVoice } from '@/theme-sdk';
 import { fill, type Copy } from './copy';
 import { Ahead } from './engine/ahead';
@@ -53,6 +53,19 @@ export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduce
   const panel = useRef<HTMLElement>(null);
   const scene = useRef<Scene | null>(null);
   const calmNow = useRef(calm);
+  // A button held down fills; a short tap, a key or a screen reader lets it fill by itself.
+  const pressed = useRef(0);
+  const holding = {
+    onPointerDown: (ev: PointerEvent<HTMLButtonElement>) => {
+      ev.currentTarget.setPointerCapture(ev.pointerId);
+      pressed.current = performance.now();
+      visit?.hold(true);
+    },
+    onPointerUp: () => (performance.now() - pressed.current < 350 ? visit?.hold(true, true) : visit?.hold(false)),
+    onPointerCancel: () => visit?.hold(false),
+    onClick: (ev: MouseEvent) => void (ev.detail === 0 && visit?.hold(true, true)),
+    onContextMenu: (ev: MouseEvent) => ev.preventDefault(),
+  };
   const answer = useGuestAnswer();
 
   // What the visit starts from: a change of the customer's texts (their preview) starts it again on the next load.
@@ -360,9 +373,10 @@ export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduce
                   key={a.label}
                   type="button"
                   className={`${s.button} ${s[a.kind]} ${free && a.assist ? s.assist : ''}`}
-                  disabled={ui.busy}
-                  onClick={() => a.run?.()}
+                  disabled={ui.busy && a.hold === undefined}
+                  {...(a.hold === undefined ? { onClick: () => a.run?.() } : holding)}
                 >
+                  {a.hold === undefined ? null : <i className={s.filled} style={{ '--full': a.hold } as CSSProperties} />}
                   {a.label}
                 </button>
               ),

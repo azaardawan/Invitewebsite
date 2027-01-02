@@ -13,12 +13,15 @@ const WORDS: Record<InvitationLocale, Partial<Omit<Copy, 'stops'>> & { stops: St
     admission: 'Just for you two',
     name: 'Friends Pass',
     yes: 'Let’s go in',
+    bow: 'The knights raise their swords to your friendship.',
     pleas: ['Why not?', 'Not even me?', 'Think about it', 'I’ll be upset!', 'Last chance', 'Still here?'],
     // By room, 1 to 14.
     stops: {
       1: { action: 'Say hello' },
       2: { action: 'Take a seat' },
       3: { title: 'The marble friends' },
+      6: { title: 'The friendship meter', cue: 'Let’s see how strong this friendship is.' },
+      7: { title: 'The hall of lights' },
     },
   },
   ar: {
@@ -26,12 +29,15 @@ const WORDS: Record<InvitationLocale, Partial<Omit<Copy, 'stops'>> & { stops: St
     admission: 'بس إلكم',
     name: 'تذكرة الأصدقاء',
     yes: 'يلا ندخل',
+    bow: 'الفرسان يرفعون سيوفهم تحية لصداقتكم.',
     pleas: ['ليش عاد؟', 'حتى آني؟', 'فكّر بيها', 'تره أزعل', 'آخر فرصة', 'بعدك هنا؟'],
     // By room, 1 to 14.
     stops: {
       1: { action: 'يلا نسلّم' },
       2: { action: 'يلا نگعد' },
       3: { title: 'تمثال الأصدقاء' },
+      6: { title: 'عدّاد الصداقة', cue: 'خلّينا نشوف شگد قوية هالصداقة.' },
+      7: { title: 'قاعة الأضواء' },
     },
   },
   ckb: {
@@ -39,11 +45,14 @@ const WORDS: Record<InvitationLocale, Partial<Omit<Copy, 'stops'>> & { stops: St
     admission: 'تەنها بۆ ئێوە',
     name: 'بلیتی هاوڕێیان',
     yes: 'دەی با بچینە ژوورەوە',
+    bow: 'سوارچاکەکان شمشێرەکانیان بۆ هاوڕێیەتیتان بەرز دەکەنەوە.',
     pleas: ['بۆ نا؟', 'تەنانەت منیش؟', 'بیری لێ بکەرەوە', 'تووڕە دەبم ها!', 'دوا دەرفەت', 'هێشتا لێرەیت؟'],
     // By room, 1 to 14.
     stops: {
       1: { action: 'با سڵاو لە یەکتر بکەین' },
       3: { title: 'هاوڕێ مەڕمەڕەکان' },
+      6: { title: 'پێوەری هاوڕێیەتی', cue: 'با بزانین ئەم هاوڕێیەتییە چەند بەهێزە.' },
+      7: { title: 'هۆڵی ڕووناکییەکان' },
     },
   },
   bdn: {
@@ -51,11 +60,14 @@ const WORDS: Record<InvitationLocale, Partial<Omit<Copy, 'stops'>> & { stops: St
     admission: 'بتنێ بۆ هەوە',
     name: 'بلیتا هەڤالان',
     yes: 'دا بچینە ژوور',
+    bow: 'سوارچاک شیرێن خوە بۆ هەڤالینیا هەوە بلند دکەن.',
     pleas: ['بۆچی نە؟', 'هەتا ئەز ژی؟', 'هزرا خوە تێدا بکە', 'دێ سل بم ها!', 'دووماهیک دەرفەت', 'هێشتا تو ل ڤێرێی؟'],
     // By room, 1 to 14.
     stops: {
       1: { action: 'دا سلاڤێ ل ئێکدوو بکەین' },
       3: { title: 'هەڤالێن مەڕمەڕی' },
+      6: { title: 'پیڤەرێ هەڤالینیێ', cue: 'دا بزانین ئەڤ هەڤالینیە چەند ب هێزە.' },
+      7: { title: 'هۆلا ڕوناهیان' },
     },
   },
 };
@@ -86,6 +98,7 @@ export function wordsFor(locale: InvitationLocale, friends: boolean, giant = fal
 /** The customer's texts that start otherwise between friends. */
 export const FRIENDS_TEXTS: Readonly<Record<string, Four>> = {
   joke: FRIENDS_JOKES[0]!,
+  glow: four('This friendship broke the meter!', 'صداقتكم فوّلت!', 'هاوڕێیەتیتان لە پێوەر دەرچوو!', 'هەڤالینیا هەوە پیڤەر شکاند!'),
   line: four('Are we going in, or staying at the door?', 'ندخل لو نضل عالباب؟', 'بچینە ژوورەوە یان لەبەر دەرگاکە بمێنینەوە؟', 'دێ چینە ژوور یان دێ ل بەر دەرگەهی مینین؟'),
 };
 

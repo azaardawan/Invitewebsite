@@ -12,14 +12,37 @@ const WAY = [
   [2.11, 3.365, -1.419], [1.638, 3.912, -1.482], [0.928, 4.037, -1.522], [0.411, 3.861, -1.546], [0, 3.462, -1.58],
 ] as const;
 const STEPS = 220;
+/** What the lights become: a couple's heart; between friends a star, or the sign of what never ends. */
+export type Shape = 'heart' | 'star' | 'infinity';
+/** The first steps are the same whatever they become; then these. */
+const TURN = 9;
+const STAR = Array.from({ length: 6 }, (_, k) => {
+  // From the notch at the bottom, tip by tip, up to the top: the right half of a star.
+  const [a, r] = [Math.PI - (k * Math.PI) / 5, k % 2 ? 1.5 : 0.82];
+  return [r * Math.sin(a), 2.63 + r * Math.cos(a), -1.16 - 0.08 * k] as const;
+});
+const ENDLESS = [
+  // Up between them to its middle, then each light its own loop, and back to the middle.
+  [-0.1, 1.5, -1.06], [-0.1, 2.05, -1.12], [0, 2.6, -1.16], [0.44, 2.96, -1.19], [0.98, 3.17, -1.23], [1.5, 3.06, -1.28], [1.78, 2.6, -1.33],
+  [1.5, 2.14, -1.38], [0.98, 2.03, -1.42], [0.44, 2.24, -1.46], [0, 2.6, -1.5],
+] as const;
+/** A star's sides are straight: between its points, more points on the way. */
+const sides = STAR.flatMap((p, k) => (k ? [0.07, 0.3, 0.6, 0.93].map((u) => STAR[k - 1]!.map((v, i) => v + (p[i]! - v) * u)).concat(k === 5 ? [[...p]] : []) : []));
+const waysOf = (shape: Shape): readonly (readonly number[])[] => (shape === 'heart' ? WAY : [...WAY.slice(0, TURN), ...(shape === 'star' ? [[-0.07, 1.5, -1.06], ...sides] : ENDLESS)]);
 /** From here on the threads stay over the two of them as they walk out: clear of their heads. */
 export const RISEN = 0.7;
+/** The same for each: where along them nothing is lower than a raised hand. */
+export function risen(shape: Shape): number {
+  if (shape === 'heart') return RISEN;
+  const points = thread(1, shape);
+  return points.findIndex((p) => p.y > (shape === 'star' ? 1.72 : 2.55)) / points.length;
+}
 /** The word: its middle, and the picture it is on (metres). */
 const WORD = { at: [0, 2.7, -1.11] as const, w: 3.8, h: 1.6 };
 
 /** The bundle's middle thread, from the shoe to the crown. */
-export function thread(side: -1 | 1) {
-  const curve = new T.CatmullRomCurve3(WAY.map(([x, y, z]) => new T.Vector3(side * x, y, z - side * 0.054)), false, 'catmullrom', 0.5);
+export function thread(side: -1 | 1, shape: Shape = 'heart') {
+  const curve = new T.CatmullRomCurve3(waysOf(shape).map(([x = 0, y = 0, z = 0]) => new T.Vector3(side * x, y, z - side * 0.054)), false, 'catmullrom', 0.5);
   return curve.getSpacedPoints(STEPS);
 }
 
@@ -48,6 +71,7 @@ uniform float tail;
 uniform float power;
 uniform float soft;
 uniform vec3 tint;
+uniform vec2 stem;
 varying float vEdge;
 varying float vAlong;
 void main() {
@@ -57,6 +81,8 @@ void main() {
   float run = 0.85 + 0.15 * sin(vAlong * 90.0 - time * 5.0);
   // In the floor they are only a soft light.
   vec3 c = tint * mix(e * e * e * 0.6, e * e * (3.0 - 2.0 * e) * 0.42 * (1.0 - smoothstep(reach - 0.07, reach, vAlong)), soft) + mix(tint, vec3(1.0), 0.45 + 0.5 * head) * smoothstep(0.62, 0.95, e) * (1.0 - soft);
+  // The way up to the sign goes out once the sign is there.
+  c *= 1.0 - smoothstep(0.9, 0.97, reach) * smoothstep(stem.x - 0.04, stem.x, vAlong) * (1.0 - smoothstep(stem.y - 0.01, stem.y, vAlong));
   gl_FragColor = vec4(c * power * run * (1.0 + head * (1.0 - soft)) * smoothstep(tail, tail + 0.03, vAlong + step(tail, 0.0)), 1.0);
 }`;
 const DUST = /* glsl */ `
@@ -85,15 +111,18 @@ void main() {
   gl_FragColor = vec4(c * (d * d * 0.5 + smoothstep(0.55, 0.85, d)) * vLit * power, 1.0);
 }`;
 
+/** How wide and high it may be, round which height, and the picture's own middle. */
+const ROOMY: Record<Shape, readonly [w: number, h: number, y: number, at: number]> = { heart: [2.62, 0.74, 2.79, WORD.at[1]], star: [1.56, 0.6, 2.74, WORD.at[1]], infinity: [2.5, 0.52, 3.62, 3.4] };
 /** The word (any script, one line), two small stars and two arcs under it, on nothing. */
-function lettering(text: string, dir: 'rtl' | 'ltr') {
+function lettering(text: string, dir: 'rtl' | 'ltr', shape: Shape) {
+  const [wide, high, middle, at] = ROOMY[shape];
   const k = 420;
   const c = document.createElement('canvas');
   c.width = WORD.w * k;
   c.height = WORD.h * k;
   const g = c.getContext('2d')!;
   // From metres in the room to the picture.
-  const [X, Y] = [(x: number) => (x + WORD.w / 2) * k, (y: number) => (WORD.h / 2 - (y - WORD.at[1])) * k];
+  const [X, Y] = [(x: number) => (x + WORD.w / 2) * k, (y: number) => (WORD.h / 2 - (y - at)) * k];
   g.shadowColor = 'rgb(255 208 150 / 0.7)';
   g.shadowBlur = 15;
   g.fillStyle = g.strokeStyle = '#fff0d4';
@@ -104,12 +133,13 @@ function lettering(text: string, dir: 'rtl' | 'ltr') {
   g.font = ARABIC.test(text) ? `500 300px ${FONT}` : `italic 300px ${SERIF}`;
   const m = g.measureText(text);
   const [l, r, up, down] = [m.actualBoundingBoxLeft, m.actualBoundingBoxRight, m.actualBoundingBoxAscent, m.actualBoundingBoxDescent];
-  const s = Math.min((2.62 * k) / Math.max(1, l + r), (0.74 * k) / Math.max(1, up + down));
+  const s = Math.min((wide * k) / Math.max(1, l + r), (high * k) / Math.max(1, up + down));
   g.save();
-  g.translate(X(0), Y(2.79));
+  g.translate(X(0), Y(middle));
   g.scale(s, s);
   for (let i = 0; i < 2; i++) g.fillText(text, (l - r) / 2, (up - down) / 2);
   g.restore();
+  if (shape !== 'heart') return c;
   g.lineWidth = 0.01 * k;
   for (const side of [-1, 1]) {
     g.beginPath();
@@ -136,10 +166,13 @@ export class Woven {
   /** The word, lit from its middle (0 to 1), and how bright. */
   open = 0;
   lit = 1;
+  /** From here on they stay over the two as they walk out. */
+  readonly risen: number;
   private live = { time: { value: 0 }, reach: { value: 0 }, tail: { value: 0 }, px: { value: 400 } };
   private word: T.ShaderMaterial;
 
-  constructor([left, right]: readonly [T.Color, T.Color], text: string, dir: 'rtl' | 'ltr') {
+  constructor([left, right]: readonly [T.Color, T.Color], text: string, dir: 'rtl' | 'ltr', shape: Shape = 'heart') {
+    this.risen = risen(shape);
     let seed = 701;
     const roll = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
     const gauss = () => Math.sqrt(-2 * Math.log(roll() + 1e-9)) * Math.cos(6.2832 * roll());
@@ -157,7 +190,8 @@ export class Woven {
         parent.add(mesh);
       });
     for (const [side, tint] of [[-1, left], [1, right]] as const) {
-      const middle = thread(side);
+      const middle = thread(side, shape);
+      const climbs = middle.findIndex((p) => p.y > 1.15) / STEPS;
       const [position, way, edge, index]: [number[], number[], number[], number[]] = [[], [], [], []];
       for (let j = 0; j < 5; j++) {
         const line = middle.map((p, i) => {
@@ -181,7 +215,7 @@ export class Woven {
       for (const [name, a] of [['position', position], ['way', way], ['edge', edge]] as const) g.setAttribute(name, new T.Float32BufferAttribute(a, 3));
       g.setIndex(index);
       const of = (vertexShader: string, fragmentShader: string, power: number, soft = 0) =>
-        new T.ShaderMaterial({ vertexShader, fragmentShader, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { ...this.live, tint: { value: tint }, power: { value: power }, soft: { value: soft } } });
+        new T.ShaderMaterial({ vertexShader, fragmentShader, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { ...this.live, tint: { value: tint }, stem: { value: shape !== 'heart' ? new T.Vector2(climbs, this.risen) : new T.Vector2(2, 2) }, power: { value: power }, soft: { value: soft } } });
       const lines = [of(RIBBON, LIT, 1.05), of(RIBBON, LIT, 0.8, 1)];
       put((under) => new T.Mesh(g, lines[under ? 1 : 0]));
       const [grains, about]: [number[], number[]] = [[], []];
@@ -202,7 +236,7 @@ export class Woven {
         return o;
       });
     }
-    const map = new T.CanvasTexture(lettering(text, dir));
+    const map = new T.CanvasTexture(lettering(text, dir, shape));
     map.colorSpace = T.SRGBColorSpace;
     map.anisotropy = 8;
     this.word = new T.ShaderMaterial({
@@ -216,7 +250,7 @@ export class Woven {
     const plane = new T.PlaneGeometry(WORD.w, WORD.h);
     put(() => {
       const o = new T.Mesh(plane, this.word);
-      o.position.set(...WORD.at);
+      o.position.set(WORD.at[0], ROOMY[shape][3], WORD.at[2]);
       return o;
     });
   }

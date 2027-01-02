@@ -8,7 +8,7 @@ import { GIFTS, initials, lightWord, skyLines, type GiftKey, type Museum } from 
 import { loadArt, loadPicture } from './pixels';
 import type { Scene, Scenes } from './scene';
 
-export type Action = { label: string; kind: 'primary' | 'plain' | 'quiet'; run?: () => void; href?: string; /** Walked freely: they go there themselves; the button is for those who can't lead them (keyboard, screen readers). */ assist?: boolean };
+export type Action = { label: string; kind: 'primary' | 'plain' | 'quiet'; run?: () => void; href?: string; /** Held down, it fills (0 to 1). */ hold?: number; /** Walked freely: they go there themselves; the button is for those who can't lead them (keyboard, screen readers). */ assist?: boolean };
 export type Sheet = 'passport' | 'letter' | 'review' | 'keepsakes' | 'sky' | 'souvenir' | 'reset';
 export type Screen = {
   small: string;
@@ -379,6 +379,8 @@ export class Visit {
       case 5:
         return this.here(initials(m), copy.bow, [this.collect(), ...this.again(() => this.perform())]);
       case 6:
+        // Two friends fill the meter themselves: a finger held on the button, or a tap.
+        if (m.friends && scene.roaming && !scene.reduced) return this.meter(0);
         return this.here(copy.offScale, m.glow, [this.collect(), ...this.again(() => this.perform())]);
       case 7:
         if (!scene.roaming) return this.here(lightWord(m), copy.twoPaths, [this.collect()]);
@@ -403,6 +405,41 @@ export class Visit {
     }
   }
 
+  private filled = true;
+  private meter(level: number) {
+    const { copy } = this.o;
+    this.filled = false;
+    this.waits = () => this.hold(true, true);
+    this.here(copy.meter, copy.holdText, [{ label: copy.hold, kind: 'primary', hold: level }]);
+  }
+  /** Held, or let go: it waits where it is. `stay`: a tap, a key, a screen reader: it goes on by itself. */
+  hold(on: boolean, stay = false) {
+    const scene = this.scene;
+    if (this.filled || !scene?.press) return;
+    if (on) this.staying ||= stay;
+    scene.press(on || this.staying);
+    if (on && !this.ui.busy) void this.run(() => this.fill());
+  }
+  private staying = false;
+  private async fill(): Promise<void> {
+    const { copy, museum: m } = this.o;
+    const scene = this.scene!;
+    this.waits = null;
+    scene.filling = (level) => {
+      const hold = Math.round(level * 50) / 50;
+      if (this.ui.actions[0]?.hold !== hold) this.set({ actions: [{ ...this.ui.actions[0]!, hold }] });
+      // Full: the room speaks.
+      if (level === 1) this.set({ actions: [], card: false });
+    };
+    try {
+      await scene.glide('detail', 1320);
+    } finally {
+      scene.filling = null;
+      this.filled = true;
+      this.staying = false;
+    }
+    this.here(copy.offScale, m.glow, [this.collect(), ...this.again(() => this.perform())]);
+  }
   private async weave(): Promise<void> {
     const { copy, museum: m } = this.o;
     this.waits = null;

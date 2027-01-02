@@ -11,6 +11,9 @@ const NEEDLE = { at: [0, 0.421, 0.622] as const, long: 0.302, rest: -1.082 };
 /** The designer's own swing: past the last number and back a little (seconds, turn). */
 const SWING = [[0, -1.082], [0.96, -0.116], [1.33, -0.189], [2.08, 1.409], [2.33, 1.221], [2.75, 1.34], [3.13, 1.315]] as const;
 export const SWUNG = 3.13;
+/** Where 100 is, and from when on the swing goes past it. */
+const FULL = 1.04;
+export const PAST = 1.86;
 /** When the words are lit: from, to (seconds into the swing). */
 const LIT = [2.4, 2.95] as const;
 
@@ -155,6 +158,8 @@ export class Globe {
   readonly tips = { left: contact(-1, 0.5), right: contact(1, 0.5) };
   /** Seconds into the needle's swing; null: at rest. */
   swung: number | null = null;
+  /** Two friends fill the meter themselves (0 to 1); null: it swings by itself. */
+  level: number | null = null;
   private time = { value: 0 };
   private threads: T.ShaderMaterial[] = [];
   private lights: Record<'heart' | 'left' | 'right', T.Sprite>;
@@ -308,7 +313,9 @@ export class Globe {
       o.visible = w > 0;
       o.scale.setScalar(0.27 * w * beat);
     }
-    this.needle.rotation.z = -(this.swung === null ? NEEDLE.rest : swing(this.swung));
+    // Filled by hand it trembles on its way up, and stops where they let go.
+    const filled = this.level === null ? null : NEEDLE.rest + (FULL - NEEDLE.rest) * this.level + 0.022 * this.level * Math.sin(t * 31) * Math.sin(t * 7.3);
+    this.needle.rotation.z = -(this.swung !== null ? swing(this.swung) : (filled ?? NEEDLE.rest));
     const lit = this.swung === null ? 0 : ease((this.swung - LIT[0]) / (LIT[1] - LIT[0]));
     this.words.visible = lit > 0;
     (this.words.material as T.MeshBasicMaterial).opacity = lit;

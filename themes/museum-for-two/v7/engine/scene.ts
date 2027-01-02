@@ -34,6 +34,9 @@ export interface Scene {
   readonly waiting?: boolean;
   /** The letter is folded into its envelope again (3D only). */
   fold?(): Promise<void>;
+  /** Room 6 between friends: the guest holds the globe or lets go; how full the meter is (3D only). */
+  press?(on: boolean): void;
+  filling?: ((level: number) => void) | null;
   /** Which sheet of the letter is read, of how many; the next one or the one before (3D only). */
   readonly sheet?: readonly [at: number, of: number];
   turnSheet?(by: 1 | -1): Promise<void>;

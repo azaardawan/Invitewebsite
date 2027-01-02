@@ -1,5 +1,5 @@
 import type { InvitationLocale, WordingLine } from './types';
-import { COLOURS, DANCES, GIFTS, LIGHTS, FRIENDS_POSES, GIANTS, MODES, POSES, SCARVES, SKINS, TONES } from './engine/data';
+import { COLOURS, DANCES, GIFTS, LIGHTS, FRIENDS_POSES, GIANTS, SHAPES, MODES, POSES, SCARVES, SKINS, TONES } from './engine/data';
 
 /** One text in the four languages. */
 export type Four = Record<InvitationLocale, string>;
@@ -93,6 +93,7 @@ export const CHOICES: readonly { key: string; label: Four; keys: readonly string
     ];
   }),
   { key: 'giant', label: four('The giant of room 4', 'عملاق القاعة 4', 'زەبەلاحەکەی ژووری ٤', 'زەبەلاحێ ژوورا ٤'), keys: GIANTS },
+  { key: 'shape', label: four('What the lights draw', 'شكل الأضواء', 'شێوەی ڕووناکییەکان', 'شێوێ ڕوناهیان'), keys: SHAPES },
   { key: 'pose', label: four('The statue’s pose', 'وقفة التمثال', 'شێوازی وەستانی پەیکەرەکە', 'ڕاوەستیانا پەیکەری'), keys: [...POSES, ...FRIENDS_POSES] },
   { key: 'lights', label: four('The two lights', 'الضوءان', 'دوو ڕووناکییەکە', 'هەردوو ڕوناهی'), keys: Object.keys(LIGHTS) },
   { key: 'dance', label: four('The dance', 'الرقصة', 'سەماکە', 'سەما'), keys: DANCES },

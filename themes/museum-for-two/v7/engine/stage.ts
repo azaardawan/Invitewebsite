@@ -24,9 +24,9 @@ import { across, arrival, aside, barred, Doorway, frameOf, JOINS, onward, passag
 import { loadPicture, pages, PANE, pixelled, plaque, stamp, writeFitted, writeLetter } from './pixels';
 import { Marble } from './marble';
 import { Mirrors } from './mirrors';
-import { contact, Globe, SWUNG } from './globe';
+import { contact, Globe, PAST, SWUNG } from './globe';
 import { inRoom, MOMENTS, Swans } from './swans';
-import { RISEN, Woven } from './woven';
+import { Woven } from './woven';
 import { arrange, CIRCLE, CREST, DESK, FOSSIL, PLASMA, PULL, Roam, stages, TASSEL, THEATER, WALKS, type Shot } from './roam';
 import { Silk } from './silk';
 import type { Scene, Scenes } from './scene';
@@ -139,22 +139,29 @@ const facesShot = (t: number): Shot => ({ from: [4.103 - 0.02 * t, 2.869 + 0.215
  * over the gate, and four pairs of knights bowing, the nearest first (seconds between them; down, held, up again).
  */
 const CEREMONY = { turn: 350, reach: 1000, join: 750, rest: 550, free: 700, rise: 1900, after: 600 };
-const BOW = { next: 0.417, down: 0.625, held: 1.167, up: 1.875, angle: 0.29, /** The hands on the hilt, from the sword's tip. */ grip: 1.29, /** Two friends are saluted for longer: every sword up at once. */ salute: [0.9, 2.9, 4] };
+const BOW = { next: 0.417, down: 0.625, held: 1.167, up: 1.875, angle: 0.29, /** The hands on the hilt, from the sword's tip. */ grip: 1.29, /** Two friends are saluted for longer: every sword up at once. */ salute: [0.9, 2.9, 4] as [number, number, number] };
 const BOWS = (BOW.next * 3 + BOW.up) * 1000;
 /** Where the knights stand turned to (their pairs from the entrance on). */
 const RANKS = [0.888, 0.888, 0.888, 0.47];
 /** The halves in front of the two, how far apart, and over the gate; the star on each, from its half's middle. */
 const HALF = { apart: 0.146, low: [1.58, -3.916], high: [3.105, -6.118], grown: 0.087, star: [0.457, -0.232, 0.066] } as const;
-const bowAt = (s: number, [down, held, up] = [BOW.down, BOW.held, BOW.up]) => (s < held! ? ease(s / down!) : 1 - ease((s - held!) / (up! - held!)));
+const bowAt = (s: number, [down, held, up]: readonly [number, number, number] = [BOW.down, BOW.held, BOW.up]) => (s < held ? ease(s / down!) : 1 - ease((s - held!) / (up! - held!)));
 /** From the entrance, a little nearer as they bow. */
 const knightsShot = (t: number): Shot => ({ from: [0, 1.75, 6.95 - 0.5 * t], to: [0, 2.5, -1.2], fov: lens(24), width: 5.4 });
 /**
  * The globe: they let go, each walks round to their side, a fingertip each on the glass; the arcs meet; the needle runs past
  * its numbers and the words are lit; then the two of them again. Pushed on, they meet behind the globe, hand in hand.
  */
-const RESONANCE = { turn: 300, part: 450, gather: 550, reach: 1050, arcs: 700, glow: 1300, read: 1700, faces: 1500, back: 650 };
+const RESONANCE = { turn: 300, part: 450, gather: 550, reach: 1050, arcs: 700, glow: 1300, read: 1700, faces: 1500, back: 650, /** Seconds held, from nothing to full. */ hold: 2 };
 const touchShot = (t: number): Shot => ({ from: [0, 1.48, 2.95 - 0.23 * t], to: [0, 1.497, 0], fov: lens(40), width: 2.62 });
 const meterShot = (t: number): Shot => ({ from: [0, 0.566, 1.76 - 0.1 * t], to: [0, 0.532, 0.6], fov: lens(42), width: 0.93 });
+/** Both their hands and the whole meter. */
+const fillShot: Shot = { from: [0, 1.25, 3.3], to: [0, 1.06, 0], fov: lens(33), width: 2.7 };
+/** From one shot to another. */
+const blend = (a: Shot, b: Shot, u: number): Shot => {
+  const mix = (x: readonly number[], y: readonly number[]) => x.map((v, i) => v + (y[i]! - v) * u) as [number, number, number];
+  return { from: mix(a.from, b.from), to: mix(a.to, b.to), fov: a.fov + (b.fov - a.fov) * u, width: (a.width ?? 0) + ((b.width ?? 0) - (a.width ?? 0)) * u };
+};
 const pairShot = (t: number): Shot => ({ from: [0, 1.6, 3.25 - 0.4 * t], to: [0, 1.5, 0], fov: 35, width: 2.95 });
 /** The two colours as light: as chosen, deeper, as strong as each other. */
 const asLight = (hex: string) => {
@@ -1347,7 +1354,7 @@ export class Stage implements Scene {
       await this.during(CEREMONY.rest);
     }
     roam.hold(knightsShot(0));
-    const all = Math.max(BOWS + (this.friends ? (BOW.salute[2]! - BOW.up) * 1000 : 0), again ? 0 : CEREMONY.rise) + CEREMONY.after;
+    const all = Math.max(BOWS + (this.friends ? (BOW.salute[2] - BOW.up) * 1000 : 0), again ? 0 : CEREMONY.rise) + CEREMONY.after;
     await this.during(all, (u) => {
       const ms = u * all;
       roam.hold(knightsShot(ease(u)));
@@ -1424,7 +1431,7 @@ export class Stage implements Scene {
       settle();
       roam.stand(began.x, began.z, began.heading);
     }
-    Object.assign(globe, { swung: null });
+    Object.assign(globe, { swung: null, level: this.friends ? 0 : null });
     if (again) globe.reach = 0.35;
     roam.hold(touchShot(0));
     await this.during(again ? 300 : RESONANCE.gather, (u) => roam.hold(touchShot(0.2 * ease(u))));
@@ -1437,19 +1444,57 @@ export class Stage implements Scene {
       globe.reach = Math.max(globe.reach, 0.05 + 0.95 * ease(u));
       roam.hold(touchShot(0.6 + 0.2 * u));
     });
+    // Two friends: the guest holds the globe, and it fills (`fill`).
+    if (this.friends) return this.during(700, (u) => roam.hold(blend(touchShot(0.8), fillShot, ease(u))));
     await this.during(RESONANCE.glow, (u) => roam.hold(touchShot(0.8 + 0.2 * u)));
     const time = SWUNG * 1000 + RESONANCE.read;
     await this.during(time, (u) => {
       globe.swung = (u * time) / 1000;
       roam.hold(meterShot(ease(u)));
     });
-    // The two of them, in the light of it: from the glass to each other.
+    await this.glance();
+  }
+  /** The guest's finger is on the globe (or a tap: it stays there by itself). */
+  private pressing = false;
+  press(on: boolean) {
+    this.pressing = on;
+  }
+  /** The friendship meter: it rises while the guest holds the globe, waits when they let go, and always gets there. */
+  private async fill() {
+    const [roam, globe] = [this.roam!, this.special.globe!];
+    if (this.reduced) return;
+    globe.level = 0;
+    let t = 0;
+    await this.act((dt) => {
+      t += dt;
+      if (this.pressing) globe.level = Math.min(1, globe.level! + dt / RESONANCE.hold);
+      globe.reach = Math.max(0, Math.min(1, 0.55 + 0.45 * globe.level! + (this.pressing ? 0.04 * Math.sin(t * 23) : 0)));
+      this.filling?.(globe.level!);
+      roam.hold(fillShot);
+      return globe.level === 1;
+    });
+    this.pressing = false;
+    // Over the last number and back a little; then its words.
+    const time = SWUNG - PAST;
+    globe.reach = 1;
+    await this.during(time * 1000 + RESONANCE.read, (u) => {
+      globe.swung = PAST + u * (time + RESONANCE.read / 1000);
+      roam.hold(blend(fillShot, meterShot(1), ease(u * 2)));
+    });
+    await this.glance();
+  }
+  /** How full the meter is, for the button. */
+  filling: ((level: number) => void) | null = null;
+  /** The two of them, in the light of it: from the glass to each other. */
+  private async glance() {
+    const { roam } = this;
+    const gaze = this.couple!.gaze!;
     await this.during(RESONANCE.faces, (u) => {
-      roam.hold(pairShot(ease(u)));
+      roam!.hold(pairShot(ease(u)));
       gaze.other = ease((u - 0.25) / 0.6);
       gaze.w = 1 - gaze.other;
     });
-    roam.view('exhibit');
+    roam!.view('exhibit');
   }
   /** Room 7: in the circle, the two threads leave their shoes, sweep apart, cross and climb to the crown, almost touching. */
   private async circle() {
@@ -1922,7 +1967,7 @@ export class Stage implements Scene {
     }
     if (id === 6 || id === 7) {
       const { left, right } = f.tint!;
-      room.add((id === 6 ? (f.globe = new Globe([left, right], m.glow, this.dir, this.soft)) : (f.woven = new Woven([left, right], lightWord(m), this.dir))).group);
+      room.add((id === 6 ? (f.globe = new Globe([left, right], m.glow, this.dir, this.soft)) : (f.woven = new Woven([left, right], lightWord(m), this.dir, m.friends?.shape))).group);
     }
     if (id === 8) {
       const [envelope, flap, wax] = [this.part(room, 'Envelope')!, this.part(room, 'Flap')!, this.part(room, 'Wax')!];
@@ -2806,11 +2851,11 @@ outgoingLight = diffuseColor.rgb * (mix(vec3(0.20, 0.16, 0.13), vec3(0.42, 0.36,
   async glide(mode: 'performance' | 'detail' | 'gate' | 'walking', duration: number): Promise<void> {
     await this.leaving;
     // In a room the camera is the guest's: only what moves there takes time.
-    if (this.roam && ((mode === 'performance') || (mode === 'detail' && [3, 4, 7, 8, 10, 11, 13].includes(this.id)))) {
+    if (this.roam && ((mode === 'performance') || (mode === 'detail' && ([3, 4, 7, 8, 10, 11, 13].includes(this.id) || (this.id === 6 && this.friends))))) {
       this.phase = mode;
       this.p = 0;
       const { id, roam } = this;
-      return (id === 1 ? this.meet() : id === 2 ? this.sit() : id === 4 ? this.wonder() : id === 5 ? this.ceremony() : id === 6 ? this.resonance() : id === 7 ? (mode === 'detail' ? this.weave() : this.circle()) : id === 8 ? (mode === 'detail' ? this.unseal() : this.uncover()) : id === 9 ? this.raise() : id === 10 ? (mode === 'detail' ? this.connect() : this.firstStar()) : id === 11 ? (mode === 'detail' ? this.embrace() : this.lantern()) : id === 12 ? this.ball() : id === 13 ? (mode === 'detail' ? this.give() : this.display()) : id === 14 ? this.finale() : this.unveil(this.museum!, mode === 'detail')).then(() => {
+      return (id === 1 ? this.meet() : id === 2 ? this.sit() : id === 4 ? this.wonder() : id === 5 ? this.ceremony() : id === 6 ? (mode === 'detail' ? this.fill() : this.resonance()) : id === 7 ? (mode === 'detail' ? this.weave() : this.circle()) : id === 8 ? (mode === 'detail' ? this.unseal() : this.uncover()) : id === 9 ? this.raise() : id === 10 ? (mode === 'detail' ? this.connect() : this.firstStar()) : id === 11 ? (mode === 'detail' ? this.embrace() : this.lantern()) : id === 12 ? this.ball() : id === 13 ? (mode === 'detail' ? this.give() : this.display()) : id === 14 ? this.finale() : this.unveil(this.museum!, mode === 'detail')).then(() => {
         if (!this.alive || this.roam !== roam) return;
         this.phase = 'performanceDone';
         this.revealed = true;
@@ -3070,7 +3115,7 @@ outgoingLight = diffuseColor.rgb * (mix(vec3(0.20, 0.16, 0.13), vec3(0.42, 0.36,
         if (this.couple) this.couple.gaze = null;
       }
       const left = this.gone === null ? 0 : this.reduced ? 1 : ease((t - this.gone) / 1.5);
-      if (this.revealed) w.tail = RISEN * left + (1.01 - RISEN) * this.open;
+      if (this.revealed) w.tail = w.risen * left + (1.01 - w.risen) * this.open;
       w.lit = 1 - this.open;
       w.play(t);
       f.tint!.charge.value = 0.5 + 0.6 * w.reach * (1 - 0.35 * left) + 0.15 * w.open;

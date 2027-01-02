@@ -1,8 +1,9 @@
 /** The film of a room (film.cjs): the real stage, one picture at a time on its own clock, without the ring and the arrow. */
-import { Stage } from '../../themes/museum-for-two/v6/engine/stage';
-import { loadPicture, oil } from '../../themes/museum-for-two/v6/engine/pixels';
-import { museumOf } from '../../themes/museum-for-two/v6/museum';
-import { WORDING } from '../../themes/museum-for-two/v6/texts';
+import { Stage } from '../../themes/museum-for-two/v7/engine/stage';
+import { loadPicture, oil } from '../../themes/museum-for-two/v7/engine/pixels';
+import { museumOf } from '../../themes/museum-for-two/v7/museum';
+import { startOf } from '../../themes/museum-for-two/v7/friends-words';
+import { WORDING } from '../../themes/museum-for-two/v7/texts';
 
 const FPS = 30;
 type Loose = Record<string, unknown>;
@@ -12,7 +13,7 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
   const send = (window as Any).frame as (jpeg: string) => Promise<void>;
   const word = (key: string) => {
     const line = (WORDING as readonly Any[]).find((l) => l.key === key);
-    return look[key] ?? line?.versions?.en ?? line?.ar ?? '';
+    return look[key] ?? (look.mode === 'friends' ? startOf(key, true)?.en : null) ?? line?.versions?.en ?? line?.ar ?? '';
   };
   const museum = museumOf(word as Any, { you: 'Aram', guest: 'Noor' } as Any, look.date ?? '', 'ltr');
   const canvas = document.querySelector('canvas')!;
@@ -174,6 +175,17 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
     stage.view('ready');
     await hold(1.5);
     await during(stage.glide('performance', 1320));
+    if (museum.friends) {
+      // The friendship meter: held for a second, let go, held again.
+      await hold(0.6);
+      const full = stage.glide('detail', 1320);
+      stage.press(true);
+      await hold(1);
+      stage.press(false);
+      await hold(0.7);
+      stage.press(true);
+      await during(full);
+    }
     await hold(2);
     await walk('stamp', 40);
     stage.view('gate');
