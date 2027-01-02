@@ -5,6 +5,8 @@
  *
  *   node scripts/museum/film.cjs <room> <file.mp4> [photo for the painting] [key=value of the looks ...]
  *
+ * form=<name>: one picture of it for the customer's form, `<name>.png` beside the file named (film.ts, `keep`).
+ *
  * Drawn one picture at a time, so it is smooth however slow the computer is.
  */
 const { spawn } = require('node:child_process');
@@ -21,7 +23,7 @@ const look = Object.fromEntries(rest.filter((a) => /^\w+=/.test(a)).map((a) => a
 const photo = rest.find((a) => !/^\w+=/.test(a));
 // SIZE=480x270 for a quick look first.
 // MUSEUM=christmas-museum/v4 films another edition of the museum.
-const museum = process.env.MUSEUM ?? 'museum-for-two/v6';
+const museum = process.env.MUSEUM ?? 'museum-for-two/v7';
 const [width, height] = (process.env.SIZE ?? '1920x1080').split('x').map(Number);
 
 (async () => {
@@ -71,6 +73,7 @@ const [width, height] = (process.env.SIZE ?? '1920x1080').split('x').map(Number)
     if (++n % 90 === 0) console.log(`${n / 30}s`);
     if (!ff.stdin.write(Buffer.from(jpeg, 'base64'))) await new Promise((done) => ff.stdin.once('drain', done));
   });
+  await page.exposeFunction('keep', (name, png) => fs.writeFileSync(path.join(path.dirname(out), `${name}.png`), Buffer.from(png, 'base64')));
   await page.goto(`http://localhost:${server.address().port}/`);
   await page.waitForFunction(() => window.film);
   const seconds = await page
@@ -80,8 +83,9 @@ const [width, height] = (process.env.SIZE ?? '1920x1080').split('x').map(Number)
   await new Promise((done) => ff.once('close', done));
   await browser.close();
   server.close();
+  if (look.form) return fs.rmSync(raw, { force: true });
   await new Promise((done) =>
-    spawn('ffmpeg', ['-y', '-loglevel', 'error', '-i', raw, '-vf', `fade=in:0:15,fade=out:st=${(seconds - 0.6).toFixed(2)}:d=0.6`, '-c:v', 'libx264', '-crf', '24', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], { stdio: 'inherit' }).once('close', done),
+    spawn('ffmpeg', ['-y', '-loglevel', 'error', '-i', raw, ...(look.few ? [] : ['-vf', `fade=in:0:15,fade=out:st=${(seconds - 0.6).toFixed(2)}:d=0.6`]), '-c:v', 'libx264', '-crf', '24', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], { stdio: 'inherit' }).once('close', done),
   );
   fs.unlinkSync(raw);
   console.log(`${out}: ${seconds.toFixed(1)}s, ${(fs.statSync(out).size / 1e6).toFixed(1)} MB`);

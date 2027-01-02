@@ -3619,3 +3619,127 @@ rest live in the design (`themes/museum-for-two/v1`): tell us the correction.
 | Names on the stand | ناوەکان لەسەر بنکەکە | ناڤ ل سەر بنی |
 | A line of their own above your words. Leave it empty to show only the words. | دێڕێکی تایبەت لەسەرووی نووسینەکەت. بەتاڵی بهێڵەرەوە بۆ ئەوەی تەنها نووسینەکە دەربکەوێت. | ڕێزەکا تایبەت ل سەر نڤیسینا تە. ڤالا بهێلە دا بتنێ نڤیسین دیار ببیت. |
 | Aram & Noor (example) | ئارام و نوور | ئارام و نوور |
+
+## Batch 116 — Museum for Two between friends: the first question and the doors — ✅ AUTO-APPROVED (2027-01-02, draft v7)
+
+| # | Key | English | Sorani (ckb) | Badini (bdn) |
+|---|---|---|---|---|
+| 1 | `forWhom.title` | Who is this museum for? | ئەم مۆزەخانەیە بۆ کێیە؟ | ئەڤ مۆزەخانەیە بۆ کێ یە؟ |
+| 2 | `forWhom.sub` | Choose first. The rooms, the words and the ending change with it. | سەرەتا هەڵیبژێرە. ژوورەکان و وشەکان و کۆتاییەکە بەپێی هەڵبژاردنەکەت دەگۆڕێن. | ل دەستپێکێ هەلبژێرە. ژوور و پەیڤ و دووماهیک ل دویڤ هەلبژارتنا تە دهێنە گوهۆڕین. |
+| 3 | `forWhom.couples` | Couples | بۆ هاوسەران | بۆ هەڤژینان |
+| 4 | `forWhom.couplesSub` | For the one you love | بۆ ئەو کەسەی خۆشت دەوێت | بۆ وی کەسێ تو حەز ژێ دکەی |
+| 5 | `forWhom.friends` | Friends | بۆ هاوڕێیان | بۆ هەڤالان |
+| 6 | `forWhom.friendsSub` | For your best friend | بۆ نزیکترین هاوڕێت | بۆ نێزیکترین هەڤالێ تە |
+| 7 | `forWhom.change` | Change | گۆڕین | گوهۆڕین |
+| 8 | `mode (label)` | Who it is for | بۆ کێیە | بۆ کێ یە |
+| 9 | `occasion` | A day out for two | گەشتێک بۆ دوو کەس | گەشتەک بۆ دوو کەسان |
+| 10 | `admission` | Just for you two | تەنها بۆ ئێوە | بتنێ بۆ هەوە |
+| 11 | `name` | Friends Pass | بلیتی هاوڕێیان | بلیتا هەڤالان |
+| 12 | `yes` | Let’s go in | دەی با بچینە ژوورەوە | دا بچینە ژوور |
+| 13 | `pleas.1` | Why not? | بۆ نا؟ | بۆچی نە؟ |
+| 14 | `pleas.2` | Not even me? | تەنانەت منیش؟ | هەتا ئەز ژی؟ |
+| 15 | `pleas.3` | Think about it | بیری لێ بکەرەوە | هزرا خوە تێدا بکە |
+| 16 | `pleas.4` | I’ll be upset! | تووڕە دەبم ها! | دێ سل بم ها! |
+| 17 | `pleas.5` | Last chance | دوا دەرفەت | دووماهیک دەرفەت |
+| 18 | `pleas.6` | Still here? | هێشتا لێرەیت؟ | هێشتا تو ل ڤێرێی؟ |
+| 19 | `line (start)` | Are we going in, or staying at the door? | بچینە ژوورەوە یان لەبەر دەرگاکە بمێنینەوە؟ | دێ چینە ژوور یان دێ ل بەر دەرگەهی مینین؟ |
+| 20 | `stops.1.action` | Say hello | با سڵاو لە یەکتر بکەین | دا سلاڤێ ل ئێکدوو بکەین |
+
+## Batch 117 — Museum for Two between friends: the rooms, the form and the keepsakes — ✅ AUTO-APPROVED (2027-01-02, draft v7)
+
+| # | Key | English | Sorani (ckb) | Badini (bdn) |
+|---|---|---|---|---|
+| 1 | `meter` | The friendship meter | پێوەری هاوڕێیەتی | پیڤەرێ هەڤالینیێ |
+| 2 | `holdText` | Hold on for two seconds, and don’t let go of each other. | دوو چرکە پەنجەت لەسەر تۆپەکە ڕابگرە. | دوو چرکان تبلا خوە ل سەر تۆپێ بگرە. |
+| 3 | `hold` | Hold the globe | تۆپەکە ڕابگرە | تۆپێ بگرە |
+| 4 | `avatars` | Two matching pictures, one for each of you | دوو وێنەی هاوشێوە، یەک بۆ هەریەکەتان | دو وێنەیێن وەکهەڤ، ئێک بۆ هەر ئێکێ |
+| 5 | `saveAvatar` | Save {name}’s picture | وێنەی {name} پاشەکەوت بکە | وێنێ {name} پاشەکەفت بکە |
+| 6 | `titles.life` | Friends for life | هاوڕێی تەمەن | هەڤالێ ژیێ |
+| 7 | `titles.crime` | Partners in crime | هاوبەشی تاوان | شریکێ تاوانان |
+| 8 | `gifts.duck` | The little duck | مراوییە بچووکەکە | وەردەکا بچووک |
+| 9 | `gifts.cup` | A cup with your name | کوپێک بە ناوی تۆ | کوپەک ب ناڤێ تە |
+| 10 | `gifts.bracelets` | Friendship bracelets | بازنەکانی هاوڕێیەتی | بازنێن هەڤالینیێ |
+| 11 | `gifts.pizza` | Our pizza | پیتزاکەمان | پیتزایا مە |
+| 12 | `gifts.teddy` | A teddy with your name | ورچێک بە ناوی تۆ | هرچەک ب ناڤێ تە |
+| 13 | `dances.freestyle` | Freestyle | سەمای ئازاد | سەمایا ئازاد |
+| 14 | `friends.bow` | The knights raise their swords to your friendship. | سوارچاکەکان شمشێرەکانیان بۆ هاوڕێیەتیتان بەرز دەکەنەوە. | سوارچاک شیرێن خوە بۆ هەڤالینیا هەوە بلند دکەن. |
+| 15 | `friends.wisteria` | Nobody’s watching | کەس سەیرمان ناکات | کەس بەرێ خوە نادەتە مە |
+| 16 | `friends.hug` | Our secret handshake | سڵاوە نهێنییەکەمان | سلاڤا مە یا نهێنی |
+| 17 | `friends.ourSwans` | Back to our ducks | گەڕانەوە بۆ مراوییەکانمان | زڤڕین بۆ مراویێن مە |
+| 18 | `friends.stayAwhile` | Nobody else knows it | کەسی دیکە نایزانێت | کەسێ دی پێ نزانیت |
+| 19 | `friends.hugAgain` | Do it again | دووبارەی بکەینەوە | دا دووبارە بکەین |
+| 20 | `friends.memory` | Plan {i} of {n} | پلانی {i} لە {n} | پلانا {i} ژ {n} |
+| 21 | `friends.dreams.1` | Our place | شوێنی خۆمان | جهێ مە |
+| 22 | `friends.dreams.3` | An adventure | سەرکێشییەک | سەرکێشیەک |
+| 23 | `friends.nextDream` | Next plan | پلانی دواتر | پلانا دی |
+| 24 | `friends.stops.3.title` | The marble friends | هاوڕێ مەڕمەڕەکان | هەڤالێن مەڕمەڕی |
+| 25 | `friends.stops.6.cue` | Let’s see how strong this friendship is. | با بزانین ئەم هاوڕێیەتییە چەند بەهێزە. | دا بزانین ئەڤ هەڤالینیە چەند ب هێزە. |
+| 26 | `friends.stops.7.title` | The hall of lights | هۆڵی ڕووناکییەکان | هۆلا ڕوناهیان |
+| 27 | `friends.stops.8.title` | The letter | نامەکە | نامە |
+| 28 | `friends.stops.9.title` | Our next adventures | سەرکێشییەکانی داهاتوومان | سەرکێشیێن مە یێن داهاتی |
+| 29 | `friends.stops.9.action` | Lift the first curtain | یەکەم پەردە لابدە | پەردەیا ئێکێ ڕاکە |
+| 30 | `friends.stops.9.cue` | The trips and the trouble still to come. | گەشت و بەسەرهاتەکانی داهاتوو. | گەشت و سەرهاتیێن داهاتی. |
+| 31 | `friends.stops.11.title` | The secret garden | باخچە نهێنییەکە | باغچێ نهێنی |
+| 32 | `friends.stops.14.stamp` | High five | دەست لێکدان | دەست لێکدان |
+| 33 | `friends.giant.stops.4.title` | The giant’s hall | هۆڵی زەبەلاحەکە | هۆلا زەبەلاحی |
+| 34 | `friends.giant.stops.4.cue` | Somebody very big is waiting for you. | کەسێکی زۆر گەورە چاوەڕێتانە. | ئێکێ گەلەک مەزن ل هیڤیا هەوەیە. |
+| 35 | `friends.giant.stops.4.path` | Gold tracks lead through the tunnel. | شوێنپێی زێڕین بە تونێلەکەدا دەڕوات. | شوینپێیێن زێڕین د تونێلێ ڕا دچن. |
+| 36 | `guide.friends.steps.2.sub` | These two walk through the museum side by side. Dress each one the way you like. | ئەم دووانە شان بە شانی یەک بە مۆزەخانەکەدا دەگەڕێن. هەریەکەیان بەو شێوەیە بڕازێنەرەوە کە حەزت لێیەتی. | ئەڤ هەردووە مل ب مل د مۆزەخانێ دا دگەڕن. هەر ئێکی وەکی تە دڤێت بخەملینە. |
+| 37 | `guide.friends.steps.5.name` | The giant | زەبەلاحەکە | زەبەلاح |
+| 38 | `guide.friends.steps.5.sub` | Pick who is waiting for you both, then what it says under your names. | هەڵبژێرە کێ چاوەڕێتانە، پاشان لەژێر ناوەکانتاندا چی دەڵێت. | هەلبژێرە کی ل هیڤیا هەوەیە، پاشی ل بن ناڤێن هەوە چ دبێژیت. |
+| 39 | `guide.friends.steps.6.sub` | Three rooms share these: a knight’s shield, a friendship meter and a room of lights. | سێ ژوور ئەمانە بەکاردەهێنن: قەڵغانی سوارچاکێک، پێوەری هاوڕێیەتی و ژوورێکی ڕووناکی. | سێ ژوور ڤان ب کار دئینن: مەتالێ سوارچاکەکی، پیڤەرێ هەڤالینیێ و ژوورەکا ڕوناهیان. |
+| 40 | `guide.friends.steps.8.name` | Your next adventures | سەرکێشییەکانی داهاتووتان | سەرکێشیێن هەوە یێن داهاتی |
+| 41 | `guide.friends.steps.8.sub` | Up to three things you want to do together. Each hides behind its own curtain. | تا سێ شت کە دەتانەوێت پێکەوە بیکەن. هەریەکەیان لە پشت پەردەی خۆیەتی. | هەتا سێ تشتان یێن هەوە دڤێت پێکڤە بکەن. هەر ئێک ل پشت پەردەیا خوەیە. |
+| 42 | `guide.friends.steps.9.sub` | You find two ducks in the stars, then do your secret handshake in the garden. | دوو مراوی لە ئەستێرەکاندا دەدۆزنەوە، پاشان سڵاوە نهێنییەکەتان لە باخچەکەدا دەکەن. | هوین دو وەردەکان د ستێران دا دبینن، پاشی سلاڤا خوە یا نهێنی ل باغچەی دکەن. |
+| 43 | `guide.friends.steps.12.sub` | A high five, a wave, and one last picture of you two with the gift. Your guest can save it. | دەست لێدانێک، دەستڕاوەشاندنێک و دوا وێنەی ئێوەی دووان لەگەڵ دیارییەکە. میوانەکەت دەتوانێت پاشەکەوتی بکات. | دەست لێدانەک، دەست هەژاندنەک و دووماهیک وێنێ هەوە هەردووکان دگەل دیاریێ. مێهڤانێ تە دشێت پاشەکەفت بکەت. |
+| 44 | `guide.friends.writeDream` | Write at least one plan | لانیکەم یەک پلان بنووسە | ب کێمی پلانەکێ بنڤیسە |
+| 45 | `guide.friends.dateHelp` | Shown in room 4 and in the night sky. | لە ژووری ٤ و لە ئاسمانی شەودا دەردەکەوێت. | ل ژوورا ٤ و د ئەسمانێ شەڤێ دا دیار دبیت. |
+| 46 | `guide.friends.photoHelp` | This photo will become a painting in the museum. | ئەم وێنەیە دەبێتە تابلۆیەک لە مۆزەخانەکەدا. | ئەڤ وێنە دێ بیتە تابلۆیەک د مۆزەخانێ دا. |
+| 47 | `guide.friends.poses.back` | Back to back | پشت لە پشت | پشت ب پشت |
+| 48 | `guide.friends.poses.heroes` | Superheroes | پاڵەوانە سەرسوڕهێنەرەکان | قەهرەمانێن مەزن |
+| 49 | `guide.friends.onPlate` | On the plaque | لەسەر تابلۆکە | ل سەر تابلۆیێ |
+| 50 | `guide.friends.shieldViews.2` | Meter | پێوەر | پیڤەر |
+| 51 | `guide.friends.shieldNote` | Your initials will appear on a shield. When your guest touches their star, the knights raise their swords to you. | پیتی یەکەمی هەردوو ناوەکە لەسەر قەڵغانێک دەردەکەون. کاتێک میوانەکەت دەست لە ئەستێرەکەی دەدات، سوارچاکەکان شمشێرەکانیان بۆتان بەرز دەکەنەوە. | پیتا ئێکێ یا هەردوو ناڤان ل سەر مەتالەکی دیار دبیت. دەمێ مێهڤانێ تە دەستێ خوە ددەتە ستێرا خوە، سوارچاک شیرێن خوە بۆ هەوە بلند دکەن. |
+| 52 | `guide.friends.lightsHelp` | One is yours, one is theirs. They fill the meter and lead you into the next room. | یەکێکیان هی تۆیە و یەکێکیان هی میوانەکەت. پێوەرەکە پڕ دەکەن و بەرەو ژووری داهاتووتان دەبەن. | ئێک یا تەیە و ئێک یا مێهڤانێ تەیە. پیڤەری تژی دکەن و هەوە بەر ب ژوورا بهێت ڤە دبەن. |
+| 53 | `guide.friends.wordHelp` | Your word or date appears with the lights. Leave it empty for your initials. | وشەکەت یان بەروارەکەت لەگەڵ ڕووناکییەکاندا دەردەکەوێت. بەتاڵی بهێڵەرەوە بۆ پیتی یەکەمی ناوەکانتان. | پەیڤا تە یان بەروارێ تە دگەل ڕوناهیان دیار دبیت. ڤالا بهێلە بۆ پیتا ئێکێ یا ناڤێن هەوە. |
+| 54 | `guide.friends.glowHelp` | Your guest holds the globe until the friendship meter is full, then this appears. | میوانەکەت تۆپەکە دەگرێت تا پێوەری هاوڕێیەتی پڕ دەبێت، پاشان ئەمە دەردەکەوێت. | مێهڤانێ تە تۆپێ دگریت هەتا پیڤەرێ هەڤالینیێ تژی دبیت، پاشی ئەڤە دیار دبیت. |
+| 55 | `guide.friends.letterHelp` | This is how your letter looks when it is opened. Include your greeting and signature. | نامەکەت کاتێک دەکرێتەوە بەم شێوەیە دەردەکەوێت. سڵاو و واژۆکەشت بنووسە. | نامەیا تە دەمێ ڤەدبیت هۆسا دیار دبیت. سلاڤ و ئیمزایا خوە ژی بنڤیسە. |
+| 56 | `guide.friends.letterStart` | My friend, | هاوڕێکەم، | هەڤالێ من، |
+| 57 | `guide.friends.skyHelp` | Your date and dedication will appear below the two ducks. Leave the date blank to use your initials. | بەروارەکەتان و پێشکەشکردنەکەت لەژێر دوو مراوییەکەدا دەردەکەون. بەروارەکە بەتاڵ بهێڵەرەوە بۆ پیتی یەکەمی ناوەکانتان. | بەروارێ هەوە و پێشکەشکرنا تە ل بن هەردوو وەردەکان دیار دبن. بەرواری ڤالا بهێلە بۆ پیتا ئێکێ یا ناڤێن هەوە. |
+| 58 | `guide.friends.gardenHelp` | They’ll read this under the wisteria before your secret handshake. Leave it blank to skip the message. | پێش سڵاوە نهێنییەکەتان ئەمە لەژێر گوڵە شۆڕەکاندا دەخوێنرێتەوە. بەتاڵی بهێڵەرەوە بۆ ئەوەی نامەکە پیشان نەدرێت. | بەری سلاڤا هەوە یا نهێنی ئەڤە ل بن گولان دهێتە خواندن. ڤالا بهێلە دا نامە دیار نەبیت. |
+| 59 | `guide.friends.danceHelp` | The curtain opens and you both dance this. The hall takes its colours. | پەردەکە دەکرێتەوە و هەردووکتان ئەم سەمایە دەکەن. هۆڵەکە ڕەنگەکانی وەردەگرێت. | پەردە ڤەدبیت و هوین هەردوو ڤێ سەمایێ دکەن. هۆل ڕەنگێن وێ وەردگریت. |
+| 60 | `guide.friends.giant` | Who is waiting in room 4? | کێ لە ژووری ٤ چاوەڕێتانە؟ | کی ل ژوورا ٤ ل هیڤیا هەوەیە؟ |
+| 61 | `guide.friends.giants.dinosaur` | T. rex | تی-ڕێکس | تی-ڕێکس |
+| 62 | `guide.friends.giants.duck` | Giant duck | مراوییەکی زەبەلاح | وەردەکەکا زەبەلاح |
+| 63 | `guide.friends.giants.capybara` | Giant capybara | کاپیبارایەکی زەبەلاح | کاپیبارایەکا زەبەلاح |
+| 64 | `guide.friends.giants.penguin` | Giant penguin | پەنگوینێکی زەبەلاح | پەنگوینەکێ زەبەلاح |
+| 65 | `guide.friends.shape` | What should the lights draw? | ڕووناکییەکان چی بکێشن؟ | ڕوناهی چ بکێشن؟ |
+| 66 | `guide.friends.shapes.star` | A star | ئەستێرە | ستێر |
+| 67 | `guide.friends.shapes.infinity` | Infinity | بێکۆتایی | بێ دووماهی |
+| 68 | `guide.friends.paper` | The envelope | زەرفەکە | زەرف |
+| 69 | `guide.friends.papers.airmail` | Airmail | پۆستی ئاسمانی | پۆستا ئەسمانی |
+| 70 | `guide.friends.papers.classic` | Classic | کلاسیک | کلاسیک |
+| 71 | `guide.friends.passport` | Your title on the passport | نازناوتان لەسەر پاسپۆرتەکە | ناسناڤێ هەوە ل سەر پاسپۆرتی |
+| 72 | `guide.friends.passportHelp` | At the end they can save a friendship passport with both your characters, your names and this title. | لە کۆتاییدا دەتوانێت پاسپۆرتێکی هاوڕێیەتی پاشەکەوت بکات، بە کارەکتەرەکانتان و ناوەکانتان و ئەم نازناوەوە. | ل دووماهیکێ دشێت پاسپۆرتەکا هەڤالینیێ پاشەکەفت بکەت، ب کارەکتەر و ناڤێن هەوە و ڤی ناسناڤی. |
+| 73 | `guide.friends.shake` | Your handshake | تەوقەکردنتان | دەستدانا هەوە |
+| 74 | `guide.friends.shakeHelp` | This is how you greet each other in the first room. | لە یەکەم ژووردا بەم شێوەیە سڵاو لە یەکتر دەکەن. | د ژوورا ئێکێ دا هوین ب ڤی ڕەنگی سلاڤێ ل ئێک دکەن. |
+| 75 | `guide.friends.shakes.spark` | Fist bump | مشت لە مشت | مست ل مستێ |
+| 76 | `guide.friends.shakes.switchback` | High and low | سەرەوە و خوارەوە | سەر و بن |
+| 77 | `guide.friends.shakes.orbit` | Spin and jump | سووڕانەوە و بازدان | زڤڕین و بازدان |
+| 78 | `guide.friends.jokeHelp` | They’ll see this when they tap the animal. | کاتێک دەست لە ئاژەڵەکە دەدەن ئەمە دەردەکەوێت. | دەمێ هوین دەستێ خوە ددەنە گیانەوەری ئەڤە دیار دبیت. |
+| 79 | `label.giant` | The giant of room 4 | زەبەلاحەکەی ژووری ٤ | زەبەلاحێ ژوورا ٤ |
+| 80 | `label.shape` | What the lights draw | شێوەی ڕووناکییەکان | شێوێ ڕوناهیان |
+| 81 | `label.paper` | The letter’s paper | کاغەزی نامەکە | کاغەزا نامەیێ |
+| 82 | `label.shake` | The handshake of room 1 | تەوقەکردنەکەی ژووری ١ | دەستدانا ژوورا ١ |
+| 83 | `label.title` | The title on the passport | نازناوی سەر پاسپۆرتەکە | ناسناڤێ سەر پاسپۆرتی |
+| 84 | `start.joke` | Who said “five minutes, I’m on my way”? I’ve been waiting for two hours! | کێ وتی پێنج خولەک و دەگەم؟ دوو کاتژمێرە چاوەڕێم! | کێ گۆت پێنج خولەک و دێ گەهم؟ دوو دەمژمێرە ئەز ل هیڤیێمە! |
+| 85 | `start.letter` | My friend,<br>If this museum kept every laugh we’ve had, it would need a hundred more rooms.<br>Thank you for always being there. Here’s to the next adventure. | هاوڕێکەم،<br>ئەگەر ئەم مۆزەخانەیە هەموو پێکەنینەکانمانی هەڵبگرتایە، سەد ژووری دیکەی پێویست دەبوو.<br>سوپاس کە هەمیشە لێرەیت. تا سەرکێشییەکی دیکە. | هەڤالێ من،<br>ئەگەر ڤێ مۆزەخانێ هەمی کەنیێن مە پاراستبان، سەد ژوورێن دی پێدڤی دبوون.<br>سوپاس کو تو هەردەم یێ ل وێرێی. هەتا سەرکێشیەکا دی. |
+| 86 | `start.dreamHome` | A house where we all end up every Thursday | ماڵێک کە هەموو پێنجشەممەیەک تێیدا کۆببینەوە | خانیەک کو هەر پێنجشەمبی لێ کۆم ببین |
+| 87 | `start.dreamJourney` | A road trip to the sea, with no plan at all | گەشتێک بۆ دەریا، بەبێ هیچ پلانێک | گەشتەک بۆ دەریایێ، بێ چ پلان |
+| 88 | `start.dreamCompanion` | A dog who comes along on every adventure | سەگێک کە لە هەموو سەرکێشییەکدا لەگەڵمان بێت | سەیەک کو د هەمی سەرکێشیان دا دگەل مە بیت |
+| 89 | `start.garden` | Getting lost is better with you. | تەنانەت ونبوونیش لەگەڵ تۆ خۆشترە. | خۆ بەرزەبوون ژی دگەل تە خۆشترە. |
+| 90 | `start.closing` | The best stories are the ones we haven’t lived yet! | خۆشترین بەسەرهات ئەوانەن کە هێشتا نەمانژیاون! | خۆشترین سەرهاتی ئەون یێن مە هێشتا نەژیاین! |
+| 91 | `start.question` | Same again next week? | هەفتەی داهاتوو دووبارەی بکەینەوە؟ | حەفتیا بهێت دووبارە بکەین؟ |
+| 92 | `start.glow` | This friendship broke the meter! | هاوڕێیەتیتان لە پێوەر دەرچوو! | هەڤالینیا هەوە پیڤەر شکاند! |
+| 93 | `joke.1` | I’ve witnessed everything you two get up to, but nobody will believe me. | من شایەتی هەموو بەسەرهاتەکانتانم، بەڵام کەس باوەڕم پێ ناکات. | ئەز شاهدێ هەمی سەرهاتیێن هەوەمە، بەلێ کەس باوەر ژ من ناکەت. |
+| 94 | `joke.2` | If you get lost in the museum, I’m the biggest landmark here. | ئەگەر لە مۆزەخانەکەدا ون بوون، من گەورەترین نیشانەی ئێرەم. | ئەگەر هوون د مۆزەخانێ دا بەرزە بوون، ئەز مەزنترین نیشانا ڤێرێمە. |

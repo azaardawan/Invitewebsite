@@ -69,6 +69,10 @@ test('the customer fills the museum step by step; it is saved, checked and leads
   await page.goto(`/en/order/${draft()}`);
   const form = page.locator('[data-guide-step]');
   const next = page.locator('[data-guide-next]');
+  // The first thing asked: for a couple, or for friends.
+  await expect(form).toHaveAttribute('data-guide-step', '0');
+  await page.screenshot({ path: info.outputPath('for-whom.png') });
+  await page.locator('[data-choice="couples"]').click();
   await expect(form).toHaveAttribute('data-guide-step', '1');
   await expect(form).toContainText('4 steps still need you');
   await page.getByLabel('Your name').fill('Aram');
@@ -232,6 +236,33 @@ test('the guest walks the fourteen rooms in 3D and leaves with keepsakes', async
   await page.getByRole('button', { name: 'Open your keepsakes' }).click();
   await expect(page.getByRole('dialog').locator('a[download]')).toHaveCount(6);
   expect(await page.evaluate(() => Object.values(localStorage).join())).not.toContain('Friday');
+  expect(errors).toEqual([]);
+});
+
+/** Owner, 2027-01-02: the same museum for two friends, their own choices in every room, on a phone held sideways. */
+test('two friends walk the fourteen rooms, fill their meter and keep a picture each', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'runs once');
+  test.setTimeout(400_000);
+  const token = draft();
+  await fill(page, token, {
+    'wording:mode': 'friends', 'field:person_1_name': 'عبدالرحمن', 'field:person_2_name': 'Maximilian', 'wording:letter': 'My friend,\n\nThank you for always being there.', 'wording:dreamJourney': 'A road trip to the sea',
+    'wording:personA': 'man', 'wording:personB': 'man', 'wording:hairManB': 'curly', 'wording:shake': 'orbit', 'wording:pose': 'heroes', 'wording:giant': 'capybara', 'wording:shape': 'infinity', 'wording:dance': 'freestyle', 'wording:title': 'crime',
+  });
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(`/p/${token}`);
+  await expect(page.locator('[data-museum-ticket]')).toContainText('Maximilian');
+  const rooms = await walk(page, async (room, screen) => {
+    await noOverflow(page);
+    await page.screenshot({ path: info.outputPath(`room-${String(room).padStart(2, '0')}-${screen}.png`) });
+  });
+  expect(rooms.size).toBe(15);
+  // A couple's six keepsakes, and a matching picture for each of the two.
+  const keepsakes = page.getByRole('dialog');
+  // (Their title is drawn on the passport itself.)
+  await expect(keepsakes.locator('a[download]')).toHaveCount(8);
+  await keepsakes.screenshot({ path: info.outputPath('keepsakes.png') });
   expect(errors).toEqual([]);
 });
 
