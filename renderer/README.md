@@ -9,7 +9,7 @@ separate from the website.
 | `build_template.py` | Builds `master_template.blend` (runs during the Docker build) |
 | `render_invite.py` | Personalises the template and renders the MP4 (`blender -b … -P render_invite.py -- …`) |
 | `server.py` | FastAPI: job queue, progress, downloads |
-| `wreath.svg`, `divider.svg`, `venue.svg` | Gold ornaments |
+| `wreath.svg`, `divider.svg`, `venue.svg` | Gold ornaments (`venue.svg`, the mosque, is traced from the owner's artwork by `art/trace_venue.py`) |
 | `shape_text.py` | Arabic and Kurdish names and initials: shaped with HarfBuzz in Amiri and merged into one outline, which Blender presses into the card in place of the text (Blender can't join Arabic letters) |
 | `CormorantGaramond-*.ttf` | Lettering (SIL Open Font License, see `OFL-cormorant-garamond.txt`) |
 | `Amiri-Regular.ttf` | Arabic lettering (SIL Open Font License, see `OFL-amiri.txt`) |
