@@ -9,6 +9,7 @@ import posed from './posed.json';
 import seated from './seated.json';
 import { bend, between, figure, skirt, type Body, type Figure, type Moment, type Side, type Spot } from './dance';
 import type { DanceKey, PoseKey } from './data';
+import { turnsAt, type GestureKey, type Gestures } from './gestures';
 import { mirrorLap, mirrorPose } from './twin';
 import { Face, type Plea } from './plead';
 import type { Wardrobe } from './wardrobe';
@@ -94,6 +95,9 @@ export class Couple {
   dance: { key: DanceKey; at: Moment; w: number; from: Record<Who, Figure> | null } | null = null;
   /** At the museum's doors (the entrance): one of them alone, asking the other to come. */
   plea: { who: Who; at: Plea } | null = null;
+  /** Friends: what each of them is doing (`t` seconds into it), and how far they have come into it from how they stand (0 to 1). */
+  gesture: Partial<Record<Who, { key: GestureKey; t: number; w: number }>> = {};
+  gestures: Gestures | null = null;
   /** What they wear follows every pose. */
   wardrobe: Wardrobe | null = null;
   private faces: Partial<Record<Who, Face>> = {};
@@ -241,6 +245,12 @@ export class Couple {
         }
     if (this.dance) this.step(this.dance);
     if (this.plea) this.plead(this.plea);
+    for (const who of ['man', 'woman'] as const) {
+      const doing = this.gesture[who];
+      if (!doing?.w) continue;
+      this.act(this.rigs[who], doing);
+      if (this.apart && this.apart.guest !== who && this.glance) this.look(this.rigs[who]);
+    }
     if (this.hug > 0) for (const who of ['man', 'woman'] as const) this.embrace(this.rigs[who], this.hug);
     if (this.grip?.w) this.grasp(this.grip);
     for (const who of ['man', 'woman'] as const) {
@@ -267,6 +277,29 @@ export class Couple {
       this.friends?.[who].wardrobe.settle(this.seat);
     }
     this.wardrobe?.settle(this.seat);
+  }
+  /** Their own movement: standing straight on both feet, every joint of the upper body as it has it, the inner hand on its own arm. */
+  private act(rig: Rig, { key, t, w }: { key: GestureKey; t: number; w: number }) {
+    if (!this.gestures) return;
+    const from = w < 1 ? this.standing(rig) : null;
+    this.keep(...rig.joints.values());
+    const turns = turnsAt(this.gestures, key, rig.is, this.friends?.[rig.inner === 'L' ? 'man' : 'woman'].twin ?? false, t);
+    const hand = rig.joints.get('Hand' + rig.inner)!;
+    const hold = hand.parent!;
+    for (const [name, o] of rig.joints) {
+      if (o === hold || o === hand || !rig.made.has(name)) continue;
+      const up = rig.made.get(o.parent!.name.replace(/_\d+$/, ''));
+      (up ? up.clone().invert().multiply(rig.made.get(name)!) : rig.made.get(name)!).decompose(o.position, o.quaternion, o.scale);
+      const q = turns.get(name);
+      if (q) o.quaternion.copy(q);
+    }
+    rig.root.updateWorldMatrix(true, true);
+    const forearm = rig.joints.get('Forearm' + rig.inner)!;
+    const wrist = new T.Matrix4().compose(v3(0, rig.joints.get('Hand' + rig.outer)!.position.y, 0), turns.get('Hand' + rig.inner) ?? new T.Quaternion(), v3(1, 1, 1)).premultiply(forearm.matrixWorld);
+    wrist.multiply(new T.Matrix4().compose(hand.position, hand.quaternion, hand.scale).invert()).premultiply(hold.parent!.matrixWorld.clone().invert());
+    wrist.decompose(hold.position, hold.quaternion, hold.scale);
+    // Into it and out of it: one foot after the other, never slid.
+    if (from) this.settle(rig, between(from, this.standing(rig), w), w);
   }
   /** Where a joint is now, and how it is turned from how it was made: in the designer's own measures. */
   private spot(rig: Rig, name: string): Spot {

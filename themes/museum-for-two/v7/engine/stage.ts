@@ -17,6 +17,7 @@ import { Fireflies } from './fireflies';
 import { Souvenir } from './souvenir';
 import { Ahead } from './ahead';
 import { asMade, twoFriends } from './friends';
+import { LASTS, loadGestures, MEETING } from './gestures';
 import { BAKED, CAST, GIFT_MODELS, HALLS, PATHS, ROOMS, SILK } from './models';
 import { unpack } from './unpack';
 import { across, arrival, aside, barred, Doorway, frameOf, JOINS, onward, passage, past, through, type Seam, unseen } from './join';
@@ -38,6 +39,9 @@ const FONT = "'MFT Serif', 'MFT Arabic', serif";
 
 /** The court: the guest's steps to the one who waits, then the hand, then a look up at their names. */
 const MEET = { reach: 1150, clasp: 900, look: 1700, names: 2300 };
+/** Two friends: into the greeting and out of it, how much slower than it was made, a step closer; the camera before them. */
+const GREET = { ready: 420, slower: 1.15, closer: 900 };
+const GREETING: Shot = { from: [0.3, 2.05, 3.15], to: [0, 1.08, 0], fov: 36, width: 2.5, tall: [0, 0] };
 /** The bench: back to the seat, down, a look at the paint, and back. */
 const SIT = { back: 700, down: 1500, rest: 900, paint: 2100, up: 1250, out: 620 };
 /** Where they stand before the bench: at the ring, and with their knees at the seat. */
@@ -569,6 +573,7 @@ export class Stage implements Scene {
       this.scene.add(this.pair);
       this.friends = two;
       this.couple = two.couple;
+      void loadGestures().then((g) => (two.couple.gestures = g), () => {});
       this.dirty = true;
       return;
     }
@@ -645,6 +650,8 @@ export class Stage implements Scene {
     this.second.visible = false;
     if (!this.couple) return;
     this.couple.apart = this.couple.carved = this.couple.grip = this.couple.press = this.couple.gaze = this.couple.two = this.couple.tips = this.couple.point = this.couple.dance = this.couple.close = this.couple.plea = null;
+    this.couple.gesture = {};
+    this.waved = 0;
     this.couple.only(null);
     this.couple.recline = false;
     this.couple.hand = { man: 1, woman: 1 };
@@ -954,12 +961,17 @@ export class Stage implements Scene {
     const couple = this.couple!;
     couple.apart = { guest, at: v3(0, 0.024, 0), heading: 0 };
     couple.hand = { man: 0, woman: 0 };
-    const [x, z] = couple.beside(guest === 'man' ? 'woman' : 'man', 0, 0, 0);
+    const waits = guest === 'man' ? 'woman' : 'man';
+    // Friends stand farther from each other, an arm's length for each.
+    if (this.friends) couple.apart.at.x = (waits === 'man' ? -1 : 1) * (MEETING - 0.264);
+    const [x, z] = this.friends ? [waits === 'man' ? -MEETING : MEETING, 0] : couple.beside(waits, 0, 0, 0);
     this.roam!.solo({ x, z });
     this.second.visible = true;
     this.second.position.set(x, 0.045, z);
     this.shadow.scale.set(0.55, 0.85, 1);
   }
+  /** Friends: how long they have been waving (0: not yet). */
+  private waved = 0;
   private together() {
     const couple = this.couple!;
     couple.apart = null;
@@ -1020,6 +1032,7 @@ export class Stage implements Scene {
     const guest = couple.apart!.guest;
     const waits = guest === 'man' ? 'woman' : 'man';
     if (this.reduced) return this.together();
+    if (this.friends) return this.greet();
     const [x, z] = couple.beside(guest, 0, 0, 0);
     roam.walkTo(x, z, [x, 9]);
     let t = 0;
@@ -1046,6 +1059,61 @@ export class Stage implements Scene {
     this.together();
     await this.during(MEET.look, () => {});
     roam.view('names');
+    await this.during(MEET.names, () => {});
+  }
+
+  /** Two friends meet (owner's «Low-Five-Salute»): beside each other at arm's length, a low five between them, a salute each, and a step closer. */
+  private async greet() {
+    const [couple, roam] = [this.couple!, this.roam!];
+    couple.gestures ??= await loadGestures();
+    const guest = couple.apart!.guest;
+    const waits = guest === 'man' ? 'woman' : 'man';
+    const x = guest === 'man' ? -MEETING : MEETING;
+    roam.walkTo(x, 0, [x, 9]);
+    let t = 0;
+    await this.act((dt) => {
+      t += dt;
+      couple.glance = Math.max(0.5, couple.glance);
+      // A wave already begun is finished first.
+      if (couple.gesture[waits]) this.hail(couple, 0, dt);
+      return (roam.still || t > 6) && !couple.gesture[waits];
+    });
+    const from = roam.place;
+    roam.hold(GREETING);
+    await this.during(500, (u) => {
+      const e = ease(u);
+      roam.stand(from.x + (x - from.x) * e, from.z * (1 - e), from.heading * (1 - e));
+      couple.glance = 0.5 * (1 - e);
+    });
+    // A look at each other as their hands meet.
+    const look = (couple.gaze = { other: 0, at: v3(0, 0, 0), w: 0 });
+    const both = (at: number, w: number) => void (couple.gesture = { man: { key: 'Low-Five-Salute', t: at, w }, woman: { key: 'Low-Five-Salute', t: at, w } });
+    await this.during(GREET.ready, (u) => both(0, u));
+    await this.during(LASTS * 1000 * GREET.slower, (u) => {
+      both(u * LASTS, 1);
+      look.other = 0.85 * ease(u / 0.12) * (1 - 0.6 * ease((u - 0.36) / 0.14));
+    });
+    await this.during(GREET.ready, (u) => {
+      both(LASTS, 1 - u);
+      look.other = 0.34 * (1 - ease(u));
+    });
+    couple.gaze = null;
+    couple.gesture = {};
+    // One of them no longer waits: a step closer, to walk on side by side.
+    const y = couple.apart!.at.y;
+    couple.apart = null;
+    roam.stand(0, 0, 0);
+    const near = { man: couple.beside('man', 0, 0, 0)[0], woman: couple.beside('woman', 0, 0, 0)[0] };
+    this.paces = 0;
+    roam.view('names');
+    await this.during(GREET.closer, (u) => {
+      const gait = 0.5 * Math.sin(u * PI);
+      this.paces = 0.55 * u;
+      const at = (who: Who) => ({ at: v3((who === 'man' ? -MEETING : MEETING) * (1 - ease(u)) + near[who] * ease(u), y, 0), heading: 0, time: this.paces, gait });
+      couple.two = { man: at('man'), woman: at('woman') };
+    });
+    couple.two = null;
+    this.together();
     await this.during(MEET.names, () => {});
   }
 
@@ -2778,6 +2846,15 @@ outgoingLight = diffuseColor.rgb * (mix(vec3(0.20, 0.16, 0.13), vec3(0.42, 0.36,
     this.renderer.render(this.scene, this.camera);
   }
 
+  /** The friend who waits waves once as the guest comes in. */
+  private hail(couple: Couple, far: number, dt: number) {
+    const who = couple.apart!.guest === 'man' ? 'woman' : 'man';
+    if (this.reduced || !couple.gestures || this.waved > LASTS || (!this.waved && far > 7.5)) return;
+    this.waved += dt;
+    const w = clamp(Math.min(this.waved, LASTS - this.waved) / 0.4);
+    if (this.waved > LASTS) couple.gesture = {};
+    else couple.gesture = { [who]: { key: 'Wave', t: this.waved, w } };
+  }
   private roamed(roam: Roam, dt: number, t: number) {
     roam.busy = Boolean(this.acting);
     this.acting?.(dt);
@@ -2791,7 +2868,8 @@ outgoingLight = diffuseColor.rgb * (mix(vec3(0.20, 0.16, 0.13), vec3(0.42, 0.36,
       // The one who waits sees them come.
       const far = Math.hypot(this.pair.position.x, this.pair.position.z);
       couple.glance = Math.min(1, couple.glance + dt * 1.2) * clamp((9 - far) / 2);
-      if (far < 1.9) couple.hand[couple.apart.guest === 'man' ? 'woman' : 'man'] = Math.min(0.62, couple.hand[couple.apart.guest === 'man' ? 'woman' : 'man'] + dt / 1.4);
+      if (this.friends) this.hail(couple, far, dt);
+      else if (far < 1.9) couple.hand[couple.apart.guest === 'man' ? 'woman' : 'man'] = Math.min(0.62, couple.hand[couple.apart.guest === 'man' ? 'woman' : 'man'] + dt / 1.4);
     }
     // They look ahead again as they walk on.
     if (couple.gaze && !this.acting && (gait || !roam.still)) {

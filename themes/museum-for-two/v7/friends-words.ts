@@ -6,13 +6,18 @@ import { COPY, type Copy } from './copy';
 import { four, TEXTS, type Four } from './texts';
 import type { InvitationLocale } from './types';
 
-const WORDS: Record<InvitationLocale, Partial<Copy>> = {
+type Stops = Partial<Record<number, Partial<Copy['stops'][number]>>>;
+const WORDS: Record<InvitationLocale, Partial<Omit<Copy, 'stops'>> & { stops: Stops }> = {
   en: {
     occasion: 'A day out for two',
     admission: 'Just for you two',
     name: 'Friends Pass',
     yes: 'Let’s go in',
     pleas: ['Why not?', 'Not even me?', 'Think about it', 'I’ll be upset!', 'Last chance', 'Still here?'],
+    // By room, 1 to 14.
+    stops: {
+      1: { action: 'Say hello' },
+    },
   },
   ar: {
     occasion: 'طلعة لشخصين',
@@ -20,6 +25,10 @@ const WORDS: Record<InvitationLocale, Partial<Copy>> = {
     name: 'تذكرة الأصدقاء',
     yes: 'يلا ندخل',
     pleas: ['ليش عاد؟', 'حتى آني؟', 'فكّر بيها', 'تره أزعل', 'آخر فرصة', 'بعدك هنا؟'],
+    // By room, 1 to 14.
+    stops: {
+      1: { action: 'يلا نسلّم' },
+    },
   },
   ckb: {
     occasion: 'گەشتێک بۆ دوو کەس',
@@ -27,6 +36,10 @@ const WORDS: Record<InvitationLocale, Partial<Copy>> = {
     name: 'بلیتی هاوڕێیان',
     yes: 'دەی با بچینە ژوورەوە',
     pleas: ['بۆ نا؟', 'تەنانەت منیش؟', 'بیری لێ بکەرەوە', 'تووڕە دەبم ها!', 'دوا دەرفەت', 'هێشتا لێرەیت؟'],
+    // By room, 1 to 14.
+    stops: {
+      1: { action: 'با سڵاو لە یەکتر بکەین' },
+    },
   },
   bdn: {
     occasion: 'گەشتەک بۆ دوو کەسان',
@@ -34,11 +47,20 @@ const WORDS: Record<InvitationLocale, Partial<Copy>> = {
     name: 'بلیتا هەڤالان',
     yes: 'دا بچینە ژوور',
     pleas: ['بۆچی نە؟', 'هەتا ئەز ژی؟', 'هزرا خوە تێدا بکە', 'دێ سل بم ها!', 'دووماهیک دەرفەت', 'هێشتا تو ل ڤێرێی؟'],
+    // By room, 1 to 14.
+    stops: {
+      1: { action: 'دا سلاڤێ ل ئێکدوو بکەین' },
+    },
   },
 };
 
 /** The visit's words: a couple's, or two friends'. */
-export const wordsFor = (locale: InvitationLocale, friends: boolean): Copy => (friends ? { ...COPY[locale], ...WORDS[locale] } : COPY[locale]);
+export function wordsFor(locale: InvitationLocale, friends: boolean): Copy {
+  const copy = COPY[locale];
+  if (!friends) return copy;
+  const { stops, ...words } = WORDS[locale];
+  return { ...copy, ...words, stops: copy.stops.map((stop, i) => ({ ...stop, ...stops[i + 1] })) };
+}
 
 /** The customer's texts that start otherwise between friends. */
 export const FRIENDS_TEXTS: Readonly<Record<string, Four>> = {

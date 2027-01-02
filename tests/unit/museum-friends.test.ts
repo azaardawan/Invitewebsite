@@ -9,6 +9,7 @@ import { COPY } from '../../themes/museum-for-two/v7/copy';
 import { FRIENDS_TEXTS, startOf, startsAnew, wordsFor } from '../../themes/museum-for-two/v7/friends-words';
 import { TEXTS } from '../../themes/museum-for-two/v7/texts';
 import { locales } from '@/i18n/config';
+import { loadGestures, MEETING, type GestureKey } from '../../themes/museum-for-two/v7/engine/gestures';
 import { inflate, unpack } from '../../themes/museum-for-two/v7/engine/unpack';
 import { museumOf } from '../../themes/museum-for-two/v7/museum';
 
@@ -50,6 +51,28 @@ describe('two friends in the museum', () => {
         // Between them, two hands that don't touch.
         expect(joint(left, 'HandL').distanceTo(joint(right, 'HandR'))).toBeGreaterThan(0.1);
       }
+      dispose();
+    });
+
+  for (const [a, b] of [['man', 'man'], ['woman', 'woman'], ['man', 'woman'], ['woman', 'man']] as const)
+    it(`a ${a} and a ${b}: their hands meet between them, their feet stay on the floor`, async () => {
+      const model = await load();
+      const { pair, couple, dispose } = twoFriends(model.scene, model.animations[0]!, museum({ mode: 'friends', personA: a, personB: b }).friends!);
+      couple.gestures = await loadGestures();
+      const stand = (x: number) => ({ at: new T.Vector3(x, 0, 0), heading: 0, time: 0, gait: 0 });
+      couple.two = { man: stand(-MEETING), woman: stand(MEETING) };
+      const [left, right] = pair.children as [T.Object3D, T.Object3D];
+      const doing = (key: GestureKey, t: number, w: number) => {
+        couple.gesture = { man: { key, t, w }, woman: { key, t, w } };
+        couple.pose(0, 1);
+        pair.updateMatrixWorld(true);
+        for (const top of [left, right]) for (const k of ['FootL', 'FootR']) expect(joint(top, k).y).toBeLessThan(0.2);
+        return joint(left, 'HandL').distanceTo(joint(right, 'HandR'));
+      };
+      for (const [key, t] of [['Low-Five-Salute', 0.9], ['High-Five', 1.1], ['Secret-Handshake', 0.72], ['Secret-Handshake', 1.6], ['Secret-Handshake', 2.32]] as const) expect(doing(key, t, 1)).toBeLessThan(0.07);
+      expect(doing('Double-Shake', 0.9, 1)).toBeLessThan(0.18);
+      // Coming into it and out of it, too.
+      for (const w of [0.2, 0.5, 0.8]) doing('Low-Five-Salute', 0, w);
       dispose();
     });
 

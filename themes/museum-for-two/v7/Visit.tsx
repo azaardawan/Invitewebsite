@@ -6,7 +6,7 @@ import { fill, type Copy } from './copy';
 import { Ahead } from './engine/ahead';
 import { skyLines, type Museum } from './engine/data';
 import { CAST } from './engine/models';
-import { expand, loadArt, loadPicture, namedGift, oil, outlined, passport, scenery, stamp, type Cover } from './engine/pixels';
+import { expand, loadArt, loadPicture, namedGift, oil, outlined, passport, scenery, stamp, stampsFor, type Cover } from './engine/pixels';
 import type { Scene } from './engine/scene';
 import { skyPicture } from './engine/sky';
 import { Visit, type Ui } from './engine/visit';
@@ -114,6 +114,7 @@ export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduce
     setUi(v.state);
     let made: Scene | null = null;
     const files = new Ahead();
+    stampsFor(start.museum.friends ? { duck: /duck/.test(start.museum.beast?.src ?? '') } : null);
     (async () => {
       try {
         // Building the 3D museum holds the page up, on a slow phone for seconds: only its files come while the ticket arrives.

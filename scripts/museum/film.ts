@@ -110,7 +110,10 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
   }
   await hold(1.8);
   if (room === 1) {
+    // scene=1: only what happens there, for a quick look.
+    dark = Boolean(look.scene);
     await walk('exhibit');
+    dark = false;
     await during(stage.glide('performance', 1320));
     await hold(0.8);
     front(true);

@@ -3643,3 +3643,4 @@ rest live in the design (`themes/museum-for-two/v1`): tell us the correction.
 | 17 | `pleas.5` | Last chance | دوا دەرفەت | دووماهیک دەرفەت |
 | 18 | `pleas.6` | Still here? | هێشتا لێرەیت؟ | هێشتا تو ل ڤێرێی؟ |
 | 19 | `line (start)` | Are we going in, or staying at the door? | بچینە ژوورەوە یان لەبەر دەرگاکە بمێنینەوە؟ | دێ چینە ژوور یان دێ ل بەر دەرگەهی مینین؟ |
+| 20 | `stops.1.action` | Say hello | با سڵاو لە یەکتر بکەین | دا سلاڤێ ل ئێکدوو بکەین |

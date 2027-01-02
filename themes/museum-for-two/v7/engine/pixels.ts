@@ -172,8 +172,24 @@ export function plaque(names: string, origin: string, joke: string, dir: 'rtl' |
 /** The owner's own artwork: the fourteen stamps on one sheet (four in a row), the six gifts on another. Loaded before the visit. */
 const SHEETS = { coins: new URL('../assets/keepsakes/coins.webp', import.meta.url).href, gifts: new URL('../assets/keepsakes/gifts.webp', import.meta.url).href };
 const art: Partial<Record<keyof typeof SHEETS, HTMLImageElement>> = {};
-const ENGRAVED = "'MFT Engraved', 'MFT Arabic', serif";
+/** Two friends' own stamps (owner's artwork, 2027-01-02) in place of five of the fourteen, by room (0: the entrance). */
+const FRIENDS = {
+  ticket: new URL('../assets/keepsakes/friends/stamp-ticket.webp', import.meta.url).href,
+  duck: new URL('../assets/keepsakes/friends/stamp-duck.webp', import.meta.url).href,
+  letter: new URL('../assets/keepsakes/friends/stamp-letter.webp', import.meta.url).href,
+  dance: new URL('../assets/keepsakes/friends/stamp-dance.webp', import.meta.url).href,
+  finale: new URL('../assets/keepsakes/friends/stamp-finale.webp', import.meta.url).href,
+};
 let artwork: Promise<void> | null = null;
+const own = new Map<number, HTMLImageElement>();
+let friendly: [number, string][] = [];
+/** Whose stamps they are: the couple's (null), or two friends' (`duck`: the giant duck stands in room 4). */
+export function stampsFor(friends: { duck: boolean } | null) {
+  friendly = friends ? [[0, FRIENDS.ticket], ...(friends.duck ? [[3, FRIENDS.duck] as [number, string]] : []), [7, FRIENDS.letter], [11, FRIENDS.dance], [13, FRIENDS.finale]] : [];
+  own.clear();
+  artwork = null;
+}
+const ENGRAVED = "'MFT Engraved', 'MFT Arabic', serif";
 /** Downloaded once; tried again if it didn't arrive. */
 export function loadArt() {
   return (artwork ??= fetchArt().catch((e) => {
@@ -187,6 +203,11 @@ async function fetchArt() {
       art[k] ??= (await loadPicture(SHEETS[k])) ?? undefined;
       if (!art[k]) throw new Error(`artwork ${k}`);
     }),
+    ...friendly.map(async ([room, url]) => {
+      const picture = await loadPicture(url);
+      if (!picture) throw new Error('artwork of the friends');
+      own.set(room, picture);
+    }),
     document.fonts.load(`40px ${ENGRAVED}`, 'Aa').catch(() => {}),
     document.fonts.load(`40px ${ENGRAVED}`, 'نا').catch(() => {}),
   ]);
@@ -194,6 +215,11 @@ async function fetchArt() {
 /** The stamp of stop `i` (from 0): a gold coin. */
 export function stamp(i: number) {
   const [c, g] = canvas(320, 320);
+  const mine = own.get(i);
+  if (mine) {
+    g.drawImage(mine, 0, 0, 320, 320);
+    return c;
+  }
   if (!art.coins) return c;
   const [x, y] = [[158, 470, 784, 1095][i % 4]!, [162, 469, 778, 1091][Math.floor(i / 4)]!];
   g.beginPath();
