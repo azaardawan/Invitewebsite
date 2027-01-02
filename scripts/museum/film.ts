@@ -32,13 +32,19 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
   let count = 0;
   /** Not filmed, only played. */
   let dark = false;
+  // few=15: one picture in fifteen, to look at the poses quickly.
+  const few = Number(look.few ?? 1);
+  const draw = stage.renderer.render.bind(stage.renderer);
+  let tick = 0;
   const shoot = async () => {
+    const skipped = dark || tick++ % few !== 0;
+    stage.renderer.render = skipped ? () => {} : draw;
     now += 1000 / FPS;
     const due = waiting;
     waiting = [];
     for (const fn of due) fn(now);
     stage.tick(1 / FPS);
-    if (dark) return;
+    if (skipped) return;
     await send(canvas.toDataURL('image/jpeg', 0.95).split(',')[1]!);
     count++;
   };

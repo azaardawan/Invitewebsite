@@ -8,7 +8,7 @@ import moves from './moves.json';
 import posed from './posed.json';
 import seated from './seated.json';
 import { bend, between, figure, skirt, type Body, type Figure, type Moment, type Side, type Spot } from './dance';
-import type { DanceKey, PoseKey } from './data';
+import type { DanceKey, PoseKey, POSES } from './data';
 import { turnsAt, type GestureKey, type Gestures } from './gestures';
 import { mirrorLap, mirrorPose } from './twin';
 import { Face, type Plea } from './plead';
@@ -41,7 +41,7 @@ type Rig = {
   /** How the head's joint is turned while they look straight ahead. */
   rest: T.Quaternion;
   /** The marble couple's three poses. */
-  carved: Record<PoseKey, Joints>;
+  carved: Record<(typeof POSES)[number], Joints>;
   /** For the dances: every joint as the figure was made, and how the held hand is held as they walk. */
   made: Map<string, T.Matrix4>;
   body: Body;
@@ -237,9 +237,10 @@ export class Couple {
       if (waits && this.glance) this.look(rig);
     }
     this.stand();
-    if (this.carved)
+    if (this.carved && (this.carved === 'back' || this.carved === 'heroes')) this.friendly(this.carved);
+    else if (this.carved)
       for (const who of ['man', 'woman'] as const)
-        for (const [o, p, q, k] of this.rigs[who].carved[this.carved]) {
+        for (const [o, p, q, k] of this.rigs[who].carved[this.carved as (typeof POSES)[number]]) {
           this.keep(o);
           o.position.copy(p);
           o.quaternion.copy(q);
@@ -610,6 +611,30 @@ export class Couple {
     }
   }
 
+  /** Two friends as their statue stands: back to back, arms folded; or the owner's superheroes, an arm up and a hand on the hip. */
+  private friendly(pose: 'back' | 'heroes') {
+    for (const who of ['man', 'woman'] as const) {
+      const rig = this.rigs[who];
+      const s = who === 'man' ? -1 : 1;
+      const turn = pose === 'back' ? s * BACK.turn : 0;
+      rig.root.rotation.y = turn;
+      rig.root.position.set(s * (pose === 'back' ? BACK.apart : HEROES), 0, 0).sub(v3(rig.beside, 0, 0).applyAxisAngle(v3(0, 1, 0), turn));
+      this.act(rig, { key: 'Superheroes', t: pose === 'back' ? 0 : 1.4, w: 1 });
+      if (pose === 'heroes') continue;
+      spin(rig.joints.get('Head')!, v3(0, 1, 0), -turn * 0.45);
+      rig.root.updateWorldMatrix(true, true);
+      const facing = rig.root.getWorldQuaternion(new T.Quaternion());
+      const chest = rig.joints.get('Chest')!.getWorldPosition(v3());
+      const big = rig.is === 'man' ? 1 : 0.86;
+      // One forearm over the other, each hand by the other arm.
+      for (const [k, up, out] of [[rig.inner, 0.045, 0.19], [rig.outer, 0.085, 0.235]] as const) {
+        const c = k === 'L' ? -1 : 1;
+        const at = v3(c * 0.1 * big, up * big, out).applyQuaternion(facing).add(chest);
+        this.lay(rig, k, at, v3(c, 0.12, -0.25).applyQuaternion(facing).normalize(), v3(0, 0, -1).applyQuaternion(facing), 1, v3(0, 0, 0));
+      }
+    }
+  }
+
   /** A friend on the bench: each hand on their own lap, and their laugh, the whole back in it, the hands still there. */
   private rested(rig: Rig, s: number) {
     const who: Who = rig.inner === 'L' ? 'man' : 'woman';
@@ -959,6 +984,9 @@ export class Couple {
 
 /** How much farther from the middle each of two friends walks (metres). */
 const FRIENDS_ASIDE = 0.1;
+/** Back to back: how far each is from the middle, and how far round they are turned; the superheroes, a hand on the hip between them. */
+const BACK = { apart: 0.185, turn: 0.8 };
+const HEROES = 0.42;
 /** And each sits on the bench. */
 const FRIENDS_SEAT = 0.07;
 /** The wrist on a friend's own lap: how far along the thigh, how high over its middle (metres), the fingers a little inwards. */

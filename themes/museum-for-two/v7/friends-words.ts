@@ -18,6 +18,7 @@ const WORDS: Record<InvitationLocale, Partial<Omit<Copy, 'stops'>> & { stops: St
     stops: {
       1: { action: 'Say hello' },
       2: { action: 'Take a seat' },
+      3: { title: 'The marble friends' },
     },
   },
   ar: {
@@ -30,6 +31,7 @@ const WORDS: Record<InvitationLocale, Partial<Omit<Copy, 'stops'>> & { stops: St
     stops: {
       1: { action: 'يلا نسلّم' },
       2: { action: 'يلا نگعد' },
+      3: { title: 'تمثال الأصدقاء' },
     },
   },
   ckb: {
@@ -41,6 +43,7 @@ const WORDS: Record<InvitationLocale, Partial<Omit<Copy, 'stops'>> & { stops: St
     // By room, 1 to 14.
     stops: {
       1: { action: 'با سڵاو لە یەکتر بکەین' },
+      3: { title: 'هاوڕێ مەڕمەڕەکان' },
     },
   },
   bdn: {
@@ -52,20 +55,37 @@ const WORDS: Record<InvitationLocale, Partial<Omit<Copy, 'stops'>> & { stops: St
     // By room, 1 to 14.
     stops: {
       1: { action: 'دا سلاڤێ ل ئێکدوو بکەین' },
+      3: { title: 'هەڤالێن مەڕمەڕی' },
     },
   },
 };
 
+/** Room 4 with a giant in place of the dinosaur. */
+const GIANT: Record<InvitationLocale, Partial<Copy['stops'][number]>> = {
+  en: { title: 'The giant’s hall', cue: 'Somebody very big is waiting for you.', path: 'Gold tracks lead through the tunnel.' },
+  ar: { title: 'قاعة العملاق', cue: 'أكو واحد چبير ينتظركم.', path: 'آثار ذهبية تعبر النفق.' },
+  ckb: { title: 'هۆڵی زەبەلاحەکە', cue: 'کەسێکی زۆر گەورە چاوەڕێتانە.', path: 'شوێنپێی زێڕین بە تونێلەکەدا دەڕوات.' },
+  bdn: { title: 'هۆلا زەبەلاحی', cue: 'ئێکێ گەلەک مەزن ل هیڤیا هەوەیە.', path: 'شوینپێیێن زێڕین د تونێلێ ڕا دچن.' },
+};
+
+/** What the giant says: the sender picks one, or writes their own. */
+export const FRIENDS_JOKES: readonly Four[] = [
+  four('Who said “five minutes, I’m on my way”? I’ve been waiting for two hours!', 'منو گال خمس دقايق وأوصل؟ صارلي ساعتين أنتظر!', 'کێ وتی پێنج خولەک و دەگەم؟ دوو کاتژمێرە چاوەڕێم!', 'کێ گۆت پێنج خولەک و دێ گەهم؟ دوو دەمژمێرە ئەز ل هیڤیێمە!'),
+  four('I’ve witnessed everything you two get up to, but nobody will believe me.', 'آني شاهد على سوالفكم، بس محد راح يصدّگني.', 'من شایەتی هەموو بەسەرهاتەکانتانم، بەڵام کەس باوەڕم پێ ناکات.', 'ئەز شاهدێ هەمی سەرهاتیێن هەوەمە، بەلێ کەس باوەر ژ من ناکەت.'),
+  four('If you get lost in the museum, I’m the biggest landmark here.', 'إذا ضعتوا بالمتحف، آني أكبر علامة دلالية هنا.', 'ئەگەر لە مۆزەخانەکەدا ون بوون، من گەورەترین نیشانەی ئێرەم.', 'ئەگەر هوون د مۆزەخانێ دا بەرزە بوون، ئەز مەزنترین نیشانا ڤێرێمە.'),
+];
+
 /** The visit's words: a couple's, or two friends'. */
-export function wordsFor(locale: InvitationLocale, friends: boolean): Copy {
+export function wordsFor(locale: InvitationLocale, friends: boolean, giant = false): Copy {
   const copy = COPY[locale];
   if (!friends) return copy;
   const { stops, ...words } = WORDS[locale];
-  return { ...copy, ...words, stops: copy.stops.map((stop, i) => ({ ...stop, ...stops[i + 1] })) };
+  return { ...copy, ...words, stops: copy.stops.map((stop, i) => ({ ...stop, ...stops[i + 1], ...(giant && i === 3 ? GIANT[locale] : null) })) };
 }
 
 /** The customer's texts that start otherwise between friends. */
 export const FRIENDS_TEXTS: Readonly<Record<string, Four>> = {
+  joke: FRIENDS_JOKES[0]!,
   line: four('Are we going in, or staying at the door?', 'ندخل لو نضل عالباب؟', 'بچینە ژوورەوە یان لەبەر دەرگاکە بمێنینەوە؟', 'دێ چینە ژوور یان دێ ل بەر دەرگەهی مینین؟'),
 };
 

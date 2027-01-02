@@ -2,7 +2,7 @@
  * The museum's models (the owner's Blender files, packed: `unpack.ts`, no pictures inside). A room is 0.4 to 1.5 MB, and
  * its pictures; the next rooms are downloaded while the couple is still in this one (`ahead.ts`).
  */
-import type { DanceKey, GiftKey } from './data';
+import type { DanceKey, GiftKey, Museum } from './data';
 
 export const CAST = {
   couple: new URL('../assets/models/cast/Bahjaaa_Hands.glb', import.meta.url).href,
@@ -121,4 +121,16 @@ export function filesOf(room: number, dance: DanceKey, gift: GiftKey): { models:
     models: [hall ? hall.room : ROOMS[room - 1]!, ...(room >= 13 ? [GIFT_MODELS[gift]] : [])],
     pictures: hall ? [hall.floor] : [...Object.values(BAKED[room] ?? {}), ...(room === 3 ? [SILK] : [])],
   };
+}
+
+const GIANT_MODELS = {
+  duck: new URL('../assets/models/friends/duck.glb', import.meta.url).href,
+  capybara: new URL('../assets/models/friends/capybara.glb', import.meta.url).href,
+  penguin: new URL('../assets/models/friends/penguin.glb', import.meta.url).href,
+};
+/** What stands in room 4 in place of the dinosaur: the owner's own for this invitation, or the giant two friends chose (as high as the owner's duck). */
+export function standsIn(m: Pick<Museum, 'beast' | 'friends'>): NonNullable<Museum['beast']> | null {
+  if (m.beast) return m.beast;
+  const giant = m.friends?.giant ?? 'dinosaur';
+  return giant === 'dinosaur' ? null : { src: GIANT_MODELS[giant], size: 1.2, turn: 0 };
 }

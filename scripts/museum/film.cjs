@@ -81,7 +81,7 @@ const [width, height] = (process.env.SIZE ?? '1920x1080').split('x').map(Number)
   await browser.close();
   server.close();
   await new Promise((done) =>
-    spawn('ffmpeg', ['-y', '-loglevel', 'error', '-i', raw, '-vf', `fade=in:0:15,fade=out:st=${(seconds - 0.6).toFixed(2)}:d=0.6`, '-c:v', 'libx264', '-crf', '24', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], { stdio: 'inherit' }).once('close', done),
+    spawn('ffmpeg', ['-y', '-loglevel', 'error', '-i', raw, ...(look.few ? [] : ['-vf', `fade=in:0:15,fade=out:st=${(seconds - 0.6).toFixed(2)}:d=0.6`]), '-c:v', 'libx264', '-crf', '24', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], { stdio: 'inherit' }).once('close', done),
   );
   fs.unlinkSync(raw);
   console.log(`${out}: ${seconds.toFixed(1)}s, ${(fs.statSync(out).size / 1e6).toFixed(1)} MB`);

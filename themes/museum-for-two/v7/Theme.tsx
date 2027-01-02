@@ -7,6 +7,7 @@ import { dateWords } from './copy';
 import { DREAM_PLACES } from './dream-places';
 import { wordsFor } from './friends-words';
 import { inTongue, TONGUES, useTongue } from './language';
+import { standsIn } from './engine/models';
 import { museumOf } from './museum';
 import { MuseumVisit } from './Visit';
 import fonts from './fonts.module.css';
@@ -41,7 +42,7 @@ export default function MuseumForTwo(props: ThemeProps) {
     }),
     [props.wording, props.fields, props.locale, locale, dir, props.statue, props.beast],
   );
-  const copy = useMemo(() => wordsFor(locale, Boolean(museum.friends)), [locale, museum.friends]);
+  const copy = useMemo(() => wordsFor(locale, Boolean(museum.friends), Boolean(museum.friends && standsIn(museum))), [locale, museum]);
   const photo = hasFeature(props, 'photos') ? (props.photos.find((p) => p.index === 0) ?? null) : null;
   // A photo in place of a dream's little world.
   const scenes = DREAM_PLACES.map((place) => (hasFeature(props, 'photos') ? (props.photos.find((p) => p.index === place) ?? null) : null));

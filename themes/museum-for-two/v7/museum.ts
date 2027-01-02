@@ -1,4 +1,4 @@
-import { COLOURS, DANCES, GIFTS, LIGHTS, POSES, SCARVES, SKINS, TONES, dinosaurPlate, letterOf, lightWord, pairOf, skyLines, type ColourKey, type DanceKey, type Friend, type GiftKey, type Museum, type PoseKey, type ScarfKey, type ToneKey, type SkinKey } from './engine/data';
+import { COLOURS, DANCES, FRIENDS_POSES, GIANTS, GIFTS, LIGHTS, POSES, SCARVES, SKINS, TONES, dinosaurPlate, letterOf, lightWord, pairOf, skyLines, type ColourKey, type DanceKey, type Friend, type GiftKey, type Museum, type PoseKey, type ScarfKey, type ToneKey, type SkinKey } from './engine/data';
 import type { PictureKey } from './pictures';
 import { BEARDS, MEN_HAIR, WOMEN_HAIR } from './texts';
 
@@ -35,7 +35,7 @@ export function museumOf(word: (key: string) => string, names: { you: string; gu
       outfit: outfit(side),
     };
   };
-  const friends = w('mode') === 'friends' ? { you: friend('A'), guest: friend('B') } : null;
+  const friends = w('mode') === 'friends' ? { you: friend('A'), guest: friend('B'), giant: oneOf(GIANTS, w('giant')) } : null;
   return {
     friends,
     you: names.you.trim(),
@@ -58,7 +58,7 @@ export function museumOf(word: (key: string) => string, names: { you: string; gu
     portrait: w('portrait'),
     plinth: w('plinth'),
     plinthNames: w('plinthNames'),
-    pose: oneOf<PoseKey>(POSES, w('pose')),
+    pose: oneOf<PoseKey>(friends ? FRIENDS_POSES : POSES, w('pose')),
     city: w('city'),
     joke: w('joke'),
     lights: Object.values(LIGHTS)[pair]!,

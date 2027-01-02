@@ -17,8 +17,8 @@ import { Fireflies } from './fireflies';
 import { Souvenir } from './souvenir';
 import { Ahead } from './ahead';
 import { asMade, twoFriends } from './friends';
-import { LASTS, loadGestures, MEETING } from './gestures';
-import { BAKED, CAST, GIFT_MODELS, HALLS, PATHS, ROOMS, SILK } from './models';
+import { type Gestures, LASTS, loadGestures, MEETING } from './gestures';
+import { BAKED, CAST, GIFT_MODELS, HALLS, PATHS, ROOMS, SILK, standsIn } from './models';
 import { unpack } from './unpack';
 import { across, arrival, aside, barred, Doorway, frameOf, JOINS, onward, passage, past, through, type Seam, unseen } from './join';
 import { loadPicture, pages, PANE, pixelled, plaque, stamp, writeFitted, writeLetter } from './pixels';
@@ -86,16 +86,16 @@ const marbleShot = (u: number, pose: PoseKey): Shot => {
  * A statue made for them, whatever its pose, always from in front (owner, 2026-12-31: one made from a picture looks flat from the
  * side): the middle of it, up to the faces, then back until all of it is seen.
  */
-const ownShot = (u: number, { high, reach }: { high: number; reach: number }): Shot => {
+const ownShot = (u: number, { high, reach, low = 0.52 }: { high: number; reach: number; low?: number }): Shot => {
   const v = ease((u * 78) / 38);
   const t = ease((u * 78 - 38) / 40);
-  const y = STATUE.y + high * (0.52 + 0.28 * v - 0.28 * t);
+  const y = STATUE.y + high * (low + (0.8 - low) * v - 0.28 * t);
   const far = Math.max(reach + 1, high * (0.8 + 0.08 * v)) + high * 0.8 * t;
   return round(STATUE.z, y, ((-4 + 4 * v + 3 * t) * PI) / 180, far, 36 - 6 * t, 0.106, reach * (1.1 + 0.2 * v + 0.9 * t));
 };
 /** The same view of the two of them, in the same pose. */
-const matchShot = (t: number, side = 42): Shot =>
-  round(STATUE.match, 1.474 + 0.024 * t, ((side - (side - 7) * t) * PI) / 180, 2.421 / STATUE.size + 0.246 * t, 36, 0.072 + 0.087 * t, 1);
+const matchShot = (t: number, side = 42, wide = 0): Shot =>
+  round(STATUE.match, 1.474 + 0.024 * t + 0.012 * wide, ((side - (side - 7) * t) * PI) / 180, 2.421 / STATUE.size + 0.246 * t, 36 + wide, 0.072 + 0.087 * t, 1 + wide * 0.03);
 /** The dinosaur: they turn to it; along its ribs to the skull; the whole hall; a glance at each other, then up into the jaws; its plaque. */
 const FOSSILS = { turn: 700, ribs: 3200, wide: 1700, faces: 3000, plaque: 900 };
 const JAWS = v3(4.05, 3.41, 0.1);
@@ -126,6 +126,12 @@ const BONES = new T.Box3(v3(-5.6, 0.2, -2.12), v3(5.12, 4.8, 0.45));
 const beastShot = (u: number, { top, x }: { top: number; x: number }): Shot => ({
   from: [x - 1.5 + 2.2 * u, 1.1 + 0.9 * u, 4.3], to: [x, BEAST.y + (top - BEAST.y) * (0.35 + 0.35 * u), -0.6], fov: lens(20 + 3 * u), width: 2, near: 1.5,
 });
+/** Two friends looking up, from before them and a little above. */
+const lookingUp = ({ x, z, heading }: { x: number; z: number; heading: number }, t: number): Shot => {
+  const [s, c] = [Math.sin(heading + 0.35), Math.cos(heading + 0.35)];
+  const far = 2.25 - 0.15 * t;
+  return { from: [x + s * far, 1.95 + 0.1 * t, z + c * far], to: [x, 1.38, z], fov: lens(36), width: 1.5, near: 0.3 };
+};
 /** From between the jaws, down to their faces. */
 const facesShot = (t: number): Shot => ({ from: [4.103 - 0.02 * t, 2.869 + 0.215 * t, 1.279 + 0.091 * t], to: [3.212, 1.33, 2.473], fov: lens(38 + 4 * t), width: 1.2 });
 /**
@@ -133,13 +139,13 @@ const facesShot = (t: number): Shot => ({ from: [4.103 - 0.02 * t, 2.869 + 0.215
  * over the gate, and four pairs of knights bowing, the nearest first (seconds between them; down, held, up again).
  */
 const CEREMONY = { turn: 350, reach: 1000, join: 750, rest: 550, free: 700, rise: 1900, after: 600 };
-const BOW = { next: 0.417, down: 0.625, held: 1.167, up: 1.875, angle: 0.29 };
+const BOW = { next: 0.417, down: 0.625, held: 1.167, up: 1.875, angle: 0.29, /** The hands on the hilt, from the sword's tip. */ grip: 1.29, /** Two friends are saluted for longer: every sword up at once. */ salute: [0.9, 2.9, 4] };
 const BOWS = (BOW.next * 3 + BOW.up) * 1000;
 /** Where the knights stand turned to (their pairs from the entrance on). */
 const RANKS = [0.888, 0.888, 0.888, 0.47];
 /** The halves in front of the two, how far apart, and over the gate; the star on each, from its half's middle. */
 const HALF = { apart: 0.146, low: [1.58, -3.916], high: [3.105, -6.118], grown: 0.087, star: [0.457, -0.232, 0.066] } as const;
-const bowAt = (s: number) => (s < BOW.held ? ease(s / BOW.down) : 1 - ease((s - BOW.held) / (BOW.up - BOW.held)));
+const bowAt = (s: number, [down, held, up] = [BOW.down, BOW.held, BOW.up]) => (s < held! ? ease(s / down!) : 1 - ease((s - held!) / (up! - held!)));
 /** From the entrance, a little nearer as they bow. */
 const knightsShot = (t: number): Shot => ({ from: [0, 1.75, 6.95 - 0.5 * t], to: [0, 2.5, -1.2], fov: lens(24), width: 5.4 });
 /**
@@ -411,6 +417,7 @@ export class Stage implements Scene {
   private slide = 0;
   /** They stand in the statue's pose; pushed or called, they take each other's hand again. */
   private posing = false;
+  private moves: Gestures | null = null;
   /** The gift on its tray; the guest carries it (from room 13 on). */
   private present: Souvenir | null = null;
   private carrying = false;
@@ -573,7 +580,7 @@ export class Stage implements Scene {
       this.scene.add(this.pair);
       this.friends = two;
       this.couple = two.couple;
-      void loadGestures().then((g) => (two.couple.gestures = g), () => {});
+      two.couple.gestures = this.moves;
       this.dirty = true;
       return;
     }
@@ -692,7 +699,14 @@ export class Stage implements Scene {
     const live = pictures ? await paint(room, pictures, tint) : null;
     // A statue made for them; when it doesn't come, the usual one stands there.
     const own = id === 3 && m.statue ? await this.model(m.statue.src).then((g) => this.dyed(g, m.statue!.colours), () => null) : null;
-    const beast = id === 4 && m.beast ? await this.model(m.beast.src).then((g) => this.dyed(g, true), () => null) : null;
+    // The owner's own for this invitation, or the giant two friends chose.
+    const giant = id === 4 ? standsIn(m) : null;
+    const beast = giant ? await this.model(giant.src).then((g) => this.dyed(g, true), () => null) : null;
+    // Two friends' movements, before anything is made of them (their statue).
+    if (m.friends && !this.moves) {
+      this.moves = await loadGestures().catch(() => null);
+      if (this.couple) this.couple.gestures = this.moves;
+    }
     return { room, live, tint, own: own ?? beast, silk: id === 3 ? await loadPicture(SILK) : null };
   }
   /** That room with the customer's words and pictures, ready to be walked in. */
@@ -1252,7 +1266,8 @@ export class Stage implements Scene {
       await this.during(UNVEIL.silk, (u) => f.silk!.set(ease(u)));
       await this.during(UNVEIL.still);
     }
-    const own = this.statue?.userData.own as { high: number; reach: number } | undefined;
+    // Two friends' statue is looked at from in front, too.
+    const own = (this.statue?.userData.own as { high: number; reach: number; low?: number } | undefined) ?? (this.friends ? (m.pose === 'heroes' ? { high: 2.62, reach: 1.25, low: 0.7 } : { high: 2.6, reach: 0.8, low: 0.66 }) : undefined);
     // From in front they would stand in the way: they stay by the tassel until it has been seen.
     if (own) await this.during(UNVEIL.marble, (u) => roam.hold(ownShot(u, own)));
     // Out of the camera's way, where they are found again in the statue's pose.
@@ -1261,7 +1276,7 @@ export class Stage implements Scene {
     roam.stand(0, STATUE.match, 0);
     this.shadow.scale.set(0.72, 1, 1);
     if (!own) await this.during(UNVEIL.marble, (u) => roam.hold(marbleShot(u, m.pose)));
-    await this.during(UNVEIL.match, (u) => roam.hold(matchShot(ease(u), own ? 14 : 42)));
+    await this.during(UNVEIL.match, (u) => roam.hold(matchShot(ease(u), own ? 14 : 42, this.friends && m.pose === 'heroes' ? 20 : 0)));
     roam.reread();
   }
   /** Hand in hand again, on their way. */
@@ -1291,7 +1306,7 @@ export class Stage implements Scene {
     await this.during(FOSSILS.ribs, (u) => roam.hold(beast ? beastShot(ease(u), beast) : ribShot(ease(u))));
     await this.during(FOSSILS.wide, (u) => roam.hold(hallShot(u)));
     await this.during(FOSSILS.faces, (u) => {
-      roam.hold(facesShot(ease(u)));
+      roam.hold(this.friends ? lookingUp(roam.place, ease(u)) : facesShot(ease(u)));
       gaze.other = ease(u / 0.24) * (1 - ease((u - 0.4) / 0.3));
       gaze.w = ease((u - 0.4) / 0.3);
     });
@@ -1332,7 +1347,7 @@ export class Stage implements Scene {
       await this.during(CEREMONY.rest);
     }
     roam.hold(knightsShot(0));
-    const all = Math.max(BOWS, again ? 0 : CEREMONY.rise) + CEREMONY.after;
+    const all = Math.max(BOWS + (this.friends ? (BOW.salute[2]! - BOW.up) * 1000 : 0), again ? 0 : CEREMONY.rise) + CEREMONY.after;
     await this.during(all, (u) => {
       const ms = u * all;
       roam.hold(knightsShot(ease(u)));
@@ -1872,7 +1887,7 @@ export class Stage implements Scene {
       if (m.date) this.words(room, m.date, 0.8, 0, 0.318, 0.872, '#efe7d2', null, 0.11);
     }
     if (id === 4) {
-      if (own) this.special.beast = this.stand(room, own, m.beast!);
+      if (own) this.special.beast = this.stand(room, own, standsIn(m)!);
       const plate = panel(room, plaque(dinosaurPlate(m), m.city || m.date, m.joke, this.dir, !this.special.beast), 2.1, 0.76, 2.327, 0.663, 1.104);
       plate.name = 'Inscription';
       room.add(halo(this.live!, Array.from({ length: FOSSIL.prints }, (_, i) => FOSSIL.print(i)), 1.25, this.soft));
@@ -2068,7 +2083,10 @@ outgoingLight = diffuseColor.rgb * (mix(vec3(0.20, 0.16, 0.13), vec3(0.42, 0.36,
       o.material = m;
       o.frustumCulled = false;
     });
-    own.scale.setScalar(BEAST.high * size);
+    // As it was made, whatever its size: brought to the usual height.
+    own.scale.setScalar(1);
+    const tall = new T.Box3().setFromObject(own, true);
+    own.scale.setScalar((BEAST.high * size) / (tall.max.y - tall.min.y));
     own.rotation.set(0, (turn * PI) / 180, 0);
     own.position.set(0, 0, 0);
     const { min, max } = new T.Box3().setFromObject(own, true);
@@ -3074,11 +3092,17 @@ outgoingLight = diffuseColor.rgb * (mix(vec3(0.20, 0.16, 0.13), vec3(0.42, 0.36,
       half.position.set(s * (HALF.apart * crest.apart + 1.679 * doors), low[0] + (high[0] - low[0]) * up, low[1] + (high[1] - low[1]) * on);
       half.scale.setScalar(1 + HALF.grown * up);
       RANKS.forEach((turn, i) => {
-        const b = bowAt(crest.bows - i * BOW.next);
+        const b = bowAt(crest.bows - i * BOW.next, this.friends ? BOW.salute : undefined);
         const across = v3(Math.cos(turn), 0, s * Math.sin(turn));
-        at(`Bow${i + 1}${s < 0 ? 'W' : 'E'}`)!.quaternion.setFromAxisAngle(across, BOW.angle * b);
+        at(`Bow${i + 1}${s < 0 ? 'W' : 'E'}`)!.quaternion.setFromAxisAngle(across, (this.friends ? 0.03 : BOW.angle) * b);
         // The sword stays on its stone; its hilt goes with the hands.
-        at(`Blade${i + 1}${s < 0 ? 'W' : 'E'}`)!.quaternion.setFromAxisAngle(across, 0.05 * b);
+        const blade = at(`Blade${i + 1}${s < 0 ? 'W' : 'E'}`)!;
+        if (!this.friends) return void blade.quaternion.setFromAxisAngle(across, 0.05 * b);
+        // For two friends, a salute: swung up about the hands that hold it, and upright before the face.
+        const home = (blade.userData.home ??= blade.position.clone()) as T.Vector3;
+        blade.quaternion.setFromAxisAngle(across, -0.965 * PI * b);
+        const grip = v3(0, BOW.grip, 0);
+        blade.position.copy(home).add(grip).sub(grip.clone().applyQuaternion(blade.quaternion));
       });
     }
     if (star?.visible) {

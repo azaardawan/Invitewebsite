@@ -77,14 +77,20 @@ export type ToneKey = keyof typeof TONES;
 
 /** The statue's poses. */
 export const POSES = ['hands', 'foreheads', 'hug'] as const;
-export type PoseKey = (typeof POSES)[number];
+/** Two friends': back to back with their arms folded, or like superheroes. */
+export const FRIENDS_POSES = ['back', 'heroes'] as const;
+export type PoseKey = (typeof POSES)[number] | (typeof FRIENDS_POSES)[number];
+
+/** What stands in room 4, for two friends: the sender's choice. */
+export const GIANTS = ['dinosaur', 'duck', 'capybara', 'penguin'] as const;
+export type GiantKey = (typeof GIANTS)[number];
 
 /** One of two friends, as the customer made them. */
 export type Friend = { is: 'man' | 'woman'; hair: ManHair | WomanHair; beard: Beard; scarf: string; skin: string | null; tone: string | null; glasses: boolean; colour: ColourKey; outfit: Outfit };
 
 export type Museum = {
   /** Two friends instead of a couple: the customer on the left, the guest on the right (`guestIs` is the right one's side then). */
-  friends: { you: Friend; guest: Friend } | null;
+  friends: { you: Friend; guest: Friend; giant: GiantKey } | null;
   you: string;
   guest: string;
   /** The date in the museum's language, or ''. */
