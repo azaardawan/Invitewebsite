@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { formatNumber, type GuideProps } from '@/theme-sdk';
 import { COPY, dateWords, fill } from './copy';
-import { COLOURS, DANCES, FRIENDS_DANCES, FRIENDS_POSES, GIANTS, LIGHTS, PAPERS, POSES, SHAPES, TITLES, giftsOf, SCARVES, SKINS, TONES, initials, lightWord, skyLines, skinOf, type ColourKey, type GiftKey, type PoseKey, type ScarfKey, type SkinKey, type ToneKey } from './engine/data';
+import { COLOURS, DANCES, FRIENDS_DANCES, FRIENDS_POSES, GIANTS, LIGHTS, PAPERS, POSES, SHAKES, SHAPES, TITLES, giftsOf, SCARVES, SKINS, TONES, initials, lightWord, skyLines, skinOf, type ColourKey, type GiftKey, type PoseKey, type ScarfKey, type SkinKey, type ToneKey } from './engine/data';
 import { loadPicture, oil } from './engine/pixels';
 import { guideFor } from './friends-guide';
 import { LANGUAGES, type GuideCopy } from './guide-copy';
@@ -332,6 +332,7 @@ export default function MuseumGuide(props: GuideProps) {
             </Heads>
           ) : null}
           {chips(copy.glasses, options(['no', 'yes'] as const, copy.glassesOptions), dressed.glasses ? 'yes' : 'no', (v) => set(`wording:glasses${side}`, v))}
+          {friends ? chips(copy.shake, options(SHAKES, copy.shakes), friends.shake, (v) => set('wording:shake', v), copy.shakeHelp) : null}
         </>
       ),
     },

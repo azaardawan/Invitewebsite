@@ -58,10 +58,10 @@ export function MuseumVisit({ museum, copy, locale, photo, scenes, voice, reduce
   const holding = {
     onPointerDown: (ev: PointerEvent<HTMLButtonElement>) => {
       ev.currentTarget.setPointerCapture(ev.pointerId);
-      pressed.current = performance.now();
+      pressed.current = ev.timeStamp;
       visit?.hold(true);
     },
-    onPointerUp: () => (performance.now() - pressed.current < 350 ? visit?.hold(true, true) : visit?.hold(false)),
+    onPointerUp: (ev: PointerEvent) => (ev.timeStamp - pressed.current < 350 ? visit?.hold(true, true) : visit?.hold(false)),
     onPointerCancel: () => visit?.hold(false),
     onClick: (ev: MouseEvent) => void (ev.detail === 0 && visit?.hold(true, true)),
     onContextMenu: (ev: MouseEvent) => ev.preventDefault(),

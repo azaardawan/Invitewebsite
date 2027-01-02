@@ -18,6 +18,7 @@ import { named, sized, Souvenir } from './souvenir';
 import { Ahead } from './ahead';
 import { asMade, twoFriends } from './friends';
 import { type GestureKey, type Gestures, LASTS, loadGestures, MEETING } from './gestures';
+import { loadShakes, SHAKE_LASTS, SHAKING } from './shakes';
 import { BAKED, CAST, GIFT_MODELS, HALLS, ON_COUNTERS, PATHS, ROOMS, SILK, standsIn } from './models';
 import { unpack } from './unpack';
 import { across, arrival, aside, barred, Doorway, frameOf, JOINS, onward, passage, past, through, type Seam, unseen } from './join';
@@ -40,8 +41,8 @@ const FONT = "'MFT Serif', 'MFT Arabic', serif";
 /** The court: the guest's steps to the one who waits, then the hand, then a look up at their names. */
 const MEET = { reach: 1150, clasp: 900, look: 1700, names: 2300 };
 /** Two friends: into the greeting and out of it, how much slower than it was made, a step closer; the camera before them. */
-const GREET = { ready: 420, slower: 1.15, closer: 900 };
-const GREETING: Shot = { from: [0.3, 2.05, 3.15], to: [0, 1.08, 0], fov: 36, width: 2.5, tall: [0, 0] };
+const GREET = { ready: 420, slower: 1.1, closer: 900 };
+const GREETING: Shot = { from: [0.3, 1.9, 3.75], to: [0, 1.17, 0], fov: 37, width: 2.7, tall: [0, 0] };
 /** The bench: back to the seat, down, a look at the paint, and back. */
 const SIT = { back: 700, down: 1500, rest: 900, paint: 2100, up: 1250, out: 620 };
 /** Where they stand before the bench: at the ring, and with their knees at the seat. */
@@ -995,8 +996,8 @@ export class Stage implements Scene {
     couple.hand = { man: 0, woman: 0 };
     const waits = guest === 'man' ? 'woman' : 'man';
     // Friends stand farther from each other, an arm's length for each.
-    if (this.friends) couple.apart.at.x = (waits === 'man' ? -1 : 1) * (MEETING - 0.264);
-    const [x, z] = this.friends ? [waits === 'man' ? -MEETING : MEETING, 0] : couple.beside(waits, 0, 0, 0);
+    if (this.friends) couple.apart.at.x = (waits === 'man' ? -1 : 1) * (SHAKING - 0.264);
+    const [x, z] = this.friends ? [waits === 'man' ? -SHAKING : SHAKING, 0] : couple.beside(waits, 0, 0, 0);
     this.roam!.solo({ x, z });
     this.second.visible = true;
     this.second.position.set(x, 0.045, z);
@@ -1094,13 +1095,13 @@ export class Stage implements Scene {
     await this.during(MEET.names, () => {});
   }
 
-  /** Two friends meet (owner's «Low-Five-Salute»): beside each other at arm's length, a low five between them, a salute each, and a step closer. */
+  /** Two friends meet (the owner's three handshakes, `shakes.ts`): beside each other at arm's length, the one the customer chose, and a step closer. */
   private async greet() {
     const [couple, roam] = [this.couple!, this.roam!];
-    couple.gestures ??= await loadGestures();
+    couple.shakes ??= await loadShakes();
     const guest = couple.apart!.guest;
     const waits = guest === 'man' ? 'woman' : 'man';
-    const x = guest === 'man' ? -MEETING : MEETING;
+    const x = guest === 'man' ? -SHAKING : SHAKING;
     roam.walkTo(x, 0, [x, 9]);
     let t = 0;
     await this.act((dt) => {
@@ -1117,19 +1118,11 @@ export class Stage implements Scene {
       roam.stand(from.x + (x - from.x) * e, from.z * (1 - e), from.heading * (1 - e));
       couple.glance = 0.5 * (1 - e);
     });
-    // A look at each other as their hands meet.
-    const look = (couple.gaze = { other: 0, at: v3(0, 0, 0), w: 0 });
-    const both = (at: number, w: number) => void (couple.gesture = { man: { key: 'Low-Five-Salute', t: at, w }, woman: { key: 'Low-Five-Salute', t: at, w } });
+    const key = this.friends!.of.shake;
+    const both = (at: number, w: number) => void (couple.gesture = { man: { key, t: at, w }, woman: { key, t: at, w } });
     await this.during(GREET.ready, (u) => both(0, u));
-    await this.during(LASTS * 1000 * GREET.slower, (u) => {
-      both(u * LASTS, 1);
-      look.other = 0.85 * ease(u / 0.12) * (1 - 0.6 * ease((u - 0.36) / 0.14));
-    });
-    await this.during(GREET.ready, (u) => {
-      both(LASTS, 1 - u);
-      look.other = 0.34 * (1 - ease(u));
-    });
-    couple.gaze = null;
+    await this.during(SHAKE_LASTS * 1000 * GREET.slower, (u) => both(u * SHAKE_LASTS, 1));
+    await this.during(GREET.ready, (u) => both(SHAKE_LASTS, 1 - u));
     couple.gesture = {};
     // One of them no longer waits: a step closer, to walk on side by side.
     const y = couple.apart!.at.y;
@@ -1141,7 +1134,7 @@ export class Stage implements Scene {
     await this.during(GREET.closer, (u) => {
       const gait = 0.5 * Math.sin(u * PI);
       this.paces = 0.55 * u;
-      const at = (who: Who) => ({ at: v3((who === 'man' ? -MEETING : MEETING) * (1 - ease(u)) + near[who] * ease(u), y, 0), heading: 0, time: this.paces, gait });
+      const at = (who: Who) => ({ at: v3((who === 'man' ? -SHAKING : SHAKING) * (1 - ease(u)) + near[who] * ease(u), y, 0), heading: 0, time: this.paces, gait });
       couple.two = { man: at('man'), woman: at('woman') };
     });
     couple.two = null;

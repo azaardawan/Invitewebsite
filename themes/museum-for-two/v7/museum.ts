@@ -1,4 +1,4 @@
-import { COLOURS, DANCES, FRIENDS_DANCES, FRIENDS_GIFTS, FRIENDS_POSES, GIANTS, GIFTS, LIGHTS, PAPERS, POSES, SHAPES, SCARVES, SKINS, TITLES, TONES, dinosaurPlate, initials, letterOf, lightWord, pairOf, skyLines, type ColourKey, type DanceKey, type Friend, type GiftKey, type Museum, type PoseKey, type ScarfKey, type ToneKey, type SkinKey } from './engine/data';
+import { COLOURS, DANCES, FRIENDS_DANCES, FRIENDS_GIFTS, FRIENDS_POSES, GIANTS, GIFTS, LIGHTS, PAPERS, POSES, SHAKES, SHAPES, SCARVES, SKINS, TITLES, TONES, dinosaurPlate, initials, letterOf, lightWord, pairOf, skyLines, type ColourKey, type DanceKey, type Friend, type GiftKey, type Museum, type PoseKey, type ScarfKey, type ToneKey, type SkinKey } from './engine/data';
 import type { PictureKey } from './pictures';
 import { BEARDS, MEN_HAIR, WOMEN_HAIR } from './texts';
 
@@ -35,7 +35,7 @@ export function museumOf(word: (key: string) => string, names: { you: string; gu
       outfit: outfit(side),
     };
   };
-  const friends = w('mode') === 'friends' ? { you: friend('A'), guest: friend('B'), giant: oneOf(GIANTS, w('giant')), shape: oneOf(SHAPES, w('shape')), paper: oneOf(PAPERS, w('paper')), title: oneOf(TITLES, w('title')) } : null;
+  const friends = w('mode') === 'friends' ? { you: friend('A'), guest: friend('B'), giant: oneOf(GIANTS, w('giant')), shape: oneOf(SHAPES, w('shape')), paper: oneOf(PAPERS, w('paper')), title: oneOf(TITLES, w('title')), shake: oneOf(SHAKES, w('shake')) } : null;
   return {
     friends,
     you: names.you.trim(),

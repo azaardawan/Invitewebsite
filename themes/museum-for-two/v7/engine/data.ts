@@ -97,6 +97,9 @@ export const PAPERS = ['airmail', 'classic'] as const;
 export type PaperKey = (typeof PAPERS)[number];
 
 /** What two friends' passport calls them. */
+/** How two friends greet each other in room 1 (the owner's three handshakes). */
+export const SHAKES = ['spark', 'switchback', 'orbit'] as const;
+export type ShakeKey = (typeof SHAKES)[number];
 export const TITLES = ['life', 'crime'] as const;
 export type TitleKey = (typeof TITLES)[number];
 /** One of two friends, as the customer made them. */
@@ -104,7 +107,7 @@ export type Friend = { is: 'man' | 'woman'; hair: ManHair | WomanHair; beard: Be
 
 export type Museum = {
   /** Two friends instead of a couple: the customer on the left, the guest on the right (`guestIs` is the right one's side then). */
-  friends: { you: Friend; guest: Friend; giant: GiantKey; shape: ShapeKey; paper: PaperKey; title: TitleKey } | null;
+  friends: { you: Friend; guest: Friend; giant: GiantKey; shape: ShapeKey; paper: PaperKey; title: TitleKey; shake: ShakeKey } | null;
   you: string;
   guest: string;
   /** The date in the museum's language, or ''. */

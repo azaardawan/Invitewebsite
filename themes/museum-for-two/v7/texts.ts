@@ -1,5 +1,5 @@
 import type { InvitationLocale, WordingLine } from './types';
-import { COLOURS, DANCES, FRIENDS_GIFTS, GIFTS, LIGHTS, FRIENDS_POSES, GIANTS, PAPERS, SHAPES, MODES, POSES, SCARVES, SKINS, TITLES, TONES } from './engine/data';
+import { COLOURS, DANCES, FRIENDS_GIFTS, GIFTS, LIGHTS, FRIENDS_POSES, GIANTS, PAPERS, SHAKES, SHAPES, MODES, POSES, SCARVES, SKINS, TITLES, TONES } from './engine/data';
 
 /** One text in the four languages. */
 export type Four = Record<InvitationLocale, string>;
@@ -96,6 +96,7 @@ export const CHOICES: readonly { key: string; label: Four; keys: readonly string
   { key: 'shape', label: four('What the lights draw', 'شكل الأضواء', 'شێوەی ڕووناکییەکان', 'شێوێ ڕوناهیان'), keys: SHAPES },
   { key: 'paper', label: four('The letter’s paper', 'ورق الرسالة', 'کاغەزی نامەکە', 'کاغەزا نامەیێ'), keys: PAPERS },
   { key: 'pose', label: four('The statue’s pose', 'وقفة التمثال', 'شێوازی وەستانی پەیکەرەکە', 'ڕاوەستیانا پەیکەری'), keys: [...POSES, ...FRIENDS_POSES] },
+  { key: 'shake', label: four('The handshake of room 1', 'مصافحة القاعة 1', 'تەوقەکردنەکەی ژووری ١', 'دەستدانا ژوورا ١'), keys: SHAKES },
   { key: 'title', label: four('The title on the passport', 'اللقب على الجواز', 'نازناوی سەر پاسپۆرتەکە', 'ناسناڤێ سەر پاسپۆرتی'), keys: TITLES },
   { key: 'lights', label: four('The two lights', 'الضوءان', 'دوو ڕووناکییەکە', 'هەردوو ڕوناهی'), keys: Object.keys(LIGHTS) },
   { key: 'dance', label: four('The dance', 'الرقصة', 'سەماکە', 'سەما'), keys: [...DANCES, 'freestyle'] },

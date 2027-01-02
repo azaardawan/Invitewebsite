@@ -1,5 +1,5 @@
 /** The customer's form between two friends: what it says otherwise than for a couple, and each thing explained in a few words. */
-import type { GiantKey, PaperKey, ShapeKey, TitleKey } from './engine/data';
+import type { GiantKey, PaperKey, ShakeKey, ShapeKey, TitleKey } from './engine/data';
 import { GUIDE_COPY, type GuideCopy } from './guide-copy';
 import type { InvitationLocale } from './types';
 
@@ -17,6 +17,9 @@ type Own = {
   passportHelp: string;
   titles: Record<TitleKey, string>;
   jokeHelp: string;
+  shake: string;
+  shakeHelp: string;
+  shakes: Record<ShakeKey, string>;
   /** In place of the couple's steps, by their number here (from 0). */
   rooms: Readonly<Record<number, { name?: string; sub?: string }>>;
 };
@@ -34,6 +37,9 @@ const FRIENDS: Record<InvitationLocale, Own & Changed> = {
     passport: 'Your title on the passport',
     passportHelp: 'At the end they can save a friendship passport with both your characters, your names and this title.',
     titles: { life: 'Friends for life', crime: 'Partners in crime' },
+    shake: 'Your handshake',
+    shakeHelp: 'This is how you greet each other in the first room.',
+    shakes: { spark: 'Fist bump', switchback: 'High and low', orbit: 'Spin and jump' },
     jokeHelp: 'They’ll see this when they tap the animal.',
     rooms: {
       1: { sub: 'These two walk through the museum side by side. Dress each one the way you like.' },
@@ -71,6 +77,9 @@ const FRIENDS: Record<InvitationLocale, Own & Changed> = {
     passport: 'لقبكم على الجواز',
     passportHelp: 'بالنهاية يگدر يحفظ جواز صداقة بيه شخصياتكم وأسماءكم وهاللقب.',
     titles: { life: 'رفيق العمر', crime: 'شريك الجرائم' },
+    shake: 'مصافحتكم',
+    shakeHelp: 'هيچ تسلّمون على بعض بأول قاعة.',
+    shakes: { spark: 'ضربة قبضة', switchback: 'فوگ وجوّة', orbit: 'لفّة وقفزة' },
     jokeHelp: 'هالحچي يطلع من تضغطون على الحيوان.',
     rooms: {
       1: { sub: 'هذولة الاثنين يتمشون بالمتحف سوية. لبّس كل واحد مثل ما يعجبك.' },
@@ -108,6 +117,9 @@ const FRIENDS: Record<InvitationLocale, Own & Changed> = {
     passport: 'نازناوتان لەسەر پاسپۆرتەکە',
     passportHelp: 'لە کۆتاییدا دەتوانێت پاسپۆرتێکی هاوڕێیەتی پاشەکەوت بکات، بە کارەکتەرەکانتان و ناوەکانتان و ئەم نازناوەوە.',
     titles: { life: 'هاوڕێی تەمەن', crime: 'هاوبەشی تاوان' },
+    shake: 'تەوقەکردنتان',
+    shakeHelp: 'لە یەکەم ژووردا بەم شێوەیە سڵاو لە یەکتر دەکەن.',
+    shakes: { spark: 'مشت لە مشت', switchback: 'سەرەوە و خوارەوە', orbit: 'سووڕانەوە و بازدان' },
     jokeHelp: 'کاتێک دەست لە ئاژەڵەکە دەدەن ئەمە دەردەکەوێت.',
     rooms: {
       1: { sub: 'ئەم دووانە شان بە شانی یەک بە مۆزەخانەکەدا دەگەڕێن. هەریەکەیان بەو شێوەیە بڕازێنەرەوە کە حەزت لێیەتی.' },
@@ -145,6 +157,9 @@ const FRIENDS: Record<InvitationLocale, Own & Changed> = {
     passport: 'ناسناڤێ هەوە ل سەر پاسپۆرتی',
     passportHelp: 'ل دووماهیکێ دشێت پاسپۆرتەکا هەڤالینیێ پاشەکەفت بکەت، ب کارەکتەر و ناڤێن هەوە و ڤی ناسناڤی.',
     titles: { life: 'هەڤالێ ژیێ', crime: 'شریکێ تاوانان' },
+    shake: 'دەستدانا هەوە',
+    shakeHelp: 'د ژوورا ئێکێ دا هوین ب ڤی ڕەنگی سلاڤێ ل ئێک دکەن.',
+    shakes: { spark: 'مست ل مستێ', switchback: 'سەر و بن', orbit: 'زڤڕین و بازدان' },
     jokeHelp: 'دەمێ هوین دەستێ خوە ددەنە گیانەوەری ئەڤە دیار دبیت.',
     rooms: {
       1: { sub: 'ئەڤ هەردووە مل ب مل د مۆزەخانێ دا دگەڕن. هەر ئێکی وەکی تە دڤێت بخەملینە.' },
@@ -181,8 +196,8 @@ export function guideFor(locale: InvitationLocale, friends: boolean): FormCopy {
   const { rooms, poses, ...own } = FRIENDS[locale];
   const both = { ...copy.poses, ...poses };
   if (!friends) {
-    const { giant, giants, shape, shapes, paper, papers, passport, passportHelp, titles, jokeHelp } = own;
-    return { ...copy, giant, giants, shape, shapes, paper, papers, passport, passportHelp, titles, jokeHelp, poses: both };
+    const { giant, giants, shape, shapes, paper, papers, passport, passportHelp, titles, jokeHelp, shake, shakeHelp, shakes } = own;
+    return { ...copy, giant, giants, shape, shapes, paper, papers, passport, passportHelp, titles, jokeHelp, shake, shakeHelp, shakes, poses: both };
   }
   return { ...copy, ...own, poses: both, steps: copy.steps.map((step, i) => ({ ...step, ...rooms[i] })) };
 }

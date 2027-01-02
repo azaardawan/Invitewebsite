@@ -8,8 +8,9 @@ import moves from './moves.json';
 import posed from './posed.json';
 import seated from './seated.json';
 import { bend, between, figure, skirt, type Body, type Figure, type Moment, type Side, type Spot } from './dance';
-import type { DanceKey, PoseKey, POSES } from './data';
+import { SHAKES, type DanceKey, type PoseKey, type POSES, type ShakeKey } from './data';
 import { turnsAt, type GestureKey, type Gestures } from './gestures';
+import { shakeAt, slipAt, type Shakes } from './shakes';
 import { mirrorLap, mirrorPose } from './twin';
 import { Face, type Plea } from './plead';
 import type { Wardrobe } from './wardrobe';
@@ -98,8 +99,9 @@ export class Couple {
   /** At the museum's doors (the entrance): one of them alone, asking the other to come. */
   plea: { who: Who; at: Plea } | null = null;
   /** Friends: what each of them is doing (`t` seconds into it), and how far they have come into it from how they stand (0 to 1). */
-  gesture: Partial<Record<Who, { key: GestureKey; t: number; w: number }>> = {};
+  gesture: Partial<Record<Who, { key: GestureKey | ShakeKey; t: number; w: number }>> = {};
   gestures: Gestures | null = null;
+  shakes: Shakes | null = null;
   /** What they wear follows every pose. */
   wardrobe: Wardrobe | null = null;
   private faces: Partial<Record<Who, Face>> = {};
@@ -261,6 +263,7 @@ export class Couple {
     if (this.dance) this.step(this.dance);
     if (this.plea) this.plead(this.plea);
     for (const who of ['man', 'woman'] as const) {
+      for (const mesh of this.open[who].open) if (mesh.morphTargetInfluences?.length) mesh.morphTargetInfluences[0] = 0;
       const doing = this.gesture[who];
       if (!doing?.w) continue;
       this.act(this.rigs[who], doing);
@@ -294,11 +297,14 @@ export class Couple {
     this.wardrobe?.settle(this.seat);
   }
   /** Their own movement: standing straight on both feet, every joint of the upper body as it has it, the inner hand on its own arm. */
-  private act(rig: Rig, { key, t, w }: { key: GestureKey; t: number; w: number }) {
-    if (!this.gestures) return;
+  private act(rig: Rig, { key, t, w }: { key: GestureKey | ShakeKey; t: number; w: number }) {
+    const who = rig.inner === 'L' ? 'man' : 'woman';
+    const twin = this.friends?.[who].twin ?? false;
+    const shake = this.shakes && isShake(key) ? shakeAt(this.shakes, key, rig.is, twin, t) : null;
+    const turns = shake?.turns ?? (this.gestures && !isShake(key) ? turnsAt(this.gestures, key, rig.is, twin, t) : null);
+    if (!turns) return;
     const from = w < 1 ? this.standing(rig) : null;
     this.keep(...rig.joints.values());
-    const turns = turnsAt(this.gestures, key, rig.is, this.friends?.[rig.inner === 'L' ? 'man' : 'woman'].twin ?? false, t);
     const hand = rig.joints.get('Hand' + rig.inner)!;
     const hold = hand.parent!;
     for (const [name, o] of rig.joints) {
@@ -315,6 +321,29 @@ export class Couple {
     wrist.decompose(hold.position, hold.quaternion, hold.scale);
     // Into it and out of it: one foot after the other, never slid.
     if (from) this.settle(rig, between(from, this.standing(rig), w), w);
+    if (!shake) return;
+    rig.root.position.y += shake.up * w;
+    this.curl(who, shake.curl * w);
+    const slip = this.rigs.man.is === this.rigs.woman.is && isShake(key) ? slipAt(key, t) * w : 0;
+    if (!slip) return;
+    const aside = v3(0, 0, who === 'man' ? slip / 2 : -slip / 2).applyQuaternion(this.pair.getWorldQuaternion(new T.Quaternion()));
+    rig.root.updateWorldMatrix(true, true);
+    this.reach(rig, rig.inner, hand.getWorldPosition(v3()).add(aside));
+  }
+  /** The free hand between them, its fingers closing as the designer closes them. */
+  private curl(who: Who, w: number) {
+    for (const mesh of this.open[who].open) {
+      const g = mesh.geometry;
+      if (!g.morphAttributes.position) {
+        const { is, twin } = this.friends![who];
+        const moves = this.shakes!.curls[is][/nails/.test((mesh.userData.of as T.Mesh).name) ? 'nails' : 'hand'];
+        if (moves.length !== g.attributes.position!.count * 3) continue;
+        g.morphAttributes.position = [new T.BufferAttribute(twin ? moves.map((v, i) => (i % 3 ? v : -v)) : moves, 3)];
+        g.morphTargetsRelative = true;
+        mesh.updateMorphTargets();
+      }
+      mesh.morphTargetInfluences![0] = w;
+    }
   }
   /** Where a joint is now, and how it is turned from how it was made: in the designer's own measures. */
   private spot(rig: Rig, name: string): Spot {
@@ -1020,6 +1049,8 @@ export class Couple {
     for (const { open } of Object.values(this.open)) for (const o of open) o.geometry.dispose();
   }
 }
+
+const isShake = (key: string): key is ShakeKey => (SHAKES as readonly string[]).includes(key);
 
 /** How much farther from the middle each of two friends walks (metres). */
 const FRIENDS_ASIDE = 0.1;

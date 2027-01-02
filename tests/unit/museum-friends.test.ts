@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
+import type { ShakeKey } from '../../themes/museum-for-two/v7/engine/data';
 import { Couple as Before } from '../../themes/museum-for-two/v6/engine/couple';
 import { Couple } from '../../themes/museum-for-two/v7/engine/couple';
 import { twoFriends } from '../../themes/museum-for-two/v7/engine/friends';
@@ -10,6 +11,7 @@ import { FRIENDS_TEXTS, startOf, startsAnew, wordsFor } from '../../themes/museu
 import { TEXTS } from '../../themes/museum-for-two/v7/texts';
 import { locales } from '@/i18n/config';
 import { loadGestures, MEETING, type GestureKey } from '../../themes/museum-for-two/v7/engine/gestures';
+import { loadShakes, SHAKING } from '../../themes/museum-for-two/v7/engine/shakes';
 import { inflate, unpack } from '../../themes/museum-for-two/v7/engine/unpack';
 import { museumOf } from '../../themes/museum-for-two/v7/museum';
 
@@ -73,6 +75,34 @@ describe('two friends in the museum', () => {
       expect(doing('Double-Shake', 0.9, 1)).toBeLessThan(0.18);
       // Coming into it and out of it, too.
       for (const w of [0.2, 0.5, 0.8]) doing('Low-Five-Salute', 0, w);
+      dispose();
+    });
+
+  for (const [a, b] of [['man', 'man'], ['woman', 'woman'], ['man', 'woman'], ['woman', 'man']] as const)
+    it(`a ${a} and a ${b}: each of the owner’s three handshakes meets hand to hand, turns all the way round, and lands`, async () => {
+      const model = await load();
+      const { pair, couple, dispose } = twoFriends(model.scene, model.animations[0]!, museum({ mode: 'friends', personA: a, personB: b }).friends!);
+      couple.shakes = await loadShakes();
+      const stand = (x: number) => ({ at: new T.Vector3(x, 0, 0), heading: 0, time: 0, gait: 0 });
+      couple.two = { man: stand(-SHAKING), woman: stand(SHAKING) };
+      const [left, right] = pair.children as [T.Object3D, T.Object3D];
+      const palm = (top: T.Object3D, name: string) => {
+        let found: T.Object3D | null = null;
+        top.traverse((o) => void (!found && (o as T.Bone).isBone && o.name.replace(/_\d+$/, '') === name && (found = o)));
+        return found!.localToWorld(new T.Vector3(0, 0.1, 0));
+      };
+      const at = (key: ShakeKey, t: number) => {
+        couple.gesture = { man: { key, t, w: 1 }, woman: { key, t, w: 1 } };
+        couple.pose(0, 1);
+        pair.updateMatrixWorld(true);
+        return palm(left, 'HandL').distanceTo(palm(right, 'HandR'));
+      };
+      for (const [key, t] of [['spark', 0.7], ['spark', 1.1], ['spark', 2.05], ['switchback', 0.55], ['switchback', 1.2], ['switchback', 1.95], ['orbit', 0.7], ['orbit', 2.8]] as const) expect(at(key, t)).toBeLessThan(0.075);
+      // The jump: off the floor, and down on it again.
+      at('orbit', 2.8);
+      expect(Math.min(joint(left, 'FootL').y, joint(right, 'FootR').y)).toBeGreaterThan(0.15);
+      at('orbit', 3.7);
+      for (const top of [left, right]) expect(joint(top, 'FootL').y).toBeLessThan(0.16);
       dispose();
     });
 
