@@ -184,6 +184,14 @@ export class Couple {
     }
   }
 
+  /** Where that one's head is, in the world. */
+  headOf(who: Who) {
+    return this.rigs[who].joints.get('Head')!.getWorldPosition(v3());
+  }
+  /** Only that one is seen (null: both again). */
+  alone(who: Who | null) {
+    for (const k of ['man', 'woman'] as const) this.rigs[k].root.visible = !who || k === who;
+  }
   private linking = false;
   /** Friends walk shoulder to shoulder, their arms free: a little farther from each other than a couple hand in hand. */
   private apartBy = (who: Who) => (this.friends ? (who === 'man' ? -FRIENDS_ASIDE : FRIENDS_ASIDE) : 0);

@@ -15,7 +15,7 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
     const line = (WORDING as readonly Any[]).find((l) => l.key === key);
     return look[key] ?? (look.mode === 'friends' ? FRIENDS_TEXTS[key]?.en : null) ?? line?.versions?.en ?? line?.ar ?? '';
   };
-  const museum = museumOf(word as Any, { you: 'Aram', guest: 'Noor' } as Any, look.date ?? '', 'ltr');
+  const museum = museumOf(word as Any, { you: look.you ?? 'Aram', guest: look.guest ?? 'Noor' } as Any, look.date ?? '', 'ltr');
   const canvas = document.querySelector('canvas')!;
   const stage = new Stage(canvas, 'ltr') as Any;
   stage.resize = () => {};
@@ -30,6 +30,7 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
   let waiting: FrameRequestCallback[] = [];
   performance.now = () => now;
   window.requestAnimationFrame = (fn) => waiting.push(fn);
+  const own = stage.look.bind(stage);
   let count = 0;
   /** Not filmed, only played. */
   let dark = false;
@@ -58,6 +59,16 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
     for (let i = 0; !over && i < most * FPS; i++) await shoot();
     if (!over) throw new Error('the scene never ended');
   };
+  /** form=<name>: one picture for the customer's form instead of a film; `at` seconds into the scene, `from`, `to` and `fov` for a camera of its own. */
+  const keep = async (name: string) => {
+    if (look.from) {
+      const [from, to] = [look.from, look.to!].map((v) => v.split(',').map(Number));
+      own(...from!, ...to!, Number(look.fov ?? 40));
+    }
+    if (look.alone) stage.pair.visible = stage.second.visible = false;
+    draw(stage.scene, stage.camera);
+    await (window as Any).keep(name, canvas.toDataURL('image/png').split(',')[1]!);
+  };
   const walk = async (spot: string, most = 30, until: () => boolean = () => false) => {
     let there = false;
     stage.aim(spot, () => (there = true));
@@ -68,7 +79,6 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
     }
   };
   /** Filmed from in front as they walk. */
-  const own = stage.look.bind(stage);
   let ahead: { x: number; z: number } | null = null;
   const front = (on: boolean) => {
     ahead = null;
@@ -96,6 +106,26 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
   stage.join(museum, async () => painting, async () => [], (look.gift ?? (look.mode === 'friends' ? 'duck' : 'bear')) as Any);
   await stage.next?.ready;
 
+  if (look.form) {
+    dark = true;
+    if (room > 12) await stage.displayGift((look.gift ?? 'duck') as Any, look.guest ?? 'Noor');
+    if (room === 14) stage.carry();
+    if (look.at !== 'door') {
+      await walk('exhibit', 60);
+      stage.view('exhibit');
+      await hold(1);
+      const scenes = look.at === '0' ? [] : [() => stage.glide('performance', 1320), ...(look.then === 'detail' ? [() => stage.glide('detail', 1320)] : look.then === 'frame' ? [() => stage.frame(false)] : [])];
+      for (const [i, scene] of scenes.entries()) {
+        const over = scene();
+        if (i === scenes.length - 1 && look.at) {
+          void over;
+          await hold(Number(look.at));
+        } else await during(over);
+      }
+    }
+    await keep(look.form);
+    return 1 / FPS;
+  }
   if (look.way) {
     // Only the way on: from the stamp by the open gate to the doorway, and through it into the next room (way=1).
     dark = true;

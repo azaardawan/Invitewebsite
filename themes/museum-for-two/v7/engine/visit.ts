@@ -37,6 +37,8 @@ export type Ui = Screen & {
   sheet: Sheet | null;
   still: HTMLCanvasElement | null;
   couple: HTMLCanvasElement | null;
+  /** Two friends' matching pictures, the customer's first. */
+  faces: HTMLCanvasElement[] | null;
   /** In the photograph they look at each other (or into the camera). */
   glance: boolean;
 };
@@ -75,7 +77,7 @@ export class Visit {
     const kept = this.read();
     this.spot = kept.room;
     const blank = { small: '', title: '', text: '', foot: '', actions: [], voice: false, shelf: null };
-    this.ui = { ...blank, room: 0, place: '', busy: true, roaming: false, free: false, card: false, reading: false, count: kept.count, gift: o.museum.gift ?? kept.gift, sheet: null, still: null, couple: null, glance: false };
+    this.ui = { ...blank, room: 0, place: '', busy: true, roaming: false, free: false, card: false, reading: false, count: kept.count, gift: o.museum.gift ?? kept.gift, sheet: null, still: null, couple: null, faces: null, glance: false };
     this.ticket();
     void this.album();
   }
@@ -154,15 +156,15 @@ export class Visit {
 
   /** The kept photograph stays on this device only (the two characters, never the customer's own photo), for as long as the couple looks the same. */
   private get shelfMark() {
-    const { you, guest, coat, dress, looks } = this.o.museum;
-    return { key: `${this.o.storageKey}:photo`, of: JSON.stringify([you, guest, coat, dress, looks]) };
+    const { you, guest, coat, dress, looks, friends } = this.o.museum;
+    return { key: `${this.o.storageKey}:photo`, of: JSON.stringify([you, guest, coat, dress, looks, ...(friends ? [friends.you, friends.guest] : [])]) };
   }
   private async album() {
     try {
       const { key, of } = this.shelfMark;
-      const v = JSON.parse(window.localStorage.getItem(key) ?? 'null') as { of?: string; still?: string; couple?: string | null; glance?: boolean } | null;
+      const v = JSON.parse(window.localStorage.getItem(key) ?? 'null') as { of?: string; still?: string; couple?: string | null; faces?: string[]; glance?: boolean } | null;
       if (v?.of !== of || !v.still || this.ui.count < ROOMS) return;
-      const [still, couple] = await Promise.all([v.still, v.couple].map(async (src) => {
+      const [still, couple, ...faces] = await Promise.all([v.still, v.couple, ...(v.faces ?? [])].map(async (src) => {
         const img = src ? await loadPicture(src) : null;
         if (!img) return null;
         const c = document.createElement('canvas');
@@ -170,16 +172,16 @@ export class Visit {
         c.getContext('2d')!.drawImage(img, 0, 0);
         return c;
       }));
-      if (still && !this.ui.still) this.set({ still, couple: couple ?? null, glance: Boolean(v.glance) });
+      if (still && !this.ui.still) this.set({ still, couple: couple ?? null, faces: faces.length === 2 && faces.every(Boolean) ? (faces as HTMLCanvasElement[]) : null, glance: Boolean(v.glance) });
     } catch {
       // Nothing kept.
     }
   }
   private keepAlbum() {
-    const { still, couple, glance } = this.ui;
+    const { still, couple, faces, glance } = this.ui;
     const { key, of } = this.shelfMark;
     try {
-      if (still) window.localStorage.setItem(key, JSON.stringify({ of, still: still.toDataURL('image/jpeg', 0.92), couple: couple?.toDataURL() ?? null, glance }));
+      if (still) window.localStorage.setItem(key, JSON.stringify({ of, still: still.toDataURL('image/jpeg', 0.92), couple: couple?.toDataURL() ?? null, faces: faces?.map((c) => c.toDataURL('image/webp', 0.9)), glance }));
       else window.localStorage.removeItem(key);
     } catch {
       // No room for it: it can still be saved now.
@@ -256,7 +258,7 @@ export class Visit {
   }
   restart() {
     if (this.ui.busy) return;
-    this.set({ count: 0, gift: this.o.museum.gift ?? giftsOf(this.o.museum)[0]!, still: null, couple: null, glance: false, sheet: null });
+    this.set({ count: 0, gift: this.o.museum.gift ?? giftsOf(this.o.museum)[0]!, still: null, couple: null, faces: null, glance: false, sheet: null });
     this.spot = 0;
     this.keep();
     this.keepAlbum();
@@ -614,7 +616,7 @@ export class Visit {
         const scene = this.scene!;
         this.set({ actions: [], card: false });
         await scene.frame?.(this.ui.glance);
-        this.set({ still: scene.snapshot(), couple: scene.snapshot(true), sheet: 'review' });
+        this.set({ still: scene.snapshot(), couple: scene.snapshot(true), faces: scene.faces?.() ?? null, sheet: 'review' });
         this.here(copy.review, '', [{ label: copy.review, kind: 'primary', run: () => this.open('review') }]);
       }),
     ]);

@@ -94,8 +94,8 @@ const ownShot = (u: number, { high, reach, low = 0.52 }: { high: number; reach: 
   return round(STATUE.z, y, ((-4 + 4 * v + 3 * t) * PI) / 180, far, 36 - 6 * t, 0.106, reach * (1.1 + 0.2 * v + 0.9 * t));
 };
 /** The same view of the two of them, in the same pose. */
-const matchShot = (t: number, side = 42, wide = 0): Shot =>
-  round(STATUE.match, 1.474 + 0.024 * t + 0.012 * wide, ((side - (side - 7) * t) * PI) / 180, 2.421 / STATUE.size + 0.246 * t, 36 + wide, 0.072 + 0.087 * t, 1 + wide * 0.03);
+const matchShot = (t: number, side = 42, wide = 0, lower = 0): Shot =>
+  round(STATUE.match, 1.474 - lower + 0.024 * t + 0.012 * wide, ((side - (side - 7) * t) * PI) / 180, 2.421 / STATUE.size + 0.246 * t, 36 + wide, 0.072 + 0.087 * t, 1 + wide * 0.03);
 /** The dinosaur: they turn to it; along its ribs to the skull; the whole hall; a glance at each other, then up into the jaws; its plaque. */
 const FOSSILS = { turn: 700, ribs: 3200, wide: 1700, faces: 3000, plaque: 900 };
 const JAWS = v3(4.05, 3.41, 0.1);
@@ -1293,7 +1293,7 @@ export class Stage implements Scene {
     roam.stand(0, STATUE.match, 0);
     this.shadow.scale.set(0.72, 1, 1);
     if (!own) await this.during(UNVEIL.marble, (u) => roam.hold(marbleShot(u, m.pose)));
-    await this.during(UNVEIL.match, (u) => roam.hold(matchShot(ease(u), own ? 14 : 42, this.friends && m.pose === 'heroes' ? 20 : 0)));
+    await this.during(UNVEIL.match, (u) => roam.hold(matchShot(ease(u), own ? 14 : 42, this.friends && m.pose === 'heroes' ? 20 : 0, m.friends?.you.is === 'woman' && m.friends.guest.is === 'woman' ? 0.14 : 0)));
     roam.reread();
   }
   /** Hand in hand again, on their way. */
@@ -2843,11 +2843,11 @@ outgoingLight = diffuseColor.rgb * (mix(vec3(0.20, 0.16, 0.13), vec3(0.42, 0.36,
       serve.carried = 1 - k;
     }
   }
-  /** Room 14: the fountains where they came in, down through the glass; then round to their faces, an arm round each other. */
-  /** How far they turn to each other in their last look (`glances`). Two friends' last moment: a high five over the court, and a wave to whoever is watching; the gift stays in the guest's other hand. */
+  /** How far they turn to each other in their last look. */
   private get glances() {
     return this.friends ? 0.3 : 0.8;
   }
+  /** Two friends' last moment: a high five over the court, and a wave to whoever is watching; the gift stays in the guest's other hand. */
   private async farewell(gaze: NonNullable<Couple['gaze']>) {
     const [couple, roam] = [this.couple!, this.roam!];
     const at = gaze.at.clone();
@@ -3357,6 +3357,39 @@ outgoingLight = diffuseColor.rgb * (mix(vec3(0.20, 0.16, 0.13), vec3(0.42, 0.36,
    * The photograph, 1632 x 1020: the designer's own frame of how they stand now, without a mark or a word of the screen's.
    * `cutout`: the two of them and the gift alone, small, in pixels.
    */
+  faces(): HTMLCanvasElement[] | null {
+    const { couple, museum } = this;
+    if (!couple || !museum?.friends) return null;
+    const ground = this.scene.background;
+    const gaze = couple.gaze;
+    const hidden = [this.room!, this.shadow, this.second, ...(this.present ? [this.present.group] : [])].filter((o) => o.visible);
+    for (const o of hidden) o.visible = false;
+    this.scene.background = null;
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(720, 720, false);
+    this.camera.aspect = 1;
+    const made = (['man', 'woman'] as const).map((who) => {
+      const head = couple.headOf(who);
+      const near = head.clone().add(v3(0, 0.02, 2));
+      couple.gaze = { other: 0, at: near, w: 0.9 };
+      this.tick(0);
+      for (const o of hidden) o.visible = false;
+      couple.alone(who);
+      this.look(near.x, near.y, near.z, head.x, head.y - 0.075, head.z, 20.5);
+      this.renderer.render(this.scene, this.camera);
+      couple.alone(null);
+      const c = document.createElement('canvas');
+      c.width = c.height = 720;
+      c.getContext('2d')!.drawImage(this.canvas, 0, 0);
+      return c;
+    });
+    couple.gaze = gaze;
+    for (const o of hidden) o.visible = true;
+    this.scene.background = ground;
+    this.resize();
+    this.tick(0);
+    return made;
+  }
   snapshot(cutout = false): HTMLCanvasElement {
     const ground = this.scene.background;
     const room = this.room!;

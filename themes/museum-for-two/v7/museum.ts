@@ -1,4 +1,4 @@
-import { COLOURS, DANCES, FRIENDS_DANCES, FRIENDS_GIFTS, FRIENDS_POSES, GIANTS, GIFTS, LIGHTS, PAPERS, POSES, SHAPES, SCARVES, SKINS, TONES, dinosaurPlate, letterOf, lightWord, pairOf, skyLines, type ColourKey, type DanceKey, type Friend, type GiftKey, type Museum, type PoseKey, type ScarfKey, type ToneKey, type SkinKey } from './engine/data';
+import { COLOURS, DANCES, FRIENDS_DANCES, FRIENDS_GIFTS, FRIENDS_POSES, GIANTS, GIFTS, LIGHTS, PAPERS, POSES, SHAPES, SCARVES, SKINS, TITLES, TONES, dinosaurPlate, initials, letterOf, lightWord, pairOf, skyLines, type ColourKey, type DanceKey, type Friend, type GiftKey, type Museum, type PoseKey, type ScarfKey, type ToneKey, type SkinKey } from './engine/data';
 import type { PictureKey } from './pictures';
 import { BEARDS, MEN_HAIR, WOMEN_HAIR } from './texts';
 
@@ -35,7 +35,7 @@ export function museumOf(word: (key: string) => string, names: { you: string; gu
       outfit: outfit(side),
     };
   };
-  const friends = w('mode') === 'friends' ? { you: friend('A'), guest: friend('B'), giant: oneOf(GIANTS, w('giant')), shape: oneOf(SHAPES, w('shape')), paper: oneOf(PAPERS, w('paper')) } : null;
+  const friends = w('mode') === 'friends' ? { you: friend('A'), guest: friend('B'), giant: oneOf(GIANTS, w('giant')), shape: oneOf(SHAPES, w('shape')), paper: oneOf(PAPERS, w('paper')), title: oneOf(TITLES, w('title')) } : null;
   return {
     friends,
     you: names.you.trim(),
@@ -79,33 +79,35 @@ export function museumOf(word: (key: string) => string, names: { you: string; gu
 
 /** The picture of a room (1 to 14) and what is written on its plate; a line for each plate when it has more than one. */
 export function roomPicture(room: number, m: Museum, gift: GiftKey): { key: PictureKey; text: string } {
+  const { friends } = m;
+  const named = (key: GiftKey) => (key === 'pizza' ? [m.you, m.guest].filter(Boolean).join(' & ') : key === 'bracelets' ? initials(m).split(/\s*[+&]\s*/).join('\n') : m.guest);
   switch (room) {
     case 2:
       return { key: 'portrait', text: m.portrait };
     case 3:
       return { key: `statue-${m.pose}`, text: m.plinthNames ? `\n${m.plinthNames}\n${m.plinth}` : m.plinth };
     case 4:
-      return { key: 'dino', text: dinosaurPlate(m) };
+      return { key: friends && friends.giant !== 'dinosaur' ? `giant-${friends.giant}` : 'dino', text: dinosaurPlate(m) };
     case 5:
       return { key: 'crest', text: [pairOf(m).woman, pairOf(m).man].map(letterOf).join('\n') };
     case 6:
       return { key: `globe${m.pair}` as PictureKey, text: '' };
     case 7:
-      return { key: `lights${m.pair}` as PictureKey, text: lightWord(m) };
+      return { key: `${friends?.shape ?? 'lights'}${m.pair}` as PictureKey, text: lightWord(m) };
     case 8:
-      return { key: 'letter', text: '' };
+      return { key: friends ? `letter-${friends.paper}` : 'letter', text: '' };
     case 9:
       return { key: 'dreams', text: '' };
     case 10:
-      return { key: 'sky', text: skyLines(m).join('\n') };
+      return { key: friends ? 'sky-friends' : 'sky', text: skyLines(m).join('\n') };
     case 11:
-      return { key: 'garden', text: m.garden };
+      return { key: friends ? 'garden-friends' : 'garden', text: m.garden };
     case 12:
-      return { key: `dance-${m.dance}`, text: '' };
+      return { key: (friends ? `friends-${m.dance}` : `dance-${m.dance}`) as PictureKey, text: '' };
     case 13:
-      return { key: `gift-${gift}`, text: m.guest };
+      return { key: `gift-${gift}`, text: named(gift) };
     case 14:
-      return { key: `end-${gift}`, text: m.guest };
+      return { key: `end-${gift}`, text: gift === 'bracelets' ? '' : named(gift) };
     default:
       return { key: 'ticket', text: [m.you, m.guest].filter(Boolean).join('  &  ') };
   }

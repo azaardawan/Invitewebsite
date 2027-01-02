@@ -408,6 +408,54 @@ export function pixelled(c: HTMLCanvasElement) {
   return k;
 }
 
+/** Two friends' matching pictures: two squares of one evening sky, its moon and star parted where they meet. `i`: 0 the left one. */
+export function avatar(face: HTMLCanvasElement, i: 0 | 1, name: string, dir: 'rtl' | 'ltr') {
+  const N = 1080;
+  const [c, g] = canvas(N, N);
+  g.save();
+  g.translate(-i * N, 0);
+  const sky = g.createLinearGradient(0, 0, 0, N);
+  sky.addColorStop(0, '#171b3c');
+  sky.addColorStop(0.62, '#3c2f63');
+  sky.addColorStop(1, '#b0566a');
+  g.fillStyle = sky;
+  g.fillRect(0, 0, 2 * N, N);
+  const gold = '#f4cf86';
+  // The rings round the place where the two meet, and the small stars (the same every time).
+  g.strokeStyle = gold;
+  for (const [r, w, a] of [[250, 10, 1], [300, 3, 0.8], [520, 3, 0.45], [780, 3, 0.3]] as const) {
+    g.globalAlpha = a;
+    g.lineWidth = w;
+    g.beginPath();
+    g.arc(N, 470, r, 0, Math.PI * 2);
+    g.stroke();
+  }
+  const star = (x: number, y: number, r: number) => {
+    g.beginPath();
+    for (let j = 0; j < 8; j++) g.lineTo(x + Math.cos((j * Math.PI) / 4) * (j % 2 ? r * 0.3 : r), y + Math.sin((j * Math.PI) / 4) * (j % 2 ? r * 0.3 : r));
+    g.fill();
+  };
+  g.fillStyle = gold;
+  g.globalAlpha = 1;
+  star(N, 470, 185);
+  for (let k = 0; k < 46; k++) {
+    g.globalAlpha = 0.35 + ((k * 37) % 60) / 100;
+    star((k * 977) % (2 * N), (k * 613) % 800, 5 + ((k * 29) % 13));
+  }
+  g.globalAlpha = 1;
+  g.restore();
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(face, 20, N - 1040, 1040, 1040);
+  const under = g.createLinearGradient(0, N - 250, 0, N);
+  under.addColorStop(0, '#171b3c00');
+  under.addColorStop(1, '#171b3ce6');
+  g.fillStyle = under;
+  g.fillRect(0, N - 250, N, 250);
+  g.direction = dir;
+  writeFitted(g, name, N / 2, N - 80, 860, 92, ENGRAVED, '#fff0c9');
+  return c;
+}
+
 export type Cover = 'jade' | 'night';
 export type PassportText = { front: string; back: string; names: string; occasion: string; date: string; done: string; number: (n: number) => string; dir: 'rtl' | 'ltr' };
 const COVERS: Record<Cover, { base: string; dark: string; glow: string }> = { jade: { base: '#063834', dark: '#042425', glow: '#11564a' }, night: { base: '#171b3c', dark: '#110f27', glow: '#383061' } };

@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Ahead } from './ahead';
 import { Couple } from './couple';
 import type { Museum } from './data';
+import { asMade, twoFriends } from './friends';
 import { Heads } from './hair';
 import { CAST } from './models';
 import { unpack } from './unpack';
@@ -26,6 +27,9 @@ export class Mirror {
   private camera = new T.PerspectiveCamera(FOV, 4 / 3, 0.05, 30);
   private pair: T.Group | null = null;
   private couple: Couple | null = null;
+  /** As they came, to make two friends from; and the friends as they are dressed now. */
+  private usual: { model: T.Object3D; clip: T.AnimationClip } | null = null;
+  private two: (ReturnType<typeof twoFriends> & { as: string }) | null = null;
   private heads: Heads | null = null;
   private wardrobe: Wardrobe | null = null;
   private watch: ResizeObserver;
@@ -54,6 +58,7 @@ export class Mirror {
     const gltf = await new GLTFLoader().parseAsync(unpack(await new Ahead().model(CAST.couple)), '');
     if (!this.alive) return;
     this.pair = gltf.scene;
+    this.usual = { model: asMade(gltf.scene), clip: gltf.animations[0]! };
     this.couple = new Couple(this.pair, gltf.animations[0]!);
     this.pair.traverse((o) => {
       const m = o as T.Mesh;
@@ -69,22 +74,38 @@ export class Mirror {
   }
   /** Dressed again after every choice; `who` is the one being dressed. */
   show(m: Museum, view: MirrorView, who: Who) {
-    const couple = this.couple;
-    if (!couple || !this.pair) return;
-    this.wardrobe!.dress(m);
-    this.heads!.style(m.looks, this.wardrobe!.over());
+    if (!this.couple || !this.pair) return;
+    if (m.friends) this.befriend(m.friends);
+    else {
+      this.wardrobe!.dress(m);
+      this.heads!.style(m.looks, this.wardrobe!.over());
+    }
+    this.pair.visible = !m.friends;
+    const pair = m.friends ? this.two!.pair : this.pair;
+    const couple = m.friends ? this.two!.couple : this.couple;
+    /** Who that is: between friends, either side may be either. */
+    const is = m.friends ? m.friends[who === 'man' ? 'you' : 'guest'].is : who;
     const alone = view !== 'both';
     couple.only(alone ? who : null);
     // Alone, in the middle, arms by their sides, looking out of the mirror.
     const stand = { at: new T.Vector3(), heading: 0, time: 0, gait: 0 };
     couple.two = alone ? { man: { ...stand, at: stand.at.clone() }, woman: { ...stand, at: stand.at.clone() } } : null;
     couple.hand = { man: alone ? 0 : 1, woman: alone ? 0 : 1 };
-    couple.gaze = alone ? { other: 0, at: new T.Vector3(0, who === 'man' ? 1.72 : 1.56, 4), w: 1 } : null;
-    this.pair.rotation.set(0, 0, 0);
+    couple.gaze = alone ? { other: 0, at: new T.Vector3(0, is === 'man' ? 1.72 : 1.56, 4), w: 1 } : null;
+    pair.rotation.set(0, 0, 0);
     couple.pose(0, 0);
-    const [y, tall] = FRAMES[view][who];
+    const [y, tall] = FRAMES[view][is];
     Object.assign(this.goal, { y, tall });
     this.draw();
+  }
+  /** Two friends are dressed each by themselves, so made anew when one of them changes. */
+  private befriend(of: NonNullable<Museum['friends']>) {
+    const as = JSON.stringify([of.you, of.guest]);
+    if (this.two?.as === as) return;
+    this.two?.dispose();
+    this.two?.pair.removeFromParent();
+    this.two = { ...twoFriends(this.usual!.model, this.usual!.clip, of), as };
+    this.scene.add(this.two.pair);
   }
   /** Turned by hand or by the button, in radians. */
   turn(by: number, held = false) {
@@ -128,6 +149,7 @@ export class Mirror {
     this.alive = false;
     cancelAnimationFrame(this.frame);
     this.watch.disconnect();
+    this.two?.dispose();
     this.couple?.dispose();
     this.heads?.dispose();
     this.wardrobe?.dispose();

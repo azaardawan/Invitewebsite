@@ -44,7 +44,7 @@ export function Fitting({ museum, who, name, copy, children }: { museum: Museum;
       made?.dispose();
     };
   }, []);
-  const dressed = JSON.stringify([museum.looks, museum.outfits, museum.coat, museum.dress]);
+  const dressed = JSON.stringify([museum.looks, museum.outfits, museum.coat, museum.dress, museum.friends && [museum.friends.you, museum.friends.guest]]);
   useEffect(() => {
     if (state === 'here') mirror.current?.show(museum, view, who);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only what they wear matters, not every letter typed

@@ -797,3 +797,11 @@
     border-radius: 10px 10px 0 0;
   }
 }
+
+/* Two friends' matching pictures, side by side as they belong. */
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  direction: ltr;
+}

@@ -6,7 +6,7 @@ import { fill, type Copy } from './copy';
 import { Ahead } from './engine/ahead';
 import { skyLines, type Museum } from './engine/data';
 import { CAST, standsIn } from './engine/models';
-import { expand, loadArt, loadPicture, namedGift, oil, outlined, passport, scenery, stamp, stampsFor, type Cover } from './engine/pixels';
+import { avatar, expand, loadArt, loadPicture, namedGift, oil, outlined, passport, scenery, stamp, stampsFor, type Cover } from './engine/pixels';
 import type { Scene } from './engine/scene';
 import { skyPicture } from './engine/sky';
 import { Visit, type Ui } from './engine/visit';
@@ -523,6 +523,17 @@ function Sheets({ ui, visit, museum, copy, number }: { ui: Ui; visit: Visit; mus
     <SheetBox title={copy.keepsakes} close={copy.close} onClose={close}>
       {ui.still ? <Keepsake draw={() => ui.still!} alt={copy.review} save={copy.savePhoto} file="photograph" /> : null}
       {ui.couple ? <Keepsake heading={copy.twoOfYou} draw={() => expand(outlined(ui.couple!), 9)} alt={copy.twoOfYou} save={copy.savePixels} file="couple" clear /> : null}
+      {ui.faces ? (
+        <>
+          <h3>{copy.avatars}</h3>
+          <div className={s.pair}>
+            {ui.faces.map((face, i) => {
+              const name = [museum.you, museum.guest][i]!;
+              return <Keepsake key={i} draw={() => avatar(face, i as 0 | 1, name, museum.dir)} alt={name || copy.avatars} save={fill(copy.saveAvatar, { name })} file={`friend-${i + 1}`} />;
+            })}
+          </div>
+        </>
+      ) : null}
       <Keepsake heading={copy.souvenir} draw={() => namedGift(ui.gift, museum.guest || copy.gifts[ui.gift], museum)} alt={copy.gifts[ui.gift]} save={copy.savePixels} file="souvenir" clear />
       <Passport ui={ui} museum={museum} copy={copy} number={number} />
       <p className={s.hint}>{copy.saveNote}</p>
@@ -537,7 +548,7 @@ function Passport({ ui, museum, copy, number }: { ui: Ui; museum: Museum; copy: 
     front: copy.passportFront,
     back: copy.passportBack,
     names: [museum.you, museum.guest].filter(Boolean).join(' & '),
-    occasion: copy.occasion,
+    occasion: museum.friends ? copy.titles[museum.friends.title] : copy.occasion,
     date: museum.date || copy.admission,
     done: ui.count === 14 ? copy.allMemories : fill(copy.memories, { n: number(ui.count) }),
     number,

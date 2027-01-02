@@ -1,5 +1,5 @@
 /** The visit's own words, in the four languages. `{…}` is filled in (`fill`). */
-import type { DanceKey, GiftKey } from './engine/data';
+import type { DanceKey, GiftKey, TitleKey } from './engine/data';
 import type { InvitationLocale } from './types';
 
 type Stop = { title: string; stamp: string; action: string; cue: string; path: string };
@@ -118,6 +118,9 @@ const en = {
   walkOn: 'Walk on',
   savePhoto: 'Save the photograph',
   twoOfYou: 'The two of you, in pixels',
+  avatars: 'Two matching pictures, one for each of you',
+  saveAvatar: 'Save {name}’s picture',
+  titles: { life: 'Friends for life', crime: 'Partners in crime' } as Record<TitleKey, string>,
   savePixels: 'Save the sticker',
   souvenir: 'Your souvenir',
   stamped: 'Your passport',
@@ -268,6 +271,9 @@ const ar: Copy = {
   walkOn: 'لنمضِ',
   savePhoto: 'احفظ الصورة',
   twoOfYou: 'أنتما الاثنان بالبكسل',
+  avatars: 'صورتان متطابقتان، واحدة لكل منكما',
+  saveAvatar: 'احفظ صورة {name}',
+  titles: { life: 'رفيق العمر', crime: 'شريك الجرائم' },
   savePixels: 'احفظ الملصق',
   souvenir: 'تذكارك',
   stamped: 'جوازك',
@@ -417,6 +423,9 @@ const ckb: Copy = {
   walkOn: 'با بڕۆین',
   savePhoto: 'وێنەکە پاشەکەوت بکە',
   twoOfYou: 'ئێوەی دووان بە پیکسڵ',
+  avatars: 'دوو وێنەی هاوشێوە، یەک بۆ هەریەکەتان',
+  saveAvatar: 'وێنەی {name} پاشەکەوت بکە',
+  titles: { life: 'هاوڕێی تەمەن', crime: 'هاوبەشی تاوان' },
   savePixels: 'ستیکەرەکە پاشەکەوت بکە',
   souvenir: 'یادگارییەکەت',
   stamped: 'پاسپۆرتەکەت',
@@ -566,6 +575,9 @@ const bdn: Copy = {
   walkOn: 'دا بچین',
   savePhoto: 'وێنەی پاشەکەفت بکە',
   twoOfYou: 'هوین هەردوو ب پیکسلان',
+  avatars: 'دو وێنەیێن وەکهەڤ، ئێک بۆ هەر ئێکێ',
+  saveAvatar: 'وێنێ {name} پاشەکەفت بکە',
+  titles: { life: 'هەڤالێ ژیێ', crime: 'شریکێ تاوانان' },
   savePixels: 'ستیکەری پاشەکەفت بکە',
   souvenir: 'بیرهاتنا تە',
   stamped: 'پاسپۆرتا تە',

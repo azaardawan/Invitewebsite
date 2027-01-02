@@ -3,15 +3,16 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { formatNumber, type GuideProps } from '@/theme-sdk';
 import { COPY, dateWords, fill } from './copy';
-import { COLOURS, DANCES, GIFTS, LIGHTS, POSES, SCARVES, SKINS, TONES, initials, lightWord, skyLines, skinOf, type ColourKey, type GiftKey, type ScarfKey, type SkinKey, type ToneKey } from './engine/data';
+import { COLOURS, DANCES, FRIENDS_DANCES, FRIENDS_POSES, GIANTS, LIGHTS, PAPERS, POSES, SHAPES, TITLES, giftsOf, SCARVES, SKINS, TONES, initials, lightWord, skyLines, skinOf, type ColourKey, type GiftKey, type PoseKey, type ScarfKey, type SkinKey, type ToneKey } from './engine/data';
 import { loadPicture, oil } from './engine/pixels';
-import { GUIDE_COPY, LANGUAGES, type GuideCopy } from './guide-copy';
+import { guideFor } from './friends-guide';
+import { LANGUAGES, type GuideCopy } from './guide-copy';
 import { Fitting } from './Fitting';
 import { Head } from './Head';
 import { DREAM_SPANS, museumOf, roomPicture } from './museum';
 import { DREAM_PLACES } from './dream-places';
 import { PAINTING, PANES, PICTURES, PLATES, type PictureKey } from './pictures';
-import { FRIENDS_TEXTS, startOf, startsAnew, wordsFor } from './friends-words';
+import { FRIENDS_JOKES, FRIENDS_TEXTS, startOf, startsAnew, wordsFor } from './friends-words';
 import { BEARDS, DREAMS, JOKES, LETTER, MEN_HAIR, TEXTS, WEAR, WOMEN_HAIR } from './texts';
 import fonts from './fonts.module.css';
 import s from './guide.module.css';
@@ -43,7 +44,8 @@ const stepNow = () => Math.min(STEPS, Math.max(1, Number(/^#step-(\d+)$/.exec(wi
  */
 export default function MuseumGuide(props: GuideProps) {
   const { locale, designLocale, values, limits, set } = props;
-  const copy = GUIDE_COPY[locale];
+  const two = values['wording:mode'] === 'friends';
+  const copy = guideFor(locale, two);
   const number = useCallback((n: number) => formatNumber(n, locale), [locale]);
   const step = useSyncExternalStore(subscribeHash, stepNow, () => 0);
   useEffect(() => {
@@ -68,7 +70,7 @@ export default function MuseumGuide(props: GuideProps) {
   const view = views[step] ?? 0;
   const [who, setWho] = useState<0 | 1>(0);
   const [all, setAll] = useState(false);
-  const [shelf, setShelf] = useState<GiftKey>('bear');
+  const [shelf, setShelf] = useState<GiftKey | null>(null);
   const top = useRef<HTMLDivElement>(null);
   const painting = usePainting(props.photos[0]);
 
@@ -82,7 +84,12 @@ export default function MuseumGuide(props: GuideProps) {
   const photo = props.photos[0];
   const voiced = props.features.includes('voice_note');
   const pictured = props.features.includes('photos');
-  const gift = museum.gift ?? shelf;
+  const gifts = giftsOf(museum);
+  const gift = museum.gift ?? (shelf && gifts.includes(shelf) ? shelf : gifts[0]!);
+  const friends = museum.friends;
+  const words = wordsFor(locale, two);
+  const jokes = two ? FRIENDS_JOKES : JOKES;
+  const startLetter = (l: typeof designLocale) => (two ? FRIENDS_TEXTS.letter! : LETTER)[l];
 
   const filled = (i: number) => (i === 0 ? Boolean(you && guest) : i === 2 ? Boolean(photo) : i === 6 ? Boolean(museum.letter) : i === 7 ? museum.dreams.some(Boolean) : true);
   const missing = NEEDED.filter((i) => !filled(i));
@@ -101,11 +108,11 @@ export default function MuseumGuide(props: GuideProps) {
 
   const changeLanguage = (next: typeof designLocale) => {
     // A ready joke or letter the customer picked is said in the new language too (the first joke follows by itself).
-    const joke = JOKES.findIndex((j) => j[designLocale] === museum.joke);
-    if (joke > 0) set('wording:joke', JOKES[joke]![next]);
-    if (museum.letter && museum.letter === LETTER[designLocale].trim()) set('wording:letter', LETTER[next]);
+    const joke = jokes.findIndex((j) => j[designLocale] === museum.joke);
+    if (joke > 0) set('wording:joke', jokes[joke]![next]);
+    if (museum.letter && museum.letter === startLetter(designLocale).trim()) set('wording:letter', startLetter(next));
     // A friends' text still as the museum wrote it, too.
-    if (mode === 'friends') for (const [key, t] of Object.entries(FRIENDS_TEXTS)) if (w(key).trim() === t[designLocale]) set(`wording:${key}`, t[next]);
+    if (two) for (const [key, t] of Object.entries(FRIENDS_TEXTS)) if (w(key).trim() === t[designLocale]) set(`wording:${key}`, t[next]);
     props.setDesignLocale?.(next);
   };
 
@@ -114,7 +121,7 @@ export default function MuseumGuide(props: GuideProps) {
     const c = copy;
     const wear = (p: 'A' | 'B') => {
       const him = (w(`person${p}`) === 'man') as boolean;
-      return c.wear[him ? 'man' : 'woman'][m.outfits[him ? 'man' : 'woman']];
+      return c.wear[him ? 'man' : 'woman'][w(`wear${p}`) === 'kurdish' ? 'kurdish' : 'classic'];
     };
     return [
       you || guest ? `${shown.you} & ${shown.guest}` : c.addNames,
@@ -126,13 +133,13 @@ export default function MuseumGuide(props: GuideProps) {
       m.letter || c.writeLetter,
       m.dreams.filter(Boolean).join(' · ') || c.writeDream,
       [...skyLines(shown), m.garden].filter(Boolean).join(' · '),
-      COPY[locale].dances[m.dance],
-      m.gift ? fill(c.fromYou, { gift: COPY[locale].gifts[m.gift] }) : c.guestWillChoose,
+      words.dances[m.dance],
+      m.gift ? fill(c.fromYou, { gift: words.gifts[m.gift] }) : c.guestWillChoose,
       m.closing,
     ][i]!;
   };
   const thumb = (i: number): PictureKey =>
-    (['doors', 'couple', 'portrait', `statue-${museum.pose}`, 'dino', `globe${museum.pair}`, 'letter', 'dreams', 'garden', `dance-${museum.dance}`, `gift-${gift}`, `end-${gift}`] as PictureKey[])[i]!;
+    i < 2 ? (i ? (two ? 'for-friends' : 'couple') : 'doors') : roomPicture([2, 3, 4, 6, 8, 9, 11, 12, 13, 14][i - 2]!, museum, gift).key;
 
   const tag = (i: number, long = false) => {
     const ok = filled(i);
@@ -160,7 +167,7 @@ export default function MuseumGuide(props: GuideProps) {
   /** A text of the design: typed here, shown on the picture at once. One that has a start gets it back when left empty. */
   const text = (key: string, label: string, opts: { help?: string; optional?: boolean; area?: boolean; big?: boolean; example?: string; view?: number } = {}) => {
     const id = `museum-${key.replace(/\W/g, '-')}`;
-    const start = startOf(key.replace('wording:', ''), mode === 'friends')?.[designLocale];
+    const start = startOf(key.replace('wording:', ''), two)?.[designLocale];
     const common = {
       id,
       value: get(key),
@@ -222,7 +229,7 @@ export default function MuseumGuide(props: GuideProps) {
   const steps: { views?: string[]; picture: () => ReactNode; form: () => ReactNode }[] = [
     {
       picture: () => (
-        <Picture name="doors" text={[wordsFor(designLocale, mode === 'friends').name, [shown.you, shown.guest].filter(Boolean).join('  &  '), shown.date || COPY[designLocale].openDate, COPY[designLocale].admit.join(' ')].join('\n')} empty={!you && !guest}>
+        <Picture name="doors" text={[wordsFor(designLocale, two).name, [shown.you, shown.guest].filter(Boolean).join('  &  '), shown.date || COPY[designLocale].openDate, COPY[designLocale].admit.join(' ')].join('\n')} empty={!you && !guest}>
           {bubble(copy.line, museum.line)}
         </Picture>
       ),
@@ -230,7 +237,7 @@ export default function MuseumGuide(props: GuideProps) {
         <>
           {props.published ? null : (
             <p className={s.chosen}>
-              <b>{copy.forWhom[mode === 'friends' ? 'friends' : 'couples']}</b>
+              <b>{copy.forWhom[two ? 'friends' : 'couples']}</b>
               <button type="button" className={s.chip} onClick={() => setAsking(true)} data-guide-whom>
                 {copy.forWhom.change}
               </button>
@@ -254,11 +261,11 @@ export default function MuseumGuide(props: GuideProps) {
     {
       // Live in 3D; without it, his picture and hers (each cut out) together.
       picture: () => (
-        <Fitting museum={museum} who={man ? 'man' : 'woman'} name={(who ? guest : you) || (who ? copy.guest : copy.you)} copy={copy}>
-          <Picture name={`${museum.outfits.man === 'kurdish' ? 'suit' : 'coat'}${colourNumber(museum.coat)}` as PictureKey} text="">
+        <Fitting museum={museum} who={two ? (who ? 'woman' : 'man') : man ? 'man' : 'woman'} name={(who ? guest : you) || (who ? copy.guest : copy.you)} copy={copy}>
+          {two ? <Picture name="for-friends" text="" /> : <Picture name={`${museum.outfits.man === 'kurdish' ? 'suit' : 'coat'}${colourNumber(museum.coat)}` as PictureKey} text="">
             {/* eslint-disable-next-line @next/next/no-img-element -- the design's own pictures */}
             <img src={PICTURES[`${museum.outfits.woman === 'kurdish' ? 'gown' : 'dress'}${colourNumber(museum.dress)}` as PictureKey]} alt="" />
-          </Picture>
+          </Picture>}
         </Fitting>
       ),
       form: () => (
@@ -275,7 +282,7 @@ export default function MuseumGuide(props: GuideProps) {
             })}
           </div>
           {chips(copy.character, options(['man', 'woman'] as const, copy.characters), man ? 'man' : 'woman', (v) => set(`wording:person${side}`, v))}
-          {chips(copy.clothes, options(WEAR, copy.wear[man ? 'man' : 'woman']), museum.outfits[man ? 'man' : 'woman'], (v) => set(`wording:wear${side}`, v))}
+          {chips(copy.clothes, options(WEAR, copy.wear[man ? 'man' : 'woman']), w(`wear${side}`) === 'kurdish' ? ('kurdish' as const) : ('classic' as const), (v) => set(`wording:wear${side}`, v))}
           <Group label={copy.colour}>
             <div className={s.chips}>
               {(Object.keys(COLOURS) as ColourKey[]).map((k) => (
@@ -358,7 +365,7 @@ export default function MuseumGuide(props: GuideProps) {
       picture: () => room(3),
       form: () => (
         <>
-          {chips(copy.pose, options(POSES, copy.poses), w('pose') as (typeof POSES)[number], (v) => set('wording:pose', v))}
+          {chips(copy.pose, options<PoseKey>(two ? FRIENDS_POSES : POSES, copy.poses), museum.pose, (v) => set('wording:pose', v))}
           {text('wording:plinthNames', copy.plinthNames, { help: copy.plinthNamesHelp, optional: true, example: example(TEXTS.find((t) => t.key === 'plinthNames')!.text) })}
           {text('wording:plinth', copy.plinth, { help: copy.poseNote })}
         </>
@@ -368,8 +375,21 @@ export default function MuseumGuide(props: GuideProps) {
       picture: () => room(4, bubble(copy.onPlate, museum.joke)),
       form: () => (
         <>
-          <Group label={copy.pickJoke}>
-            {JOKES.map((j, i) => (
+          {friends ? (
+            <Group label={copy.giant}>
+              <div className={s.grid}>
+                {GIANTS.map((k) => (
+                  <button key={k} type="button" className={s.card} aria-pressed={friends.giant === k} onClick={() => set('wording:giant', k)} data-choice={k}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- the design's own pictures */}
+                    <img src={PICTURES[k === 'dinosaur' ? ('dino' as const) : (`giant-${k}` as const)]} alt="" />
+                    {copy.giants[k]}
+                  </button>
+                ))}
+              </div>
+            </Group>
+          ) : null}
+          <Group label={copy.pickJoke} help={friends ? copy.jokeHelp : undefined}>
+            {jokes.map((j, i) => (
               <button key={i} type="button" className={s.option} aria-pressed={museum.joke === j[designLocale]} onClick={() => set('wording:joke', j[designLocale])} dir="auto">
                 {j[designLocale]}
               </button>
@@ -405,6 +425,7 @@ export default function MuseumGuide(props: GuideProps) {
             </div>
           </Group>
           {text('wording:glow', copy.glow, { help: copy.glowHelp, view: 1 })}
+          {friends ? chips(copy.shape, options(SHAPES, copy.shapes), friends.shape, (v) => (set('wording:shape', v), setView(2))) : null}
           {text('wording:word', copy.word, { help: copy.wordHelp, optional: true, example: initials(shown), view: 2 })}
         </>
       ),
@@ -413,9 +434,10 @@ export default function MuseumGuide(props: GuideProps) {
       picture: () => room(8, letter ? bubble(copy.inside, letter.length > 90 ? `${letter.slice(0, 90)}…` : letter) : null),
       form: () => (
         <>
-          {text('wording:letter', copy.letter, { help: copy.letterHelp, area: true, big: true, example: GUIDE_COPY[designLocale].letterStart })}
+          {friends ? chips(copy.paper, options(PAPERS, copy.papers), friends.paper, (v) => set('wording:paper', v)) : null}
+          {text('wording:letter', copy.letter, { help: copy.letterHelp, area: true, big: true, example: guideFor(designLocale, two).letterStart })}
           {museum.letter ? null : (
-            <button type="button" className={s.button} onClick={() => set('wording:letter', LETTER[designLocale])}>
+            <button type="button" className={s.button} onClick={() => set('wording:letter', startLetter(designLocale))}>
               {copy.suggestLetter}
             </button>
           )}
@@ -457,7 +479,7 @@ export default function MuseumGuide(props: GuideProps) {
             const own = props.photos[place];
             return (
               <div key={key} className={s.dreamField} data-guide-dream={i + 1}>
-                {text(`wording:${key}`, copy.dreams[i]!, { optional: true, example: example(DREAMS[key]) })}
+                {text(`wording:${key}`, copy.dreams[i]!, { optional: true, example: example((two && FRIENDS_TEXTS[key]) || DREAMS[key]) })}
                 {/* A photo is behind a curtain too: only for a dream that has its words. */}
                 {pictured && (museum.dreams[i] || own) ? (
                   <div className={s.dreamPhoto}>
@@ -482,7 +504,7 @@ export default function MuseumGuide(props: GuideProps) {
       form: () => (
         <>
           {text('wording:sky', copy.sky, { help: copy.skyHelp, optional: true, view: 0, example: example(TEXTS.find((t) => t.key === 'sky')!.text) })}
-          {text('wording:garden', copy.garden, { help: copy.gardenHelp, optional: true, view: 1, example: example(TEXTS.find((t) => t.key === 'garden')!.text) })}
+          {text('wording:garden', copy.garden, { help: copy.gardenHelp, optional: true, view: 1, example: example((two && FRIENDS_TEXTS.garden) || TEXTS.find((t) => t.key === 'garden')!.text) })}
         </>
       ),
     },
@@ -491,11 +513,11 @@ export default function MuseumGuide(props: GuideProps) {
       form: () => (
         <Group label={copy.chooseDance} help={copy.danceHelp}>
           <div className={s.grid}>
-            {DANCES.map((k) => (
+            {(two ? FRIENDS_DANCES : DANCES).map((k) => (
               <button key={k} type="button" className={s.card} aria-pressed={museum.dance === k} onClick={() => set('wording:dance', k)} data-choice={k}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- the design's own pictures */}
-                <img src={PICTURES[`dance-${k}`]} alt="" />
-                {COPY[locale].dances[k]}
+                <img src={PICTURES[(two ? `friends-${k}` : `dance-${k}`) as PictureKey]} alt="" />
+                {words.dances[k]}
               </button>
             ))}
           </div>
@@ -506,10 +528,10 @@ export default function MuseumGuide(props: GuideProps) {
       picture: () => room(13),
       form: () => (
         <>
-          {chips(copy.whoChooses, [['guest', copy.guestPicks], ['me', copy.iChoose]] as const, museum.gift ? 'me' : 'guest', (v) => set('wording:gift', v === 'me' ? shelf : 'guest'))}
+          {chips(copy.whoChooses, [['guest', copy.guestPicks], ['me', copy.iChoose]] as const, museum.gift ? 'me' : 'guest', (v) => set('wording:gift', v === 'me' ? gift : 'guest'))}
           <Group label={museum.gift ? copy.chooseGift : copy.onShelf}>
             <div className={s.grid}>
-              {GIFTS.map((k) => (
+              {gifts.map((k) => (
                 <button
                   key={k}
                   type="button"
@@ -523,7 +545,7 @@ export default function MuseumGuide(props: GuideProps) {
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- the design's own pictures */}
                   <img src={PICTURES[`gift-${k}`]} alt="" />
-                  {COPY[locale].gifts[k]}
+                  {words.gifts[k]}
                 </button>
               ))}
             </div>
@@ -536,8 +558,9 @@ export default function MuseumGuide(props: GuideProps) {
       picture: () => room(14, view === 0 ? bubble(copy.closing, museum.closing) : bubble(copy.yourQuestion, museum.question || copy.noQuestion)),
       form: () => (
         <>
+          {friends ? chips(copy.passport, options(TITLES, copy.titles), friends.title, (v) => set('wording:title', v), copy.passportHelp) : null}
           {text('wording:closing', copy.closing, { area: true, view: 0, help: copy.closingHelp })}
-          {text('wording:question', copy.question, { help: copy.questionHelp, optional: true, view: 1, example: example(TEXTS.find((t) => t.key === 'question')!.text) })}
+          {text('wording:question', copy.question, { help: copy.questionHelp, optional: true, view: 1, example: example((two && FRIENDS_TEXTS.question) || TEXTS.find((t) => t.key === 'question')!.text) })}
         </>
       ),
     },

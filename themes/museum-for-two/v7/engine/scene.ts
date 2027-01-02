@@ -55,4 +55,6 @@ export interface Scene {
   /** Room 14: the two take their pose for the photograph: a look at each other, or into the camera (3D only). */
   frame?(glance: boolean): Promise<void>;
   snapshot(cutout?: boolean): HTMLCanvasElement | null;
+  /** Each of two friends alone, head and shoulders, nothing behind them. */
+  faces?(): HTMLCanvasElement[] | null;
 }

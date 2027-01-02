@@ -76,15 +76,13 @@ export function named(key: GiftKey, item: T.Object3D, m: Museum): T.Object3D {
   // (Their own colours, as deep as they are out of the shop's bright lamps.)
   if (key !== 'teddy')
     item.traverse((o) => {
-      for (const c of [(o as T.Mesh).material ?? []].flat() as T.MeshStandardMaterial[]) if (!c.userData.deep && (c.userData.deep = true)) {
-          if (key === 'duck') {
-            // (Its gloss took the yellow away here.)
-            c.color?.multiplyScalar(0.82);
-            c.roughness = Math.max(0.8, c.roughness);
-            c.envMapIntensity = 0.3;
-          }
-          else c.color?.multiplyScalar(0.62);
-        }
+      for (const c of [(o as T.Mesh).material ?? []].flat() as T.MeshStandardMaterial[]) if (!c.userData.deep && (c.userData.deep = true)) c.color?.multiplyScalar(0.62);
+      // The duck without any gloss: every lamp's shine on it turned its yellow pale.
+      const mesh = o as T.Mesh;
+      if (key === 'duck' && mesh.isMesh) {
+        const matt = ({ color, side }: T.MeshStandardMaterial) => new T.MeshLambertMaterial({ color: color.clone().multiplyScalar(1.3), side });
+        mesh.material = Array.isArray(mesh.material) ? (mesh.material as T.MeshStandardMaterial[]).map(matt) : matt(mesh.material as T.MeshStandardMaterial);
+      }
     });
   const put = (o: T.Object3D, x: number, y: number, z: number, flat = false) => {
     o.position.set(x, y, z);
