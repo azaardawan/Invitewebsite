@@ -2,7 +2,7 @@
  * Pictures made in the visitor's browser: the photo as an oil painting, the passport and its stamps, the
  * sticker of the gift with the guest's name (the owner's artwork, `assets/keepsakes`). The photo never leaves the device for this.
  */
-import type { GiftKey } from './data';
+import { first, type GiftKey } from './data';
 
 export const FONT = "'MFT Sans', 'MFT Arabic', sans-serif";
 export const SERIF = "'MFT Serif', 'MFT Arabic', serif";
@@ -264,6 +264,14 @@ const FRIENDS = {
   dance: new URL('../assets/keepsakes/friends/stamp-dance.webp', import.meta.url).href,
   finale: new URL('../assets/keepsakes/friends/stamp-finale.webp', import.meta.url).href,
 };
+/** Their four gifts, a picture each (512 x 512; the teddy is the couple's bear). */
+const FRIENDS_ART: Partial<Record<GiftKey, string>> = {
+  duck: new URL('../assets/keepsakes/friends/gift-duck.webp', import.meta.url).href,
+  cup: new URL('../assets/keepsakes/friends/gift-cup.webp', import.meta.url).href,
+  bracelets: new URL('../assets/keepsakes/friends/gift-bracelets.webp', import.meta.url).href,
+  pizza: new URL('../assets/keepsakes/friends/gift-pizza.webp', import.meta.url).href,
+};
+const gifts = new Map<GiftKey, HTMLImageElement>();
 let artwork: Promise<void> | null = null;
 const own = new Map<number, HTMLImageElement>();
 let friendly: [number, string][] = [];
@@ -291,6 +299,11 @@ async function fetchArt() {
       const picture = await loadPicture(url);
       if (!picture) throw new Error('artwork of the friends');
       own.set(room, picture);
+    }),
+    ...(friendly.length ? (Object.entries(FRIENDS_ART) as [GiftKey, string][]) : []).map(async ([key, url]) => {
+      const picture = gifts.get(key) ?? (await loadPicture(url));
+      if (!picture) throw new Error('artwork of the gifts');
+      gifts.set(key, picture);
     }),
     document.fonts.load(`40px ${ENGRAVED}`, 'Aa').catch(() => {}),
     document.fonts.load(`40px ${ENGRAVED}`, 'نا').catch(() => {}),
@@ -320,13 +333,26 @@ export function expand(c: HTMLCanvasElement, s = 4) {
   return k;
 }
 /** Where each gift is on its sheet. */
-const GIFT_AT: Record<GiftKey, readonly [number, number, number, number]> = { bear: [36, 28, 438, 462], flowers: [532, 15, 464, 484], globe: [1054, 19, 450, 468], charm: [51, 521, 418, 481], car: [480, 601, 545, 329], fob: [1087, 519, 423, 499] };
+const GIFT_AT: Partial<Record<GiftKey, readonly [number, number, number, number]>> = { bear: [36, 28, 438, 462], flowers: [532, 15, 464, 484], globe: [1054, 19, 450, 468], charm: [51, 521, 418, 481], car: [480, 601, 545, 329], fob: [1087, 519, 423, 499], teddy: [36, 28, 438, 462] };
 /** The gift as a sticker, the guest's name on its ribbon. */
-export function namedGift(key: GiftKey, guest: string) {
+export function namedGift(key: GiftKey, guest: string, names?: { you: string; guest: string }) {
   const [c, g] = canvas(640, 624);
-  const [x, y, w, h] = GIFT_AT[key];
+  const [x, y, w, h] = GIFT_AT[key] ?? [0, 0, 512, 512];
   const k = Math.min(535 / w, 498 / h);
-  if (art.gifts) g.drawImage(art.gifts, x, y, w, h, 320 - (w * k) / 2, 503 - h * k, w * k, h * k);
+  const picture = gifts.get(key);
+  if (picture) {
+    // What is written on the gift itself, where its plates are.
+    const [c1, g1] = canvas(512, 512);
+    g1.drawImage(picture, 0, 0, 512, 512);
+    if (key === 'cup' && names?.guest) writeFitted(g1, names.guest, 227, 296, 172, 58, ENGRAVED, '#5b2630');
+    if (key === 'bracelets' && names)
+      [names.you, names.guest].forEach((n, i) => writeFitted(g1, first(n), [240, 262][i]!, [207, 421][i]!, 90, 52, ENGRAVED, '#5b2f12'));
+    if (key === 'pizza' && names) {
+      g1.setTransform(0.973, 0.23, -0.57, 0.82, 259, 224);
+      writeFitted(g1, [names.you, names.guest].filter(Boolean).join(' & '), 0, 0, 158, 44, ENGRAVED, '#8a2230');
+    }
+    g.drawImage(c1, 320 - 249, 5, 498, 498);
+  } else if (art.gifts && GIFT_AT[key]) g.drawImage(art.gifts, x, y, w, h, 320 - (w * k) / 2, 503 - h * k, w * k, h * k);
   const block = (x: number, y: number, w: number, h: number, ink: string) => {
     g.fillStyle = ink;
     g.fillRect(x, y, w, h);

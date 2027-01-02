@@ -2,6 +2,7 @@
  * The museum's models (the owner's Blender files, packed: `unpack.ts`, no pictures inside). A room is 0.4 to 1.5 MB, and
  * its pictures; the next rooms are downloaded while the couple is still in this one (`ahead.ts`).
  */
+import { FRIENDS_GIFTS } from './data';
 import type { DanceKey, GiftKey, Museum } from './data';
 
 export const CAST = {
@@ -117,13 +118,20 @@ export const GIFT_MODELS = {
   charm: new URL('../assets/models/gifts/charm.glb', import.meta.url).href,
   car: new URL('../assets/models/gifts/car.glb', import.meta.url).href,
   fob: new URL('../assets/models/gifts/fob.glb', import.meta.url).href,
+  duck: new URL('../assets/models/friends/duck.glb', import.meta.url).href,
+  cup: new URL('../assets/models/friends/cup.glb', import.meta.url).href,
+  bracelets: new URL('../assets/models/friends/bracelets.glb', import.meta.url).href,
+  pizza: new URL('../assets/models/friends/pizza.glb', import.meta.url).href,
+  teddy: new URL('../assets/models/gifts/bear.glb', import.meta.url).href,
 };
 
+/** What lies on the shop's counters for two friends (the teddy there is the room's own). */
+export const ON_COUNTERS = ['duck', 'cup', 'bracelets', 'pizza'] as const;
 /** Everything a room needs: its models, and the pictures on them. */
 export function filesOf(room: number, dance: DanceKey, gift: GiftKey): { models: string[]; pictures: string[] } {
   const hall = room === 12 ? HALLS[dance] : null;
   return {
-    models: [hall ? hall.room : ROOMS[room - 1]!, ...(room >= 13 ? [GIFT_MODELS[gift]] : [])],
+    models: [hall ? hall.room : ROOMS[room - 1]!, ...(room >= 13 ? [GIFT_MODELS[gift]] : []), ...(room === 13 && FRIENDS_GIFTS.includes(gift) ? ON_COUNTERS.map((k) => GIFT_MODELS[k]).filter((url) => url !== GIFT_MODELS[gift]) : [])],
     pictures: hall ? [hall.floor] : [...Object.values(BAKED[room] ?? {}), ...(room === 3 ? [SILK] : [])],
   };
 }

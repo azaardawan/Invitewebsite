@@ -93,13 +93,13 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
   for (const o of [stage.roam.mark, stage.roam.arrow]) Object.defineProperty(o, 'visible', { get: () => false, set: () => {} });
 
   // The next room, behind its doorway.
-  stage.join(museum, async () => painting, async () => [], (look.gift ?? 'bear') as Any);
+  stage.join(museum, async () => painting, async () => [], (look.gift ?? (look.mode === 'friends' ? 'duck' : 'bear')) as Any);
   await stage.next?.ready;
 
   if (look.way) {
     // Only the way on: from the stamp by the open gate to the doorway, and through it into the next room (way=1).
     dark = true;
-    if (room === 13) await stage.displayGift((look.gift ?? 'bear') as Any, 'Noor');
+    if (room === 13) await stage.displayGift((look.gift ?? (look.mode === 'friends' ? 'duck' : 'bear')) as Any, 'Noor');
     if (room === 13) stage.carry();
     stage.revealed = true;
     await during(stage.openGate(room));
@@ -292,7 +292,7 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
     await hold(1);
   } else if (room === 13) {
     // Between the counters; the display, the gift turning on its stand, the hand-over; the doors, over the bridge to the fountain.
-    await stage.displayGift((look.gift ?? 'bear') as Any, 'Noor');
+    await stage.displayGift((look.gift ?? (look.mode === 'friends' ? 'duck' : 'bear')) as Any, 'Noor');
     await hold(0.8);
     await walk('exhibit', 30, () => stage.pair.position.z < 2.2);
     front(true);
@@ -318,7 +318,7 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
     await hold(1);
   } else if (room === 14) {
     // Under the copper arch onto the bridge; the fountains through the glass, round them, their look, and the photograph.
-    await stage.displayGift((look.gift ?? 'bear') as Any, 'Noor');
+    await stage.displayGift((look.gift ?? (look.mode === 'friends' ? 'duck' : 'bear')) as Any, 'Noor');
     stage.carry();
     await hold(0.6);
     await walk('exhibit', 30, () => stage.pair.position.z > -3.1);

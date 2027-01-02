@@ -364,7 +364,7 @@ export const manifestSchema = z
           ar: z.string().min(1),
           versions: z.object({ en: z.string().min(1), ckb: z.string().min(1), bdn: z.string().min(1) }).partial().optional(),
           defaultIn: z.array(z.enum(['en', 'ckb', 'bdn'])).optional(),
-          options: z.array(z.string().min(1)).max(8).optional(),
+          options: z.array(z.string().min(1)).max(16).optional(),
           custom: z.boolean().optional(),
           multiline: z.boolean().optional(),
           empty: z.enum(['optional', 'required']).optional(),

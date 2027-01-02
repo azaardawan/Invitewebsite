@@ -4,7 +4,7 @@
  */
 import type { GuestAnswer } from '@/theme-sdk';
 import { fill, type Copy } from '../copy';
-import { GIFTS, initials, lightWord, skyLines, type GiftKey, type Museum } from './data';
+import { giftsOf, initials, lightWord, skyLines, type GiftKey, type Museum } from './data';
 import { loadArt, loadPicture } from './pixels';
 import type { Scene, Scenes } from './scene';
 
@@ -139,9 +139,9 @@ export class Visit {
       const count = Number.isInteger(v?.count) ? Math.min(ROOMS, Math.max(0, v!.count as number)) : 0;
       // (Visits kept before the room was: the one after the last stamp.)
       const room = Number.isInteger(v?.room) && (v!.room as number) >= 0 && (v!.room as number) <= ROOMS ? (v!.room as number) : count && Math.min(ROOMS, count + 1);
-      return { count, gift: GIFTS.find((g) => g === v?.gift) ?? 'bear', room };
+      return { count, gift: giftsOf(this.o.museum).find((g) => g === v?.gift) ?? giftsOf(this.o.museum)[0]!, room };
     } catch {
-      return { count: 0, gift: 'bear', room: 0 };
+      return { count: 0, gift: giftsOf(this.o.museum)[0]!, room: 0 };
     }
   }
   private keep(count = this.ui.count) {
@@ -256,7 +256,7 @@ export class Visit {
   }
   restart() {
     if (this.ui.busy) return;
-    this.set({ count: 0, gift: this.o.museum.gift ?? 'bear', still: null, couple: null, glance: false, sheet: null });
+    this.set({ count: 0, gift: this.o.museum.gift ?? giftsOf(this.o.museum)[0]!, still: null, couple: null, glance: false, sheet: null });
     this.spot = 0;
     this.keep();
     this.keepAlbum();
@@ -550,13 +550,13 @@ export class Visit {
       this.here(copy.gifts[this.ui.gift], copy.giftNote, [this.collect()]);
     };
     await scene.displayGift(this.ui.gift, m.guest);
-    this.here(chosen ? copy.surprise : copy.chooseGift, chosen && m.you ? this.words(copy.chosenBy) : copy.nameOnIt, [this.act(chosen ? copy.unwrap : copy.thisOne, take)], { shelf: chosen ? null : [...GIFTS] });
+    this.here(chosen ? copy.surprise : copy.chooseGift, chosen && m.you ? this.words(copy.chosenBy) : copy.nameOnIt, [this.act(chosen ? copy.unwrap : copy.thisOne, take)], { shelf: chosen ? null : [...giftsOf(m)] });
   }
   /** On its stand: the gift the customer chose, or any of the six, turned to them one after another. */
   private choose() {
     const { copy, museum: m } = this.o;
     const chosen = m.gift;
-    this.here(chosen ? copy.surprise : copy.chooseGift, chosen && m.you ? this.words(copy.chosenBy) : m.guest ? copy.nameOnIt : '', [this.act(chosen ? copy.unwrap : copy.thisOne, () => this.receive())], { shelf: chosen ? null : [...GIFTS] });
+    this.here(chosen ? copy.surprise : copy.chooseGift, chosen && m.you ? this.words(copy.chosenBy) : m.guest ? copy.nameOnIt : '', [this.act(chosen ? copy.unwrap : copy.thisOne, () => this.receive())], { shelf: chosen ? null : [...giftsOf(m)] });
   }
   private async receive(): Promise<void> {
     const { copy } = this.o;

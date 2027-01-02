@@ -132,7 +132,7 @@ const en = {
   covers: 'The passport’s colour',
   jade: 'Jade',
   night: 'Night',
-  gifts: { bear: 'Teddy bear', flowers: 'Bouquet', globe: 'Snow globe', charm: 'Heart charm', car: 'Model car', fob: 'Leather key ring' } as Record<GiftKey, string>,
+  gifts: { bear: 'Teddy bear', flowers: 'Bouquet', globe: 'Snow globe', charm: 'Heart charm', car: 'Model car', fob: 'Leather key ring', duck: 'The little duck', cup: 'A cup with your name', bracelets: 'Friendship bracelets', pizza: 'Our pizza', teddy: 'A teddy with your name' } as Record<GiftKey, string>,
   dances: { govend: 'Kurdish govend', chobi: 'Iraqi chobi', waltz: 'Slow waltz', freestyle: 'Freestyle' } as Record<DanceKey, string>,
   months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
   stops: [
@@ -282,7 +282,7 @@ const ar: Copy = {
   covers: 'لون الجواز',
   jade: 'أخضر',
   night: 'ليلي',
-  gifts: { bear: 'دب صغير', flowers: 'باقة ورد', globe: 'كرة ثلجية', charm: 'قلب معلّق', car: 'سيارة مصغّرة', fob: 'ميدالية جلدية' },
+  gifts: { bear: 'دب صغير', flowers: 'باقة ورد', globe: 'كرة ثلجية', charm: 'قلب معلّق', car: 'سيارة مصغّرة', fob: 'ميدالية جلدية', duck: 'البطة الصغيرة', cup: 'كوب باسمك', bracelets: 'أساور الصداقة', pizza: 'بيتزتنا', teddy: 'دب مطرّز باسمك' },
   dances: { govend: 'الدبكة الكردية', chobi: 'الجوبي العراقي', waltz: 'فالس هادئ', freestyle: 'رقص على الكيف' },
   months: ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'],
   stops: [
@@ -431,7 +431,7 @@ const ckb: Copy = {
   covers: 'ڕەنگی پاسپۆرتەکە',
   jade: 'سەوز',
   night: 'شەو',
-  gifts: { bear: 'ورچی بچووک', flowers: 'چەپکە گوڵ', globe: 'تۆپی بەفرین', charm: 'دڵی هەڵواسراو', car: 'ئۆتۆمبێلی بچووک', fob: 'میداڵیای چەرم' },
+  gifts: { bear: 'ورچی بچووک', flowers: 'چەپکە گوڵ', globe: 'تۆپی بەفرین', charm: 'دڵی هەڵواسراو', car: 'ئۆتۆمبێلی بچووک', fob: 'میداڵیای چەرم', duck: 'مراوییە بچووکەکە', cup: 'کوپێک بە ناوی تۆ', bracelets: 'بازنەکانی هاوڕێیەتی', pizza: 'پیتزاکەمان', teddy: 'ورچێک بە ناوی تۆ' },
   dances: { govend: 'هەڵپەڕکێی کوردی', chobi: 'چۆبی عێراقی', waltz: 'واڵسی هێمن', freestyle: 'سەمای ئازاد' },
   months: ['کانوونی دووەم', 'شوبات', 'ئازار', 'نیسان', 'ئایار', 'حوزەیران', 'تەممووز', 'ئاب', 'ئەیلوول', 'تشرینی یەکەم', 'تشرینی دووەم', 'کانوونی یەکەم'],
   stops: [
@@ -580,7 +580,7 @@ const bdn: Copy = {
   covers: 'ڕەنگێ پاسپۆرتێ',
   jade: 'کەسک',
   night: 'شەڤ',
-  gifts: { bear: 'هرچێ بچووک', flowers: 'دەستەکا گولان', globe: 'تۆپا بەفرێ', charm: 'دلێ هەلاویستی', car: 'ترومبێلا بچووک', fob: 'میدالیا چەرمی' },
+  gifts: { bear: 'هرچێ بچووک', flowers: 'دەستەکا گولان', globe: 'تۆپا بەفرێ', charm: 'دلێ هەلاویستی', car: 'ترومبێلا بچووک', fob: 'میدالیا چەرمی', duck: 'وەردەکا بچووک', cup: 'کوپەک ب ناڤێ تە', bracelets: 'بازنێن هەڤالینیێ', pizza: 'پیتزایا مە', teddy: 'هرچەک ب ناڤێ تە' },
   dances: { govend: 'گۆڤەندا کوردی', chobi: 'چۆبیا عیراقی', waltz: 'والسا هێدی', freestyle: 'سەمایا ئازاد' },
   months: ['کانوونا دووێ', 'شوبات', 'ئادار', 'نیسان', 'گولان', 'حزیران', 'تیرمەه', 'تەباخ', 'ئیلون', 'چریا ئێکێ', 'چریا دووێ', 'کانوونا ئێکێ'],
   stops: [

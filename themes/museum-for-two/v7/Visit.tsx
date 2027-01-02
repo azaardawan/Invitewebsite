@@ -498,7 +498,7 @@ function Sheets({ ui, visit, museum, copy, number }: { ui: Ui; visit: Visit; mus
   if (ui.sheet === 'souvenir') {
     return (
       <SheetBox title={copy.souvenir} close={copy.close} onClose={close}>
-        <Keepsake draw={() => namedGift(ui.gift, museum.guest || copy.gifts[ui.gift])} alt={copy.gifts[ui.gift]} save={copy.savePixels} file="souvenir" clear />
+        <Keepsake draw={() => namedGift(ui.gift, museum.guest || copy.gifts[ui.gift], museum)} alt={copy.gifts[ui.gift]} save={copy.savePixels} file="souvenir" clear />
         <p className={s.hint}>{copy.saveNote}</p>
       </SheetBox>
     );
@@ -523,7 +523,7 @@ function Sheets({ ui, visit, museum, copy, number }: { ui: Ui; visit: Visit; mus
     <SheetBox title={copy.keepsakes} close={copy.close} onClose={close}>
       {ui.still ? <Keepsake draw={() => ui.still!} alt={copy.review} save={copy.savePhoto} file="photograph" /> : null}
       {ui.couple ? <Keepsake heading={copy.twoOfYou} draw={() => expand(outlined(ui.couple!), 9)} alt={copy.twoOfYou} save={copy.savePixels} file="couple" clear /> : null}
-      <Keepsake heading={copy.souvenir} draw={() => namedGift(ui.gift, museum.guest || copy.gifts[ui.gift])} alt={copy.gifts[ui.gift]} save={copy.savePixels} file="souvenir" clear />
+      <Keepsake heading={copy.souvenir} draw={() => namedGift(ui.gift, museum.guest || copy.gifts[ui.gift], museum)} alt={copy.gifts[ui.gift]} save={copy.savePixels} file="souvenir" clear />
       <Passport ui={ui} museum={museum} copy={copy} number={number} />
       <p className={s.hint}>{copy.saveNote}</p>
     </SheetBox>

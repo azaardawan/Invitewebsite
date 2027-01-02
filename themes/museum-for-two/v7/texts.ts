@@ -1,5 +1,5 @@
 import type { InvitationLocale, WordingLine } from './types';
-import { COLOURS, DANCES, GIFTS, LIGHTS, FRIENDS_POSES, GIANTS, PAPERS, SHAPES, MODES, POSES, SCARVES, SKINS, TONES } from './engine/data';
+import { COLOURS, DANCES, FRIENDS_GIFTS, GIFTS, LIGHTS, FRIENDS_POSES, GIANTS, PAPERS, SHAPES, MODES, POSES, SCARVES, SKINS, TONES } from './engine/data';
 
 /** One text in the four languages. */
 export type Four = Record<InvitationLocale, string>;
@@ -98,7 +98,7 @@ export const CHOICES: readonly { key: string; label: Four; keys: readonly string
   { key: 'pose', label: four('The statue’s pose', 'وقفة التمثال', 'شێوازی وەستانی پەیکەرەکە', 'ڕاوەستیانا پەیکەری'), keys: [...POSES, ...FRIENDS_POSES] },
   { key: 'lights', label: four('The two lights', 'الضوءان', 'دوو ڕووناکییەکە', 'هەردوو ڕوناهی'), keys: Object.keys(LIGHTS) },
   { key: 'dance', label: four('The dance', 'الرقصة', 'سەماکە', 'سەما'), keys: [...DANCES, 'freestyle'] },
-  { key: 'gift', label: four('The gift', 'الهدية', 'دیارییەکە', 'دیاری'), keys: ['guest', ...GIFTS] },
+  { key: 'gift', label: four('The gift', 'الهدية', 'دیارییەکە', 'دیاری'), keys: ['guest', ...GIFTS, ...FRIENDS_GIFTS] },
 ];
 
 /** The manifest's wording lines. */

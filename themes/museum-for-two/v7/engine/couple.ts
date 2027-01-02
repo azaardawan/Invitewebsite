@@ -567,7 +567,7 @@ export class Couple {
       o.quaternion.copy(o.parent!.getWorldQuaternion(new T.Quaternion()).invert().multiply(q));
       o.updateWorldMatrix(false, true);
       // Their heads lean together.
-      if (this.close) spin(o, v3(Math.sin(heading), 0, Math.cos(heading)), (who === 'man' ? -1 : 1) * (0.194 * this.close.t + 0.035 * this.close.hug) * Math.min(1, other + w));
+      if (this.close) spin(o, v3(Math.sin(heading), 0, Math.cos(heading)), (who === 'man' ? -1 : 1) * (this.friends ? 0.03 : 1) * (0.194 * this.close.t + 0.035 * this.close.hug) * Math.min(1, other + w));
     }
   }
 

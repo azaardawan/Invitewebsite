@@ -2,7 +2,7 @@
 import type { BEARDS, MEN_HAIR, WOMEN_HAIR } from '../texts';
 import type { Outfit } from './wardrobe';
 
-export type GiftKey = 'bear' | 'flowers' | 'globe' | 'charm' | 'car' | 'fob';
+export type GiftKey = 'bear' | 'flowers' | 'globe' | 'charm' | 'car' | 'fob' | 'duck' | 'cup' | 'bracelets' | 'pizza' | 'teddy';
 export type DanceKey = 'govend' | 'chobi' | 'waltz' | 'freestyle';
 /** Who the museum is for (owner, 2027-01-02): a couple, or two friends; `ask` until the customer has said (a couple then). */
 export const MODES = ['ask', 'couples', 'friends'] as const;
@@ -10,6 +10,9 @@ export type Mode = (typeof MODES)[number];
 export type ColourKey = 'ivory' | 'black' | 'beige' | 'brown' | 'navy' | 'sky' | 'burgundy' | 'emerald';
 
 export const GIFTS: readonly GiftKey[] = ['bear', 'flowers', 'globe', 'charm', 'car', 'fob'];
+/** Two friends' own five (owner, 2027-01-02), each with a name on it. */
+export const FRIENDS_GIFTS: readonly GiftKey[] = ['duck', 'cup', 'bracelets', 'pizza', 'teddy'];
+export const giftsOf = (m: Museum): readonly GiftKey[] => (m.friends ? FRIENDS_GIFTS : GIFTS);
 export const DANCES: readonly DanceKey[] = ['govend', 'chobi', 'waltz'];
 /** Two friends never waltz: each dances their own way instead. */
 export const FRIENDS_DANCES: readonly DanceKey[] = ['govend', 'chobi', 'freestyle'];
@@ -142,7 +145,7 @@ export type Museum = {
   dir: 'rtl' | 'ltr';
 };
 
-const first = (s: string) => {
+export const first = (s: string) => {
   const letters = typeof Intl !== 'undefined' && 'Segmenter' in Intl ? Array.from(new Intl.Segmenter().segment(s.trim()), (x) => x.segment) : Array.from(s.trim());
   return letters[0] ?? '';
 };

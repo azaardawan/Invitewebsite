@@ -14,11 +14,11 @@ import { Couple, type Who } from './couple';
 import { Plead } from './plead';
 import { Kerchief, PHRASE, ROUNDS } from './dance';
 import { Fireflies } from './fireflies';
-import { Souvenir } from './souvenir';
+import { named, sized, Souvenir } from './souvenir';
 import { Ahead } from './ahead';
 import { asMade, twoFriends } from './friends';
 import { type GestureKey, type Gestures, LASTS, loadGestures, MEETING } from './gestures';
-import { BAKED, CAST, GIFT_MODELS, HALLS, PATHS, ROOMS, SILK, standsIn } from './models';
+import { BAKED, CAST, GIFT_MODELS, HALLS, ON_COUNTERS, PATHS, ROOMS, SILK, standsIn } from './models';
 import { unpack } from './unpack';
 import { across, arrival, aside, barred, Doorway, frameOf, JOINS, onward, passage, past, through, type Seam, unseen } from './join';
 import { loadPicture, pages, PANE, pixelled, plaque, stamp, writeFitted, writeLetter, star, stripes } from './pixels';
@@ -244,6 +244,8 @@ const LOOK_UP: readonly Moment[] = [
   [12, [-1.294, 1.3, 2.518], [0.2, 1.49, 0.7], 37], [31, [-1.294, 1.3, 2.518], [0.2, 1.49, 0.7], 37], [48, [-0.825, 1.361, 2.249], [0.14, 1.612, 0.23], 29], [60, [0, 1.598, 2.648], [0, 4.42, -2.46], 31],
 ];
 const bothSwans = (t: number): Shot => ({ from: [0.12, 1.43, 4.56 - 0.25 * t], to: [0, 2.637, -1.84], fov: lens(20.68), width: 4.6, tall: [0, 0] });
+/** The dishes on the shop's counters, from the teddy's on (z): what lies there for two friends, left and right. */
+const COUNTER: readonly (readonly [number, (typeof ON_COUNTERS)[number], (typeof ON_COUNTERS)[number]])[] = [[0.69, 'duck', 'cup'], [0.15, 'cup', 'pizza'], [-0.39, 'bracelets', 'duck'], [-0.93, 'pizza', 'bracelets'], [-1.46, 'duck', 'cup']];
 /** The garden: the first lantern, near; the lights run on as they walk to the middle; the hug, an arc round it. */
 const GARDEN = { spark: 1100, rest: 500, run: 4600, still: 700, part: 420, turn: 1000, close: 1900, hold: 1500, open: 1100, dark: -3.8, all: 14.6 };
 /** Two friends there: their secret handshake, from before them, near for the hands; then a photograph of two heroes. */
@@ -303,6 +305,8 @@ const keepShot = (s: number): Shot => ({ from: [s * 0.12, 1.53, 2.75], to: [-s *
  * the picture, the gift at the outside (`s` 1; -1: mirrored).
  */
 const LAST = { look: 2700, round: 3400, rest: 900, turn: 1000, open: 1200 };
+const FIVE_SHOT: Shot = { from: [0.25, 1.62, 3.55], to: [0, 1.2, 0], fov: 38, width: 2.5, tall: [0, 0] };
+const FIVE_NEAR: Shot = { from: [0.18, 1.72, 2.9], to: [0, 1.36, 0], fov: 36, width: 1.9, tall: [0, 0] };
 /** Where the gift is held meanwhile, before the guest's outer shoulder, clear of the other's arms. */
 const HELD: Record<Who, readonly [number, number, number]> = { woman: [0.5, 1.126, 0.403], man: [0.52, 1.17, 0.31] };
 const courtShot = (s: number, u: number): Shot => ({ from: [s * (-0.81 + 0.136 * u), 2.73 - 0.115 * u, -1.41 + 0.03 * u], to: [s * (1.04 + 0.136 * u), -0.292 - 0.115 * u, 0.384 + 0.03 * u], fov: lens(21), width: 3.4, tall: [0, 0] });
@@ -830,7 +834,7 @@ export class Stage implements Scene {
       const [loaded, picture, small, item] = await Promise.all([this.load(id, m), id === 2 ? photo() : null, id === 9 ? scenes() : [], id === 13 ? this.model(GIFT_MODELS[gift]) : null]);
       if (!here()) return false;
       const hall = this.build(id, loaded, m, picture, small);
-      if (item) this.within(hall, () => this.lay(gift, item.scene, m.guest));
+      if (item) this.within(hall, () => this.lay(gift, named(gift, item.scene, m), m.guest));
       // In its own place, seen only through the doorway.
       hall.room.visible = false;
       hall.room.matrixAutoUpdate = false;
@@ -2050,7 +2054,43 @@ export class Stage implements Scene {
       under.rotation.x = -PI / 2;
       under.userData.air = true;
       f.shop = { side, stand, opened: false };
+      if (m.friends) void this.counters(room, m);
     }
+  }
+
+  /** Two friends' shop: their own things on the counters' dishes, in place of the bouquets and the hearts. */
+  private async counters(room: T.Object3D, m: Museum) {
+    const at = (z: number) => [-1, 1].map((s) => [s * 1.67, z] as const);
+    const dishes = COUNTER.flatMap(([z]) => at(z));
+    room.updateWorldMatrix(true, true);
+    const into = room.matrixWorld.clone().invert();
+    room.traverse((o) => {
+      const mesh = o as T.Mesh;
+      const { index, attributes } = mesh.isMesh ? mesh.geometry : { index: null, attributes: null };
+      if (!index || !attributes || !/^Shell/.test(mesh.name)) return;
+      const to = into.clone().multiply(mesh.matrixWorld);
+      const p = attributes.position as T.BufferAttribute;
+      const c = v3(0, 0, 0);
+      const gone = Array.from({ length: p.count }, (_, i) => (c.fromBufferAttribute(p, i).applyMatrix4(to), c.y > 1.003 && c.y < 1.6 && dishes.some(([x, z]) => Math.hypot(c.x - x, c.z - z) < 0.237)));
+      const kept: number[] = [];
+      for (let i = 0; i < index.count; i += 3) {
+        const three = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
+        if (!three.every((k) => gone[k])) kept.push(...three);
+      }
+      mesh.geometry.setIndex(kept);
+    });
+    const models = await Promise.all(ON_COUNTERS.map((k) => this.model(GIFT_MODELS[k])));
+    if (!this.alive) return;
+    const things = new Map(ON_COUNTERS.map((k, i) => [k, sized(k, named(k, models[i]!.scene, m), 0.82)]));
+    for (const [z, left, right] of COUNTER)
+      at(z).forEach(([x], i) => {
+        const o = things.get(i ? right : left)!.clone();
+        o.position.set(x, 1.0, z);
+        // Towards whoever walks between the counters, and a little to the door.
+        o.rotation.y = i ? -1.15 : 1.15;
+        room.add(o);
+      });
+    this.dirty = true;
   }
 
   /** The hills behind the puppy: the corners hidden inside a flower were baked black; they take the green round them. */
@@ -2431,11 +2471,11 @@ outgoingLight = diffuseColor.rgb * (mix(vec3(0.20, 0.16, 0.13), vec3(0.42, 0.36,
   }
   /** Their arms relax, they turn to the way on, and their hands meet again. */
   /** Each at their own side of the other, `far` (0 beside each other as they walk, 1 as far as their movements are made for). */
-  private abreast(far: number, time = 0, gait = 0) {
+  private abreast(far: number, time = 0, gait = 0, heading = PI) {
     const couple = this.couple!;
     const at = (who: Who) => {
-      const [x] = couple.beside(who, 0, 0, PI);
-      return { at: v3(x + (Math.sign(x) * MEETING - x) * far, 0.024 + (1 - gait) * 0.026, 0), heading: PI, time, gait };
+      const [x] = couple.beside(who, 0, 0, heading);
+      return { at: v3(x + (Math.sign(x) * MEETING - x) * far, 0.024 + (1 - gait) * 0.026, 0), heading, time, gait };
     };
     couple.two = { man: at('man'), woman: at('woman') };
   }
@@ -2613,20 +2653,21 @@ outgoingLight = diffuseColor.rgb * (mix(vec3(0.20, 0.16, 0.13), vec3(0.42, 0.36,
   async displayGift(key: GiftKey, name: string) {
     const { scene: item } = await this.model(GIFT_MODELS[key]);
     if (!this.alive) return;
+    const gift = named(key, item, this.museum!);
     const shop = this.special.shop;
     const { present } = this;
     if (present && shop?.opened && !this.carrying && !this.reduced) {
       // Another one from the shelves: it turns to them as the last one did.
       await this.during(SHOP.swap * 0.5, (u) => (this.turned = 1.3 * ease(u)));
-      release(present.put(key, item));
+      release(present.put(key, gift));
       await this.during(SHOP.swap, (u) => (this.turned = -1.3 * (1 - ease(u))));
       return;
     }
-    if (present) release(present.put(key, item));
-    else this.lay(key, item, name);
+    if (present) release(present.put(key, gift));
+    else this.lay(key, gift, name);
     this.tick(0);
   }
-  private lay(key: GiftKey, item: T.Group, name: string) {
+  private lay(key: GiftKey, item: T.Object3D, name: string) {
     const shop = this.special.shop;
     this.present = new Souvenir(name, this.dir);
     this.present.put(key, item);
@@ -2783,10 +2824,12 @@ outgoingLight = diffuseColor.rgb * (mix(vec3(0.20, 0.16, 0.13), vec3(0.42, 0.36,
   }
   /** On the bridge, side by side: how far their arms are round each other, how far they have turned to each other. */
   private nestled(t: number, hug: number, gait = 0) {
+    // (Friends never turn into each other's arms: one arm behind the other's shoulders, and that is all.)
+    if (this.friends) hug = 0;
     const { couple, museum } = this;
     const guest = museum!.guestIs;
     const [k, h] = [ease(t), ease(hug)];
-    const one = (s: 1 | -1) => ({ at: v3(s * (0.264 - 0.078 * k), 0.024 + (1 - gait) * 0.026, s * 0.077 * k), heading: -s * (0.42 * h + 0.12 * k), time: this.paces, gait });
+    const one = (s: 1 | -1) => ({ at: v3(s * (0.264 - (this.friends ? 0.03 : 0.078) * k), 0.024 + (1 - gait) * 0.026, s * 0.077 * k), heading: -s * (0.42 * h + 0.12 * k), time: this.paces, gait });
     couple!.two = { man: one(-1), woman: one(1) };
     couple!.close = { t, hug, giver: guest === 'man' ? 'woman' : 'man' };
     // The held hands let go first.
@@ -2801,6 +2844,41 @@ outgoingLight = diffuseColor.rgb * (mix(vec3(0.20, 0.16, 0.13), vec3(0.42, 0.36,
     }
   }
   /** Room 14: the fountains where they came in, down through the glass; then round to their faces, an arm round each other. */
+  /** How far they turn to each other in their last look (`glances`). Two friends' last moment: a high five over the court, and a wave to whoever is watching; the gift stays in the guest's other hand. */
+  private get glances() {
+    return this.friends ? 0.3 : 0.8;
+  }
+  private async farewell(gaze: NonNullable<Couple['gaze']>) {
+    const [couple, roam] = [this.couple!, this.roam!];
+    const at = gaze.at.clone();
+    couple.gestures ??= await loadGestures();
+    const both = (key: GestureKey, t: number, w: number) => void (couple.gesture = { man: { key, t, w }, woman: { key, t, w } });
+    const meanwhile = (ms: number, each: (u: number) => void) => this.during(ms, each);
+    roam.hold(FIVE_SHOT);
+    roam.cutTo();
+    await meanwhile(SHAKE.apart, (u) => {
+      this.abreast(ease(u), 0.5 * u, 0.5 * Math.sin(u * PI), 0);
+      gaze.w = 0.9 * (1 - ease(u / 0.4));
+      gaze.other = 0.75 * ease((u - 0.3) / 0.7);
+    });
+    await meanwhile(SHAKE.ready, (u) => both('High-Five', 0, u));
+    await meanwhile(LASTS * 850 * 1.15, (u) => {
+      const t = u * LASTS * 0.85;
+      both('High-Five', t, 1);
+      roam.hold(t < 0.75 || t > 1.5 ? FIVE_SHOT : FIVE_NEAR);
+    });
+    // Then both of them wave.
+    await meanwhile(SHAKE.ready, (u) => {
+      both('High-Five', LASTS * 0.85, 1 - u);
+      gaze.other = 0.75 * (1 - ease(u));
+    });
+    await meanwhile(SHAKE.ready, (u) => both('Wave', 0, u));
+    await meanwhile(LASTS * 800, (u) => both('Wave', u * LASTS * 0.8, 1));
+    await meanwhile(SHAKE.ready, (u) => both('Wave', LASTS * 0.8, 1 - u));
+    couple.gesture = {};
+    await meanwhile(SHAKE.close, (u) => this.abreast(1 - ease(u), 0.5 * u, 0.5 * Math.sin(u * PI), 0));
+    gaze.at.copy(at);
+  }
   private async finale() {
     const [couple, roam, s] = [this.couple!, this.roam!, this.side];
     roam.stand(0, 0, 0);
@@ -2810,20 +2888,21 @@ outgoingLight = diffuseColor.rgb * (mix(vec3(0.20, 0.16, 0.13), vec3(0.42, 0.36,
     const gaze = (couple.gaze = { other: 0, at: v3(s * 2.3, -4.6, 2), w: 0 });
     if (this.reduced) {
       this.nestled(1, 1);
-      gaze.other = 0.8;
+      gaze.other = this.glances;
       return roam.hold(faceShot(s, true, ASIDE[s]!));
     }
     await this.during(LAST.look, (u) => {
       gaze.w = 0.9 * ease(u / 0.35);
       roam.hold(courtShot(s, u));
     });
+    if (this.friends) await this.farewell(gaze);
     await this.during(LAST.round, (u) => {
       gaze.w = 0.9 * (1 - ease(u / 0.35));
-      gaze.other = 0.8 * ease((u - 0.45) / 0.45);
+      gaze.other = this.glances * ease((u - 0.45) / 0.45);
       const t = clamp((u - 0.05) / 0.75);
       this.paces = 0.5 * ease(t);
       this.nestled(t, clamp((u - 0.4) / 0.6), 0.3 * Math.sin(t * PI));
-      roam.hold(roundShot(s, ease(u)));
+      roam.hold(roundShot(s, this.friends ? 0.66 + 0.34 * ease(u) : ease(u)));
     });
     this.nestled(1, 1);
     await this.during(LAST.rest, () => {});
@@ -2857,10 +2936,10 @@ outgoingLight = diffuseColor.rgb * (mix(vec3(0.20, 0.16, 0.13), vec3(0.42, 0.36,
     const step = (u: number) => {
       lens();
       this.nestled(1, from + (to - from) * u, from === to ? 0 : 0.2 * Math.sin(u * PI));
-      gaze.other = other + (0.8 * to - other) * ease(u);
+      gaze.other = other + (this.glances * to - other) * ease(u);
       gaze.w = w + (1 - to - w) * ease(u);
     };
-    if (!this.reduced && (from !== to || other !== 0.8 * to || w !== 1 - to)) await this.during(LAST.turn, step);
+    if (!this.reduced && (from !== to || other !== this.glances * to || w !== 1 - to)) await this.during(LAST.turn, step);
     step(1);
     this.dirty = true;
   }
