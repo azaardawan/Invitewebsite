@@ -206,6 +206,11 @@ product spec's §74 business rules override assumptions.
   item with a permanent code (`ITEM_<code>`, codes kept in `tours/<café>/items.json`, never reused), and the owner moves
   and turns items in Admin (tours: Admin → Tours → Open the editor, `src/components/admin/TourEditor.tsx`, saved in
   `tours.item_edits`). When the owner names an item by its code ("#37"), look it up there. docs/TOURS.md.
+- **Museum for Two between friends** (owner, 2027-01-02; #35 `v7`, a DRAFT: keep it off `main` until the owner says so, uploads move orders to the newest version): the customer's
+  first question is couples or friends (`mode`); `museum.friends` is then set (two characters of any kind, never by gender: `engine/friends.ts`, a second man or woman is a mirror twin,
+  `twin.ts`). Hands free, no romance: words in `friends-words.ts`, the form's in `friends-guide.ts`. Room 1 a wave and one of the owner's three handshakes (`shake`, `engine/shakes.ts`), 3 back to back / superheroes,
+  4 dinosaur / duck / capybara / penguin with a joke, 5 swords raised, 6 a meter that is held, 7 star / infinity, 8 airmail, 10 two ducks, 11 the secret handshake, 12 freestyle for the waltz,
+  13 the owner's five gifts with names, 14 a high five and a wave; the passport's title and a picture each. The owner's movements: `gestures.json`, `shakes.json` (`scripts/museum/gestures.py|shakes.py`).
 - **Characters: two mandatory skills** (owner, 2026-11-24): whenever working on human characters, facial design, body
   anatomy, skeletal rigging, character animation, NPC behavior or object interactions (e.g. the tours' barista and
   waiter, `tours/<café>/barista.js`, `src/components/tour/barista.ts|staff.ts|visit.ts`), always consult and apply both

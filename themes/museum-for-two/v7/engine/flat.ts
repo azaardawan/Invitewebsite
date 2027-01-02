@@ -1,7 +1,7 @@
 /** The museum in pictures, for devices without 3D: each room as a still, with the customer's words on its plate. */
 import { DREAM_SPANS, roomPicture } from '../museum';
 import { PAINTING, PANES, PICTURES, PLATES, type PictureKey } from '../pictures';
-import type { DanceKey, GiftKey, Museum } from './data';
+import { giftsOf, type DanceKey, type GiftKey, type Museum } from './data';
 import { loadPicture, writeFitted } from './pixels';
 import type { Scene, Scenes } from './scene';
 
@@ -113,7 +113,9 @@ export class FlatScene implements Scene {
   async place(id: number, m: Museum, photo: HTMLCanvasElement | null, scenes: Scenes = []) {
     this.photo = photo;
     this.scenes = scenes;
+    // The one chosen; the first of theirs while the guest hasn't.
     if (m.gift) this.gift = m.gift;
+    else if (!giftsOf(m).includes(this.gift)) this.gift = giftsOf(m)[0]!;
     await this.show(id, m);
   }
   async displayGift(key: GiftKey) {
