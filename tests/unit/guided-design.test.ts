@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { cleanLongText } from '@/lib/long-text';
 import { manifestSchema, missingWording, wordingStart, type WordingLine } from '@/theme-sdk/manifest';
-import museum from '../../themes/museum-for-two/v6/manifest';
-import { COPY, dateWords } from '../../themes/museum-for-two/v6/copy';
-import { GUIDE_COPY } from '../../themes/museum-for-two/v6/guide-copy';
-import { SCARVES, SKINS, plinthRows } from '../../themes/museum-for-two/v6/engine/data';
-import { museumOf } from '../../themes/museum-for-two/v6/museum';
+import museum from '../../themes/museum-for-two/v7/manifest';
+import { COPY, dateWords } from '../../themes/museum-for-two/v7/copy';
+import { GUIDE_COPY } from '../../themes/museum-for-two/v7/guide-copy';
+import { SCARVES, SKINS, plinthRows } from '../../themes/museum-for-two/v7/engine/data';
+import { museumOf } from '../../themes/museum-for-two/v7/museum';
 
 const line = (key: string): WordingLine => museum.wording!.find((w) => w.key === key)!;
 

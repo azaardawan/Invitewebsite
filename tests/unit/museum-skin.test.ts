@@ -5,11 +5,11 @@ import { describe, expect, it } from 'vitest';
 import { Heads as Christmas1 } from '../../themes/christmas-museum/v1/engine/hair';
 import { Heads as Christmas4 } from '../../themes/christmas-museum/v4/engine/hair';
 import { Heads as Museum1 } from '../../themes/museum-for-two/v1/engine/hair';
-import { Heads as Museum6 } from '../../themes/museum-for-two/v6/engine/hair';
-import { inflate, unpack } from '../../themes/museum-for-two/v6/engine/unpack';
+import { Heads as Museum6 } from '../../themes/museum-for-two/v7/engine/hair';
+import { inflate, unpack } from '../../themes/museum-for-two/v7/engine/unpack';
 
 const couple = async () => {
-  const file = readFileSync('themes/museum-for-two/v6/assets/models/cast/Bahjaaa_Hands.glb');
+  const file = readFileSync('themes/museum-for-two/v7/assets/models/cast/Bahjaaa_Hands.glb');
   return (await new GLTFLoader().parseAsync(unpack(await inflate(new Uint8Array(file))), '')).scene;
 };
 /** The colours of everything that is skin, by whose it is. */

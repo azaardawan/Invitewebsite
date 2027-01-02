@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { sampleWording } from '@/catalog/sample-wording';
 import christmas from '../../themes/christmas-museum/v4/manifest';
 import first from '../../themes/museum-for-two/v1/manifest';
-import manifest from '../../themes/museum-for-two/v6/manifest';
-import { TONES } from '../../themes/museum-for-two/v6/engine/data';
-import { museumOf } from '../../themes/museum-for-two/v6/museum';
-import { CHOICES } from '../../themes/museum-for-two/v6/texts';
+import manifest from '../../themes/museum-for-two/v7/manifest';
+import { TONES } from '../../themes/museum-for-two/v7/engine/data';
+import { museumOf } from '../../themes/museum-for-two/v7/museum';
+import { CHOICES } from '../../themes/museum-for-two/v7/texts';
 
 const museum = (words: Record<string, string>) => museumOf((k) => words[k] ?? '', { you: 'Aram', guest: 'Noor' }, '', 'ltr');
 
