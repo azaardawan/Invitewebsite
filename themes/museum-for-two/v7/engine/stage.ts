@@ -21,7 +21,7 @@ import { type Gestures, LASTS, loadGestures, MEETING } from './gestures';
 import { BAKED, CAST, GIFT_MODELS, HALLS, PATHS, ROOMS, SILK, standsIn } from './models';
 import { unpack } from './unpack';
 import { across, arrival, aside, barred, Doorway, frameOf, JOINS, onward, passage, past, through, type Seam, unseen } from './join';
-import { loadPicture, pages, PANE, pixelled, plaque, stamp, writeFitted, writeLetter } from './pixels';
+import { loadPicture, pages, PANE, pixelled, plaque, stamp, writeFitted, writeLetter, star, stripes } from './pixels';
 import { Marble } from './marble';
 import { Mirrors } from './mirrors';
 import { contact, Globe, PAST, SWUNG } from './globe';
@@ -1695,6 +1695,41 @@ export class Stage implements Scene {
     paper.at = to;
     this.dirty = true;
   }
+  /** Between friends a star wherever the archive has a heart: on the wax and over the lift; and an airmail envelope. */
+  private friendly8(room: T.Object3D, envelope: T.Object3D, wax: T.Object3D, airmail: boolean) {
+    const disc = (color: string, ink: string, edge?: string) => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 256;
+      const g = c.getContext('2d')!;
+      g.fillStyle = color;
+      g.beginPath();
+      g.arc(128, 128, 126, 0, 7);
+      g.fill();
+      if (edge) {
+        g.strokeStyle = edge;
+        g.lineWidth = 7;
+        g.beginPath();
+        g.arc(128, 128, 120, 0, 7);
+        g.stroke();
+      }
+      star(g, 128, 134, 84, ink);
+      return c;
+    };
+    const flat = (c: HTMLCanvasElement, w: number, h: number, x: number, y: number, z: number, on: T.Object3D) => {
+      const o = panel(room as T.Group, c, w, h, x, y, z);
+      o.rotation.x = -PI / 2;
+      (o.material as T.MeshBasicMaterial).map!.anisotropy = 8;
+      o.updateWorldMatrix(true, false);
+      on.attach(o);
+    };
+    flat(disc('#d4392f', '#f6d9b4', '#b32a25'), 0.112, 0.112, 0.001, 1.0985, 0.035, wax);
+    panel(room as T.Group, disc('#2c110c', '#f4dcc0'), 0.54, 0.54, 0, 2.65, -3.49).userData.air = true;
+    if (!airmail) return;
+    const c = document.createElement('canvas');
+    [c.width, c.height] = [1188, 690];
+    stripes(c.getContext('2d')!, c.width, c.height, 44);
+    flat(c, 0.792, 0.46, 0, 1.0672, 0, envelope);
+  }
   /** The page goes back into its envelope, under its seal. */
   async fold() {
     const [couple, roam, l] = [this.couple!, this.roam!, this.special.letter];
@@ -1977,11 +2012,13 @@ export class Stage implements Scene {
       envelope.attach(flap);
       const sheet = new T.Group();
       // From its foot up, out of the envelope.
-      const sheets = pages(m.letter);
+      const sheets = pages(m.letter, m.friends?.paper);
+      if (m.friends) this.friendly8(room, envelope, wax, m.friends.paper === 'airmail');
       const [front, back] = [0, 0].map((n) => {
         const o = panel(sheet, sheets.draw(n), PAGE.w, PAGE.h, 0, PAGE.h / 2, 0);
         const mat = o.material as T.MeshBasicMaterial;
         mat.transparent = false;
+        mat.alphaTest = 0.5;
         mat.map!.anisotropy = 8;
         return o;
       }) as unknown as [T.Mesh, T.Mesh];
@@ -1992,7 +2029,7 @@ export class Stage implements Scene {
       f.letter = { lid: [this.part(room, 'Lid')!, this.part(room, 'Glass')!], envelope, flap, wax, page: sheet, paper: { sheets, front, back, at: 0 }, lifted: 0, out: 0, pressed: 0, torn: 0, shown: 0 };
     }
     if (id === 9) f.stages = this.theater(room, m, scenes);
-    if (id === 10) room.add((f.swans = new Swans(m.guestIs === 'man' ? 1 : -1, skyLines(m), this.dir)).group);
+    if (id === 10) room.add((f.swans = new Swans(m.guestIs === 'man' ? 1 : -1, skyLines(m), this.dir, Boolean(m.friends))).group);
     if (id === 11) {
       f.garden = { flies: new Fireflies(), spark: 0, run: GARDEN.dark };
       room.add(f.garden.flies.points);

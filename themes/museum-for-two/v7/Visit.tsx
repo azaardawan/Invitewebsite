@@ -490,7 +490,7 @@ function Sheets({ ui, visit, museum, copy, number }: { ui: Ui; visit: Visit; mus
   if (ui.sheet === 'sky') {
     return (
       <SheetBox title={copy.saveSky} close={copy.close} onClose={close}>
-        <Keepsake draw={() => skyPicture(skyLines(museum), museum.dir, copy.museum)} alt={[copy.constellation, ...skyLines(museum)].filter(Boolean).join(', ')} save={copy.saveSky} file="sky" />
+        <Keepsake draw={() => skyPicture(skyLines(museum), museum.dir, copy.museum, Boolean(museum.friends))} alt={[copy.constellation, ...skyLines(museum)].filter(Boolean).join(', ')} save={copy.saveSky} file="sky" />
         <p className={s.hint}>{copy.saveNote}</p>
       </SheetBox>
     );

@@ -4,7 +4,7 @@
  */
 import * as T from 'three';
 import { SERIF, writeFitted } from './pixels';
-import { drawStar, sizeOf, SWAN, WIRE, type P2 } from './sky';
+import { DUCK, DUCK_WIRE, drawStar, sizeOf, SWAN, WIRE, type P2 } from './sky';
 
 /** The owner's own moments (24 a second): the guide stars, the first wire, the rest one after another, all of it there. */
 export const MOMENTS = { first: 26, second: 48, join: 69, trace: 77, step: 2, drawn: 6, all: 118 };
@@ -26,13 +26,16 @@ export class Swans {
   told = 0;
   /** How far the words are lit, 0 to 1. */
   read = 0;
+  private stars: readonly P2[];
+  private wire: readonly P2[];
   private time = { value: 0 };
   private frame = { value: 0 };
   private calls = { value: 0 };
   private words: T.MeshBasicMaterial[] = [];
 
   /** `first`: the side of the star that is found first (-1 left, 1 right). */
-  constructor(first: -1 | 1, lines: readonly [string, string], dir: 'rtl' | 'ltr') {
+  constructor(first: -1 | 1, lines: readonly [string, string], dir: 'rtl' | 'ltr', ducks = false) {
+    [this.stars, this.wire] = ducks ? [DUCK, DUCK_WIRE] : [SWAN, WIRE];
     this.group.position.set(0, PLANE.y, PLANE.z);
     this.group.rotation.x = PLANE.lean;
     this.group.userData.air = true;
@@ -78,8 +81,8 @@ export class Swans {
         }
       index.push(n, n + 2, n + 1, n + 1, n + 2, n + 3);
     };
-    for (const s of [-1, 1]) WIRE.forEach(([a, b], j) => add([s * SWAN[a]![0], SWAN[a]![1]], [s * SWAN[b]![0], SWAN[b]![1]], MOMENTS.trace + j * MOMENTS.step));
-    add([-SWAN[0]![0], SWAN[0]![1]], [SWAN[0]![0], SWAN[0]![1]], MOMENTS.join);
+    for (const s of [-1, 1]) this.wire.forEach(([a, b], j) => add([s * this.stars[a]![0], this.stars[a]![1]], [s * this.stars[b]![0], this.stars[b]![1]], MOMENTS.trace + j * MOMENTS.step));
+    add([-this.stars[0]![0], this.stars[0]![1]], [this.stars[0]![0], this.stars[0]![1]], MOMENTS.join);
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(at, 3));
     g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
@@ -122,7 +125,7 @@ void main() {
       index.push(n, n + 1, n + 2, n, n + 2, n + 3);
     };
     for (const s of [-1, 1] as const)
-      SWAN.forEach(([x, y], j) => add(s * x, y, 0.01, sizeOf(j) * 3.4, j ? MOMENTS.trace + j * MOMENTS.step : s === first ? MOMENTS.first : MOMENTS.second, j || s === first ? 0 : 1));
+      this.stars.forEach(([x, y], j) => add(s * x, y, 0.01, sizeOf(j) * 3.4, j ? MOMENTS.trace + j * MOMENTS.step : s === first ? MOMENTS.first : MOMENTS.second, j || s === first ? 0 : 1));
     // A river of dust behind them, always there.
     for (let i = 0; i < 230; i++) {
       const x = (chance() - 0.5) * 6.6;

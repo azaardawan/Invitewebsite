@@ -68,11 +68,93 @@ export function writeBlock(g: CanvasRenderingContext2D, text: string, x: number,
   g.textBaseline = 'middle';
   rows.forEach((r, i) => g.fillText(r, x, y + (i - (rows.length - 1) / 2) * s * 1.34));
 }
+/** A star of five points, its first one up. */
+export function star(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, points = 5, inner = 0.45) {
+  g.beginPath();
+  for (let i = 0; i < points * 2; i++) {
+    const [a, q] = [(i * Math.PI) / points, i % 2 ? r * inner : r];
+    g.lineTo(x + q * Math.sin(a), y - q * Math.cos(a));
+  }
+  g.fillStyle = color;
+  g.fill();
+}
+/** Airmail's slanted stripes round a sheet's edge, `wide` deep; what is inside them stays. */
+export function stripes(g: CanvasRenderingContext2D, w: number, h: number, wide: number) {
+  g.save();
+  g.beginPath();
+  g.rect(0, 0, w, h);
+  g.rect(wide, wide, w - 2 * wide, h - 2 * wide);
+  g.clip('evenodd');
+  g.fillStyle = '#ffefd1';
+  g.fillRect(0, 0, w, h);
+  const step = wide * 2.3;
+  for (let x = -h - step * 2, i = 0; x < w + step; x += step, i++) {
+    g.fillStyle = i % 2 ? '#ad4940' : '#146161';
+    g.beginPath();
+    g.moveTo(x, h);
+    g.lineTo(x + step * 0.56, h);
+    g.lineTo(x + step * 0.56 + h * 0.84, 0);
+    g.lineTo(x + h * 0.84, 0);
+    g.fill();
+  }
+  g.restore();
+}
+/** The owner's airmail letter (Friends, `letter.svg`): its stripes, its folded corner, and on the first sheet its postmark. */
+function airmail(g: CanvasRenderingContext2D, w: number, h: number, first: boolean) {
+  const fold = 110;
+  g.fillStyle = '#fff2d6';
+  g.fillRect(0, 0, w, h);
+  stripes(g, w, h, 30);
+  g.strokeStyle = '#b6864f';
+  g.lineWidth = 2;
+  g.strokeRect(44, 44, w - 88, h - 88);
+  // The corner turned up: nothing is left where it was.
+  g.globalCompositeOperation = 'destination-out';
+  g.beginPath();
+  g.moveTo(w - fold, h);
+  g.lineTo(w, h);
+  g.lineTo(w, h - fold);
+  g.fill();
+  g.globalCompositeOperation = 'source-over';
+  g.fillStyle = '#e6b36a';
+  g.beginPath();
+  g.moveTo(w - fold, h);
+  g.lineTo(w - fold, h - fold);
+  g.lineTo(w, h - fold);
+  g.fill();
+  if (!first) return;
+  g.save();
+  g.translate(w - 158, 146);
+  g.rotate(0.24);
+  g.strokeStyle = '#17605c';
+  g.lineWidth = 3;
+  for (const r of [72, 61]) {
+    g.beginPath();
+    g.arc(0, 0, r, 0, 7);
+    g.stroke();
+  }
+  star(g, 0, 0, 47, '#17605c', 4, 0.33);
+  g.restore();
+  g.save();
+  g.direction = 'ltr';
+  g.textAlign = 'left';
+  g.textBaseline = 'alphabetic';
+  g.fillStyle = '#80253b';
+  g.font = `30px ${SERIF}`;
+  [...'PAR AVION'].reduce((x, l) => (g.fillText(l, x, 138), x + g.measureText(l).width + 7), 88);
+  for (const [y, to] of [[168, 420], [178, 340]] as const) {
+    g.beginPath();
+    g.moveTo(88, y);
+    g.lineTo(to, y);
+    g.stroke();
+  }
+  g.restore();
+}
 /**
  * The love letter's own paper (0.676 by 0.708 metres), read as it is: on one sheet while it can be large enough, else on as
  * many as it takes, the letters as large on each.
  */
-export function pages(text: string) {
+export function pages(text: string, paper: 'love' | 'classic' | 'airmail' = 'love') {
   const SCALE = 1.5;
   const [, m] = canvas(1, 1);
   const lines = text.replace(/\r/g, '').trim().split('\n');
@@ -120,8 +202,10 @@ export function pages(text: string) {
     g.fillRect(0, 0, 1000, 1047);
     g.strokeStyle = '#b98645';
     g.lineWidth = 2.5;
-    for (const pad of [14, 28]) g.strokeRect(pad, pad, 1000 - 2 * pad, 1047 - 2 * pad);
-    if (!n) {
+    if (paper === 'airmail') airmail(g, 1000, 1047, !n);
+    else for (const pad of [14, 28]) g.strokeRect(pad, pad, 1000 - 2 * pad, 1047 - 2 * pad);
+    if (!n && paper === 'classic') star(g, 500, 128, 46, '#b8862f');
+    if (!n && paper === 'love') {
       // The owner's heart.
       g.beginPath();
       for (let i = 0; i <= 64; i++) {

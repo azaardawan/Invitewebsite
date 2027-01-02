@@ -2,7 +2,7 @@
 import { Stage } from '../../themes/museum-for-two/v7/engine/stage';
 import { loadPicture, oil } from '../../themes/museum-for-two/v7/engine/pixels';
 import { museumOf } from '../../themes/museum-for-two/v7/museum';
-import { startOf } from '../../themes/museum-for-two/v7/friends-words';
+import { FRIENDS_TEXTS } from '../../themes/museum-for-two/v7/friends-words';
 import { WORDING } from '../../themes/museum-for-two/v7/texts';
 
 const FPS = 30;
@@ -13,7 +13,7 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
   const send = (window as Any).frame as (jpeg: string) => Promise<void>;
   const word = (key: string) => {
     const line = (WORDING as readonly Any[]).find((l) => l.key === key);
-    return look[key] ?? (look.mode === 'friends' ? startOf(key, true)?.en : null) ?? line?.versions?.en ?? line?.ar ?? '';
+    return look[key] ?? (look.mode === 'friends' ? FRIENDS_TEXTS[key]?.en : null) ?? line?.versions?.en ?? line?.ar ?? '';
   };
   const museum = museumOf(word as Any, { you: 'Aram', guest: 'Noor' } as Any, look.date ?? '', 'ltr');
   const canvas = document.querySelector('canvas')!;

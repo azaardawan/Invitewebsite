@@ -8,6 +8,12 @@ export const SWAN: readonly P2[] = [
   [2.766, 0.112], [2.091, -0.022], [2.423, 0.439], [2.782, 0.956], [1.759, 0.581], [1.328, 0.094], [1.687, -0.326],
 ];
 export const WIRE: readonly P2[] = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 11], [11, 12], [12, 4], [12, 13], [13, 6], [13, 8], [8, 10]];
+/** Between friends: two ducks, drawn the same way (an eye no wire reaches). */
+export const DUCK: readonly P2[] = [
+  [0.3, 0.4], [0.58, 0.56], [0.7, 0.84], [1.05, 1.02], [1.39, 0.84], [1.43, 0.42], [1.96, 0.24], [2.78, 0.62], [2.5, -0.2],
+  [2.02, -0.64], [1.18, -0.64], [0.8, -0.24], [0.88, 0.2], [0.58, 0.32], [0.98, 0.66], [2.12, -0.12], [1.36, -0.04], [1.7, -0.36],
+];
+export const DUCK_WIRE: readonly P2[] = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 11], [11, 12], [12, 13], [13, 0], [15, 16], [16, 17], [17, 15]];
 /** How big each star is: the beak's, then three brighter ones. */
 export const sizeOf = (j: number) => (j === 0 ? 0.179 : [4, 6, 10].includes(j) ? 0.113 : 0.073);
 
@@ -35,7 +41,8 @@ export function drawStar(g: CanvasRenderingContext2D, x: number, y: number, r: n
 }
 
 /** Their sky, to keep: drawn here and nowhere else, never sent. */
-export function skyPicture([date, words]: readonly [string, string], dir: 'rtl' | 'ltr', brand: string): HTMLCanvasElement {
+export function skyPicture([date, words]: readonly [string, string], dir: 'rtl' | 'ltr', brand: string, ducks = false): HTMLCanvasElement {
+  const [stars, wires] = ducks ? [DUCK, DUCK_WIRE] : [SWAN, WIRE];
   const c = document.createElement('canvas');
   [c.width, c.height] = [1080, 1350];
   const g = c.getContext('2d')!;
@@ -75,15 +82,15 @@ export function skyPicture([date, words]: readonly [string, string], dir: 'rtl' 
     g.strokeStyle = colour;
     g.beginPath();
     for (const s of [-1, 1])
-      for (const [a, b] of WIRE) {
-        g.moveTo(...at(SWAN[a]!, s));
-        g.lineTo(...at(SWAN[b]!, s));
+      for (const [a, b] of wires) {
+        g.moveTo(...at(stars[a]!, s));
+        g.lineTo(...at(stars[b]!, s));
       }
-    g.moveTo(...at(SWAN[0]!, -1));
-    g.lineTo(...at(SWAN[0]!, 1));
+    g.moveTo(...at(stars[0]!, -1));
+    g.lineTo(...at(stars[0]!, 1));
     g.stroke();
   }
-  for (const s of [-1, 1]) SWAN.forEach((p, j) => drawStar(g, ...at(p, s), sizeOf(j) * 470));
+  for (const s of [-1, 1]) stars.forEach((p, j) => drawStar(g, ...at(p, s), sizeOf(j) * 470));
   g.globalCompositeOperation = 'source-over';
   g.direction = dir;
   if (date) writeFitted(g, date, 540, 860, 900, 82, SERIF, '#ffdc9a');

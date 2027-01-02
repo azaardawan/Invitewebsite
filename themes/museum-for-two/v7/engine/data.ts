@@ -87,13 +87,16 @@ export type GiantKey = (typeof GIANTS)[number];
 /** What room 7's lights become between two friends. */
 export const SHAPES = ['star', 'infinity'] as const;
 export type ShapeKey = (typeof SHAPES)[number];
+/** The letter's paper between two friends: sent by air, or the museum's own. */
+export const PAPERS = ['airmail', 'classic'] as const;
+export type PaperKey = (typeof PAPERS)[number];
 
 /** One of two friends, as the customer made them. */
 export type Friend = { is: 'man' | 'woman'; hair: ManHair | WomanHair; beard: Beard; scarf: string; skin: string | null; tone: string | null; glasses: boolean; colour: ColourKey; outfit: Outfit };
 
 export type Museum = {
   /** Two friends instead of a couple: the customer on the left, the guest on the right (`guestIs` is the right one's side then). */
-  friends: { you: Friend; guest: Friend; giant: GiantKey; shape: ShapeKey } | null;
+  friends: { you: Friend; guest: Friend; giant: GiantKey; shape: ShapeKey; paper: PaperKey } | null;
   you: string;
   guest: string;
   /** The date in the museum's language, or ''. */
