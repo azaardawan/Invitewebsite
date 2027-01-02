@@ -837,11 +837,14 @@ export class Heads {
 
   constructor(pair: T.Object3D) {
     const paints = new Map<string, T.MeshStandardMaterial>();
+    // The hands carry their own shading, so the loader makes them a second material of the same name: every one is coloured.
+    const named = new Map<string, Set<T.MeshStandardMaterial>>();
     pair.traverse((o) => {
       const m = o as T.SkinnedMesh;
       if (!m.isSkinnedMesh) return;
       const mat = m.material as T.MeshStandardMaterial;
       paints.set(mat.name, mat);
+      named.set(mat.name, (named.get(mat.name) ?? new Set()).add(mat));
       const label = `${m.name} ${m.parent?.name ?? ''}`;
       const who = /Aram/.test(label) ? 'man' : 'woman';
       if (who === 'woman' && /Jewellery/.test(mat.name) && /face/.test(label)) this.earrings.push(m);
@@ -856,8 +859,7 @@ export class Heads {
       this.flesh.set(
         who,
         ([['skin', 1], ['cinnamon', 1], ['nostril', 1], ['eyelid', 1], ['natural nail', 0.8], ['lower lip', 0.5], ['vermilion', 0.4]] as const).flatMap(([part, k]) => {
-          const m = paints.get(`${name} • ${part}`);
-          return m ? [[m, m.color.clone(), k] as [T.MeshStandardMaterial, T.Color, number]] : [];
+          return [...(named.get(`${name} • ${part}`) ?? [])].map((m): [T.MeshStandardMaterial, T.Color, number] => [m, m.color.clone(), k]);
         }),
       );
       this.palettes.set(who, { skin: of('skin'), lo: of('cocoa'), hair: of('dark chestnut'), mid: of('auburn') });
