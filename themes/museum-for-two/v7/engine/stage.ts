@@ -2836,9 +2836,12 @@ outgoingLight = diffuseColor.rgb * (mix(vec3(0.20, 0.16, 0.13), vec3(0.42, 0.36,
       serve.carried = 1 - k;
     }
   }
-  /** How far they turn to each other in their last look. */
+  /** How far they turn to each other in their last look. (Friends only glance: they face whoever takes the picture.) */
   private get glances() {
     return this.friends ? 0.3 : 0.8;
+  }
+  private get facing() {
+    return this.friends ? 0.6 : 0;
   }
   /** Two friends' last moment: a high five over the court, and a wave to whoever is watching; the gift stays in the guest's other hand. */
   private async farewell(gaze: NonNullable<Couple['gaze']>) {
@@ -2882,6 +2885,8 @@ outgoingLight = diffuseColor.rgb * (mix(vec3(0.20, 0.16, 0.13), vec3(0.42, 0.36,
     if (this.reduced) {
       this.nestled(1, 1);
       gaze.other = this.glances;
+      gaze.w = this.facing;
+      if (this.friends) gaze.at.set(...faceShot(s, false).from);
       return roam.hold(faceShot(s, true, ASIDE[s]!));
     }
     await this.during(LAST.look, (u) => {
@@ -2892,6 +2897,10 @@ outgoingLight = diffuseColor.rgb * (mix(vec3(0.20, 0.16, 0.13), vec3(0.42, 0.36,
     await this.during(LAST.round, (u) => {
       gaze.w = 0.9 * (1 - ease(u / 0.35));
       gaze.other = this.glances * ease((u - 0.45) / 0.45);
+      if (this.friends && u > 0.35) {
+        gaze.at.set(...faceShot(s, false).from);
+        gaze.w = this.facing * ease((u - 0.45) / 0.45);
+      }
       const t = clamp((u - 0.05) / 0.75);
       this.paces = 0.5 * ease(t);
       this.nestled(t, clamp((u - 0.4) / 0.6), 0.3 * Math.sin(t * PI));
@@ -2926,13 +2935,14 @@ outgoingLight = diffuseColor.rgb * (mix(vec3(0.20, 0.16, 0.13), vec3(0.42, 0.36,
     roam.hold(faceShot(s, glance, ASIDE[s]!));
     const lens = () => gaze.at.set(...faceShot(s, false).from);
     const [other, w] = [gaze.other, gaze.w];
+    const toLens = glance ? this.facing : 1;
     const step = (u: number) => {
       lens();
       this.nestled(1, from + (to - from) * u, from === to ? 0 : 0.2 * Math.sin(u * PI));
       gaze.other = other + (this.glances * to - other) * ease(u);
-      gaze.w = w + (1 - to - w) * ease(u);
+      gaze.w = w + (toLens - w) * ease(u);
     };
-    if (!this.reduced && (from !== to || other !== this.glances * to || w !== 1 - to)) await this.during(LAST.turn, step);
+    if (!this.reduced && (from !== to || other !== this.glances * to || w !== toLens)) await this.during(LAST.turn, step);
     step(1);
     this.dirty = true;
   }

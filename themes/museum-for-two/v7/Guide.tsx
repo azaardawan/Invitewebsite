@@ -12,7 +12,7 @@ import { Head } from './Head';
 import { DREAM_SPANS, museumOf, roomPicture } from './museum';
 import { DREAM_PLACES } from './dream-places';
 import { PAINTING, PANES, PICTURES, PLATES, type PictureKey } from './pictures';
-import { FRIENDS_JOKES, FRIENDS_TEXTS, startOf, startsAnew, wordsFor } from './friends-words';
+import { between, FRIENDS_JOKES, FRIENDS_TEXTS, startOf, startsAnew, wordsFor } from './friends-words';
 import { BEARDS, DREAMS, JOKES, LETTER, MEN_HAIR, TEXTS, WEAR, WOMEN_HAIR } from './texts';
 import fonts from './fonts.module.css';
 import s from './guide.module.css';
@@ -74,7 +74,7 @@ export default function MuseumGuide(props: GuideProps) {
   const top = useRef<HTMLDivElement>(null);
   const painting = usePainting(props.photos[0]);
 
-  const get = (key: string) => values[key] ?? '';
+  const get = (key: string) => (two && key.startsWith('wording:') ? between(key.slice(8), values[key] ?? '') : (values[key] ?? ''));
   const w = (key: string) => get(`wording:${key}`);
   const you = get('field:person_1_name').trim();
   const guest = get('field:person_2_name').trim();

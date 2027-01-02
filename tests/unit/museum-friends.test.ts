@@ -166,6 +166,15 @@ describe('what two friends choose', () => {
           expect(PICTURES, `${choice}, room ${room}`).toHaveProperty([roomPicture(room, m, m.gift ?? FRIENDS_GIFTS[0]!).key]);
         }
   });
+  it('never says a couple’s ready words, and keeps what the customer wrote', () => {
+    for (const l of locales) {
+      const couple = Object.fromEntries(Object.keys(FRIENDS_TEXTS).map((k) => [k, startOf(k, false)?.[l] ?? '']));
+      const m = friends(couple);
+      for (const k of ['joke', 'closing', 'glow', 'line'] as const) expect(m[k]).toBe(FRIENDS_TEXTS[k]![l]);
+      expect(museum(couple).closing).toBe(couple.closing);
+    }
+    expect(friends({ closing: 'باچر نلتقي' }).closing).toBe('باچر نلتقي');
+  });
   it('is named in every language', () => {
     for (const l of locales) {
       const copy = guideFor(l, true);

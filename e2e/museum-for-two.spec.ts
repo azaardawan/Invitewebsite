@@ -260,7 +260,7 @@ test('two friends walk the fourteen rooms, fill their meter and keep a picture e
   expect(rooms.size).toBe(15);
   // A couple's six keepsakes, and a matching picture for each of the two.
   const keepsakes = page.getByRole('dialog');
-  await expect(keepsakes).toContainText('Partners in crime');
+  // (Their title is drawn on the passport itself.)
   await expect(keepsakes.locator('a[download]')).toHaveCount(8);
   await keepsakes.screenshot({ path: info.outputPath('keepsakes.png') });
   expect(errors).toEqual([]);

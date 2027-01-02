@@ -183,3 +183,11 @@ export function startsAnew(get: (key: string) => string, friends: boolean): [key
     return now && locale ? [[key, now[locale]] as [string, string]] : [];
   });
 }
+
+/** A text as two friends read it: one still as the museum writes it to a couple is the friends' own ready one. */
+export function between(key: string, text: string): string {
+  const own = FRIENDS_TEXTS[key];
+  const couple = own && TEXTS.find((t) => t.key === key)?.text;
+  const locale = couple && (Object.keys(couple) as InvitationLocale[]).find((l) => couple[l].trim() === text.trim());
+  return locale ? own[locale] : text;
+}

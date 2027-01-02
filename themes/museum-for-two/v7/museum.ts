@@ -1,5 +1,6 @@
 import { COLOURS, DANCES, FRIENDS_DANCES, FRIENDS_GIFTS, FRIENDS_POSES, GIANTS, GIFTS, LIGHTS, PAPERS, POSES, SHAKES, SHAPES, SCARVES, SKINS, TITLES, TONES, dinosaurPlate, initials, letterOf, lightWord, pairOf, skyLines, type ColourKey, type DanceKey, type Friend, type GiftKey, type Museum, type PoseKey, type ScarfKey, type ToneKey, type SkinKey } from './engine/data';
 import type { PictureKey } from './pictures';
+import { between } from './friends-words';
 import { BEARDS, MEN_HAIR, WOMEN_HAIR } from './texts';
 
 /** One of `keys`, or the first when the answer isn't one of them. */
@@ -7,7 +8,9 @@ const oneOf = <T extends string>(keys: readonly T[], value: string | undefined):
 const colour = (value: string | undefined, fallback: ColourKey): ColourKey => (value && value in COLOURS ? (value as ColourKey) : fallback);
 
 /** The visit's data from the order's answers (`word(key)`: the wording line's text), the names and the date in words. */
-export function museumOf(word: (key: string) => string, names: { you: string; guest: string }, date: string, dir: 'rtl' | 'ltr'): Museum {
+export function museumOf(written: (key: string) => string, names: { you: string; guest: string }, date: string, dir: 'rtl' | 'ltr'): Museum {
+  const two = written('mode').trim() === 'friends';
+  const word = (key: string) => (two ? between(key, written(key)) : written(key));
   const w = (key: string) => word(key).trim();
   const pair = Math.max(0, Object.keys(LIGHTS).indexOf(w('lights')));
   const a = colour(w('colourA'), 'ivory');
@@ -35,7 +38,7 @@ export function museumOf(word: (key: string) => string, names: { you: string; gu
       outfit: outfit(side),
     };
   };
-  const friends = w('mode') === 'friends' ? { you: friend('A'), guest: friend('B'), giant: oneOf(GIANTS, w('giant')), shape: oneOf(SHAPES, w('shape')), paper: oneOf(PAPERS, w('paper')), title: oneOf(TITLES, w('title')), shake: oneOf(SHAKES, w('shake')) } : null;
+  const friends = two ? { you: friend('A'), guest: friend('B'), giant: oneOf(GIANTS, w('giant')), shape: oneOf(SHAPES, w('shape')), paper: oneOf(PAPERS, w('paper')), title: oneOf(TITLES, w('title')), shake: oneOf(SHAKES, w('shake')) } : null;
   return {
     friends,
     you: names.you.trim(),
