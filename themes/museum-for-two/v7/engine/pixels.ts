@@ -445,7 +445,7 @@ export function avatar(face: HTMLCanvasElement, i: 0 | 1, name: string, dir: 'rt
   g.globalAlpha = 1;
   g.restore();
   g.imageSmoothingQuality = 'high';
-  g.drawImage(face, 20, N - 1040, 1040, 1040);
+  g.drawImage(face, 0, 0, N, N);
   const under = g.createLinearGradient(0, N - 250, 0, N);
   under.addColorStop(0, '#171b3c00');
   under.addColorStop(1, '#171b3ce6');

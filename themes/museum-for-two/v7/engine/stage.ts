@@ -3375,7 +3375,7 @@ outgoingLight = diffuseColor.rgb * (mix(vec3(0.20, 0.16, 0.13), vec3(0.42, 0.36,
       this.tick(0);
       for (const o of hidden) o.visible = false;
       couple.alone(who);
-      this.look(near.x, near.y, near.z, head.x, head.y - 0.075, head.z, 20.5);
+      this.look(near.x, near.y, near.z, head.x, head.y - 0.02, head.z, 15.5);
       this.renderer.render(this.scene, this.camera);
       couple.alone(null);
       const c = document.createElement('canvas');

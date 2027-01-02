@@ -1,8 +1,8 @@
 /** The film of a room (film.cjs): the real stage, one picture at a time on its own clock, without the ring and the arrow. */
 import { Stage } from '../../themes/museum-for-two/v7/engine/stage';
-import { loadPicture, oil } from '../../themes/museum-for-two/v7/engine/pixels';
+import * as art from '../../themes/museum-for-two/v7/engine/pixels';
 import { museumOf } from '../../themes/museum-for-two/v7/museum';
-import { FRIENDS_TEXTS } from '../../themes/museum-for-two/v7/friends-words';
+import { FRIENDS_TEXTS, wordsFor } from '../../themes/museum-for-two/v7/friends-words';
 import { WORDING } from '../../themes/museum-for-two/v7/texts';
 
 const FPS = 30;
@@ -98,7 +98,7 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
   };
 
   let painting: HTMLCanvasElement | null = null;
-  if (photo) painting = oil((await loadPicture('photo'))!);
+  if (photo) painting = art.oil((await art.loadPicture('photo'))!);
   await stage.place(room, museum, painting);
   for (const o of [stage.roam.mark, stage.roam.arrow]) Object.defineProperty(o, 'visible', { get: () => false, set: () => {} });
 
@@ -124,6 +124,20 @@ async function film(room: number, { width, height, photo, look }: { width: numbe
       }
     }
     await keep(look.form);
+    if (look.keepsakes) {
+      // Room 14's: the two cut out, two friends' matching pictures, the gift's sticker and the passport.
+      stage.renderer.render = draw;
+      if (museum.friends) art.stampsFor({ duck: look.giant === 'duck' });
+      await art.loadArt();
+      const out = (name: string, c: HTMLCanvasElement) => (window as Any).keep(`${look.form}-${name}`, c.toDataURL('image/png').split(',')[1]!);
+      const names = [museum.you, museum.guest];
+      const dir = look.dir === 'rtl' ? 'rtl' : 'ltr';
+      await out('couple', art.expand(art.outlined(stage.snapshot(true)), 9));
+      for (const [i, face] of (stage.faces() ?? []).entries()) await out(`friend${i + 1}`, art.avatar(face, i as 0 | 1, names[i]!, dir));
+      await out('gift', art.namedGift((look.gift ?? 'duck') as Any, museum.guest, museum));
+      const words = wordsFor(dir === 'rtl' ? 'ar' : 'en', Boolean(museum.friends)) as Any;
+      await out('passport', art.passport({ front: words.passportFront, back: words.passportBack, names: names.join(' & '), occasion: museum.friends ? words.titles[museum.friends.title] : words.occasion, date: words.admission, done: words.allMemories, number: String, dir }, 'both', 14, stage.snapshot(), {}));
+    }
     return 1 / FPS;
   }
   if (look.way) {
