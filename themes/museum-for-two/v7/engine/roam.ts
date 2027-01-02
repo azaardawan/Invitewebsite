@@ -301,6 +301,7 @@ export const WALKS: Record<number, WalkPlan> = {
     views: {
       exhibit: { from: [0.75, 1.75, 4.6], to: [-0.5, 1.05, 2], fov: 44, width: 2.6, tall: [0, 0] },
       wide: { from: [0.19, 1.529, 4.98], to: [0, 1.565, 0], fov: 45.4, width: 3.4, tall: [0, 0] },
+      front: { from: [0.25, 1.85, -3.3], to: [0, 1.08, 0], fov: 36, width: 2.2, tall: [0, 0] },
       hug: { from: [0.52, 1.712, 2.401], to: [0, 1.401, 0], fov: 24, width: 1.5, tall: [0, 0] },
       gate: { from: [0, 1.6, 0.6], to: [0, 1.52, -4.1], fov: 50, width: 3, tall: [0, 0] },
     },

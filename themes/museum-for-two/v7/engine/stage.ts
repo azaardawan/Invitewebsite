@@ -17,7 +17,7 @@ import { Fireflies } from './fireflies';
 import { Souvenir } from './souvenir';
 import { Ahead } from './ahead';
 import { asMade, twoFriends } from './friends';
-import { type Gestures, LASTS, loadGestures, MEETING } from './gestures';
+import { type GestureKey, type Gestures, LASTS, loadGestures, MEETING } from './gestures';
 import { BAKED, CAST, GIFT_MODELS, HALLS, PATHS, ROOMS, SILK, standsIn } from './models';
 import { unpack } from './unpack';
 import { across, arrival, aside, barred, Doorway, frameOf, JOINS, onward, passage, past, through, type Seam, unseen } from './join';
@@ -246,6 +246,12 @@ const LOOK_UP: readonly Moment[] = [
 const bothSwans = (t: number): Shot => ({ from: [0.12, 1.43, 4.56 - 0.25 * t], to: [0, 2.637, -1.84], fov: lens(20.68), width: 4.6, tall: [0, 0] });
 /** The garden: the first lantern, near; the lights run on as they walk to the middle; the hug, an arc round it. */
 const GARDEN = { spark: 1100, rest: 500, run: 4600, still: 700, part: 420, turn: 1000, close: 1900, hold: 1500, open: 1100, dark: -3.8, all: 14.6 };
+/** Two friends there: their secret handshake, from before them, near for the hands; then a photograph of two heroes. */
+const SHAKE = { apart: 800, ready: 450, slower: 1.3, pose: 620, still: 900, close: 800 };
+const SHAKE_SHOTS: readonly Moment[] = [
+  [0, [0.25, 1.85, -3.3], [0, 1.08, 0], 36], [0.12, [0.25, 1.85, -3.2], [0, 1.1, 0], 36], [0.24, [0.14, 1.66, -2.3], [0, 1.36, 0], 33], [0.8, [-0.1, 1.64, -2.2], [0, 1.36, 0], 33], [1, [-0.2, 1.75, -3], [0, 1.1, 0], 36],
+];
+const HEROES_SHOT: Shot = { from: [0.25, 1.6, -3.5], to: [0, 1.3, 0], fov: 41, width: 2.6, tall: [0, 0] };
 const LANTERN = v3(-1.197, 0.66, 2.807);
 const sparkShot = (t: number): Shot => ({ from: [-1.64 + 0.05 * t, 1.02, 3.974 - 0.08 * t], to: [-1.195, 0.625, 2.806], fov: lens(42), width: 0.9, tall: [0, 0] });
 const TO_MIDDLE: readonly Moment[] = [[0, [-1.518, 1.286, 4.5], [-0.178, 1.292, 1.158], 27], [0.55, [-0.429, 1.697, 4.5], [0, 1.42, 0.388], 25], [1, [0.19, 1.529, 4.98], [0, 1.565, 0], 24.2]];
@@ -2384,6 +2390,7 @@ outgoingLight = diffuseColor.rgb * (mix(vec3(0.20, 0.16, 0.13), vec3(0.42, 0.36,
     const [couple, roam] = [this.couple!, this.roam!];
     const again = this.hugging;
     this.hugging = true;
+    if (this.friends) return this.shake(again);
     if (this.reduced) {
       roam.stand(0, 0, PI);
       couple.hand = { man: 0, woman: 0 };
@@ -2423,6 +2430,77 @@ outgoingLight = diffuseColor.rgb * (mix(vec3(0.20, 0.16, 0.13), vec3(0.42, 0.36,
     roam.view('hug');
   }
   /** Their arms relax, they turn to the way on, and their hands meet again. */
+  /** Each at their own side of the other, `far` (0 beside each other as they walk, 1 as far as their movements are made for). */
+  private abreast(far: number, time = 0, gait = 0) {
+    const couple = this.couple!;
+    const at = (who: Who) => {
+      const [x] = couple.beside(who, 0, 0, PI);
+      return { at: v3(x + (Math.sign(x) * MEETING - x) * far, 0.024 + (1 - gait) * 0.026, 0), heading: PI, time, gait };
+    };
+    couple.two = { man: at('man'), woman: at('woman') };
+  }
+  /** Room 11 between friends: palm, grip, knuckles; then two heroes, and the flash of a camera. */
+  private async shake(again: boolean) {
+    const [couple, roam] = [this.couple!, this.roam!];
+    couple.gaze = null;
+    const both = (key: GestureKey, t: number, w: number) => void (couple.gesture = { man: { key, t, w }, woman: { key, t, w } });
+    if (this.reduced) {
+      roam.stand(0, 0, PI);
+      this.second.visible = true;
+      this.abreast(1);
+      both('Superheroes', 1.4, 1);
+      return roam.view('front');
+    }
+    if (!again) {
+      roam.walkTo(0, 0, [0, -9]);
+      let t = 0;
+      await this.act((dt) => (t += dt) > 0.2 && (roam.still || t > 3));
+      roam.stand(0, 0, PI);
+      roam.hold(between(SHAKE_SHOTS, 0, 2.2));
+      roam.cutTo();
+      this.second.visible = true;
+      await this.during(SHAKE.apart, (u) => this.abreast(ease(u), 0.5 * u, 0.5 * Math.sin(u * PI)));
+      this.abreast(1);
+    }
+    const look = (couple.gaze = { other: 0, at: v3(0, 0, 0), w: 0 });
+    await this.during(SHAKE.ready, (u) => {
+      both('Secret-Handshake', 0, u);
+      look.other = 0.7 * ease(u);
+    });
+    await this.during(LASTS * 1000 * SHAKE.slower, (u) => {
+      both('Secret-Handshake', u * LASTS, 1);
+      roam.hold(between(SHAKE_SHOTS, u, u > 0.14 && u < 0.9 ? 1.15 : 2.2));
+    });
+    await this.during(SHAKE.ready, (u) => {
+      both('Secret-Handshake', LASTS, 1 - u);
+      look.other = 0.7 * (1 - ease(u));
+    });
+    couple.gaze = null;
+    roam.hold(HEROES_SHOT);
+    await this.during(SHAKE.pose, (u) => both('Superheroes', 0.9 * u, ease(u)));
+    await this.during(SHAKE.still, (u) => {
+      both('Superheroes', 0.9 + 0.9 * u, 1);
+      this.flash(u < 0.45 ? 0 : 0.95 * (1 - (u - 0.45) / 0.55) ** 2);
+    });
+    this.flash(0);
+    await this.during(SHAKE.pose * 1.4, (u) => both('Superheroes', 1.8 + 1.2 * u, 1 - ease(u)));
+    couple.gesture = {};
+    roam.view('front');
+  }
+  /** A camera's flash over the whole picture: 0 none, 1 all white. */
+  private light: T.Mesh<T.BufferGeometry, T.ShaderMaterial> | null = null;
+  private flash(power: number) {
+    if (!this.light) {
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+      this.light = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { power: { value: 0 } }, vertexShader: 'void main() {\n  gl_Position = vec4(position.xy, 0.0, 1.0);\n}', fragmentShader: 'uniform float power;\nvoid main() {\n  gl_FragColor = vec4(1.0, 0.98, 0.94, power);\n}' }));
+      this.light.frustumCulled = false;
+      this.light.renderOrder = 999;
+      this.scene.add(this.light);
+    }
+    this.light.visible = power > 0;
+    this.light.material.uniforms.power!.value = power;
+  }
   private relax() {
     if (!this.hugging || this.acting) return;
     const [couple, roam] = [this.couple!, this.roam!];
@@ -2430,6 +2508,7 @@ outgoingLight = diffuseColor.rgb * (mix(vec3(0.20, 0.16, 0.13), vec3(0.42, 0.36,
       this.hugging = false;
       couple.two = null;
       couple.hug = 0;
+      couple.gesture = {};
       couple.hand = { man: 1, woman: 1 };
       this.second.visible = false;
       this.shadow.scale.set(1, 1, 1);
@@ -2440,6 +2519,7 @@ outgoingLight = diffuseColor.rgb * (mix(vec3(0.20, 0.16, 0.13), vec3(0.42, 0.36,
       roam.steer(...this.stick);
     };
     if (this.reduced) return over();
+    if (this.friends) return void this.leave(this.during(SHAKE.close, (u) => this.abreast(1 - ease(u), 0.5 * u, 0.5 * Math.sin(u * PI))), over);
     this.leave(
       this.during(GARDEN.open, (u) => {
       couple.hug = 1 - u;
