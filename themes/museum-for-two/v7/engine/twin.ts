@@ -42,8 +42,18 @@ export function mirror(top: T.Object3D) {
     m.bindMatrixInverse.copy(m.bindMatrix).invert();
     skeletons.add(m.skeleton);
   });
-  for (const s of skeletons) for (const inverse of s.boneInverses) inverse.copy(flipped(inverse));
+  // A copied character shares these with the one it was copied from.
+  for (const s of skeletons) s.boneInverses = s.boneInverses.map(flipped);
 }
+
+/** A pose kept as [x, y, z, the turn's four, the size's three] by joint, for the twin. */
+export const mirrorPose = (bones: Record<string, number[]>): Record<string, number[]> =>
+  Object.fromEntries(Object.entries(bones).map(([name, [x, y, z, a, b, c, d, ...size]]) => [across(name.replace('.', '')), [-x!, y!, z!, a!, -b!, -c!, d!, ...size]]));
+/** The skirt on a lap, for the twin. */
+export const mirrorLap = ({ position, parts }: { position: number[]; parts: Record<string, number[]> }) => ({
+  position: position.map((v, i) => (i % 3 ? v : -v)),
+  parts: Object.fromEntries(Object.entries(parts).map(([name, tris]) => [name, tris.map((_, i) => tris[i % 3 === 2 ? i : i % 3 ? i - 1 : i + 1]!)])),
+});
 
 /** A movement made for a character, for its twin. */
 export function mirrorClip(clip: T.AnimationClip) {

@@ -1,4 +1,4 @@
-import { COLOURS, DANCES, GIFTS, LIGHTS, POSES, SCARVES, SKINS, TONES, dinosaurPlate, letterOf, lightWord, pairOf, skyLines, type ColourKey, type DanceKey, type GiftKey, type Museum, type PoseKey, type ScarfKey, type ToneKey, type SkinKey } from './engine/data';
+import { COLOURS, DANCES, GIFTS, LIGHTS, POSES, SCARVES, SKINS, TONES, dinosaurPlate, letterOf, lightWord, pairOf, skyLines, type ColourKey, type DanceKey, type Friend, type GiftKey, type Museum, type PoseKey, type ScarfKey, type ToneKey, type SkinKey } from './engine/data';
 import type { PictureKey } from './pictures';
 import { BEARDS, MEN_HAIR, WOMEN_HAIR } from './texts';
 
@@ -21,7 +21,23 @@ export function museumOf(word: (key: string) => string, names: { you: string; gu
   // default). «Everyday» and «Formal», the words of the first drafts, are these too.
   const outfit = (side: string) => (w(`wear${side}`) === 'kurdish' ? 'kurdish' : 'classic');
   const gift = w('gift');
+  const friend = (side: 'A' | 'B'): Friend => {
+    const is = w(`person${side}`) === (side === 'A' ? 'woman' : 'man') ? (side === 'A' ? 'woman' : 'man') : side === 'A' ? 'man' : 'woman';
+    return {
+      is,
+      hair: is === 'man' ? oneOf(MEN_HAIR, w(`hairMan${side}`)) : oneOf(WOMEN_HAIR, w(`hairWoman${side}`)),
+      beard: oneOf(BEARDS, w(`beard${side}`)),
+      scarf: SCARVES[w(`scarf${side}`) as ScarfKey] ?? SCARVES.rose,
+      skin: skin(side),
+      tone: tone(side),
+      glasses: w(`glasses${side}`) === 'yes',
+      colour: side === 'A' ? a : b,
+      outfit: outfit(side),
+    };
+  };
+  const friends = w('mode') === 'friends' ? { you: friend('A'), guest: friend('B') } : null;
   return {
+    friends,
     you: names.you.trim(),
     guest: names.guest.trim(),
     date,
@@ -38,7 +54,7 @@ export function museumOf(word: (key: string) => string, names: { you: string; gu
       glasses: { man: w(`glasses${him}`) === 'yes', woman: w(`glasses${her}`) === 'yes' },
     },
     outfits: { man: outfit(him!), woman: outfit(her!) },
-    guestIs: swapped ? 'man' : 'woman',
+    guestIs: swapped && !friends ? 'man' : 'woman',
     portrait: w('portrait'),
     plinth: w('plinth'),
     plinthNames: w('plinthNames'),

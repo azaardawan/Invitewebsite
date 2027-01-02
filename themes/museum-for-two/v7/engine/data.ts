@@ -79,7 +79,12 @@ export type ToneKey = keyof typeof TONES;
 export const POSES = ['hands', 'foreheads', 'hug'] as const;
 export type PoseKey = (typeof POSES)[number];
 
+/** One of two friends, as the customer made them. */
+export type Friend = { is: 'man' | 'woman'; hair: ManHair | WomanHair; beard: Beard; scarf: string; skin: string | null; tone: string | null; glasses: boolean; colour: ColourKey; outfit: Outfit };
+
 export type Museum = {
+  /** Two friends instead of a couple: the customer on the left, the guest on the right (`guestIs` is the right one's side then). */
+  friends: { you: Friend; guest: Friend } | null;
   you: string;
   guest: string;
   /** The date in the museum's language, or ''. */

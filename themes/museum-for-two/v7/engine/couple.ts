@@ -9,12 +9,20 @@ import posed from './posed.json';
 import seated from './seated.json';
 import { bend, between, figure, skirt, type Body, type Figure, type Moment, type Side, type Spot } from './dance';
 import type { DanceKey, PoseKey } from './data';
+import { mirrorLap, mirrorPose } from './twin';
 import { Face, type Plea } from './plead';
 import type { Wardrobe } from './wardrobe';
 
 export type Who = 'man' | 'woman';
 type Joints = [T.Object3D, T.Vector3, T.Quaternion, T.Vector3][];
+/** Two friends: who stands on each side (left is `man`'s side, right `woman`'s, whoever they are), and the walk made for that side. */
+export type Cast = Record<Who, { root: T.Object3D; is: Who; twin: boolean; clip: T.AnimationClip; wardrobe: Wardrobe }>;
 type Rig = {
+  /** Which character it is, on whichever side. */
+  is: Who;
+  /** The skirt on her lap while she sits, and the pleats it takes the place of. */
+  lap: T.Mesh | null;
+  pleats: T.Object3D | null;
   root: T.Object3D;
   /** Their joints by the owner's names, without dots ("SleeveL"). */
   joints: Map<string, T.Object3D>;
@@ -93,18 +101,20 @@ export class Couple {
   danced: Record<Who, Figure> | null = null;
   private rigs: Record<Who, Rig>;
   private open: Record<Who, { closed: T.SkinnedMesh[]; open: T.Mesh[]; tip: T.Vector3 }>;
-  private pleats: T.Object3D | null = null;
-  private lap: T.Mesh;
   /** What was changed on top of the clip in the last pose: the clip only writes what moved in it. */
   private changed = new Map<T.Object3D, Pose>();
 
   constructor(
     private pair: T.Object3D,
     clip: T.AnimationClip,
+    /** Two friends: side by side, their hands their own. */
+    private friends: Cast | null = null,
   ) {
     const rig = (who: Who): Rig => {
-      const root = pair.getObjectByName(who === 'man' ? 'HandL' : 'HandL_1')!;
-      let top = root;
+      const one = friends?.[who];
+      const is = one?.is ?? who;
+      const twin = one?.twin ?? false;
+      let top = one?.root ?? pair.getObjectByName(who === 'man' ? 'HandL' : 'HandL_1')!;
       while (top.parent && !/walking.?rig/i.test(top.name)) top = top.parent;
       const joints = new Map<string, T.Object3D>();
       top.traverse((o) => {
@@ -121,54 +131,38 @@ export class Couple {
         if (i >= 0) rest.setFromRotationMatrix(skeleton.boneInverses[i]!.clone().invert());
       });
       const names = new Set([...joints.values()].map((o) => o.name));
-      const own = new T.AnimationClip(who, clip.duration, clip.tracks.filter((t) => names.has(T.PropertyBinding.parseTrackName(t.name).nodeName)));
+      const own = new T.AnimationClip(who, clip.duration, (one?.clip ?? clip).tracks.filter((t) => names.has(T.PropertyBinding.parseTrackName(t.name).nodeName)));
       const mixer = new T.AnimationMixer(top);
       const poses = [own, own.clone(), own.clone()].map((c) => mixer.clipAction(c).play()) as Rig['poses'];
-      const pose = seated[who];
+      const pose = seated[is];
       const read = (bones: Record<string, number[]>): Joints =>
-        Object.entries(bones).flatMap(([name, m]) => {
+        Object.entries(twin ? mirrorPose(bones) : bones).flatMap(([name, m]) => {
           const o = joints.get(name.replace('.', ''));
           return o ? [[o, v3(m[0], m[1], m[2]), new T.Quaternion(m[3], m[4], m[5], m[6]), v3(m[7], m[8], m[9])] as Joints[number]] : [];
         });
       return {
-        root: top, joints, mixer, poses, rest, made,
+        is, root: top, joints, lap: is === 'woman' ? this.skirted(top, twin) : null, pleats: null, mixer, poses, rest, made,
         body: { heads: new Map(), inner: who === 'man' ? 'L' : 'R', held: {} },
         inner: who === 'man' ? 'L' : 'R',
         outer: who === 'man' ? 'R' : 'L',
         beside: who === 'man' ? -0.264 : 0.264,
         sit: {
-          at: v3(...(pose.at as [number, number, number])),
+          at: v3(...(pose.at as [number, number, number])).multiply(v3(twin ? -1 : 1, 1, 1)),
           joints: read(pose.bones),
         },
-        recline: read(Object.fromEntries(Object.entries(moves.recline[who]).filter(([name]) => name !== 'Hold'))),
-        hug: [read(moves.near[who]), read(moves.hug[who])],
-        carved: { hands: read(posed.hands[who]), foreheads: read(posed.foreheads[who]), hug: read(posed.hug[who]) },
+        recline: read(Object.fromEntries(Object.entries(moves.recline[is]).filter(([name]) => name !== 'Hold'))),
+        hug: [read(moves.near[is]), read(moves.hug[is])],
+        carved: { hands: read(posed.hands[is]), foreheads: read(posed.foreheads[is]), hug: read(posed.hug[is]) },
       };
     };
     this.rigs = { man: rig('man'), woman: rig('woman') };
     this.open = { man: this.opened(this.rigs.man), woman: this.opened(this.rigs.woman) };
-    // The dress's skirt on her lap, in the cloth of the dress.
-    const cloth = new Map<string, T.Material>();
-    pair.traverse((o) => {
-      const mesh = o as T.Mesh;
-      if (/walking.?pleats/i.test(o.name)) this.pleats = o;
-      if (mesh.isMesh) for (const m of [mesh.material].flat()) cloth.set(m.name, m);
-    });
-    const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute(seated.lap.position, 3));
-    const order: number[] = [];
-    const materials = Object.entries(seated.lap.parts).map(([name, tris], i) => {
-      g.addGroup(order.length, tris.length, i);
-      order.push(...tris);
-      const m = cloth.get(name)!;
-      m.side = T.DoubleSide;
-      return m;
-    });
-    g.setIndex(order);
-    g.computeVertexNormals();
-    this.lap = new T.Mesh(g, materials);
-    this.lap.visible = false;
-    this.rigs.woman.root.add(this.lap);
+    for (const rig of Object.values(this.rigs)) {
+      rig.root.traverse((o) => {
+        if (rig.is === 'woman' && /walking.?pleats/i.test(o.name) && !(o as T.Mesh).isMesh) rig.pleats = o;
+      });
+      if (rig.lap) rig.root.add(rig.lap);
+    }
     this.pose(0, 1);
     for (const rig of Object.values(this.rigs)) {
       for (const [name, m] of rig.made) rig.body.heads.set(name, upright(v3().setFromMatrixPosition(m)));
@@ -179,9 +173,37 @@ export class Couple {
     }
   }
 
+  /** Friends walk shoulder to shoulder, their arms free: a little farther from each other than a couple hand in hand. */
+  private apartBy = (who: Who) => (this.friends ? (who === 'man' ? -FRIENDS_ASIDE : FRIENDS_ASIDE) : 0);
+
+  /** The dress's skirt on her lap, in the cloth of the dress. */
+  private skirted(root: T.Object3D, twin: boolean) {
+    const cloth = new Map<string, T.Material>();
+    root.traverse((o) => {
+      const mesh = o as T.Mesh;
+      if (mesh.isMesh) for (const m of [mesh.material].flat()) cloth.set(m.name, m);
+    });
+    const g = new T.BufferGeometry();
+    const { position, parts } = twin ? mirrorLap(seated.lap) : seated.lap;
+    g.setAttribute('position', new T.Float32BufferAttribute(position, 3));
+    const order: number[] = [];
+    const materials = Object.entries(parts).map(([name, tris], i) => {
+      g.addGroup(order.length, tris.length, i);
+      order.push(...tris);
+      const m = cloth.get(name)!;
+      m.side = T.DoubleSide;
+      return m;
+    });
+    g.setIndex(order);
+    g.computeVertexNormals();
+    const lap = new T.Mesh(g, materials);
+    lap.visible = false;
+    return lap;
+  }
+
   /** Where that one's own feet are when the middle of the two is at `x, z` and they face `heading`. */
   beside(who: Who, x: number, z: number, heading: number): [number, number] {
-    const b = this.rigs[who].beside;
+    const b = this.rigs[who].beside + this.apartBy(who);
     return [x + b * Math.cos(heading), z - b * Math.sin(heading)];
   }
 
@@ -198,10 +220,12 @@ export class Couple {
       const waits = this.apart && this.apart.guest !== who;
       const own = this.two?.[who];
       const steps = own ? own.gait : waits ? 0 : gait;
-      const at = own ? own.time : time;
-      const free = this.hand[who] < 1 ? this.arm(rig, at, steps) : null;
+      // Two of the same are each other's mirror: half a step on, so that the hands between them never swing out together.
+      const at = (own ? own.time : time) + (who === 'woman' && this.rigs.man.is === rig.is ? rig.poses[0].getClip().duration / 2 : 0);
+      const given = this.friends ? 0 : this.hand[who];
+      const free = given < 1 ? this.arm(rig, at, steps) : null;
       this.play(rig, at, steps);
-      if (free) this.offer(rig, free, this.hand[who]);
+      if (free) this.offer(rig, free, given);
       if (waits && this.glance) this.look(rig);
     }
     this.stand();
@@ -218,7 +242,7 @@ export class Couple {
     if (this.hug > 0) for (const who of ['man', 'woman'] as const) this.embrace(this.rigs[who], this.hug);
     if (this.grip?.w) this.grasp(this.grip);
     for (const who of ['man', 'woman'] as const) {
-      const [free, { closed, open }] = [this.plea?.who === who || (Boolean(this.two) && this.hand[who] < 0.5), this.open[who]];
+      const [free, { closed, open }] = [Boolean(this.friends) || this.plea?.who === who || (Boolean(this.two) && this.hand[who] < 0.5), this.open[who]];
       for (const o of closed) o.visible = !free;
       for (const o of open) {
         o.visible = free;
@@ -233,8 +257,13 @@ export class Couple {
     if (this.gaze && this.gaze.other + this.gaze.w > 0) this.regard(this.gaze);
     if (this.point?.u) this.raise(this.point.who, this.point.u);
     const low = this.seat > 0.55;
-    this.lap.visible = low && this.wardrobe?.worn.woman !== 'kurdish';
-    if (this.pleats) this.pleats.visible = !low && this.wardrobe?.worn.woman !== 'kurdish';
+    for (const who of ['man', 'woman'] as const) {
+      const { lap, pleats } = this.rigs[who];
+      const own = (this.friends?.[who].wardrobe ?? this.wardrobe)?.worn.woman !== 'kurdish';
+      if (lap) lap.visible = low && own;
+      if (pleats) pleats.visible = !low && own;
+      this.friends?.[who].wardrobe.settle(this.seat);
+    }
     this.wardrobe?.settle(this.seat);
   }
   /** Where a joint is now, and how it is turned from how it was made: in the designer's own measures. */
@@ -324,7 +353,7 @@ export class Couple {
     const [side, ahead] = [v3(1, 0, 0), v3(0, -1, 0)];
     const body = round(ahead, at.lean).multiply(round(side, at.bow));
     const hips = new T.Quaternion().slerp(body, 0.4);
-    const down = Math.min(who === 'man' ? 0.22 : 0.13, 0.95 * (1 - Math.cos(at.knees)));
+    const down = Math.min(rig.is === 'man' ? 0.22 : 0.13, 0.95 * (1 - Math.cos(at.knees)));
     const from = heads.get('Hips')!;
     const spots: Figure['spots'] = {
       Hips: { p: v3(from.x, from.y + 0.16 * Math.sin(at.bow), from.z - down + at.jump), q: hips },
@@ -477,7 +506,7 @@ export class Couple {
   private stand() {
     for (const who of ['man', 'woman'] as const) {
       const { root, beside } = this.rigs[who];
-      root.position.set(0, 0, 0);
+      root.position.set(this.apartBy(who), 0, 0);
       root.rotation.set(0, 0, 0);
       const own = this.two?.[who];
       if (own) {
@@ -572,7 +601,7 @@ export class Couple {
     const palms = (['L', 'R'] as const).map((k) => v3(k === 'R' ? 1 : -1, 0, 0).applyQuaternion(facing.clone().premultiply(rig.joints.get('Hand' + k)!.getWorldQuaternion(new T.Quaternion()).invert())));
     const [near, closed] = rig.hug;
     // Her head leans a little less far than in the film: her neck stays under the hijab.
-    const head = rig === this.rigs.woman ? rig.joints.get('Head')! : null;
+    const head = rig.is === 'woman' ? rig.joints.get('Head')! : null;
     const neck = head?.position.clone();
     const [a, b] = [smooth(Math.min(1, w * 2)), smooth(Math.max(0, w * 2 - 1))];
     near.forEach(([o, p, q, k], i) => {
@@ -614,7 +643,7 @@ export class Couple {
     goal.addScaledVector(f, -goal.dot(f)).normalize();
     const now = palm.clone().applyQuaternion(q);
     const angle = Math.atan2(now.clone().cross(goal).dot(f), now.dot(goal)) * w;
-    const wrist = p.addScaledVector(flat, HUG_IN[rig === this.rigs.man ? 'man' : 'woman'] * w);
+    const wrist = p.addScaledVector(flat, HUG_IN[rig.is] * w);
     this.reach(rig, side, wrist);
     const along = v3(0, 1, 0).applyQuaternion(lower.getWorldQuaternion(new T.Quaternion()));
     spin(lower, along, angle * 0.6);
@@ -681,12 +710,12 @@ export class Couple {
       const rig = this.rigs[who];
       const s = side[who];
       const other = this.rigs[who === 'man' ? 'woman' : 'man'].joints.get('Chest')!.getWorldPosition(v3());
-      const [x, y, z] = ROUND[who];
+      const [x, y, z] = ROUND[rig.is];
       const wrist = v3(other.x - s * x, y, other.z + z);
       // Behind their back on its way there, never through it.
       this.lay(rig, rig.inner, wrist, v3(-s * 0.31, -0.2, 1), other.clone().sub(wrist).setY(0), t, v3(0, 0, -0.26));
       if (who !== giver || !hug) continue;
-      const [a, b, c] = ON_ARM[who];
+      const [a, b, c] = ON_ARM[rig.is];
       const palm = v3(other.x - s * a, b, other.z + c);
       this.lay(rig, rig.outer, palm, v3(-s, -0.15, 0.2), v3(0, 0, -1), hug, v3(0, 0, 0.1));
     }
@@ -710,7 +739,8 @@ export class Couple {
     const heading = this.two?.[who].heading ?? this.pair.rotation.y;
     // Carried, it goes with their body, step by step.
     const chest = guest.joints.get('Chest')!.getWorldPosition(v3());
-    const mine = v3(...(CARRY[who])).applyAxisAngle(y, heading).add(chest);
+    const [aside, up, before] = CARRY[guest.is];
+    const mine = v3(who === 'man' ? -Math.abs(aside) : Math.abs(aside), up, before).applyAxisAngle(y, heading).add(chest);
     const way = turn + Math.atan2(Math.sin(heading - turn), Math.cos(heading - turn)) * carried;
     const p = at.clone().lerp(mine, carried);
     tray.quaternion.setFromAxisAngle(y, way);
@@ -860,11 +890,13 @@ export class Couple {
   }
 
   dispose() {
-    this.lap.geometry.dispose();
+    for (const { lap } of Object.values(this.rigs)) lap?.geometry.dispose();
     for (const { open } of Object.values(this.open)) for (const o of open) o.geometry.dispose();
   }
 }
 
+/** How much farther from the middle each of two friends walks (metres). */
+const FRIENDS_ASIDE = 0.1;
 /** The wrist from what the hand holds: to the outside, up, and back towards them. */
 const GRIP = { beside: 0.068, up: -0.01, reach: 0.092 };
 /** The tray from the guest's chest as they carry it (metres: aside, up, in front). */

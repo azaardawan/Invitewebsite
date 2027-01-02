@@ -16,6 +16,7 @@ import { Kerchief, PHRASE, ROUNDS } from './dance';
 import { Fireflies } from './fireflies';
 import { Souvenir } from './souvenir';
 import { Ahead } from './ahead';
+import { asMade, twoFriends } from './friends';
 import { BAKED, CAST, GIFT_MODELS, HALLS, PATHS, ROOMS, SILK } from './models';
 import { unpack } from './unpack';
 import { across, arrival, aside, barred, Doorway, frameOf, JOINS, onward, passage, past, through, type Seam, unseen } from './join';
@@ -418,6 +419,9 @@ export class Stage implements Scene {
   private id = 0;
   private museum: Museum | null = null;
   private sender: Who = 'man';
+  /** The couple as they came, and the two friends in their place. */
+  private usual: { pair: T.Object3D; clip: T.AnimationClip } | null = null;
+  private friends: ReturnType<typeof twoFriends> | null = null;
   private phase: Phase = 'intro';
   private p = 0;
   private open = 0;
@@ -500,6 +504,7 @@ export class Stage implements Scene {
     if (!this.alive) return;
     this.pair = b.scene;
     this.scene.add(this.pair);
+    this.usual = { pair: asMade(this.pair), clip: b.animations[0]! };
     this.couple = new Couple(this.pair, b.animations[0]!);
     this.couple.pose(0, 1);
     this.pair.traverse((o) => {
@@ -537,6 +542,7 @@ export class Stage implements Scene {
     this.clearRoom();
     this.heads?.dispose();
     this.wardrobe?.dispose();
+    this.friends?.dispose();
     release(this.pair ?? null);
     release(this.shadow);
     release(this.second);
@@ -551,6 +557,21 @@ export class Stage implements Scene {
   /** The couple as the customer made them: hair, beard, hijab, skin, and the colours of Aram's sweater and Noor's dress. */
   dress(m: Museum) {
     this.sender = m.guestIs === 'man' ? 'woman' : 'man';
+    if (m.friends && this.usual) {
+      if (this.friends?.of === m.friends) return;
+      // Two friends take the couple's place, before the visit begins.
+      const two = twoFriends(this.usual.pair, this.usual.clip, m.friends);
+      this.friends?.dispose();
+      this.pair.removeFromParent();
+      two.pair.position.copy(this.pair.position);
+      two.pair.rotation.copy(this.pair.rotation);
+      this.pair = two.pair;
+      this.scene.add(this.pair);
+      this.friends = two;
+      this.couple = two.couple;
+      this.dirty = true;
+      return;
+    }
     this.wardrobe?.dress(m);
     this.heads?.style(m.looks, this.wardrobe?.over());
     this.couple?.wardrobe?.settle(this.couple.seat);
